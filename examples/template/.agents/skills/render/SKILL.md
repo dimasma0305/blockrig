@@ -8,13 +8,16 @@ description: Render the final video and its share copies - npm run render (out/<
 1. Run the review skill's checks first, including `npm run collide` (a full render takes minutes; a still takes seconds).
 2. `npm run render` → `out/<slug>.mp4` (1080×1920, 60 fps, H.264 CRF 18). Run it in the background. It prints an ffprobe summary (a missing audio stream means no voice yet) and where the time went.
    Renders are cached, so re-render freely:
-   - **The bundle** is built once and reused by stills, collide and render until the code changes (`scripts/bundle.mjs`; assets are linked, so new audio or textures don't need a new bundle).
+   - **The bundle** is built once and reused by stills, collide and render until the code changes (`scripts/bundle.mjs`). The story data (story.json, timings.json) goes in as input props (`withStory`), so a re-voice or story edit needs no new bundle. Assets are linked, so new audio or textures don't need one either. It is built without source maps (29 MB instead of 63 MB).
    - **Every shot** is its own video segment in `out/.cache/shots`. Its key is the code (not the story data), the story's shared settings, the shot's own story entry and voice clip, its length in frames, the visible assets and the settings. A shot's frames depend only on the shot, not on where it sits: re-voicing or rewriting one line re-renders that shot only, even though every later shot moves. So animation must use the shot's clock (`shotClock(shot, local)`, or `local`), never the video frame or absolute time. Anything `Video.tsx` reads across shots goes in `shared` in `scripts/render.mjs`.
-   - **The soundtrack** is mixed by ffmpeg (no browser) once per voice or music change.
+   - **The soundtrack** is mixed once per voice or music change: ffmpeg decodes each clip, Node adds them at exact sample offsets, ffmpeg encodes the result. Not ffmpeg's `amix`: over many delayed inputs it hung on some runs and on others came out at a different length.
+   - **Each segment is encoded** as soon as its shot's frames are drawn, while the next shots draw.
+   - **4 render tabs** in one shared browser (`CONCURRENCY` overrides it): measured faster than 8 (15 against 10–11 frames/s, 7.5 s against 10 s to start).
    - **The MP4** is the segments joined without re-encoding.
 
    Changed code, but it only affects some shots? `npm run render -- --only s03,s05` re-renders those and reuses every other shot's latest segment. `--fresh` ignores the cache.
-   Measured on the template (980 frames, RTX 4060): first render 72–157 s (the frame rate varies between runs), no change 3 s, one shot re-rendered 43 s, one line re-voiced 51 s (before: 168 s every time).
+   Measured on the template (980 frames, RTX 4060): first render 72–157 s (the frame rate varies between runs), no change 3 s, one shot re-rendered 25 s, a re-voiced line the same (before: 168 s every time).
+   Every ffmpeg call has `-nostdin` and a 10-minute limit, so a stuck step fails the render instead of holding it for hours.
 3. `node scripts/render.mjs --debug` → `out/<slug>-debug.mp4` with the overlay burned in, for reviewing framing with the user (never for posting).
 4. `npm run preview -- --to <dir> [--start s --len s]` → a 720p MP4 and a short GIF (GitHub shows GIFs inline, not MP4s from a repo).
 5. Pull a frame sheet from the MP4 and look at it (review skill), and scan it for black frames:

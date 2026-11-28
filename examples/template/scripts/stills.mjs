@@ -11,7 +11,7 @@ import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { renderStill, selectComposition, ensureBrowser } from "@remotion/renderer";
 import { createTimeline } from "blockrig/video";
-import { getBundle } from "./bundle.mjs";
+import { getBundle, withStory } from "./bundle.mjs";
 
 const story = JSON.parse(fs.readFileSync("src/generated/story.json", "utf8"));
 const timings = JSON.parse(fs.readFileSync("assets/audio/timings.json", "utf8"));
@@ -19,7 +19,7 @@ const timings = JSON.parse(fs.readFileSync("assets/audio/timings.json", "utf8"))
 const shots = createTimeline(story, timings).SHOTS.map((s) => ({ id: s.id, start: s.start, dur: s.dur }));
 const args = process.argv.slice(2), ci = args.indexOf("--comp"), compId = ci >= 0 ? args[ci + 1] : "Story";
 const only = args.filter((a, i) => !a.startsWith("--") && !(ci >= 0 && i === ci + 1));
-const inputProps = { debug: !!process.env.DEBUG, roblox: process.env.ROBLOX !== "0" && fs.existsSync("assets/roblox/cast.json"), ...(process.env.PROPS ? JSON.parse(process.env.PROPS) : {}) }; // ROBLOX=0: without Roblox items; PROPS='{"post":false}': more props (Sandbox)
+const inputProps = withStory({ debug: !!process.env.DEBUG, roblox: process.env.ROBLOX !== "0" && fs.existsSync("assets/roblox/cast.json"), ...(process.env.PROPS ? JSON.parse(process.env.PROPS) : {}) }); // ROBLOX=0: without Roblox items; PROPS='{"post":false}': more props (Sandbox)
 
 const browserExecutable = fs.existsSync(".browser-path") ? fs.readFileSync(".browser-path", "utf8").trim() : null;
 await ensureBrowser({ browserExecutable });
@@ -42,7 +42,7 @@ const files = [];
 for (const { s, at } of picks) files.push(await still(only.length && at !== 0.6 ? `${s.id}@${at}` : s.id, Math.min(composition.durationInFrames - 1, Math.round((s.start + s.dur * at) * composition.fps))));
 if (!only.length) {
   const cols = Math.min(7, files.length);
-  execFileSync("ffmpeg", ["-y", "-v", "error", ...files.flatMap((f) => ["-i", f]), "-filter_complex",
+  execFileSync("ffmpeg", ["-nostdin", "-y", "-v", "error", ...files.flatMap((f) => ["-i", f]), "-filter_complex",
     files.length === 1 ? "[0:v]scale=270:-1" : `${files.map((_, i) => `[${i}:v]scale=270:-1[v${i}]`).join(";")};${files.map((_, i) => `[v${i}]`).join("")}xstack=inputs=${files.length}:layout=${files.map((_, i) => `${(i % cols) * 270}_${Math.floor(i / cols) * 480}`).join("|")}`,
     "out/contact-sheet.jpg"]);
   console.log("out/contact-sheet.jpg");

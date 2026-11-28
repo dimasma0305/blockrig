@@ -13,7 +13,12 @@ BlockRig's purpose is now making Roblox-style story videos fast and good: the ch
 
   - A shot's frames depend on the shot, not on its place in the video. Shots are whole frames (`startFrame`/`endFrame` exact). Each shot has a `seed`, and `shotClock(shot, local)` is its own clock (world time, camera shake and `GlitchCut` use it). The render keys each shot by the code hash without the story data, plus that shot's own entry and clip. Re-voicing one line re-renders only that shot (51 s against 129 s for a full render), and `stills.mjs` and `render.mjs` take shot ranges from `createTimeline`.
 
-  On the template: a no-change re-render takes 3 s, one shot 43 s; before, every render took 168 s. `scripts/bench.mjs` measures render settings.
+  - The story data goes into the render as input props, so a re-voice reuses the bundle. Bundles have no source maps (63 MB to 29 MB).
+  - Each segment is encoded while the next shots draw.
+  - render.mjs uses 4 tabs in its shared browser: 15 frames/s against 10–11 with 8, and a shorter start.
+  - **Fixed a hang:** the soundtrack's ffmpeg `amix` over many delayed inputs hung on some runs (once for 4 hours, in the 49-input nasa video), and with a fixed-length pad it came out at a different length on some runs. The mix is now a sum in Node at exact sample offsets (same loudness). Every ffmpeg call has `-nostdin` and a time limit.
+
+  On the template: a no-change re-render takes 3 s and one shot or re-voiced line 25 s; before, every render took 168 s. `scripts/bench.mjs` measures render settings.
 - Removed lip sync (`mouthAt`, `talk`, `faceFor`) and the timeline's per-shot `words`: unused.
 
 - **Faces are Roblox's only.** Removed the drawn, animated faces: `drawFace`, `EXPRESSIONS`, `FACE_DEFAULTS`, `expression`, `mixFace`, parameter faces, blinking, `lookAt`, `talk` and image crossfades (`fade`), plus `examples/faces.html` and `docs/faces.png`. `createFace({ images })` is a classic face Decal: `set(name)` replaces its image instantly, as in Roblox; `face:<name>` clip markers and `rig.setExpression(name)` still swap it. Moving faces are dynamic heads (`facsExpression`, FaceControls) and face accessories. Story `faces:` names are checked against the FACS presets. The videos' no-Roblox fallback no longer draws a face.

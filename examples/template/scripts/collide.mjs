@@ -8,10 +8,10 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { renderFrames, selectComposition, ensureBrowser } from "@remotion/renderer";
-import { getBundle } from "./bundle.mjs";
+import { getBundle, withStory } from "./bundle.mjs";
 
 const args = process.argv.slice(2), roblox = !args.includes("--no-roblox") && fs.existsSync("assets/roblox/cast.json"), ei = args.indexOf("--every"), every = ei >= 0 ? Number(args[ei + 1]) : 6;
-const inputProps = { collide: true, roblox, debug: false };
+const inputProps = withStory({ collide: true, roblox, debug: false });
 const browserExecutable = fs.existsSync(".browser-path") ? fs.readFileSync(".browser-path", "utf8").trim() : null;
 await ensureBrowser({ browserExecutable });
 const { serveUrl } = await getBundle(); // built once, reused until the code changes (scripts/bundle.mjs)

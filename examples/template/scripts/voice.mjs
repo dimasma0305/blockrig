@@ -22,7 +22,7 @@ if ((engine === "chatterbox" || engine === "kokoro") && !voicePy) { console.erro
 // the speech is, estimated word times, music sections) are BlockRig's (blockrig/voice), tested there.
 const SR = 48000;
 function trimClip(file, words) {
-  const buf = execFileSync("ffmpeg", ["-v", "error", "-i", file, "-f", "f32le", "-ac", "1", "-ar", String(SR), "pipe:1"], { maxBuffer: 1e9 });
+  const buf = execFileSync("ffmpeg", ["-nostdin", "-v", "error", "-i", file, "-f", "f32le", "-ac", "1", "-ar", String(SR), "pipe:1"], { maxBuffer: 1e9 });
   const x = new Float32Array(buf.buffer, buf.byteOffset, buf.byteLength / 4);
   const t = trimToSpeech(x, SR, words, { quiet: 0.01 }); // about -40 dB under the peak, as ffmpeg's silencedetect was
   fs.writeFileSync(file, encodeWav(t.x, SR));
