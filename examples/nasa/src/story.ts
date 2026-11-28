@@ -1,10 +1,15 @@
 // The timeline of this video: docs/story.md compiled to src/generated/story.json (npm run docs), placed on the
 // measured narration (assets/audio/timings.json, from npm run voice).
 import story from "./generated/story.json";
+import { getInputProps } from "remotion";
 import timings from "../assets/audio/timings.json";
 import { createTimeline, parseWeather, mixWeather, daylight, mixDaylight, type Shot, type StoryFile, type Timings } from "./kit";
 
-export const T = createTimeline(story as unknown as StoryFile, timings as unknown as Timings);
+// The render scripts pass the current story data as input props (scripts/bundle.mjs withStory), so a cached bundle
+// built from older data renders the current story: a re-voice or a story edit needs no new bundle. Studio and the
+// CLI use the files imported above.
+const live = (getInputProps() as { storyData?: { story: unknown; timings: unknown } }).storyData;
+export const T = createTimeline((live?.story ?? story) as unknown as StoryFile, (live?.timings ?? timings) as unknown as Timings);
 export const { FPS, WIDTH, HEIGHT, SHOTS, TOTAL_FRAMES } = T;
 
 const split = (v: string | undefined) => (v ?? "").split("->").map((x) => x.trim()).filter(Boolean);

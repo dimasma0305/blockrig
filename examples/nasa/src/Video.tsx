@@ -5,7 +5,7 @@ import { AbsoluteFill, useCurrentFrame, useVideoConfig, delayRender, continueRen
 import { ThreeCanvas } from "@remotion/three";
 import { useThree } from "@react-three/fiber";
 import * as THREE from "three";
-import { applyLook, Captions, CAPTION_TOP, Soundtrack, Vignette, FlashCut, LightningFlash, DebugOverlay, applyCamera, useAssetLibrary, type AssetLibrary } from "./kit";
+import { applyLook, Captions, CAPTION_TOP, Soundtrack, Vignette, FlashCut, LightningFlash, DebugOverlay, applyCamera, useAssetLibrary, type AssetLibrary, shotClock } from "./kit";
 import { ASSETS } from "./world/assets";
 import { createProbe, loadRapier } from "./kit/collide";
 import { usePost, POST_DEFAULTS } from "./kit/post";
@@ -36,11 +36,14 @@ function Scene({ lib, rb, rapier, post = true, cam }: { lib: AssetLibrary; rb: R
   const cast = useMemo(() => buildCast(rb), [rb]);
   const { shot, local, p } = T.shotAt(time);
   const state = perform(shot, local, p, cast, world);
+  // clocks and seeds from the shot itself (shotClock), not from where it sits in the video: a re-voiced line before it
+  // moves it but does not change its frames, so its cached segment stays valid (scripts/render.mjs)
+  const clock = shotClock(shot, local);
   for (const q of cast.all) q.rig.object.updateMatrixWorld(true);
-  applyCamera(camera, cam ? { pos: new THREE.Vector3(...cam.pos), target: new THREE.Vector3(...cam.target), fov: cam.fov ?? 50, shake: 0 } : cameraFor(shot, p, local, cast, world), frame);
+  applyCamera(camera, cam ? { pos: new THREE.Vector3(...cam.pos), target: new THREE.Vector3(...cam.target), fov: cam.fov ?? 50, shake: 0 } : cameraFor(shot, p, local, cast, world), Math.round(clock * T.FPS));
   camera.updateMatrixWorld(true);
   const light = (shot as any).light as string | undefined; // docs/story.md "- light: golden": a lighting preset for this shot
-  world.update({ location: shot.location ?? "room", weather: weatherAt(shot, p), daylight: daylightAt(shot, p), time, local, camera, confetti: state.confetti, ownLight: !!(light && LIGHT_PRESETS[light]) });
+  world.update({ location: shot.location ?? "room", weather: weatherAt(shot, p), daylight: daylightAt(shot, p), time: clock, local, camera, confetti: state.confetti, ownLight: !!(light && LIGHT_PRESETS[light]) });
   // colliders are rebuilt for every shot from what is visible and where it stands then: props that move or show
   // only in some shots would otherwise leave ghost colliders from the first frame (npm run collide)
   const lastProbe = useRef<any>(null);

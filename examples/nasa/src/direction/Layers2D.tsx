@@ -3,7 +3,7 @@
 // ACCESS GRANTED, and the cut to black at the end.
 import { AbsoluteFill, useCurrentFrame, spring, interpolate } from "remotion";
 import { loadFont } from "@remotion/google-fonts/Montserrat";
-import { rng } from "blockrig/video";
+import { rng, shotClock } from "blockrig/video";
 import type { Timeline } from "../kit";
 
 const { fontFamily } = loadFont("normal", { weights: ["800"], subsets: ["latin"] });
@@ -23,7 +23,7 @@ export const Layers2D: React.FC<{ timeline: Timeline }> = ({ timeline: T }) => {
   // the rewind: the last 0.9 s of s03 and the first 0.5 s of s04
   const rewindIn = shot.id === "s04" ? local - (shot.dur - 0.9) : shot.id === "s05" ? 0.9 + local : -1;
   if (rewindIn >= 0 && rewindIn < 1.4) {
-    const r = rng(frame * 7 + 1), k = rewindIn < 0.9 ? rewindIn / 0.9 : 1 - (rewindIn - 0.9) / 0.5;
+    const r = rng(Math.round(shotClock(shot, local) * fps) * 7 + 1), k = rewindIn < 0.9 ? rewindIn / 0.9 : 1 - (rewindIn - 0.9) / 0.5;
     out.push(<AbsoluteFill key="rw" style={{ background: `rgba(20,10,40,${0.35 * k})` }}>
       {Array.from({ length: 9 }, (_, i) => <div key={i} style={{ position: "absolute", left: 0, right: 0, top: `${r() * 100}%`, height: `${1 + r() * 4}%`, background: `rgba(255,255,255,${0.25 * k})`, transform: `translateX(${(r() - 0.5) * 20}%)` }} />)}
       <div style={{ position: "absolute", top: "10%", left: "7%", fontFamily, fontSize: 92, color: "#fff", WebkitTextStroke: "10px #000", paintOrder: "stroke fill", opacity: k }}>◀◀ REWIND</div>
