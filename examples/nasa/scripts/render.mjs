@@ -31,12 +31,15 @@ const debug = has("--debug"), roblox = !has("--no-roblox") && fs.existsSync("ass
 const only = (after("--only") ?? "").split(",").filter(Boolean), fresh = has("--fresh");
 const out = `out/${story.slug}${roblox ? "" : "-cc0"}${debug ? "-debug" : ""}.mp4`;
 const inputProps = { debug, roblox }, props = withStory(inputProps); // props: what the video gets (with the story data)
-const concurrency = Number(process.env.CONCURRENCY) || 8; // measured fastest on an RTX 4060 laptop (remotion.config.ts)
+// 4 tabs in the one shared browser: measured on an RTX 4060 laptop (scripts/bench.mjs, SHARED=1), 4 tabs draw 15
+// frames/s and start in 7.5 s, 8 tabs 10-11 frames/s and 10 s (full render under the same load: 107 s vs 167 s).
+// remotion.config.ts keeps 8 for the plain Remotion CLI, which starts a fresh browser each time.
+const concurrency = Number(process.env.CONCURRENCY) || 4;
 const CRF = 18, CACHE = path.resolve("out/.cache"), SHOTS = path.join(CACHE, "shots");
 fs.mkdirSync(SHOTS, { recursive: true });
-// ffmpeg never reads stdin (-nostdin, stdin closed): run from a background shell, an open stdin left the soundtrack
-// mix waiting for keyboard input for hours. And no ffmpeg step may take longer than 10 minutes.
-const ffmpeg = (a) => execFileSync("ffmpeg", ["-nostdin", ...a], { stdio: ["ignore", "pipe", "pipe"], timeout: 600000 });
+// ffmpeg never reads stdin (-nostdin, stdin closed: from a background shell it can wait on it), and no ffmpeg step
+// may take longer than 10 minutes: a stuck step fails the render instead of holding it for hours.
+const ffmpeg = (a) => execFileSync("ffmpeg", ["-nostdin", ...a], { stdio: ["ignore", "pipe", "pipe"], timeout: 600000, maxBuffer: 2 ** 31 - 1 });
 const sha = (...parts) => { const h = crypto.createHash("sha1"); for (const p of parts) h.update(typeof p === "string" ? p : JSON.stringify(p)); return h.digest("hex").slice(0, 16); };
 
 // ---- what the frames depend on besides the code: the assets a frame can show (not the audio), the timings
@@ -134,29 +137,22 @@ for (const run of runs) {
 fs.writeFileSync(latestFile, JSON.stringify(latest, null, 1));
 await browser.close({ silent: true });
 
-// ---- the soundtrack, mixed by ffmpeg from the same timeline the video uses (voice clips on their shots at full
-// volume, music sections at 0.2, as blockrig/remotion Soundtrack plays them): no browser, about a second
-const audio = path.join(CACHE, `audio-${sha(audioKey, story.shots.map((s) => s.id), total, fps, 2)}.m4a`);
+// ---- the soundtrack, mixed from the same timeline the video uses (voice clips on their shots at full volume, music
+// sections at 0.2, as blockrig/remotion Soundtrack plays them). ffmpeg decodes each clip and encodes the result; the
+// mix itself is a sum in Node, at exact sample offsets. ffmpeg's amix over many delayed inputs hung on some runs (1 in 4
+// on the template, for hours on a 49-input video) and with a fixed-length pad gave a different length on some runs.
+const audio = path.join(CACHE, `audio-${sha(audioKey, story.shots.map((s) => s.id), total, fps, 3)}.m4a`);
 if (!fs.existsSync(audio) || fresh) {
   t = Date.now();
-  const inputs = [], parts = [];
-  for (const s of shots) {
-    const f = path.resolve("assets", `audio/${s.id}.wav`);
-    if (!timings.clips?.[s.id] || !fs.existsSync(f)) continue;
-    const ms = Math.round((s.start / fps) * 1000), i = inputs.push(f) - 1;
-    // the clip plays until its shot's sequence ends (+0.5 s), as the Sequence in Soundtrack does
-    parts.push(`[${i}:a]atrim=0:${((s.end - s.start) / fps + 0.5).toFixed(3)},adelay=${ms}|${ms},volume=1[a${i}]`);
-  }
-  for (const m of timings.music ?? []) {
-    if (!m.file) continue;
-    const f = path.resolve("assets", m.file); if (!fs.existsSync(f)) continue;
-    const ms = Math.round(Math.round(m.from * fps) / fps * 1000), len = Math.max(1, Math.round((m.to - m.from) * fps)) / fps, i = inputs.push(f) - 1;
-    parts.push(`[${i}:a]atrim=0:${len.toFixed(3)},adelay=${ms}|${ms},volume=0.2[a${i}]`);
-  }
-  const length = (total / fps).toFixed(3);
-  const graph = inputs.length ? `${parts.join(";")};${inputs.map((_, i) => `[a${i}]`).join("")}amix=inputs=${inputs.length}:normalize=0:dropout_transition=0,apad,atrim=0:${length}[out]`
-    : `anullsrc=r=48000:cl=stereo,atrim=0:${length}[out]`;
-  ffmpeg(["-y", "-v", "error", ...inputs.flatMap((f) => ["-i", f]), "-filter_complex", graph, "-map", "[out]", "-ar", "48000", "-ac", "2", "-c:a", "aac", "-b:a", "192k", audio]);
+  const RATE = 48000, at = (sec) => Math.round(sec * RATE), mix = new Float32Array(at(total / fps) * 2);
+  const decode = (f) => { const b = ffmpeg(["-v", "error", "-i", f, "-f", "f32le", "-ar", String(RATE), "-ac", "2", "pipe:1"]); return new Float32Array(b.buffer, b.byteOffset, b.length / 4); };
+  const add = (f, from, len, volume) => { const x = decode(f), o = at(from) * 2, n = Math.min(x.length, at(len) * 2, mix.length - o); for (let i = 0; i < n; i++) mix[o + i] += x[i] * volume; };
+  // a clip plays until its shot's sequence ends (+0.5 s), as the Sequence in Soundtrack does
+  for (const s of shots) { const f = path.resolve("assets", `audio/${s.id}.wav`); if (timings.clips?.[s.id] && fs.existsSync(f)) add(f, s.start / fps, (s.end - s.start) / fps + 0.5, 1); }
+  for (const m of timings.music ?? []) { const f = m.file && path.resolve("assets", m.file); if (f && fs.existsSync(f)) add(f, Math.round(m.from * fps) / fps, Math.max(1, Math.round((m.to - m.from) * fps)) / fps, 0.2); }
+  const raw = path.join(CACHE, "soundtrack.f32"); fs.writeFileSync(raw, Buffer.from(mix.buffer));
+  ffmpeg(["-y", "-v", "error", "-f", "f32le", "-ar", String(RATE), "-ac", "2", "-i", raw, "-c:a", "aac", "-b:a", "192k", audio]);
+  fs.rmSync(raw);
   lap("soundtrack", t);
 } else times.push("soundtrack (cached)");
 
