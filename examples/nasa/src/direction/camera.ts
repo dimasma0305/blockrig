@@ -49,6 +49,7 @@ function shotCamera(shot: Shot, p: number, local: number, cast: Cast, world: Wor
     case "s85": return { pos: L.clone().add(V(-2.0, 1.6, -5.4)), target: L.clone().add(V(0.8, 0.5, 0)), fov: 50, shake: 0 }; // the cracked key on my laptop, Mom frozen with the router behind
     case "s86": return lapCam(5 - 2 * e, -0.4);
     case "s87": { const h = head(friend), sc = world.friendRoom.screen.position; return { pos: h.clone().add(V(-1.2, 1.0, 2.8)), target: sc.clone().lerp(h, 0.2), fov: 46, shake: 0 }; }
+    case "s91": { const h = head(friend), sc = world.friendRoom.screen.position; return { pos: h.clone().add(V(-2.2, 0.4, 4.4)), target: h.clone().lerp(sc, 0.25).add(V(0, -0.3, 0)), fov: 42, shake: 0 }; } // close on him, the sticker on the screen beside him
     case "s88": { const h = head(friend), sc = world.friendRoom.screen.position; return { pos: h.clone().add(V(-3.2, 0.6, 5.6)), target: h.clone().lerp(sc, 0.4).add(V(0, -0.4, 0)), fov: 46, shake: 0 }; }
     // ---- the hook: the street where everyone hacks, crane down from above to street level
     case "s01": { const T = LOCATIONS.town; return move([V(T.x - 26, 30, T.z + 34), V(T.x - 4, -4, T.z + 8)], [V(T.x - 10, 5.5, T.z + 21), V(T.x - 1, 2.6, T.z - 8)], p, 58); } // aims at the crowd on the way down: faces clear of the captions
@@ -58,7 +59,7 @@ function shotCamera(shot: Shot, p: number, local: number, cast: Cast, world: Wor
     case "s03": { const h = head(me); return move([h.clone().add(V(2.6, 0.3, -1.4)), h.clone().add(V(0, -0.5, 0))], [V(-1.5, 6.5, -9.5), V(1.6, 2.8, -1.2)], p, 50); }
     // ---- nursery
     case "s04": { const h = head(me); return move([h.clone().add(V(5.5, 2.2, 7)), h.clone().add(V(0, -0.4, 0))], [h.clone().add(V(3, 1.2, 4.2)), h.clone().add(V(0, -0.3, 0))], p, 48); }
-    case "s05": { const h = head(me), t = world.tablet.position.clone(); const back = h.clone().sub(t).setY(0).normalize(); return { pos: h.clone().addScaledVector(back, 4.5).add(V(0.8, 2.2, 0)), target: t.clone().lerp(h, 0.35).add(V(0, -0.4, 0)), fov: 50, shake: 0 }; }
+    case "s05": { const h = head(me), t = world.tablet.position.clone(); const back = h.clone().sub(t).setY(0).normalize(); return { pos: h.clone().addScaledVector(back, 4.5).add(V(0.8, 2.2, 0)), target: t.clone().add(V(0, 1.1, 0)), fov: 50, shake: 0 }; }
     case "s06": return on(me, 0.35, 5.2, 0.4, 44);
     case "s07": { const b = world.nursery.baby, m = head(dad).lerp(head(mom), 0.5); return { pos: b.clone().add(V(2.5, 5.5, 5)), target: m.add(V(0, -1.6, 0)), fov: 50, shake: 0 }; }
     case "s08": return on(mom, -0.25, 6.5, 0.2, 40, p, 0.1);
@@ -74,7 +75,7 @@ function shotCamera(shot: Shot, p: number, local: number, cast: Cast, world: Wor
     case "s17": return shaken(on(mom, 0.9, 9, 1.2, 48), 0.04);
     case "s18": return on(friend, 0.4, 3.5, 1.0, 42);
     // ---- certified at three
-    case "s19": return on(me, 0.1, 4.2, 0.4, 42);
+    case "s19": return fromFloor(head(me), 0.3, 0.2, 40); // me holding the certificate up, toward the window side
     case "s20": return fromFloor(mid2(me, mom), -1.5, 1.6, 50);
     case "s21": { const h = head(me); return { pos: h.clone().add(V(0.4, 1.4, -5.5)), target: h.clone().add(V(0.6, -0.9, 0)), fov: 40, shake: 0 }; }
     case "s22": return fromFloor(mid2(me, dad), 0.5, 1.4, 46);
@@ -110,7 +111,7 @@ function shotCamera(shot: Shot, p: number, local: number, cast: Cast, world: Wor
     case "s49": return fromFloor(head(mom), 0.8, 0.5, 34);
     case "s50": { const h = head(me), k = world.props.pkg.position; return { pos: h.clone().add(V(1.4, 0.6, 2.4)), target: k.clone().add(V(0, 2, 0)), fov: 46, shake: 0 }; }
     case "s51": return fromFloor(head(mom), 2.5, 0.8, 52);
-    case "s52": { const h = head(me); return { ...orbit(h.clone().add(V(0, -0.8, 0)), 8.5 - 3 * e, -2.4, -4.0, 2.2, p, 48), shake: 0.03 + 0.05 * e }; } // swings round the window side (the desk blocks the other)
+    case "s52": return { ...lapCam(4.8 - 1.4 * e, -0.8), shake: 0.03 + 0.04 * e }; // the three attacks on my laptop, pushing in
     case "s53": return shaken(fromFloor(head(me), 0.6, 2.2, 38), 0.09);
     case "s55": return fromFloor(head(dad), 0.6, 0.4, 34);
     case "s56": return on(me, 0.05, 2.3, 0.15, 36);

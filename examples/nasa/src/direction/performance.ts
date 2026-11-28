@@ -30,8 +30,8 @@ const faceOf = (shot: Shot, who: string, fallback = "neutral") => shot.faces?.[w
 /** The story was rewritten (v3, 37 shots); its shots reuse the staging of the matching earlier shots, by their old
  *  ids. The new beats are s80-s90: Mitnick (s80), the help desk call (s81-s83), Mom's Wi-Fi (s84-s85), Log4Shell (s86),
  *  the UFO hunt (s87-s88), the newspaper (s89-s90). */
-const LEGACY: Record<string, string> = { s01: "s01", s02: "s02", s03: "s89", s04: "s90", s05: "s04", s06: "s08", s07: "s07", s08: "s09", s09: "s10", s10: "s11",
-  s11: "s13", s12: "s14", s13: "s80", s14: "s81", s15: "s82", s16: "s83", s17: "s84", s18: "s85", s19: "s86", s20: "s87", s21: "s88", s22: "s34", s23: "s35",
+const LEGACY: Record<string, string> = { s01: "s01", s02: "s02", s03: "s89", s04: "s90", s05: "s04", s06: "s08", s07: "s07", s07b: "s05", s08: "s09", s09: "s10", s10: "s11",
+  s11: "s13", s12: "s14", s13: "s80", s14: "s81", s15: "s82", s16: "s83", s17: "s84", s18: "s85", s19: "s86", s20: "s87", s21: "s88", s21b: "s91", s16a: "s19", s16b: "s19", s16c: "s20", s18a: "s28", s18b: "s29", s22: "s34", s23: "s35",
   s24: "s36", s25: "s38", s26: "s39", s27: "s52", s28: "s53", s29: "s55", s30: "s56", s31: "s57", s32: "s59", s33: "s61", s34: "s64", s35: "s68", s36: "s69", s37: "s70" };
 export const legacy = (id: string) => LEGACY[id] ?? id;
 
@@ -70,7 +70,7 @@ export function perform(shot: Shot, local: number, p: number, cast: Cast, world:
   P.juicePile.visible = n <= 3 || (n >= 42 && n <= 58); for (const b of P.books) b.visible = nine; P.sticky.visible = nine; P.badgeWall.visible = nine; P.calendar.visible = n >= 41;
   world.mon.set(s.screen ?? (n >= 34 ? "PRACTICE TABS" : ""), p); world.lap.set(s.screen ?? (n >= 34 ? "PRACTICE TABS" : ""), p);
   // the laptop on the desk edge is only in the hook and its return (it blocks the window-side cameras otherwise)
-  world.lap.visible = world.lap.userData.base.visible = n <= 3 || (n >= 54 && n <= 57) || [80, 82, 85, 86].includes(n) || n >= 89; // my laptop: the hook and the shots that read its screen
+  world.lap.visible = world.lap.userData.base.visible = n <= 3 || (n >= 54 && n <= 57) || [52, 53, 80, 82, 85, 86].includes(n) || n >= 89; // my laptop: the hook and the shots that read its screen
   // the countdown above my head
   world.timer.visible = !!s.timer && !(id === "s57" && p > 0.45);
   const R = world.room, room = shot.location === "room";
@@ -117,6 +117,11 @@ export function perform(shot: Shot, local: number, p: number, cast: Cast, world:
     case n === 87 || n === 88: {
       const at = world.friendRoom.desk;
       stand(friend, at, n === 87 ? PI : PI + 2.6, n === 88 ? [{ clip: C.cheer, speed: 0.8 }] : [{ clip: C.type }], faceOf(shot, "friend"));
+      break;
+    }
+    case n === 91: { // "Kurenaif... you're beautiful even in space": hands to his cheeks, gazing at the sticker
+      const at = world.friendRoom.desk;
+      stand(friend, at, PI + 2.2, [{ clip: C.holdUp, weight: 0.8 }, { clip: C.tilt }], faceOf(shot, "friend", "smug"));
       break;
     }
     // ------------------------------------------------ the hook: a world where everyone hacks (grown-ups, kids, everyone)
@@ -188,7 +193,7 @@ export function perform(shot: Shot, local: number, p: number, cast: Cast, world:
     case n >= 19 && n <= 22: {
       P.juice.visible = true; P.juice.position.copy(R.keys).add(V(-0.2, 0, -1.6));
       P.yogurt.visible = true; P.workbook.visible = true; P.workbook.position.copy(R.keys).add(V(0.4, 0, id === "s19" ? 2.2 : 0.9));
-      if (id === "s19") { chair(me, [{ clip: C.holdUp }], faceOf(shot, "hero"), PI); P.cert.visible = true; inHand(P.cert, me, "RightHand", V(-0.55, 0.35, 0.35)); P.yogurt.position.copy(R.keys).add(V(-0.3, 0, 1.6)); }
+      if (id === "s19") { chair(me, [{ clip: C.holdUp }], faceOf(shot, "hero"), 0.9); P.cert.visible = true; inHand(P.cert, me, "RightHand", V(-0.55, 0.35, 0.35)); P.yogurt.position.copy(R.keys).add(V(-0.3, 0, 1.6)); }
       else if (id === "s20") {
         chair(me, [], faceOf(shot, "hero"), 0.9); P.yogurt.position.copy(R.keys).add(V(-0.3, 0, 1.6));
         stand(mom, momSide, cheat(momSide, R.chair), [{ clip: C.point, weight: 0.7 }], faceOf(shot, "mom"));
@@ -300,6 +305,13 @@ export function perform(shot: Shot, local: number, p: number, cast: Cast, world:
   const tagOn: [THREE.Sprite, Person][] = n === 4 || n === 6 ? [[world.tags.hero, me]] : [9, 11, 16, 18].includes(n) ? [[world.tags.hero, me], [world.tags.friend, friend], [world.tags.tm1, tm1], [world.tags.tm2, tm2]] : [];
   for (const t of Object.values(world.tags)) t.visible = false;
   for (const [t, q] of tagOn) { if (!q.rig.object.visible) continue; q.rig.jointPosition("Neck", tmp); t.visible = true; t.position.copy(tmp).add(V(0, 1.6 * q.rig.object.scale.y + 0.35, 0)); }
+  // floating hearts around my best friend in his kurenaif moments
+  const simping = ["s11", "s88", "s91"].includes(id) && friend.rig.object.visible;
+  world.hearts.forEach((h, i) => {
+    h.visible = simping; if (!simping) return;
+    friend.rig.jointPosition("Neck", tmp); const k = (local * 0.45 + h.userData.phase) % 1, a = h.userData.phase * Math.PI * 2 + local * 0.8, r = 1.1 * friend.rig.object.scale.y;
+    h.position.set(tmp.x + Math.cos(a) * r, tmp.y + 0.2 + k * 2.6, tmp.z + Math.sin(a) * r); const sc = 0.55 * Math.sin(k * Math.PI); h.scale.set(sc, sc, 1);
+  });
   // the countdown floats above my head
   if (world.timer.visible) { me.rig.jointPosition("Neck", tmp); world.timer.position.copy(tmp).add(V(0, 1.7 * me.rig.object.scale.y + 0.45, 0)); world.timer.set(s.timer, p); }
   return out;

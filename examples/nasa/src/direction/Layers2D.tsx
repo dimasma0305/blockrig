@@ -38,7 +38,7 @@ export const Layers2D: React.FC<{ timeline: Timeline }> = ({ timeline: T }) => {
   // the explainer: what the jargon means (docs/story.md `note:`), a sticker under the age card
   if (s.note) {
     const sp = spring({ frame: Math.round((local - 0.25) * fps), fps, config: { damping: 13, stiffness: 160 } });
-    out.push(<div key="note" style={{ position: "absolute", top: s.title ? "19%" : "10%", left: "50%", transform: `translateX(-50%) scale(${Math.max(0, sp)}) rotate(-2deg)`, maxWidth: "84%", textAlign: "center",
+    out.push(<div key="note" style={{ position: "absolute", top: s.title || s.timer ? "19%" : "10%", left: "50%", transform: `translateX(-50%) scale(${Math.max(0, sp)}) rotate(-2deg)`, maxWidth: "84%", textAlign: "center",
       background: "#ffffff", color: "#111", border: "8px solid #111", borderRadius: 28, padding: "14px 34px", fontFamily, fontWeight: 800, fontSize: 58, lineHeight: 1.1, boxShadow: "0 10px 0 rgba(0,0,0,0.45)" }}>{s.note}</div>);
   }
   // ACCESS GRANTED: a green flash

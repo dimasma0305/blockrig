@@ -83,7 +83,7 @@ export function buildWorld(gl: THREE.WebGLRenderer, scene: THREE.Scene, lib: Lib
     pkgOpen: at(lib.model("cardboardBoxOpen", { height: 4.2 }), room.pkg.x, 0, room.pkg.z, 0.25),
     pkgLabel: P.packageLabel(), ball: P.redBall(), juice: P.juiceBox(), yogurt: P.yogurt(), workbook: P.book("OSWE", "#6a4c93"),
     juicePile: new THREE.Group(), router: P.router(), plate: plate(), suitcase: P.suitcase("#2f6fd6", true, ["CODEGATE", "SECCON"]), trophyBig: P.trophy(2.6), plushInCase: P.dragonPlush(0.5),
-    sunscreen: P.sunscreen(), receipt: P.sheet(1.1, 1.6), report: P.sheet(1.3, 1.7), sticky: P.stickyNote(), calendar: calendar(),
+    sunscreen: P.toyRocket(), receipt: P.sheet(1.1, 1.6), report: P.sheet(1.3, 1.7), sticky: P.stickyNote(), calendar: calendar(),
     books: [P.book("OSEP", "#1d3557", 1.4, 1.9), P.book("OSED", "#e63946", 1.4, 1.9)], phone: P.phone(), sandwich: P.sandwich(), cert: P.sheet(1.6, 1.1),
     plush: P.dragonPlush(0.42), fanFlag: fanFlag(0.9), milk: P.milkBottle(), badges: [P.badge("DEF CON CTF"), P.badge("SECCON", "#1d3557")], badgeWall: banner(["CTF BADGES"], 2.4, 1.4, "#14213d", "#fff", "#fca311"),
   };
@@ -212,6 +212,9 @@ export function buildWorld(gl: THREE.WebGLRenderer, scene: THREE.Scene, lib: Lib
   const pmrem = new THREE.PMREMGenerator(gl), envs: Record<string, THREE.Texture> = {};
   const env = (name: string) => (envs[name] ??= pmrem.fromEquirectangular(lib.sky(name)).texture);
   const timer = timerTag(); timer.visible = false; root.add(timer);
+  // pink hearts that float up around my best friend whenever kurenaif is on his mind
+  const heartTex = (() => { const cv = document.createElement("canvas"); cv.width = cv.height = 128; const g = cv.getContext("2d")!; g.fillStyle = "#ff5fae"; g.font = "110px serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("❤", 64, 70); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+  const hearts = Array.from({ length: 7 }, (_, i) => { const h = new THREE.Sprite(new THREE.SpriteMaterial({ map: heartTex, transparent: true, depthWrite: false, toneMapped: false })); h.visible = false; h.userData.noCollide = true; h.userData.phase = i / 7; root.add(h); return h; });
   // hacker usernames over the kids' heads (the baby and the preschool), and my name sign in the nursery
   const tags = { hero: nameTag("0xDEAF"), friend: nameTag("kur3n4if", "#ff7ad9"), tm1: nameTag("r00tkit", "#ffd166"), tm2: nameTag("nullbyte", "#7ad7ff") };
   for (const t of Object.values(tags)) root.add(t);
@@ -223,7 +226,7 @@ export function buildWorld(gl: THREE.WebGLRenderer, scene: THREE.Scene, lib: Lib
 
   const skyFor = (d: Daylight) => (d.stars > 0.6 ? "night" : d.sunDir[1] < 0.5 ? "golden" : "day");
   return {
-    root, lib, room, lap, nursery, town, tags, pre, hall, friendRoom, props, mon, babyScreen, babyLaptop, tcp, tablet, lobbyBoard, timer, restOn,
+    root, lib, room, lap, nursery, town, tags, hearts, pre, hall, friendRoom, props, mon, babyScreen, babyLaptop, tcp, tablet, lobbyBoard, timer, restOn,
     update(o: { location: string; weather: Weather; daylight: Daylight; time: number; local: number; camera: THREE.Camera; ownLight?: boolean; confetti?: { at: THREE.Vector3; t: number } | null }) {
       const focus = (LOCATIONS as any)[o.location] ?? LOCATIONS.room;
       lamps.show(o.location);

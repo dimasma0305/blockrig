@@ -89,6 +89,13 @@ export function dragonPlush(s = 1) {
 export function packageLabel() { return banner(["OPEN AFTER", "NASA"], 3.0, 1.6, "#fff3cf", "#c1121f", "#c1121f"); }
 export function stickyNote(text = "TRY HARDER") { return banner([text], 0.9, 0.9, "#ffe94d", "#222222", "#e0c200"); }
 
+/** A toy rocket (Dad's gift: the next objective is SpaceX): white body, red nose and fins, held upright. */
+export function toyRocket() {
+  const white = std("#f4f4f4", { roughness: 0.35 }), red = std("#d61f2c", { roughness: 0.4 });
+  const g = grp(mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.9, 16), white, 0, 0.55, 0), mesh(new THREE.ConeGeometry(0.18, 0.35, 16), red, 0, 1.17, 0), mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.04, 12), std("#3a86ff"), 0, 0.7, 0.18, 0));
+  for (let i = 0; i < 3; i++) { const fin = mesh(new THREE.BoxGeometry(0.04, 0.3, 0.22), red, Math.sin((i * 2 * Math.PI) / 3) * 0.2, 0.2, Math.cos((i * 2 * Math.PI) / 3) * 0.2); fin.rotation.y = (i * 2 * Math.PI) / 3; g.add(fin); }
+  return g;
+}
 /** The Wi-Fi router Mom changes the password on: a box with two antennas and blinking lights. */
 export function router() {
   const g = grp(mesh(new THREE.BoxGeometry(1.4, 0.32, 0.9), std("#f2f2f2", { roughness: 0.4 }), 0, 0.16, 0));

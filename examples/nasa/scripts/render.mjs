@@ -125,9 +125,9 @@ if (!fs.existsSync(audio) || fresh) {
     parts.push(`[${i}:a]atrim=0:${len.toFixed(3)},adelay=${ms}|${ms},volume=0.2[a${i}]`);
   }
   const length = (total / fps).toFixed(3);
-  const graph = inputs.length ? `${parts.join(";")};${inputs.map((_, i) => `[a${i}]`).join("")}amix=inputs=${inputs.length}:normalize=0:dropout_transition=0,apad,atrim=0:${length}[out]`
+  const graph = inputs.length ? `${parts.join(";")};${inputs.map((_, i) => `[a${i}]`).join("")}amix=inputs=${inputs.length}:normalize=0:dropout_transition=0,apad=whole_dur=${length}[out]`
     : `anullsrc=r=48000:cl=stereo,atrim=0:${length}[out]`;
-  execFileSync("ffmpeg", ["-y", "-v", "error", ...inputs.flatMap((f) => ["-i", f]), "-filter_complex", graph, "-map", "[out]", "-ar", "48000", "-ac", "2", "-c:a", "aac", "-b:a", "192k", audio]);
+  execFileSync("ffmpeg", ["-y", "-v", "error", ...inputs.flatMap((f) => ["-i", f]), "-filter_complex", graph, "-map", "[out]", "-t", length, "-ar", "48000", "-ac", "2", "-c:a", "aac", "-b:a", "192k", audio]);
   lap("soundtrack", t);
 } else times.push("soundtrack (cached)");
 

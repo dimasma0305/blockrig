@@ -8,8 +8,8 @@ size: 1080x1920
 # Hack NASA Before Ten
 
 - **Hook (first 2 s):** In this world, every kid has to hack NASA before they turn ten. If you fail... the government removes you.
-- **Plot:** Raised to hack NASA, I try every real trick for nine years (Mitnick's phone con, aircrack-ng, Log4Shell, Heartbleed) while my best friend hunts UFOs like Gary McKinnon; with three seconds left Dad, eating a sandwich, asks if I tried admin/admin. It works. The next objective is the Sun.
-- **Twist:** nine years of training, beaten by the default password; then "hack the Sun before eleven" ("After the Sun").
+- **Plot:** Raised to hack NASA, I try every real trick for nine years (Mitnick's phone con, OSCP+ that expires, an AI that beats me to every bug bounty, aircrack-ng, Log4Shell, Heartbleed, prompt injection, deepfakes, a poisoned npm package) while my best friend hunts UFOs like Gary McKinnon; with three seconds left Dad, eating a sandwich, asks if I tried admin/admin. It works. The next objective is SpaceX.
+- **Twist:** nine years of training, beaten by the default password; then "hack SpaceX before eleven" ("After SpaceX").
 - **Real references** (each explained on screen): Jonathan James (NASA, 1999), sudo and the xkcd sandwich, Kevin Mitnick's social engineering, aircrack-ng, Log4Shell, Heartbleed, Gary McKinnon's UFO hunt, SQL injection, phishing, zero-days, default passwords; CTFs with Project SEKAI and PPP; kurenaif.
 - **Comment bait:** what's your hacker name?
 - **Length:** ~1:45, 37 shots, every line with its own speaker voice; one silent beat (the last shot).
@@ -125,6 +125,21 @@ How to write a shot (scripts/docs.mjs compiles this file into src/generated/stor
 - camera: two-shot, Dad and Mom
 - emotion: flat
 - faces: dad=neutral, mom=happy
+- time: day
+- mood: funny
+- light: indoor
+
+### s07b · nursery
+> Our bedtime stories were LiveOverflow and John Hammond videos.
+
+- captions: OUR *BEDTIME* STORIES | WERE *LIVEOVERFLOW* | AND JOHN *HAMMOND* | VIDEOS.
+- say: Our bedtime stories were Live-Overflow and John Hammond videos.
+- action: a tablet on the side table plays the real LiveOverflow and John Hammond videos; baby me watches, sleepy
+- camera: over the baby's shoulder onto the tablet
+- emotion: flat
+- faces: hero=sleepy
+- screen: BEDTIME PLAYLIST
+- note: real: two of the biggest hacking YouTubers
 - time: day
 - mood: funny
 - light: indoor
@@ -256,6 +271,47 @@ How to write a shot (scripts/docs.mjs compiles this file into src/generated/stor
 - mood: funny
 - light: indoor
 
+### s16a · room
+> At four, I passed OSCP+, the hardest hacking exam for adults.
+
+- captions: AT *FOUR*, | I PASSED *OSCP+*, | THE HARDEST HACKING | EXAM FOR *ADULTS*.
+- say: At four, I passed O-S-C-P-plus, the hardest hacking exam for adults.
+- action: I hold up my OSCP+ certificate in the gaming chair
+- camera: front, the certificate up close
+- emotion: excited
+- faces: hero=laugh
+- title: AGE 4
+- note: real: since 2024, OSCP+ expires every 3 years
+- mood: happy
+- time: day
+- light: indoor
+
+### s16b · room
+> It expires in three years!
+
+- captions: IT *EXPIRES* | IN THREE *YEARS*!
+- speaker: me
+- action: I read the small print on the certificate
+- camera: close on me and the certificate
+- emotion: shocked
+- faces: hero=shocked
+- mood: funny
+- time: day
+- light: indoor
+
+### s16c · room
+> So does your childhood.
+
+- captions: SO DOES YOUR | *CHILDHOOD*.
+- speaker: mom
+- action: Mom, without looking up from her phone
+- camera: two-shot, Mom and me
+- emotion: flat
+- faces: mom=neutral, hero=sad
+- mood: funny
+- time: day
+- light: indoor
+
 ### s17 · room
 > At five, Mom changed the Wi-Fi password so I'd go outside.
 
@@ -283,6 +339,36 @@ How to write a shot (scripts/docs.mjs compiles this file into src/generated/stor
 - note: a real Wi-Fi password cracker
 - time: day
 - mood: funny
+- light: indoor
+
+### s18a · room
+> At six, I tried bug bounties. In 2026, I'm competing against AI.
+
+- captions: AT *SIX*, | I TRIED BUG *BOUNTIES*. | IN 2026, I'M | COMPETING AGAINST *AI*.
+- say: At six, I tried bug bounties. In twenty-twenty-six, I'm competing against A-I.
+- action: dinosaur pyjamas; the bug bounty leaderboard on my screen: #1 is an AI
+- camera: over my shoulder onto the screen
+- emotion: neutral
+- faces: hero=determined
+- title: AGE 6
+- screen: AI LEADERBOARD
+- note: real: in 2025 an AI hacker topped HackerOne's leaderboard
+- mood: funny
+- time: day
+- light: indoor
+
+### s18b · room
+> My report: duplicate. The AI found it four seconds earlier.
+
+- captions: MY REPORT: | *DUPLICATE*. | THE AI FOUND IT | FOUR SECONDS *EARLIER*.
+- say: My report: duplicate. The A-I found it four seconds earlier.
+- action: my report closed as DUPLICATE, found by the AI 4 seconds before me
+- camera: push in on the screen
+- emotion: sad
+- faces: hero=sad
+- screen: DUPLICATE
+- mood: funny
+- time: day
 - light: indoor
 
 ### s19 · room
@@ -324,6 +410,21 @@ How to write a shot (scripts/docs.mjs compiles this file into src/generated/stor
 - camera: close on his face, the screen beside him
 - emotion: excited
 - faces: friend=laugh
+- screen: UFO FOUND
+- time: day
+- mood: funny
+- light: indoor
+
+### s21b · friend
+> Kurenaif... you're beautiful even in space.
+
+- captions: *KURENAIF*... | YOU'RE BEAUTIFUL | EVEN IN *SPACE*.
+- speaker: friend
+- say: Kurenaifu... you're beautiful even in space.
+- action: he gazes at the kurenaif sticker on the screen, hands to his cheeks, hearts floating round his head
+- camera: close on him, the sticker beside him
+- emotion: whisper
+- faces: friend=smug
 - screen: UFO FOUND
 - time: day
 - mood: funny
@@ -397,11 +498,12 @@ How to write a shot (scripts/docs.mjs compiles this file into src/generated/stor
 - light: indoor
 
 ### s27 · room
-> Last minute: SQL injection, phishing, a zero-day I wrote in my sleep.
+> Last minute: prompt injection on NASA's chatbot, a deepfake of the boss's voice, a poisoned npm package.
 
-- captions: LAST *MINUTE*: | *SQL* INJECTION, | *PHISHING*, | A *ZERO-DAY* I WROTE | IN MY *SLEEP*.
-- say: Last minute: sequel injection, phishing, a zero-day I wrote in my sleep.
-- action: I type like mad; the screen flashes ' OR 1=1 --, a fake login email, an exploit
+- captions: LAST *MINUTE*: | PROMPT *INJECTION* | ON NASA'S *CHATBOT*, | A *DEEPFAKE* OF | THE BOSS'S VOICE, | A *POISONED* | NPM PACKAGE.
+- say: Last minute: prompt injection on NASA's chatbot, a deepfake of the boss's voice, a poisoned N-P-M package.
+- note: the biggest attacks of 2025-26
+- action: I type like mad; the screen flashes a chatbot (ignore previous instructions... Nice try.), a deepfake voice call, a poisoned npm package
 - camera: fast orbit round me at the desk
 - emotion: excited
 - faces: hero=determined
@@ -485,17 +587,18 @@ How to write a shot (scripts/docs.mjs compiles this file into src/generated/stor
 - light: indoor
 
 ### s33 · room
-> New objective: hack the Sun before eleven.
+> New objective: hack SpaceX before eleven.
 
-- captions: NEW *OBJECTIVE*: | HACK THE *SUN* | BEFORE *ELEVEN*.
+- captions: NEW *OBJECTIVE*: | HACK *SPACEX* | BEFORE *ELEVEN*.
+- say: New objective: hack Space-X before eleven.
 - speaker: system
 - action: a cheerful notification; a new countdown over my head
 - camera: push in on me
 - emotion: excited
 - faces: hero=shocked
 - timer: 11TH BIRTHDAY IN 365 DAYS
-- screen: NEW OBJECTIVE: HACK THE SUN
-- note: the next rule
+- screen: NEW OBJECTIVE: HACK SPACEX
+- note: the next rule: SpaceX builds real rockets
 - time: day
 - mood: funny
 - light: indoor
@@ -505,7 +608,7 @@ How to write a shot (scripts/docs.mjs compiles this file into src/generated/stor
 
 - captions: START *EARLIER* | THIS TIME.
 - speaker: dad
-- action: Dad hands me a tiny bottle of sunscreen
+- action: Dad hands me a toy rocket
 - camera: two-shot, the bottle between us
 - emotion: neutral
 - faces: dad=happy, hero=dazed
@@ -529,11 +632,11 @@ How to write a shot (scripts/docs.mjs compiles this file into src/generated/stor
 - light: indoor
 
 ### s36 · room
-> After the Sun.
+> After SpaceX.
 
-- captions: AFTER THE *SUN*.
+- captions: AFTER *SPACEX*.
 - speaker: mom
-- say: After... the Sun.
+- say: After... Space-X.
 - action: already reading the next mission
 - camera: on Mom
 - emotion: flat
@@ -544,11 +647,11 @@ How to write a shot (scripts/docs.mjs compiles this file into src/generated/stor
 
 ### s37 · room
 
-- action: I set the sunscreen by the keyboard and sit down: hat, countdown above me, the red ball untouched; cut to black
+- action: I set the toy rocket by the keyboard and sit down: hat, countdown above me, the red ball untouched; cut to black
 - camera: slow pull back to a wide of the desk
 - faces: hero=sad
 - timer: 11TH BIRTHDAY IN 364 DAYS
-- screen: NEW OBJECTIVE: HACK THE SUN
+- screen: NEW OBJECTIVE: HACK SPACEX
 - time: day
 - mood: calm
 - light: indoor
