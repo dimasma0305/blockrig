@@ -106,10 +106,10 @@ How to write a shot (scripts/docs.mjs compiles this file into src/generated/stor
 
 - captions: HE SAID *SUDO*!
 - speaker: mom
-- say: He said soo-doo!
 - action: Mom by the door, hands on her cheeks, proud
 - camera: on Mom
-- emotion: excited
+- say: He said... sue-doo!
+- emotion: happy
 - faces: mom=laugh, dad=neutral
 - time: day
 - mood: funny
@@ -640,7 +640,7 @@ How to write a shot (scripts/docs.mjs compiles this file into src/generated/stor
 - action: already reading the next mission
 - camera: on Mom
 - emotion: flat
-- faces: mom=neutral
+- faces: mom=determined
 - time: day
 - mood: calm
 - light: indoor

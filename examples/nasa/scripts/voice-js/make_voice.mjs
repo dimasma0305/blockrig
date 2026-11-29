@@ -1,7 +1,8 @@
 // The narration in plain Node (no Python): engine "chatterbox-js" in docs/audio.md.
 //   node scripts/voice-js/make_voice.mjs --lines assets/audio/lines.json --config '{...}'
 // Same job as scripts/voice/make_voice_chatterbox.py:
-// - the voice sample: Kokoro (kokoro-js) reading our own text as am_adam, pitched x1.35 with Rubber Band (ffmpeg);
+// - the voice sample: Kokoro (kokoro-js) reading our own text as am_adam, pitched x1.2 with Rubber Band (ffmpeg; higher pitches made the cloned voice warble, so the finished lines are
+//   pitched up instead: docs/audio.md "shift", scripts/voice.mjs);
 // - every line: Chatterbox (scripts/voice-js/chatterbox.mjs) copying that one sample (one narrator), emotion from
 //   `exaggeration`, then tempo and loudness per emotion (ffmpeg), up to `takes` takes;
 // - every take checked with Whisper (Transformers.js): the words must match the script (letter by letter), and the
@@ -23,7 +24,7 @@ import { emotionSettings, moodOf, voiceOf as voiceFor, judgeTake, maxTakeSeconds
 
 env.cacheDir = path.join(os.homedir(), ".cache", "transformers-js");
 const arg = (k) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : null; };
-const cfg = { voice: "am_adam", pitch: 1.35, exaggeration: 0.9, cfg: 0.35, tempo: 1.0, takes: 8,
+const cfg = { voice: "am_adam", pitch: 1.2, exaggeration: 0.6, cfg: 0.5, tempo: 1.12, takes: 8,
   prompt: "In this world, everybody plays the game. Even the bakery hides a secret in its receipts. Kids learn it before they can read. And me? I'm ranked last. Tonight is the final.",
   ...JSON.parse(arg("--config") || "{}") };
 // VOICE_ONLY=s03,s07 re-voices just those lines (the others keep their takes)

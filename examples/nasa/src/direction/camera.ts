@@ -97,7 +97,7 @@ function shotCamera(shot: Shot, p: number, local: number, cast: Cast, world: Wor
     case "s37": return { pos: V(9, 7, -10), target: V(1.5, 3, -3), fov: 54, shake: 0 };
     case "s38": return on(me, 0.2, 3.8, 0.4, 40);
     case "s39": return fromFloor(head(mom), 0.8, 0.5, 34);
-    case "s69": return on(mom, 0, 3.2, 0.3, 42);
+    case "s69": return { ...on(mom, 0, 3.6, -1.1, 42), target: head(mom).add(V(0, -0.5, 0)) }; // from below her eyes: she looks down at the tablet, and from above we only saw the top of her head
     case "s40": { const b = world.props.ball.position; return { pos: b.clone().add(V(-2.6, 1.2, 2.4)), target: head(me).add(V(0, -1.2, 0)), fov: 46, shake: 0 }; }
     case "s41": { const h = head(me); return move([h.clone().add(V(-1, 1.2, -8)), h.clone().add(V(0.5, -0.8, 0))], [h.clone().add(V(4, 1.6, -7.5)), h.clone().lerp(scr, 0.4).add(V(0, -0.6, 0))], p, 48); }
     case "s42": return { pos: V(-1.5, 6.2, -2.5), target: V(6.5, 3.6, 3.6), fov: 54, shake: 0 };
