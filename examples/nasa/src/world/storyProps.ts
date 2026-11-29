@@ -103,3 +103,69 @@ export function router() {
   for (let i = 0; i < 4; i++) g.add(mesh(new THREE.BoxGeometry(0.08, 0.05, 0.02), new THREE.MeshBasicMaterial({ color: i % 2 ? "#3dff8b" : "#7ad7ff", toneMapped: false }), -0.4 + i * 0.25, 0.2, 0.46, 0));
   return g;
 }
+
+// ---- my room's hacker kit (the user: "not complete without a Flipper Zero, Kali Linux and a Guy Fawkes mask")
+/** A flat picture drawn on a canvas: a plane w x h, front +Z, transparent where the drawing is. */
+function drawn(w: number, h: number, px: number, draw: (g: CanvasRenderingContext2D, W: number, H: number) => void) {
+  const cv = document.createElement("canvas"); cv.width = px; cv.height = Math.round((px * h) / w); const g = cv.getContext("2d")!; draw(g, cv.width, cv.height);
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: t, transparent: true, alphaTest: 0.05, roughness: 0.8 })); m.receiveShadow = true; return m;
+}
+/** A Flipper Zero: the orange-and-white pocket hacking gadget, its little screen showing the dolphin. Lies flat, front +Z. */
+export function flipperZero(len = 1.1) {
+  const w = len, d = len * 0.42, h = len * 0.13;
+  const body = mesh(new THREE.BoxGeometry(w, h, d), std("#f4f4f2", { roughness: 0.4 }), 0, h / 2, 0);
+  const face = drawn(w * 0.96, d * 0.92, 256, (g, W, H) => {
+    g.fillStyle = "#f4f4f2"; g.fillRect(0, 0, W, H); g.fillStyle = "#ff8200"; g.fillRect(0, 0, W * 0.2, H); g.fillRect(W * 0.8, 0, W * 0.2, H); // the orange ends
+    g.fillStyle = "#ff8200"; g.fillRect(W * 0.24, H * 0.14, W * 0.38, H * 0.72); g.fillStyle = "#1a1a1a"; g.fillRect(W * 0.26, H * 0.18, W * 0.34, H * 0.64); // screen
+    g.fillStyle = "#ff8200"; g.font = `bold ${H * 0.3}px monospace`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("🐬", W * 0.43, H * 0.5); // the dolphin
+    g.fillStyle = "#cfcfcf"; g.beginPath(); g.arc(W * 0.71, H * 0.5, H * 0.22, 0, Math.PI * 2); g.fill(); g.fillStyle = "#ff8200"; g.beginPath(); g.arc(W * 0.71, H * 0.5, H * 0.08, 0, Math.PI * 2); g.fill(); // d-pad
+  });
+  face.rotation.x = -Math.PI / 2; face.position.y = h + 0.005; return grp(body, face);
+}
+/** The Kali Linux poster: its dragon (drawn, a silhouette), the name and its motto. Front +Z. */
+export function kaliPoster(w = 3.2, h = 4.2) {
+  const p = drawn(w, h, 512, (g, W, H) => {
+    const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, "#0b1a2e"); bg.addColorStop(1, "#02060c"); g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    g.strokeStyle = "#2f7de1"; g.lineWidth = W * 0.035; g.lineCap = "round"; g.beginPath(); // the dragon: a curling neck and head, then the wing
+    g.moveTo(W * 0.2, H * 0.62); g.bezierCurveTo(W * 0.25, H * 0.25, W * 0.7, H * 0.22, W * 0.72, H * 0.4); g.bezierCurveTo(W * 0.74, H * 0.52, W * 0.55, H * 0.55, W * 0.5, H * 0.45); g.stroke();
+    g.beginPath(); g.moveTo(W * 0.72, H * 0.4); g.lineTo(W * 0.86, H * 0.36); g.stroke(); // the snout
+    g.lineWidth = W * 0.015; g.beginPath(); for (let i = 0; i < 5; i++) { g.moveTo(W * (0.32 + i * 0.08), H * (0.34 - i * 0.01)); g.lineTo(W * (0.36 + i * 0.08), H * (0.24 - i * 0.012)); } g.stroke(); // spines
+    g.fillStyle = "#ffffff"; g.font = `bold ${H * 0.11}px sans-serif`; g.textAlign = "center"; g.fillText("KALI LINUX", W / 2, H * 0.78);
+    g.fillStyle = "#8fb6e8"; g.font = `${H * 0.033}px sans-serif`; g.fillText("the quieter you become,", W / 2, H * 0.86); g.fillText("the more you are able to hear", W / 2, H * 0.91);
+  });
+  return p;
+}
+/** A Guy Fawkes mask hung on the wall: white face, rosy cheeks, the thin moustache and the grin. Front +Z. */
+export function guyFawkesMask(h = 1.9) {
+  return drawn(h * 0.72, h, 384, (g, W, H) => {
+    g.fillStyle = "#f3ece0"; g.beginPath(); g.ellipse(W / 2, H * 0.48, W * 0.47, H * 0.47, 0, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = "#2a1a10"; g.lineWidth = W * 0.012; g.stroke();
+    g.fillStyle = "rgba(230,110,110,0.45)"; for (const x of [0.27, 0.73]) { g.beginPath(); g.ellipse(W * x, H * 0.55, W * 0.1, H * 0.05, 0, 0, Math.PI * 2); g.fill(); }
+    g.fillStyle = "#111"; for (const x of [0.32, 0.68]) { g.beginPath(); g.ellipse(W * x, H * 0.4, W * 0.08, H * 0.022, x < 0.5 ? 0.15 : -0.15, 0, Math.PI * 2); g.fill(); } // eye slits
+    g.strokeStyle = "#111"; g.lineWidth = W * 0.02; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(W * (0.5 + s * 0.27), H * 0.32); g.quadraticCurveTo(W * (0.5 + s * 0.15), H * 0.28, W * (0.5 + s * 0.05), H * 0.33); g.stroke(); } // brows
+    g.fillStyle = "#1a1a1a"; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(W * 0.5, H * 0.62); g.quadraticCurveTo(W * (0.5 + s * 0.2), H * 0.6, W * (0.5 + s * 0.3), H * 0.52); g.quadraticCurveTo(W * (0.5 + s * 0.18), H * 0.66, W * 0.5, H * 0.65); g.fill(); } // the moustache
+    g.strokeStyle = "#1a1a1a"; g.lineWidth = W * 0.012; g.beginPath(); g.moveTo(W * 0.36, H * 0.7); g.quadraticCurveTo(W * 0.5, H * 0.78, W * 0.64, H * 0.7); g.stroke(); // the grin
+    g.beginPath(); g.moveTo(W * 0.5, H * 0.8); g.lineTo(W * 0.5, H * 0.92); g.lineWidth = W * 0.03; g.stroke(); // the little beard
+  });
+}
+
+/** A drawn poster for the wall: a coloured card with lines of text (each [text, size as a share of the height, colour]). */
+export function textPoster(w: number, h: number, bg: string, lines: [string, number, string][], frame = "#111") {
+  return drawn(w, h, 384, (g, W, H) => {
+    g.fillStyle = frame; g.fillRect(0, 0, W, H); g.fillStyle = bg; g.fillRect(W * 0.04, H * 0.03, W * 0.92, H * 0.94);
+    let y = H * 0.12; g.textAlign = "center"; g.textBaseline = "middle";
+    for (const [t, sz, c] of lines) { const px = H * sz; g.font = `bold ${px}px sans-serif`; let f = px; while (g.measureText(t).width > W * 0.86 && f > 6) { f -= 2; g.font = `bold ${f}px sans-serif`; }
+      y += px * 0.7; g.fillStyle = c; g.fillText(t, W / 2, y); y += px * 0.75; }
+  });
+}
+/** A stack of famous hacking books lying on the desk, their spines facing +Z. */
+export function bookStack(titles: [string, string][], w = 2.2) {
+  const g = new THREE.Group(); let y = 0;
+  titles.forEach(([t, c], i) => { const th = 0.28 + (i % 2) * 0.06, ww = w * (0.9 + ((i * 37) % 10) / 100);
+    const b = mesh(new THREE.BoxGeometry(ww, th, 1.5), std(c, { roughness: 0.7 }), (i % 3 - 1) * 0.06, y + th / 2, 0, 0.012);
+    const sp = drawn(ww * 0.96, th * 0.8, 512, (cx, W, H) => { cx.fillStyle = c; cx.fillRect(0, 0, W, H); cx.fillStyle = "#fff"; cx.font = `bold ${H * 0.62}px serif`; cx.textAlign = "center"; cx.textBaseline = "middle";
+      let f = H * 0.62; while (cx.measureText(t).width > W * 0.94 && f > 6) { f -= 2; cx.font = `bold ${f}px serif`; } cx.fillText(t, W / 2, H * 0.52); });
+    sp.position.set((i % 3 - 1) * 0.06, y + th / 2, 0.76); g.add(b, sp); y += th; });
+  return g;
+}

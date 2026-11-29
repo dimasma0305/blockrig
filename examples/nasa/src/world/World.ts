@@ -77,6 +77,24 @@ export function buildWorld(gl: THREE.WebGLRenderer, scene: THREE.Scene, lib: Lib
   const lapBase = at(lib.model("laptop", { width: 2.6 }), lapAt.x, lapAt.y, lapAt.z, lapRot + Math.PI); root.add(lapBase);
   const lap = screen(2.3, 1.45); lap.position.copy(lapAt).add(V3(Math.sin(lapRot) * -0.55, 1.0, Math.cos(lapRot) * -0.55)); lap.rotation.set(0, lapRot, 0); root.add(lap); lap.userData.base = lapBase; lap.userData.noCollide = lapBase.userData.noCollide = true; // only in the hook
   const mon = screen(3.55, 2.6); mon.position.copy(room.screenAt); mon.rotation.y = -Math.PI / 2; root.add(mon);
+  // my hacker kit, always in the room: a Flipper Zero by the keyboard, the Kali Linux poster and a Guy Fawkes mask on
+  // the wall behind my chair (seen past me in most room shots)
+  const flipper = P.flipperZero(1.1); flipper.position.copy(M(88.4, 4.3, 193.2)); flipper.rotation.y = -Math.PI / 2 + 0.35; flipper.userData.noCollide = true; root.add(flipper);
+  const kali = P.kaliPoster(2.6, 3.4); kali.position.copy(M(86.6, 10.3, 203.45)); kali.rotation.y = Math.PI; kali.userData.noCollide = true; root.add(kali);
+  // famous hacking references everywhere you look (the user: "add so many famous cyber security references")
+  const wallBits: [THREE.Object3D, THREE.Vector3, number][] = [
+    [P.textPoster(2.4, 3.0, "#120018", [["HACK THE", 0.13, "#ff4fd8"], ["PLANET!", 0.17, "#39ff88"], ["HACKERS · 1995", 0.06, "#bbbbbb"]]), M(89.6, 10.4, 203.45), Math.PI],
+    [P.textPoster(2.6, 1.6, "#000000", [["SHALL WE PLAY", 0.17, "#39ff88"], ["A GAME?", 0.17, "#39ff88"], ["WARGAMES · 1983", 0.1, "#7a7a7a"]]), M(92.3, 9.6, 190.6), -Math.PI / 2],
+    [P.textPoster(2.2, 2.8, "#0d0d0d", [["fsociety", 0.15, "#e8e8e8"], ["we are", 0.07, "#d61f2c"], ["legion", 0.09, "#d61f2c"], ["MR. ROBOT", 0.06, "#888888"]]), M(92.3, 9.4, 201.0), -Math.PI / 2],
+    [P.textPoster(3.0, 1.2, "#f2e6c9", [["THERE'S NO PLACE", 0.2, "#3a2a10"], ["LIKE 127.0.0.1", 0.24, "#a3361f"]], "#6b4a2a"), M(92.3, 6.9, 198.9), -Math.PI / 2],
+    [P.textPoster(1.6, 2.1, "#141d2b", [["HACK THE BOX", 0.08, "#9fef00"], ["PRO", 0.14, "#ffffff"], ["HACKER", 0.12, "#ffffff"]]), M(78.6, 9.8, 203.45), Math.PI],
+    [P.textPoster(1.6, 2.1, "#1c2538", [["TRYHACKME", 0.08, "#ff3c3c"], ["TOP", 0.14, "#ffffff"], ["1%", 0.16, "#ff3c3c"]]), M(76.6, 9.8, 203.45), Math.PI],
+    [P.textPoster(1.8, 2.4, "#e9e2cf", [["2600", 0.2, "#c0392b"], ["THE HACKER", 0.07, "#222222"], ["QUARTERLY", 0.07, "#222222"]]), M(74.6, 9.4, 203.45), Math.PI],
+  ];
+  for (const [o, p, ry] of wallBits) { o.position.copy(p); o.rotation.y = ry; o.userData.noCollide = true; root.add(o); }
+  const books = P.bookStack([["Hacking: The Art of Exploitation", "#1d3557"], ["The Cuckoo's Egg", "#bc6c25"], ["Ghost in the Wires", "#2b2d42"], ["Countdown to Zero Day", "#6a040f"], ["The Web Application Hacker's Handbook", "#3a5a40"]], 2.3);
+  books.position.copy(M(88.9, 4.3, 199.6)); books.rotation.y = -Math.PI / 2 - 0.2; books.userData.noCollide = true; root.add(books);
+  const mask = P.guyFawkesMask(2.0); mask.position.copy(M(84.3, 11.0, 203.45)); mask.rotation.y = Math.PI; mask.userData.noCollide = true; root.add(mask);
   // story props in the room (shown per shot by performance.ts)
   const props = {
     pkg: at(lib.model("cardboardBoxClosed", { height: 4.2 }), room.pkg.x, 0, room.pkg.z, 0.25),

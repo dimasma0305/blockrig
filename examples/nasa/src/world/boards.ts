@@ -96,6 +96,51 @@ export function screen(w = 3.4, h = 2.1) {
       ["$ aircrack-ng -w words.txt home.cap", "[00:00:01] 1024 keys tested", "Current passphrase: password12", "", ""].forEach((l, i) => left(g, l, W * 0.04, H * (0.1 + i * 0.1), H * 0.055, "#3dff8b"));
       g.fillStyle = "#3dff8b"; g.fillRect(W * 0.06, H * 0.56, W * 0.88, H * 0.26); centre(g, "KEY FOUND! [ password123 ]", W / 2, H * 0.69, H * 0.085, "#050805", W * 0.84); return;
     }
+    if (K === "HTB THM") { // my two practice profiles: Hack The Box (Pro Hacker) and TryHackMe (top 1%); plain text, no logos
+      g.fillStyle = "#0b0f17"; g.fillRect(0, 0, W, H);
+      [["HACK THE BOX", "rank: PRO HACKER", "machines owned: 214", "#9fef00", "#141d2b", 0.05], ["TRYHACKME", "rank: TOP 1%", "rooms done: 612 · streak: 900 days", "#ff3c3c", "#1c2538", 0.52]].forEach(([n, a, b, c, bg, y]) => {
+        g.fillStyle = bg as string; g.fillRect(W * 0.05, H * (y as number), W * 0.9, H * 0.42); g.fillStyle = c as string; g.fillRect(W * 0.05, H * (y as number), W * 0.02, H * 0.42);
+        left(g, n as string, W * 0.1, H * ((y as number) + 0.08), H * 0.07, c as string); left(g, "0xDEAF (age 6)", W * 0.1, H * ((y as number) + 0.17), H * 0.05, "#fff");
+        left(g, a as string, W * 0.1, H * ((y as number) + 0.27), H * 0.06, "#fff"); left(g, b as string, W * 0.1, H * ((y as number) + 0.36), H * 0.042, "#a9b3c9"); });
+      return;
+    }
+    if (K === "HACKERSPACE") { // age 8: the hackerspace membership form, AGE: root
+      const r = browser(g, W, H, ["hackerspace", "Join us"]); g.fillStyle = "#f4f1e8"; g.fillRect(W * 0.06, r.y + r.h * 0.06, W * 0.88, r.h * 0.86);
+      centre(g, "MEMBERSHIP FORM", W / 2, r.y + r.h * 0.16, H * 0.075, "#1d2a44");
+      [["NAME", "0xDEAF"], ["AGE", "root"], ["SKILLS", "yes"]].forEach(([k, v], i) => { const y = r.y + r.h * (0.36 + i * 0.2);
+        left(g, k + ":", W * 0.12, y, H * 0.06, "#555"); g.fillStyle = "#bbb"; g.fillRect(W * 0.42, y + H * 0.04, W * 0.46, 3);
+        left(g, v, W * 0.44, y, H * (i === 1 ? 0.09 : 0.065), i === 1 ? "#d61f2c" : "#1d2a44"); });
+      return;
+    }
+    if (K === "CCC") { // the Chaos Computer Club's reply (plain text, no logo)
+      const r = browser(g, W, H, ["Mail", "Re: membership"]); g.fillStyle = "#fff"; g.fillRect(W * 0.06, r.y + r.h * 0.06, W * 0.88, r.h * 0.86);
+      left(g, "From: Chaos Computer Club", W * 0.1, r.y + r.h * 0.15, H * 0.05, "#333"); left(g, "Dear 0xDEAF,", W * 0.1, r.y + r.h * 0.3, H * 0.055, "#111");
+      left(g, "come back when you are", W * 0.1, r.y + r.h * 0.43, H * 0.055, "#111"); left(g, "older than your password.", W * 0.1, r.y + r.h * 0.54, H * 0.055, "#111");
+      g.save(); g.translate(W * 0.66, r.y + r.h * 0.76); g.rotate(-0.12); g.strokeStyle = "#d61f2c"; g.lineWidth = 9; g.strokeRect(-W * 0.22, -H * 0.07, W * 0.44, H * 0.14); centre(g, "DENIED", 0, 0, H * 0.1, "#d61f2c"); g.restore();
+      return;
+    }
+    if (K === "GROUPS") { // two more rejections: Cult of the Dead Cow, Legion of Doom (plain text)
+      g.fillStyle = "#0b0b10"; g.fillRect(0, 0, W, H);
+      [["Cult of the Dead Cow", "too young", 0.1], ["Legion of Doom", "too polite", 0.53]].forEach(([n, why, y], i) => {
+        g.fillStyle = i ? "#2a1220" : "#1a1a2e"; g.fillRect(W * 0.06, H * (y as number), W * 0.88, H * 0.37);
+        centre(g, n as string, W / 2, H * ((y as number) + 0.1), H * 0.065, "#fff", W * 0.84); centre(g, "REJECTED: " + why, W / 2, H * ((y as number) + 0.25), H * 0.075, "#ff5a5a", W * 0.84); });
+      return;
+    }
+    if (K === "PHRACK") { // my article in the hacker zine: plain ASCII on black
+      g.fillStyle = "#050505"; g.fillRect(0, 0, W, H);
+      ["==Phrack Inc.==", "", "Volume 0x45, Issue 0x08", "", "|=---=[ How I hacked bedtime ]=---=|", "|=------=[ by 0xDEAF, age 8 ]=-----=|", "", "1. Introduction", "Mom says lights out at 8.", "Mom has never read RFC 2324."]
+        .forEach((l, i) => left(g, l, W * 0.04, H * (0.08 + i * 0.085), H * 0.048, i === 0 ? "#ffd166" : i >= 4 && i <= 5 ? "#3dff8b" : "#d0d0d0"));
+      return;
+    }
+    if (K === "CTF EVENTS") { // DEF CON CTF (Las Vegas) and HITCON CTF (Taipei): our team at the bottom
+      g.fillStyle = "#0b1020"; g.fillRect(0, 0, W, H);
+      centre(g, "DEF CON CTF · LAS VEGAS", W / 2, H * 0.08, H * 0.055, "#ffd166", W * 0.92); centre(g, "HITCON CTF · TAIPEI", W / 2, H * 0.15, H * 0.05, "#7fd1ff", W * 0.92);
+      [["1", "pro hackers", "9001"], ["2", "more pro hackers", "8800"], ["3", "university team", "8100"], ["...", "", ""], ["412", "BEDTIME (age 8)", "3"]].forEach(([rk, n, pt], i) => {
+        const y = H * (0.25 + i * 0.14); g.fillStyle = i === 4 ? "#3a1a1a" : "#1f2638"; g.fillRect(W * 0.05, y, W * 0.9, H * 0.11);
+        left(g, "#" + rk, W * 0.08, y + H * 0.055, H * 0.05, i === 4 ? "#ff8a8a" : "#fff"); left(g, n, W * 0.28, y + H * 0.055, H * 0.05, "#fff"); left(g, pt, W * 0.8, y + H * 0.055, H * 0.05, "#3dff8b"); });
+      centre(g, "finals start 22:00 · bedtime 20:00", W / 2, H * 0.97, H * 0.04, "#a9b3c9", W * 0.9);
+      return;
+    }
     if (K === "PATCHED") { // Log4Shell, then Heartbleed, both PATCHED
       const second = p > 0.55; g.fillStyle = "#0b1020"; g.fillRect(0, 0, W, H);
       if (!second) { left(g, "${jndi:ldap://0xdeaf/x}", W * 0.05, H * 0.24, H * 0.075, "#ffd166"); centre(g, "LOG4SHELL", W / 2, H * 0.45, H * 0.11, "#fff"); }

@@ -341,6 +341,21 @@ How to write a shot (scripts/docs.mjs compiles this file into src/generated/stor
 - mood: funny
 - light: indoor
 
+### s18c · room
+> By then: Pro Hacker on Hack The Box, top 1% on TryHackMe.
+
+- captions: BY THEN: | *PRO HACKER* | ON *HACK THE BOX*, | TOP *1%* | ON *TRYHACKME*.
+- say: By then: Pro Hacker on Hack The Box, top one-percent on Try-Hack-Me.
+- action: my two practice profiles side by side on the laptop
+- camera: push in on the laptop
+- emotion: smug
+- faces: hero=smug
+- screen: HTB THM
+- note: real: the two big hacking practice sites
+- time: day
+- mood: funny
+- light: indoor
+
 ### s18a · room
 > At six, I tried bug bounties. In 2026, I'm competing against AI.
 
@@ -428,6 +443,105 @@ How to write a shot (scripts/docs.mjs compiles this file into src/generated/stor
 - screen: UFO FOUND
 - time: day
 - mood: funny
+- light: indoor
+
+### s21c · room
+> At eight, I joined a hackerspace. Age on the form: root.
+
+- captions: AT *EIGHT*, | I JOINED A *HACKERSPACE*. | AGE ON THE FORM: | *ROOT*.
+- action: the hackerspace membership form on my laptop, AGE: root in red
+- camera: push in on the laptop
+- emotion: smug
+- faces: hero=smug
+- title: AGE 8
+- screen: HACKERSPACE
+- note: real: open workshops where hackers build things together
+- mood: funny
+- time: day
+- light: indoor
+
+### s21d · room
+> The Chaos Computer Club wrote back: come back when you're older than your password.
+
+- captions: THE *CHAOS COMPUTER CLUB* | WROTE BACK: | COME BACK WHEN YOU'RE | OLDER THAN YOUR *PASSWORD*.
+- action: the reply letter on my laptop: DENIED
+- camera: push in on the letter
+- emotion: neutral
+- faces: hero=sad
+- screen: CCC
+- note: real: Europe's biggest hacker club, since 1981
+- mood: funny
+- time: day
+- light: indoor
+
+### s21e · room
+> Cult of the Dead Cow: too young. Legion of Doom: too polite.
+
+- captions: CULT OF THE | *DEAD COW*: | TOO *YOUNG*. | LEGION OF *DOOM*: | TOO *POLITE*.
+- action: two more rejections on my laptop
+- camera: push in on the laptop
+- emotion: flat
+- faces: hero=sad
+- screen: GROUPS
+- note: real: legendary hacker groups of the 80s and 90s
+- mood: funny
+- time: day
+- light: indoor
+
+### s21f · room
+> So I wrote for Phrack instead.
+
+- captions: SO I WROTE FOR | *PHRACK* INSTEAD.
+- say: So I wrote for Frack instead.
+- action: my article in the hacker zine, plain text on black
+- camera: push in on the laptop
+- emotion: happy
+- faces: hero=grin
+- screen: PHRACK
+- note: real: the hacker zine, running since 1985
+- mood: funny
+- time: day
+- light: indoor
+
+### s21g · room
+> In crayon.
+
+- captions: IN *CRAYON*.
+- speaker: mom
+- action: Mom, not looking up from her phone
+- camera: two-shot, Mom and me
+- emotion: flat
+- faces: mom=neutral, hero=embarrassed
+- mood: funny
+- time: day
+- light: indoor
+
+### s21h · room
+> Then the big leagues: DEF CON CTF in Las Vegas, HITCON in Taipei.
+
+- captions: THEN THE *BIG LEAGUES*: | *DEF CON* CTF | IN LAS VEGAS, | *HITCON* IN TAIPEI.
+- say: Then the big leagues: Def Con C-T-F in Las Vegas, Hit-con in Taipei.
+- action: the scoreboard on my monitor, our team at the bottom
+- camera: over my shoulder onto the screen
+- emotion: excited
+- faces: hero=determined
+- screen: CTF EVENTS
+- note: real: the world cups of hacking
+- mood: funny
+- time: day
+- light: indoor
+
+### s21i · room
+> We came last. The finals start after our bedtime.
+
+- captions: WE CAME *LAST*. | THE FINALS START | AFTER OUR *BEDTIME*.
+- speaker: me
+- action: me, sulking
+- camera: close on me
+- emotion: sad
+- faces: hero=sad
+- mood: funny
+- time: day
 - light: indoor
 
 ### s22 · room

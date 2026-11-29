@@ -31,7 +31,7 @@ const faceOf = (shot: Shot, who: string, fallback = "neutral") => shot.faces?.[w
  *  ids. The new beats are s80-s90: Mitnick (s80), the help desk call (s81-s83), Mom's Wi-Fi (s84-s85), Log4Shell (s86),
  *  the UFO hunt (s87-s88), the newspaper (s89-s90). */
 const LEGACY: Record<string, string> = { s01: "s01", s02: "s02", s03: "s89", s04: "s90", s05: "s04", s06: "s08", s07: "s07", s07b: "s05", s08: "s09", s09: "s10", s10: "s11",
-  s11: "s13", s12: "s14", s13: "s80", s14: "s81", s15: "s82", s16: "s83", s17: "s84", s18: "s85", s19: "s86", s20: "s87", s21: "s88", s21b: "s91", s16a: "s19", s16b: "s19", s16c: "s20", s18a: "s28", s18b: "s29", s22: "s34", s23: "s35",
+  s11: "s13", s12: "s14", s13: "s80", s14: "s81", s15: "s82", s16: "s83", s17: "s84", s18: "s85", s19: "s86", s20: "s87", s21: "s88", s21b: "s91", s18c: "s86", s21c: "s86", s21d: "s86", s21e: "s86", s21f: "s86", s21g: "s20", s21h: "s28", s21i: "s35", s16a: "s19", s16b: "s19", s16c: "s20", s18a: "s28", s18b: "s29", s22: "s34", s23: "s35",
   s24: "s36", s25: "s38", s26: "s39", s27: "s52", s28: "s53", s29: "s55", s30: "s56", s31: "s57", s32: "s59", s33: "s61", s34: "s64", s35: "s68", s36: "s69", s37: "s70" };
 export const legacy = (id: string) => LEGACY[id] ?? id;
 
