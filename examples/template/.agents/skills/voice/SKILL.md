@@ -25,12 +25,16 @@ A young, slightly high male voice with real intonation, ~160 wpm overall (measur
 2.7 words/s including pauses), short gaps. 300 wpm was "too fast"; a flat read was "not good enough"; "!" lines
 should sound panicked.
 
-Default (docs/audio.md): `engine: chatterbox-js`, `voice: am_adam`, `pitch: 1.35`, `exaggeration: 0.9`, `cfg: 0.35`,
-`tempo: 1.0`, `gap: 0.45`, `commaPause: 0.22`, `stopPause: 0.4`.
+Default (docs/audio.md): `engine: chatterbox-js`, `voice: am_adam`, `pitch: 1.2`, `exaggeration: 0.6`, `cfg: 0.5`,
+`tempo: 1.12`, `gap: 0.12`, `commaPause: 0.14`, `stopPause: 0.25`, `shift: pitch 1.12, tempo 1.1`.
+Why (user, 2026-11-29): the old 1.35 sample pitch with exaggeration 0.9 / cfg 0.35 sounded synthetic, "a bit glitchy";
+the opening was too slow. The voice sample is pitched only x1.2 (higher made the cloned voice warble) and the narrator's
+finished lines are pitched +12% and sped 10% afterwards (`shift`, Rubber Band in scripts/voice.mjs; dialogue speakers
+with their own voice are left alone): the squeaky, fast AI-short narrator the user picked. `shift: none` turns it off.
 
 | Engine | How | Notes |
 |---|---|---|
-| **chatterbox-js** (default) | plain Node, no Python, CPU: Chatterbox (MIT, ONNX via onnxruntime-node) with classifier-free guidance, voice copied from a kokoro-js `am_adam` sample pitched ×1.35; every take checked by Whisper (Transformers.js) | same voice as the Python engine; ~10–15 s per take on a laptop CPU; first run downloads ~1.6 GB of models to `~/.cache` (tell the user) |
+| **chatterbox-js** (default) | plain Node, no Python, CPU: Chatterbox (MIT, ONNX via onnxruntime-node) with classifier-free guidance, voice copied from a kokoro-js `am_adam` sample pitched ×1.2 (then `shift`); every take checked by Whisper (Transformers.js) | same voice as the Python engine; ~10–15 s per take on a laptop CPU; first run downloads ~1.6 GB of models to `~/.cache` (tell the user) |
 | chatterbox | the same model in Python on an NVIDIA GPU (`npm run setup-voice`) | faster with a GPU; adds per-word clarity scores |
 | kokoro | open model (Apache 2.0), offline, fast | clean but flat; male voices are adult, so pitch up ×1.3–1.4 with formant shift |
 | edge | Microsoft neural (edge-tts) | needs the user's OK: the text goes to Microsoft |
@@ -53,7 +57,7 @@ Every narrated shot has `emotion:` in docs/story.md. The narrator must sound lik
 **One narrator, always.** Every line clones the same voice sample; an emotion only changes how strongly the line is
 performed (exaggeration, cfg), its tempo by at most 5%, and its loudness. Separate voice samples per mood (an excited
 reading, a sad reading...) made each line sound like a different speaker and the user could not follow the story;
-a fast "deadpan" tempo made the hook hard to catch. **Never shift pitch, add filters, or use a per-mood sample.** `npm run check` flags any
+a fast "deadpan" tempo made the hook hard to catch. **Never shift pitch per line or per mood, add filters, or use a per-mood sample** (the one `shift` for every narrator line is the exception: it keeps the narrator one voice). `npm run check` flags any
 clip whose pitch drifts more than 20% from the narrator's median.
 
 | Emotion | Use for | Delivery |

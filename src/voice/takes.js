@@ -28,6 +28,9 @@ export function emotionSettings(mood, cfg = {}) {
   const e = { ...(EMOTIONS[mood] ?? EMOTIONS.neutral) };
   if (mood === "neutral") { if (cfg.exaggeration != null) e.ex = cfg.exaggeration; if (cfg.cfg != null) e.cfg = cfg.cfg; }
   const o = cfg[mood]; if (o) { if (o.exaggeration != null) e.ex = o.exaggeration; if (o.cfg != null) e.cfg = o.cfg; if (o.gain != null) e.gain = o.gain; if (o.tempo != null) e.tempo = o.tempo; }
+  // the video's own tempo (docs/audio.md "tempo") speeds every mood up or down; it was ignored before, so raising it
+  // to fix a dragging pace did nothing
+  if (cfg.tempo != null && cfg.tempo > 0) e.tempo *= cfg.tempo;
   return e;
 }
 /** Which voice sample speaks a line: its speaker's own (`voices[speaker]`), else the narrator's. */

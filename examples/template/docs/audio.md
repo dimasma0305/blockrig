@@ -10,14 +10,15 @@ line (one voice sample), the hook `flat` (calm, normal speed), every word clear 
 
 - engine: chatterbox-js
 - voice: am_adam
-- pitch: 1.35
-- exaggeration: 0.9
-- cfg: 0.35
-- tempo: 1.0
-- gap: 0.45
-- commaPause: 0.22
-- stopPause: 0.4
+- pitch: 1.2
+- exaggeration: 0.6
+- cfg: 0.5
+- tempo: 1.12
+- gap: 0.12
+- commaPause: 0.14
+- stopPause: 0.25
 - panic: exaggeration 1.4, cfg 0.3, gain 2
+- shift: pitch 1.12, tempo 1.1
 
 Engines (`npm run setup-voice` installs the offline ones):
 

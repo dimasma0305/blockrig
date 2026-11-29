@@ -128,3 +128,19 @@ test("setHead: a Roblox head asset sits on the neck by its NeckRigAttachment and
   const hair = rig.addAccessory(tri, { attachment: { name: "HairAttachment", cframe: { rot: [1, 0, 0, 0, 1, 0, 0, 0, 1], pos: [0, 0, 0] } } });
   close(hair.position.toArray(), [0, 1.2, 0]);
 });
+
+test("addAccessory: a whole-head face shell made for another head is centred on this head and covers it", () => {
+  const rig = createRig();
+  const cube = (s) => { const g = new THREE.BoxGeometry(s, s, s, 2, 2, 2); return { vertexCount: g.attributes.position.count, faceCount: g.index.count / 3, positions: g.attributes.position.array, normals: g.attributes.normal.array, uvs: g.attributes.uv.array, indices: Uint32Array.from(g.index.array), lods: [0, g.index.count / 3] }; };
+  // a Woman Face-like head: 1.2 studs, its FaceCenterAttachment 0.094 below its centre
+  rig.setHead(cube(1.2), { attachments: { NeckRigAttachment: [0, -0.6, 0], FaceCenterAttachment: [0, -0.094, 0] } });
+  // a "mini head" face: a 1-stud shell centred on its own attachment, turned 180° like many catalog faces
+  const m = rig.addAccessory(cube(1), { attachment: { name: "FaceCenterAttachment", cframe: { rot: [-1, 0, 0, 0, 1, 0, 0, 0, -1], pos: [0, 0, 0] } } });
+  m.geometry.computeBoundingBox(); const b = m.geometry.boundingBox.clone().applyMatrix4(m.matrix);
+  const c = b.getCenter(new THREE.Vector3()), s = b.getSize(new THREE.Vector3());
+  close(c.toArray(), [0, 0.6, 0], 1e-3); // the head's centre (0.6 above the neck), not 0.094 below it
+  for (const v of s.toArray()) assert.ok(v >= 1.2, `shell ${s.toArray()} must cover the 1.2-stud head`);
+  // small face pieces (glasses, a mask) keep their place
+  const g = rig.addAccessory(cube(0.3), { attachment: { name: "FaceCenterAttachment", cframe: { rot: [1, 0, 0, 0, 1, 0, 0, 0, 1], pos: [0, 0, 0] } } });
+  g.geometry.computeBoundingBox(); close(g.geometry.boundingBox.clone().applyMatrix4(g.matrix).getCenter(new THREE.Vector3()).toArray(), [0, 0.6 - 0.094, 0], 1e-3);
+});

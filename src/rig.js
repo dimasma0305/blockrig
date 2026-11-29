@@ -391,7 +391,7 @@ export function createRig(o = {}) {
   const shade = (root) => root.traverse((o) => { if (!o.isMesh) return; const ol = o.material && o.material.userData && o.material.userData.blockrigOutline; o.castShadow = shadowCast && !ol; o.receiveShadow = shadowReceive && !ol; });
 
   // ---- welds and tools: objects placed in the bind pose, parented to the bone of their part ----
-  const welds = new Map(); let equipped = null, headCentre = [0, HEAD_H / 2, 0];
+  const welds = new Map(); let equipped = null, headCentre = [0, HEAD_H / 2, 0], headBox = null; // headBox: the head mesh's bounds in head space (setHead)
   const partFrame = (name) => {
     if (name === "Head") return new THREE.Matrix4().makeTranslation(...headPoint(headCentre));
     const p = spec.parts.find((x) => x.bone === name);
@@ -733,8 +733,27 @@ export function createRig(o = {}) {
       // face shells are low-poly: between their vertices the flat facets dip up to ~0.02 studs inside our smooth head,
       // and the head shows through in triangles (a mouth cut in two). Push the shell out from the head's centre (the
       // FaceCenterAttachment point, in the handle's space) by FACE_LIFT so every facet clears the head
+      // A face accessory that wraps the whole head is modelled around the head it was made for: centred on its
+      // FaceCenterAttachment and about 1.2 studs across. Heads differ (Roblox's Woman/Man Face heads put that
+      // attachment 0.094 below their centre; mini heads are smaller), and a shell made for another head sits low or
+      // high, shows bare head above or below it, or overflows it. Fit every such shell to the head it is worn on:
+      // centred on the head's real centre and grown to cover it (never shrunk), in the handle's space.
+      let fitCentre = null;
+      if (attachment.name === "FaceCenterAttachment" && headBox && body) {
+        geo.computeBoundingBox(); const b = geo.boundingBox, bs = b.getSize(new THREE.Vector3()), hs = headBox.getSize(new THREE.Vector3());
+        const hc = headBox.getCenter(new THREE.Vector3());
+        // the head's centre and extent in handle space (head point h -> handle: cframe * (h - attachment point))
+        const toHandle = cframeToMatrix(attachment.cframe).multiply(new THREE.Matrix4().makeTranslation(-body[0], -body[1], -body[2]));
+        const c = hc.clone().applyMatrix4(toHandle), ext = hs.clone().applyMatrix4(new THREE.Matrix4().extractRotation(toHandle));
+        ext.set(Math.abs(ext.x), Math.abs(ext.y), Math.abs(ext.z));
+        if (bs.x > ext.x * 0.75 && bs.y > ext.y * 0.75) { // a whole-head shell, not a pair of glasses or a mask
+          const bc = b.getCenter(new THREE.Vector3()), k = Math.max(1, ext.x / bs.x, ext.y / bs.y, ext.z / bs.z);
+          geo.translate(-bc.x, -bc.y, -bc.z); if (k > 1) geo.scale(k, k, k); geo.translate(c.x, c.y, c.z);
+          fitCentre = [c.x, c.y, c.z];
+        }
+      }
       if (attachment.name === "FaceCenterAttachment") {
-        const c = attachment.cframe.pos, pa = geo.attributes.position, ix = geo.index;
+        const c = fitCentre ?? attachment.cframe.pos, pa = geo.attributes.position, ix = geo.index;
         const r = (x, y, z) => Math.hypot(x - c[0], y - c[1], z - c[2]);
         // how deep the flattest facet dips: its centre's distance from the head centre vs its corners' (a coarser
         // shell dips more, so it is lifted more: the head can never show through, whatever the model)
@@ -862,6 +881,7 @@ export function createRig(o = {}) {
       const mat = material({ map: dynamic ? null : map, color: color ?? (map && !dynamic ? 0xffffff : skin) });
       if (!map && old && old.material && old.material.map && faceState.tex === old.material.map) mat.map = old.material.map; // keep a wrapped live face
       const m = new THREE.Mesh(g, mat); m.name = "Head";
+      g.computeBoundingBox(); headBox = g.boundingBox.clone();
       head.add(m);
       if (dynamic && map) {
         const layer = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map, transparent: true, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -1, depthWrite: false }));

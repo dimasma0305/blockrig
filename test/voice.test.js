@@ -33,6 +33,9 @@ test("voice: one narrator: an emotion per line, '!' panics, and every mood keeps
   for (const e of Object.values(EMOTIONS)) assert.equal("pitch" in e, false, "no mood shifts pitch");
   assert.equal(emotionSettings("neutral", { exaggeration: 0.6 }).ex, 0.6);
   assert.equal(emotionSettings("panic", { panic: { gain: 4 } }).gain, 4);
+  // the video's tempo scales every mood's own tempo
+  assert.equal(+emotionSettings("sad", { tempo: 1.1 }).tempo.toFixed(3), +(0.95 * 1.1).toFixed(3));
+  assert.equal(emotionSettings("neutral", { tempo: 1.2 }).tempo, 1.2);
   assert.equal(voiceOf({ speaker: "mom" }, { mom: { voice: "af_heart" } }), "mom", "dialogue: the speaker's own voice");
   assert.equal(voiceOf({ speaker: "dad" }, { mom: {} }), "narrator");
   assert.equal(pitchLimit("sad", false), 0.2, "drifting down stays strict (sad sounded like another voice)");
