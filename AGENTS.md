@@ -17,7 +17,7 @@ A change that "looks right" but works differently from Roblox is a bug, even if 
 ## Scope
 
 **In scope**
-- Characters: R15 and R6 rigs and bodies, body shapes and scaling, body-part meshes, Roblox head shapes; layered clothing, hair, hats, face accessories, attachment welds, held tools; KeyframeSequence / CurveAnimation import, the Animator, retargeting, IK; face Decals, Dynamic Heads (FACS) and the procedural expressions extra; the `.mesh`, `.rbxm` and `.rbxmx` formats those need.
+- Characters: R15 and R6 rigs and bodies, body shapes and scaling, body-part meshes, Roblox head shapes; layered clothing, hair, hats, face accessories, attachment welds, held tools; KeyframeSequence / CurveAnimation import, the Animator, retargeting, IK; face Decals and Dynamic Heads (FACS); the `.mesh`, `.rbxm` and `.rbxmx` formats those need.
 - Video (`blockrig/video`): drawing Roblox maps and models from their part list, collider export and the Rapier staging check, surface softness for staging, the 2D layout plan, ground layers, lamps per location, story docs and their checks, the story timeline and captions (with speaker tags), frame-pure posing, camera recipes, times of day and the lighting look, drawn screens / boards / posters / standees, real-image loading.
 - Voice (`blockrig/voice`): the decisions around speech models, not the models: what a line is voiced as, take judging, pitch, pauses, trimming, word times, pace, music sections.
 
@@ -39,7 +39,20 @@ If a request is for something out of scope, say so and suggest doing it in the v
 
 ## Fix problems in the library
 
-When a video turns up a problem (the user's feedback, `npm run check`, `npm run collide`, a still that looks wrong), and the fix would help any other video, fix it here, not only in that video: find or add the function in `src/`, `src/video/` or `src/voice/`, write a test that fails without the fix (name the video's symptom in the test title), switch `examples/template` to it, and add a row to the README's "Problems found while making videos" table. Only fixes that need a renderer, React, Remotion or a speech model stay in the video (say so in that table's last paragraph).
+When a video turns up a problem (the user's feedback, `npm run check`, `npm run collide`, a still that looks wrong), and the fix would help any other video, fix it here, not only in that video: find or add the function in `src/`, `src/video/` or `src/voice/`, write a test that fails without the fix (name the video's symptom in the test title), switch `examples/template` to it, and record it in `CHANGELOG.md` (the symptom, the fix, the function). Only fixes that need a renderer, React, Remotion or a speech model stay in the video.
+
+## The README
+
+`README.md` is read by people deciding whether to use BlockRig and by coding agents looking for the function to call. Both need the same thing: what exists, what it's for, and one example of using it, fast. Keep it that way:
+
+- **Order:** what BlockRig is → make a video → modules → Roblox packs → examples → characters → API → how it works → testing → assets. New material goes in the section it belongs to, not in a new section at the end.
+- **Say what something does and how to call it**, in one or two sentences and one short example. Leave out how it was found, what it replaced, measurements of past bugs and other history: that goes in `CHANGELOG.md`. Reasons and Roblox parity details go in this file.
+- **Name real things only.** Every export, method, script, file and image the README names must exist; `test/readme.test.js` checks the module tables and every relative link and image. Use exact export names in backticks, so an agent can search for them.
+- **One home per fact.** Each module's exports are listed once (the module tables, collapsed in `<details>`); the API table groups the character methods; typings and JSDoc carry the rest. Link to them instead of repeating.
+- **No numbers that go stale** (test counts, line counts). Speed numbers are fine when they say what was measured.
+- **When you add or remove an export,** update its module table row (or the API table for `blockrig`), the `.d.ts` file and the CHANGELOG in the same change.
+- **Keep it short:** about 300–350 lines. If a section grows past one screen, cut prose before adding more.
+- Examples use only the public entry points (`blockrig`, `blockrig/video`, `blockrig/pack`, `blockrig/remotion`, `blockrig/voice`), never `src/` paths.
 
 ## Before you change anything
 
@@ -108,7 +121,7 @@ Keep this table current. **Parity** means it behaves like Roblox. **Approximatio
 
 ## Assets
 
-- **Never commit Roblox assets** to this repo or the npm package (the pack cache lives in the user's home folder, and a video's copies under its git-ignored `assets/roblox/`). That covers catalog meshes, textures, face decals, animations, Roblox's own body parts, and Toolbox maps. Real creator images used in a video (avatars, thumbnails, logos in `assets/brands`) are git-ignored the same way. Tests and screenshots use generated content (`makeCoat`, `writeMesh`, procedural faces).
+- **Never commit Roblox assets** to this repo or the npm package (the pack cache lives in the user's home folder, and a video's copies under its git-ignored `assets/roblox/`). That covers catalog meshes, textures, face decals, animations, Roblox's own body parts, and Toolbox maps. Real creator images used in a video (avatars, thumbnails, logos in `assets/brands`) are git-ignored the same way. Tests and screenshots use generated content (`makeCoat`, `writeMesh`, canvas-drawn clothing).
 - APIs take assets from the caller (`parseMesh(bytes)`, `createFace({ images })`). Documentation may explain how to fetch assets for personal use, with a note about Roblox's Terms of Use and creators' rights.
 
 ## Tests and releases
@@ -116,5 +129,5 @@ Keep this table current. **Parity** means it behaves like Roblox. **Approximatio
 - `npm test` must pass on Node 20/22/24 × three r128/r184 (CI does this). The video tests need `@dimforge/rapier3d-compat` (a dev dependency).
 - After changing `src/video/`, also run `npx tsc --noEmit` and `npm run stills -- s01` in `examples/template`.
 - Behaviour changes need a unit test. Intentional output changes need `npm run test:update`, and the snapshot diff has to be reviewed in the PR.
-- Re-render README images with `npm run screenshots` when visuals change.
+- Re-render README images with `npm run screenshots` when visuals change. README changes follow [The README](#the-readme).
 - Bump the version in `package.json` and `src/index.js`, add a `CHANGELOG.md` entry, then tag `vX.Y.Z` to publish (see `.github/workflows/release.yml`).

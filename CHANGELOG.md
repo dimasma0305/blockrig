@@ -19,6 +19,7 @@ BlockRig's purpose is now making Roblox-style story videos fast and good: the ch
   - **Fixed a hang:** the soundtrack's ffmpeg `amix` over many delayed inputs hung on some runs (once for 4 hours, in the 49-input nasa video), and with a fixed-length pad it came out at a different length on some runs. The mix is now a sum in Node at exact sample offsets (same loudness). Every ffmpeg call has `-nostdin` and a time limit.
 
   On the template: a no-change re-render takes 3 s and one shot or re-voiced line 25 s; before, every render took 168 s. `scripts/bench.mjs` measures render settings.
+- **README:** compacted (640 to 314 lines) for people and coding agents; AGENTS.md "The README" sets the rules, and `test/readme.test.js` fails when the README names an export, rig method, file or image that doesn't exist.
 - Removed lip sync (`mouthAt`, `talk`, `faceFor`) and the timeline's per-shot `words`: unused.
 
 - **Faces are Roblox's only.** Removed the drawn, animated faces: `drawFace`, `EXPRESSIONS`, `FACE_DEFAULTS`, `expression`, `mixFace`, parameter faces, blinking, `lookAt`, `talk` and image crossfades (`fade`), plus `examples/faces.html` and `docs/faces.png`. `createFace({ images })` is a classic face Decal: `set(name)` replaces its image instantly, as in Roblox; `face:<name>` clip markers and `rig.setExpression(name)` still swap it. Moving faces are dynamic heads (`facsExpression`, FaceControls) and face accessories. Story `faces:` names are checked against the FACS presets. The videos' no-Roblox fallback no longer draws a face.
