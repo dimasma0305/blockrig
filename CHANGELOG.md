@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+Video first: the README leads with the example video and how a video is made; the characters are the part underneath.
+
+- **Automatic shots** (`blockrig/video` shoot): `cameraIntent` reads a story camera note, `planShot` / `planShots` find the camera for the whole shot (framing, faces turned to the camera, nothing hiding a face or standing at the lens, the floor, the 180-degree line) and re-solve where a face gets hidden partway; `shoot`, `scoreShot`, `shotIssues`, `SHOT_TYPES`.
+- **Framing check:** `checkFraming` (hidden faces with `occluders`), `rigSubject`.
+- **Movement:** `walkPath` / `walkAlong` walk around furniture; `keepApart` / `bodyRadius` keep people out of each other; `solidBoxes` / `segmentHits` are the solid boxes both use.
+- **Props and screens:** `robloxProp`, `decalPoster`, `screenSurface`, `fitToScreen`.
+- **`blockrig/roblox`:** `loadRobloxCast`, `avatarRig` (strict), `defaultAvatar`, `ROBLOX_ANIMATIONS`, `robloxLayer`; `blockrig/roblox/fetch` downloads a manifest's items. Unions draw as their real shapes (`decodeCsgMesh`).
+- **Animations:** `robloxClip`, `animationsIn`, `animationRigType`, `maskClip`, `UPPER_BODY`.
+- **Live demo** (`examples/index.html`): a scene planned in the browser with `blockrig/video`: camera notes you can edit, a walk around the table, `keepApart` and the framing check on every frame. The character playground moved to `examples/rig.html`.
+- **Example:** `examples/crypto` ("My Crypto Teammate") replaces the ctf and sawit videos in the README.
+
 ## 0.3.0
 
 BlockRig's purpose is now making Roblox-style story videos fast and good: the characters plus the rest of the video.

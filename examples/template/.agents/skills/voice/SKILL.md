@@ -25,16 +25,19 @@ A young, slightly high male voice with real intonation, ~160 wpm overall (measur
 2.7 words/s including pauses), short gaps. 300 wpm was "too fast"; a flat read was "not good enough"; "!" lines
 should sound panicked.
 
-Default (docs/audio.md): `engine: chatterbox-js`, `voice: am_adam`, `pitch: 1.2`, `exaggeration: 0.6`, `cfg: 0.5`,
-`tempo: 1.12`, `gap: 0.12`, `commaPause: 0.14`, `stopPause: 0.25`, `shift: pitch 1.12, tempo 1.1`.
+Default (docs/audio.md): `engine: chatterbox-js`, `voice: am_adam`, `pitch: 1`, `exaggeration: 0.6`, `cfg: 0.5`,
+`tempo: 1.12`, `gap: 0.12`, `commaPause: 0.14`, `stopPause: 0.25`, `shift: pitch 1.344, tempo 1.232`.
 Why (user, 2026-11-29): the old 1.35 sample pitch with exaggeration 0.9 / cfg 0.35 sounded synthetic, "a bit glitchy";
-the opening was too slow. The voice sample is pitched only x1.2 (higher made the cloned voice warble) and the narrator's
-finished lines are pitched +12% and sped 10% afterwards (`shift`, Rubber Band in scripts/voice.mjs; dialogue speakers
-with their own voice are left alone): the squeaky, fast AI-short narrator the user picked. `shift: none` turns it off.
+the opening was too slow. Then (same day) "a sharp edge, like it's synthesized, sometimes": the sample had been pitched x1.2 with Rubber Band
+(the clone copied its metallic edge), and the narrator was time-stretched twice (atempo, then Rubber Band). Now the
+sample is Kokoro as it is (`pitch: 1`), the narrator's takes get no `tempo`, and the finished lines are resampled
+x1.344 (pitch and speed together, like a faster tape) plus one atempo to 1.232 overall (`shift` in scripts/voice.mjs;
+dialogue speakers with their own voice are left alone and keep `tempo`): the user picked this by ear over the old chain.
+`shift: none` turns it off. Clip ends are faded (5 ms in, 20 ms out): a cut on a loud first syllable clicked.
 
 | Engine | How | Notes |
 |---|---|---|
-| **chatterbox-js** (default) | plain Node, no Python, CPU: Chatterbox (MIT, ONNX via onnxruntime-node) with classifier-free guidance, voice copied from a kokoro-js `am_adam` sample pitched ×1.2 (then `shift`); every take checked by Whisper (Transformers.js) | same voice as the Python engine; ~10–15 s per take on a laptop CPU; first run downloads ~1.6 GB of models to `~/.cache` (tell the user) |
+| **chatterbox-js** (default) | plain Node, no Python, CPU: Chatterbox (MIT, ONNX via onnxruntime-node) with classifier-free guidance, voice copied from a kokoro-js `am_adam` sample as it is (then `shift`); every take checked by Whisper (Transformers.js) | same voice as the Python engine; ~10–15 s per take on a laptop CPU; first run downloads ~1.6 GB of models to `~/.cache` (tell the user) |
 | chatterbox | the same model in Python on an NVIDIA GPU (`npm run setup-voice`) | faster with a GPU; adds per-word clarity scores |
 | kokoro | open model (Apache 2.0), offline, fast | clean but flat; male voices are adult, so pitch up ×1.3–1.4 with formant shift |
 | edge | Microsoft neural (edge-tts) | needs the user's OK: the text goes to Microsoft |

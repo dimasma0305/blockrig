@@ -18,9 +18,9 @@ What the video looks like. The code follows this file; when the look changes, ch
 
 | Id | Body | Clothes | Hair / accessories | Accent | Default face |
 |---|---|---|---|---|---|
-| hero | classic, kid scale | teal hoodie "{ }", jeans | messy brown hair | teal #19e3c4 | happy |
-| sister | slender, kid scale | pink tee "★", shorts | pigtails with yellow ties | pink #ff7eb6 | angry |
-| neighbours (4) | mixed shapes | tees / hoodies, seeded | mixed styles | seeded | neutral |
+| hero | Roblox default blocky avatar, kid scale | teal hoodie "{ }", jeans | messy brown hair | teal #19e3c4 | happy |
+| sister | Roblox default blocky avatar, kid scale | pink tee "★", shorts | pigtails with yellow ties | pink #ff7eb6 | angry |
+| neighbours (4) | Roblox default blocky avatar | tees / hoodies, seeded | mixed styles | seeded | neutral |
 
 Every character needs: a body shape, drawn Shirt/Pants, hair or headwear, and one prop or accent. A plain block body looks unfinished.
 

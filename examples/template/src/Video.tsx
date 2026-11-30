@@ -6,6 +6,7 @@ import { ThreeCanvas } from "@remotion/three";
 import { useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { applyLook, Captions, CAPTION_TOP, Soundtrack, Vignette, FlashCut, LightningFlash, DebugOverlay, applyCamera, shotClock, useAssetLibrary, type AssetLibrary } from "./kit";
+import { applyHaze, HAZE } from "blockrig/video";
 import { ASSETS } from "./world/assets";
 import { createProbe, loadRapier } from "./kit/collide";
 import { usePost, POST_DEFAULTS } from "./kit/post";
@@ -19,12 +20,13 @@ import { perform } from "./direction/performance";
 import { cameraFor } from "./direction/camera";
 
 // roblox: Roblox items (default once downloaded); collide: log staging problems per frame (npm run collide)
-const USES_LIGHT_PRESETS = T.SHOTS.some((s: any) => s.light);
 export type VideoProps = { debug?: boolean; roblox?: boolean; collide?: boolean; post?: boolean };
 
 function Scene({ lib, rb, rapier, post = true }: { lib: AssetLibrary; rb: RobloxCast | null; rapier: any; post?: boolean }) {
   const frame = useCurrentFrame(), time = frame / T.FPS;
-  usePost(POST_DEFAULTS, post); // ambient occlusion, bloom, MSAA, ACES (src/kit/post.ts); { post: false } renders without
+  // ambient occlusion, bloom, ACES, and the cinematic look: depth of field, a warm film grade, a vignette
+  // (blockrig/remotion/post); { post: false } renders without
+  const fx = usePost(POST_DEFAULTS, post);
   const { camera, gl, scene } = useThree() as any;
   // straight to the canvas with the kit look (ACES Filmic) and soft shadows (an EffectComposer blanks Remotion's frames)
   const world = useMemo(() => { applyLook(gl); return buildWorld(gl, scene, lib, rb); }, [gl, scene, lib, rb]);
@@ -35,10 +37,15 @@ function Scene({ lib, rb, rapier, post = true }: { lib: AssetLibrary; rb: Roblox
   // clocks and seeds from the shot itself (shotClock), not from where it sits in the video: a re-voiced line before it
   // moves the shot but leaves its frames identical, so the render cache can reuse it
   const clock = shotClock(shot, local);
-  applyCamera(camera, cameraFor(shot, p, local, cast, world), Math.round(clock * T.FPS));
+  const view = cameraFor(shot, p, local, cast, world);
+  applyCamera(camera, view, Math.round(clock * T.FPS));
   camera.updateMatrixWorld(true);
+  fx?.focus(view.target, camera); // depth of field sharp on what the shot looks at
   const light = (shot as any).light as string | undefined; // docs/story.md "- light: golden": a lighting preset for this shot
   world.update({ location: shot.location ?? "street", weather: weatherAt(shot, p), daylight: daylightAt(shot, p), time: clock, local, camera, cloudAt: state.cloudAt, ownLight: !!(light && LIGHT_PRESETS[light]) });
+  // warm haze in the air, thicker indoors (the cinematic look; the weather's own thicker fog wins). For sunlight
+  // through windows in a room, add blockrig's sunbeam(from, to) to that place in src/world.
+  applyHaze(scene, light === "indoor" ? HAZE.indoor : light === "night" ? HAZE.dim : HAZE.outdoor);
   // colliders are rebuilt for every shot from what is visible and where it stands then: props that move or show
   // only in some shots would otherwise leave ghost colliders from the first frame (npm run collide)
   const lastProbe = useRef<any>(null);
@@ -48,8 +55,8 @@ function Scene({ lib, rb, rapier, post = true }: { lib: AssetLibrary; rb: Roblox
   if (probe) console.log("COLLIDE " + JSON.stringify({ frame, shot: shot.id, issues: probe.check(camera, cast.all, { captions: captionBand }) }));
   return (
     <>
-      {/* soft (PCSS) shadows for the whole video when any shot names a preset; that shot's image-based light */}
-      {USES_LIGHT_PRESETS && <SoftShadows size={18} samples={16} focus={0.6} />}
+      {/* soft (PCSS) shadows for the whole video (soft-edged like the reference's sunlight); a shot's image-based light */}
+      <SoftShadows size={18} samples={16} focus={0.6} />
       {light && LIGHT_PRESETS[light] && <LightRig key={light} preset={light} softShadows={false} />}
       {cast.all.map((q, i) => <primitive key={i} object={q.rig.object} />)}
     </>

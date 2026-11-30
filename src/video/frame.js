@@ -8,6 +8,7 @@
 //   frame([head(hero)], { from: V(0.3, 0.2, 1), faceY: 0.3, size: 0.16 })    // a close single
 import * as THREE from "three";
 import { ZONES, captionBand } from "./zones.js";
+import { solidBoxes, segmentHits } from "./obstacles.js";
 
 const DEFAULTS = {
   from: new THREE.Vector3(0, 0.15, 1), fov: 45, aspect: 9 / 16,
@@ -67,4 +68,50 @@ export function frame(faces, opts = {}) {
   D = Math.min(D, o.maxDistance) * Math.max(1, o.wide);
   const h = heightFor(D), pos = posAt(D, h);
   return { pos, target: pos.clone().addScaledVector(f, D), fov: o.fov, shake: 0, distance: D, screen: screenOf(faces, pos, f, o.fov, o.aspect), fits };
+}
+
+/**
+ * Where a rig's face is and which way it looks: `{ name, head, forward }` for checkFraming (the head's centre and the
+ * direction its face points, in world space).
+ */
+export function rigSubject(rig, name = rig?.object?.name ?? "") {
+  const h = rig.head ?? rig.object.getObjectByName("Head");
+  h.updateWorldMatrix(true, false);
+  const head = new THREE.Box3().setFromObject(h).getCenter(new THREE.Vector3());
+  if (!Number.isFinite(head.x) || head.lengthSq() === 0) h.getWorldPosition(head);
+  const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(h.getWorldQuaternion(new THREE.Quaternion())); // Roblox faces -Z
+  return { name, head, forward, root: rig.object };
+}
+
+/**
+ * Check a shot's framing before rendering: for each subject (rigSubject(rig), plus `speaking: true` for whoever talks
+ * and `important: true` for anyone the shot is about), is the face on screen, in front of the camera, clear of the
+ * captions, big enough, and turned towards the camera? Returns the problems as `{ name, problem, detail }`
+ * (problem: "behind" | "offscreen" | "captions" | "small" | "away" | "hidden"); an empty list is a clean shot. Pass
+ * `occluders` (the world, other people) to catch a face hidden behind something.
+ * @param {THREE.PerspectiveCamera} camera after applyCamera / updateMatrixWorld
+ * @param {{ name: string, head: THREE.Vector3, forward?: THREE.Vector3, speaking?: boolean, important?: boolean }[]} subjects
+ * @param {{ minSize?: number, away?: number, avoid?: [number, number][], margin?: number }} [o]
+ *   minSize: the smallest a speaker's 1.2-stud head may be, as a fraction of the frame height (default 0.04);
+ *   away: how far a face may turn from the camera before it is "away" (cosine, default -0.15: the back of the head);
+ *   avoid: bands (fractions from the top) a speaker's face must stay out of (default: the caption band)
+ */
+export function checkFraming(camera, subjects, { minSize = 0.04, away = -0.15, avoid = [captionBand()], margin = 0.02, occluders = null } = {}) {
+  camera.updateMatrixWorld(); const issues = [], pos = camera.getWorldPosition(new THREE.Vector3());
+  // what can stand between the camera and a face (a laptop lid, an arm, the other person): solid boxes near the faces
+  const near = subjects.filter((s) => s.speaking || s.important);
+  const boxes = occluders && near.length ? solidBoxes(occluders, { center: near[0].head, radius: pos.distanceTo(near[0].head) + 4 }) : null;
+  const tv = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2), look = camera.getWorldDirection(new THREE.Vector3());
+  for (const s of subjects) {
+    if (!s.speaking && !s.important) continue;
+    const p = s.head.clone().project(camera), z = s.head.clone().sub(pos).dot(look);
+    const x = (p.x + 1) / 2, y = (1 - p.y) / 2, size = z > 0 ? 1.2 / (2 * z * tv) : 0;
+    if (z <= 0) { issues.push({ name: s.name, problem: "behind", detail: "the face is behind the camera" }); continue; }
+    if (x < -margin || x > 1 + margin || y < -margin || y > 1 + margin) { issues.push({ name: s.name, problem: "offscreen", detail: `the face lands at ${x.toFixed(2)}, ${y.toFixed(2)} (outside the frame)` }); continue; }
+    if (s.speaking && size < minSize) issues.push({ name: s.name, problem: "small", detail: `the head is ${(size * 100).toFixed(1)}% of the frame height (want ${(minSize * 100).toFixed(0)}%+)` });
+    if (s.speaking) for (const [a, b] of avoid) if (y > a && y < b) issues.push({ name: s.name, problem: "captions", detail: `the face (at ${y.toFixed(2)} from the top) is under the captions (${a.toFixed(2)}-${b.toFixed(2)})` });
+    if (s.forward) { const toCam = pos.clone().sub(s.head).normalize(), d = s.forward.clone().normalize().dot(toCam); if (d < away) issues.push({ name: s.name, problem: "away", detail: `the face turns away from the camera (${Math.round((Math.acos(Math.max(-1, Math.min(1, d))) * 180) / Math.PI)} degrees)` }); }
+    if (boxes) { const hit = segmentHits(boxes, pos, s.head, s.root ? new Set([s.root]) : null, 0.05, 0.35); if (hit) issues.push({ name: s.name, problem: "hidden", detail: `the face is hidden by ${hit.owner?.name || "something"}` }); }
+  }
+  return issues;
 }

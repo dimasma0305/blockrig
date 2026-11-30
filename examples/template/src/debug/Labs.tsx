@@ -47,8 +47,11 @@ function LineupScene({ rb }: { rb: RobloxCast | null }) {
   const cast = useMemo(() => buildCast(rb), [rb]);
   const faces = ["neutral", "happy", "sad", "angry", "shocked", "smug"], face = faces[Math.floor(frame / 30) % faces.length];
   const n = cast.all.length;
-  cast.all.forEach((q, i) => { place(q, (i - (n - 1) / 2) * 4.2, 0, Math.sin(frame / 40 + i) * 0.6); act(q, [], 0, face); }); // cycles the expressions every half second
-  applyCamera(camera as THREE.PerspectiveCamera, { pos: V(0, 3.6, Math.max(26, n * 4.2 * 1.25) * 0.55), target: V(0, 3.2, 0), fov: 36, shake: 0 }, frame); // back off for big casts
+  // a grid that fits the portrait frame: 3 a row, rows stacked upwards (a debug board, not a scene)
+  const cols = Math.min(3, n), rows = Math.ceil(n / cols), dx = 4.9, dy = 7.5;
+  cast.all.forEach((q, i) => { const c = i % cols, r = Math.floor(i / cols); place(q, (c - (cols - 1) / 2) * dx, 0, Math.sin(frame / 40 + i) * 0.6, (rows - 1 - r) * dy); act(q, [], 0, face, (rows - 1 - r) * dy); }); // cycles the expressions every half second
+  const midY = ((rows - 1) * dy) / 2 + 3;
+  applyCamera(camera as THREE.PerspectiveCamera, { pos: V(0, midY, Math.max(14, rows * dy * 1.75, cols * dx * 1.6 / 0.5625 * 0.95)), target: V(0, midY, 0), fov: 36, shake: 0 }, frame);
   return <>{cast.all.map((q, i) => <primitive key={i} object={q.rig.object} />)}</>;
 }
 export const Lineup: React.FC<{ roblox?: boolean }> = ({ roblox }) => {

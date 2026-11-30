@@ -325,9 +325,9 @@
       "about": "I <3 Pizza Shirt (Roblox)"
     },
     "momHair": {
-      "assetId": 14050882482,
+      "assetId": 80952878191745,
       "kind": "hair",
-      "about": "Blonde Cute Bun Hair (Crazay UGC)"
+      "about": "Long Messy Wispy Anime Girl Hair (White)"
     },
     "tm1Hair": {
       "assetId": 111533064664752,
@@ -340,14 +340,29 @@
       "about": "𐂯 cute messy kawaii white puppy boy hair  (wuffie)"
     },
     "tm2Hair": {
-      "assetId": 78307963190717,
+      "assetId": 14809929539,
       "kind": "hair",
-      "about": "(╥﹏╥)Cute girl hair (death of a jester)"
+      "about": "Brown Messy Wolf Cut Hair"
     },
     "kidBHair": {
-      "assetId": 108021303768460,
+      "assetId": 89333915652909,
       "kind": "hair",
-      "about": "(╥﹏╥)Cute girl hair (death of a jester)"
+      "about": "Long Straight Hair with Bangs in White"
+    },
+    "momHead": {
+      "bundle": 156731695934450,
+      "kind": "head",
+      "about": "Cute Purple Happy Relaxed Face (TRUEgligreez dynamic head): the anime-girl look of viral Roblox shorts"
+    },
+    "tm2Head": {
+      "bundle": 8419122818595,
+      "kind": "head",
+      "about": "Annoyed Gold Demon Face (TRUEgligreez dynamic head)"
+    },
+    "kidBHead": {
+      "bundle": 12514639267090,
+      "kind": "head",
+      "about": "Sleepy Tired Anime Face GLOWING (TRUEgligreez dynamic head)"
     }
   }
 }

@@ -14,7 +14,8 @@
 // in the joint frame given by C0. The standard R15 rig attachments are axis-aligned, so that frame matches the
 // character axes BlockRig uses. R6 joints have rotated C0s, which are converted below.
 import * as THREE from "three";
-import { findInstance } from "./rbxm.js";
+import { findInstance, assetId } from "./rbxm.js";
+import { toR15, toR6 } from "./retarget.js";
 import { curveAnimationToClip } from "./curves.js";
 
 /** Enum.PoseEasingStyle values -> BlockRig easing names. */
@@ -100,4 +101,46 @@ export function keyframeSequenceToClip(roots, o = {}) {
     priority: ANIMATION_PRIORITY[ks.props.Priority ?? 1000] || "Core",
     keyframes, markers,
   };
+}
+
+const R6_PARTS = new Set(["Torso", "Left Arm", "Right Arm", "Left Leg", "Right Leg"]);
+/** "R6" or "R15": which rig a KeyframeSequence / CurveAnimation was made for, from its pose names. */
+export function animationRigType(roots) {
+  return findInstance(roots, (x) => (x.className === "Pose" || x.className === "Folder") && R6_PARTS.has(x.props.Name)) ? "R6" : "R15";
+}
+
+/**
+ * The Animation instances inside a wrapper model: an emote, an animation pack item (IdleAnimation, WalkAnimation...)
+ * or any model that points at its animations by AnimationId. `[{ name, id, weight, slot }]`, heaviest first per slot
+ * (a pack's idle has two, weighted). The animation itself is a separate asset: fetch `id`.
+ */
+export function animationsIn(roots) {
+  const out = [];
+  const walk = (node, slot) => {
+    for (const c of node.children ?? []) {
+      if (c.className === "Animation") {
+        const id = assetId(c.props.AnimationId);
+        const w = c.children.find((x) => x.className === "NumberValue" && x.props.Name === "Weight");
+        if (id) out.push({ name: c.props.Name ?? null, id, weight: w ? w.props.Value : 1, slot: slot ?? c.props.Name ?? null });
+      }
+      walk(c, c.className === "StringValue" ? c.props.Name : slot);
+    }
+  };
+  for (const r of roots) walk({ children: [r] }, null);
+  return out.sort((a, b) => b.weight - a.weight);
+}
+
+/**
+ * A Roblox animation (the parsed .rbxm of an Animation asset: a KeyframeSequence or a CurveAnimation) as a clip for
+ * the rig you play it on. The rig it was made for is detected (R6 or R15), and an R6 animation is retargeted to R15
+ * (the default) or the reverse. `loop` / `priority` override the file's own; `speed` stretches it (2 = twice as fast).
+ * @param {object[]} roots instances from parseRbxm()
+ * @param {{ rig?: "R15"|"R6", name?: string, loop?: boolean, priority?: string, speed?: number }} [o]
+ */
+export function robloxClip(roots, { rig = "R15", name, loop, priority, speed = 1 } = {}) {
+  const from = animationRigType(roots);
+  let clip = keyframeSequenceToClip(roots, { rigType: from, name });
+  if (from !== rig.toUpperCase()) clip = { ...(from === "R6" ? toR15(clip) : toR6(clip)), name: clip.name };
+  if (speed !== 1) clip = { ...clip, length: clip.length / speed, keyframes: clip.keyframes.map((k) => ({ ...k, t: k.t / speed })), markers: clip.markers.map((m) => ({ ...m, t: m.t / speed })) };
+  return { ...clip, ...(loop === undefined ? {} : { loop }), ...(priority ? { priority } : {}) };
 }

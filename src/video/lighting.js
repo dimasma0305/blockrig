@@ -99,3 +99,40 @@ export function createLighting({ shadowSize = 40, shadowMap = 4096, sky: showSky
     },
   };
 }
+
+/** The cinematic air (the user's reference short, 2026-11-30): a warm haze, so the background falls off softly behind
+ *  the actors. Indoor places want more than outdoor ones. Call it every frame after the world's own fog, if any. */
+export const HAZE = { indoor: { color: "#8a6c4e", density: 0.012 }, dim: { color: "#4a3a2e", density: 0.01 }, outdoor: { color: "#f0b980", density: 0.008 } };
+export function applyHaze(scene, { color, density } = HAZE.indoor) {
+  // a thicker fog already there (rain, fog, a storm: the weather) wins
+  if (scene.fog instanceof THREE.FogExp2 && scene.fog.density > density) return;
+  if (!(scene.fog instanceof THREE.FogExp2)) scene.fog = new THREE.FogExp2(color, density);
+  scene.fog.color.set(color); scene.fog.density = density;
+}
+
+/**
+ * Warm light through a high window: a shadow-casting spot from `from` onto `to` (soft shadow edges), and additive
+ * shafts of light in the air along it (crossed gradient strips, brightest at the window, fading before the floor).
+ * Returns the group (add it to the scene; hide it with the place it lights). Browser only (the shafts' gradient is a canvas).
+ */
+export function sunbeam(from, to, { color = "#ffc27a", intensity = 550, angle = 0.42, shafts = [[-1.5, 0, 0], [1.2, 0, 1.5], [3.6, 0, -1]], opacity = 0.4 } = {}) {
+  const g = new THREE.Group(); g.userData.noCollide = true;
+  const s = new THREE.SpotLight(color, intensity, 80, angle, 0.7, 1.4); s.position.copy(from); s.target.position.copy(to);
+  s.castShadow = true; s.shadow.mapSize.set(2048, 2048); s.shadow.bias = -0.0004; s.shadow.radius = 6; s.shadow.camera.near = 4; s.shadow.camera.far = 70;
+  g.add(s, s.target);
+  if (typeof document === "undefined") return g;
+  const c = document.createElement("canvas"); c.width = 64; c.height = 256; const x = c.getContext("2d");
+  const v = x.createLinearGradient(0, 0, 0, 256); v.addColorStop(0, "rgba(255,255,255,0.9)"); v.addColorStop(0.55, "rgba(255,255,255,0.35)"); v.addColorStop(1, "rgba(255,255,255,0)");
+  x.fillStyle = v; x.fillRect(0, 0, 64, 256);
+  x.globalCompositeOperation = "destination-in"; const h = x.createLinearGradient(0, 0, 64, 0); h.addColorStop(0, "rgba(0,0,0,0)"); h.addColorStop(0.5, "rgba(0,0,0,1)"); h.addColorStop(1, "rgba(0,0,0,0)"); x.fillStyle = h; x.fillRect(0, 0, 64, 256);
+  const tex = new THREE.CanvasTexture(c), len = from.distanceTo(to), dir = to.clone().sub(from).normalize();
+  shafts.forEach((o, i) => {
+    const m = new THREE.MeshBasicMaterial({ map: tex, color, transparent: true, opacity: opacity * (1 - i * 0.2), blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
+    for (const turn of [0, Math.PI / 2]) {
+      const b = new THREE.Mesh(new THREE.PlaneGeometry(3 + i, len), m); b.castShadow = b.receiveShadow = false;
+      b.position.copy(from).addScaledVector(dir, len / 2).add(new THREE.Vector3(...o));
+      b.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), dir); b.rotateY(turn); g.add(b);
+    }
+  });
+  return g;
+}

@@ -26,6 +26,14 @@
       "types": "./src/pack/cache.d.ts",
       "default": "./src/pack/cache.js"
     },
+    "./roblox": {
+      "types": "./src/roblox/index.d.ts",
+      "default": "./src/roblox/index.js"
+    },
+    "./roblox/fetch": {
+      "types": "./src/roblox/fetch.d.ts",
+      "default": "./src/roblox/fetch.js"
+    },
     "./remotion": {
       "types": "./src/remotion/index.d.ts",
       "default": "./src/remotion/index.js"

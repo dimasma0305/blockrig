@@ -13,7 +13,7 @@ export function syllables(word: string): number;
 // ---- audio (mono Float32 PCM, -1..1)
 export function medianPitch(x: Float32Array, sr?: number, o?: { minHz?: number; maxHz?: number; threshold?: number }): number;
 export function speechBounds(x: Float32Array, sr: number, o?: { quiet?: number; pad?: number; tail?: number }): { from: number; to: number };
-export function trimToSpeech(x: Float32Array, sr: number, words?: Word[], o?: { quiet?: number; pad?: number; tail?: number }): { x: Float32Array; from: number; to: number; duration: number; words: Word[] };
+export function trimToSpeech(x: Float32Array, sr: number, words?: Word[], o?: { quiet?: number; pad?: number; tail?: number; fadeIn?: number; fadeOut?: number }): { x: Float32Array; from: number; to: number; duration: number; words: Word[] };
 export type PauseOpts = { commaPause?: number; stopPause?: number };
 export function pauseAfter(word: string, o?: PauseOpts): number;
 export function addPauses(x: Float32Array, sr: number, words: Word[], o?: PauseOpts): { x: Float32Array; words: Word[]; added: number };

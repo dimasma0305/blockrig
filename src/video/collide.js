@@ -74,8 +74,10 @@ export function createProbe(R, root) {
     world.intersectionsWithPoint({ x: at.x, y: at.y, z: at.z }, (c) => { const n = names.get(c.handle) ?? "?"; if (except && modelOf(n) === except) return true; hit = n; return false; });
     return hit;
   };
-  const ray = (from, dir, max) => {
-    const h = world.castRay(new R.Ray({ x: from.x, y: from.y, z: from.z }, { x: dir.x, y: dir.y, z: dir.z }), max, true);
+  const ray = (from, dir, max, to = null) => {
+    // colliders that contain the end point (a seated person's head inside her tall chair's box) can't be in front of it
+    const around = new Set(); if (to) world.intersectionsWithPoint({ x: to.x, y: to.y, z: to.z }, (c) => { around.add(c.handle); return true; });
+    const h = world.castRay(new R.Ray({ x: from.x, y: from.y, z: from.z }, { x: dir.x, y: dir.y, z: dir.z }), max, true, undefined, undefined, undefined, undefined, around.size ? (c) => !around.has(c.handle) : undefined);
     return h ? { toi: h.timeOfImpact ?? h.toi, name: names.get(h.collider.handle) ?? "?", material: materials.get(h.collider.handle) } : null;
   };
 
@@ -99,7 +101,7 @@ export function createProbe(R, root) {
         // within 30 studs); a background extra passing behind a lamp post for a moment is normal
         const watched = Math.abs(ndc.x) < 0.7 && Math.abs(ndc.y) < 0.85 && ndc.z < 1 && cam.distanceTo(head) < 30;
         if (watched && !inCam) {
-          const d = head.clone().sub(cam), dist = d.length(), h = ray(cam, d.normalize(), dist - 0.9);
+          const d = head.clone().sub(cam), dist = d.length(), h = ray(cam, d.normalize(), dist - 0.9, head);
           if (h) out.push({ kind: "hidden", who: c.name, what: h.name, amount: +(dist - h.toi).toFixed(1) });
         }
         if (watched && o.captions) {

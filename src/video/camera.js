@@ -28,6 +28,34 @@ export const lowAngle = (subject, dir, dist = 7, fov = 55) => ({ pos: subject.cl
 /** Top-down (god view) over a point, for crowds and establishing shots. */
 export const topDown = (center, height = 26, tilt = 6, fov = 50) => ({ pos: center.clone().add(V(0, height, tilt)), target: center.clone(), fov, shake: 0 });
 
+// ---- framings from viral Roblox story shorts (docs/reference-shorts.md) ----
+/**
+ * Over the shoulder: the camera behind and to one side of `listener` (head positions), looking at `speaker`. The
+ * listener's head and shoulder fill a corner of the foreground. `side` 1 = over the right shoulder, -1 = left;
+ * `back` studs behind the listener, `out` studs to the side, `up` above their head line. Pushes in a little over the shot.
+ */
+export const overShoulder = (speaker, listener, p = 0, { side = 1, back = 2.2, out = 1.1, up = 0.25, fov = 40, push = 0.4 } = {}) => {
+  const f = speaker.clone().sub(listener).setY(0).normalize(), r = V(-f.z, 0, f.x).multiplyScalar(side);
+  const pos = listener.clone().addScaledVector(f, -back + push * easeInOut(p)).addScaledVector(r, out).add(V(0, up, 0));
+  return { pos, target: speaker.clone().add(V(0, -0.25, 0)), fov, shake: 0 };
+};
+/** Tracking shot: alongside (`side` 1 right, -1 left) a walker moving along `heading`, at `dist` studs, a little ahead. */
+export const tracking = (subject, heading, { side = 1, dist = 6, height = 1.2, lead = 1.2, fov = 48 } = {}) => {
+  const h = heading.clone().setY(0).normalize(), r = V(-h.z, 0, h.x).multiplyScalar(side);
+  return { pos: subject.clone().addScaledVector(r, dist).addScaledVector(h, lead).add(V(0, height, 0)), target: subject.clone().addScaledVector(h, lead * 0.5).add(V(0, 1.2, 0)), fov, shake: 0 };
+};
+/**
+ * Never a dead frame: a slow handheld drift on any Cam, the same on every render (`seed`). `t` in seconds; the
+ * camera sways up to `amount` studs and rolls up to `roll` radians, a few seconds per sway, like a hand-held phone.
+ */
+export const drift = (c, t, { amount = 0.12, roll = 0.012, seed = 0 } = {}) => {
+  const w = (f, ph) => Math.sin(t * f + ph + seed * 1.7) * 0.6 + Math.sin(t * f * 2.3 + ph * 1.9 + seed) * 0.4;
+  const pos = c.pos.clone().add(V(w(0.9, 0.3), w(0.7, 1.1) * 0.6, w(0.8, 2.2)).multiplyScalar(amount));
+  return { ...c, pos, roll: (c.roll ?? 0) + w(0.5, 0.7) * roll };
+};
+/** Dutch angle: the same Cam rolled (radians; ~0.15 uneasy, ~0.3 something is very wrong). */
+export const dutch = (c, angle = 0.15) => ({ ...c, roll: (c.roll ?? 0) + angle });
+
 const tmp = new THREE.Vector3();
 /** Apply a Cam to a three.js camera. Shake is seeded by frame, so it is the same on every render. */
 export function applyCamera(cam, c, frame) {

@@ -1,8 +1,10 @@
+import { liveFace } from "blockrig/video";
 // What every character does in every shot (docs/story.md "action" notes): where they stand, which clips play, their
 // face, which story props show and what the screens say. A pure function of (shot, local time): called every frame.
 import * as THREE from "three";
 import { poseAt, groundRig, FEET, ON_SEAT, SEAT, type Layer } from "blockrig/video";
-import { facsExpression } from "blockrig";
+import { facsLive, gestures } from "blockrig";
+import timings from "../../assets/audio/timings.json";
 import type { Shot } from "../kit";
 import { easeInOut } from "blockrig/video";
 import * as C from "../cast/clips";
@@ -14,14 +16,56 @@ const PI = Math.PI, V = (x: number, y: number, z: number) => new THREE.Vector3(x
 export function place(p: Person, x: number, z: number, rotY: number, y = 0) { p.rig.object.visible = true; p.rig.object.position.set(x, y, z); p.rig.object.rotation.set(0, rotY, 0); }
 /** Pose a person from clip layers at local time t, set the face, and stand them on the ground (or seat them). */
 export function act(p: Person, layers: Layer[], t: number, face: string | undefined, ground = 0, contacts = FEET) {
-  poseAt(p.rig, layers, t);
+  // body language: whoever speaks the shot's line acts it with a gesture for its emotion, unless their hands are busy
+  // (a prop, typing: any Action clip already playing)
+  const g = speech.who === p.name ? GESTURE[speech.emotion ?? ""] : undefined;
+  const free = g && layers.every((L: any) => FREE_HANDS.has(L.clip?.name));
+  // a prop put in their hand afterwards (inHand) takes the gesture back: posed again from these layers
+  gestured.set(p, free ? { layers, t, ground, contacts } : null);
+  // a cute character talking lifts her face to the camera (the reference shorts' close-ups: big eyes, the mouth
+  // moving, never hidden under the fringe while she is looking down)
+  const up: Layer[] = speech.who === p.name && p.dynamic ? [{ clip: gestures.lookUp, fade: 0.25 }] : [];
+  poseAt(p.rig, [...(free ? [...layers, { clip: g, fade: 0.25 }] : layers), ...up], t);
   if (p.faceSets) { // Roblox face accessories: show the set for this emotion
     const show = new Set(p.faceSets[face ?? "neutral"] ?? p.faceSets.neutral ?? []);
     for (const set of Object.values(p.faceSets)) for (const o of set) o.visible = show.has(o);
-  } else if (p.dynamic) { Object.assign(p.rig.faceControls, facsExpression(face ?? "neutral")); p.rig.applyFaceControls(); }
+  } else if (p.dynamic) {
+    // the cute characters' anime dynamic heads are alive (blockrig liveFace, docs/reference-shorts.md): updated once
+    // everyone is placed (livenFaces), so her eyes can find the others
+    const talking = speech.who === p.name || (speech.who === "me" && p.name === "hero") ? speech.words : [];
+    pending.push({ p, t, face, talking });
+  }
   else if (p.face?.images?.[face ?? ""]) { p.face.set(face!); p.rig.updateFace(); } // a classic face decal, when one is loaded
   if (contacts.length) groundRig(p.rig, ground, contacts);
 }
+// who speaks in the shot being performed, and their words (seconds into the shot): set by perform(), read by act()
+// when the shot being performed starts in the video (s): blinks and glances run on the video's clock, not the shot's
+let shotStart = 0;
+// the living faces (one per cute character) and this frame's face updates, run after everyone is placed
+const lives = new WeakMap<Person, ReturnType<typeof liveFace>>();
+const pending: { p: Person; t: number; face: string | undefined; talking: { word: string; start: number; end: number }[] }[] = [];
+const seedOf = (name: string) => [...name].reduce((a, c) => a * 31 + c.charCodeAt(0), 7) % 997;
+/** Faces after placement: expression, blinks, eyes on the speaker or whoever is in front of her, a lip-synced mouth. */
+function livenFaces(cast: Cast) {
+  const people = cast.all.filter((q) => q.rig.object.visible);
+  const headAt = (q: Person) => { const v = new THREE.Vector3(); q.rig.jointPosition("Neck", v); return v.add(new THREE.Vector3(0, 0.9 * q.rig.object.scale.y, 0)); };
+  const talker = people.find((q) => q.name === speech.who || (speech.who === "me" && q.name === "hero"));
+  for (const { p, t, face, talking } of pending) {
+    if (!lives.has(p)) lives.set(p, liveFace(p.rig, { mouths: p.mouths ?? {}, iris: IRIS[p.name], seed: seedOf(p.name) }));
+    lives.get(p)!.update({ t, clock: shotStart + t, expression: face ?? "neutral", words: talking,
+      sees: people.filter((q) => q !== p).map(headAt), speaker: talker && talker !== p ? headAt(talker) : null });
+  }
+  pending.length = 0;
+}
+let speech: { who: string | null; emotion?: string; words: { word: string; start: number; end: number }[] } = { who: null, words: [] };
+// vivid irises for the cute heads (the references' glowing eyes); the rest keep their painted colour
+const IRIS: Record<string, string> = {};
+const gestured = new WeakMap<Person, { layers: Layer[]; t: number; ground: number; contacts: any } | null>();
+// clips that leave the hands free (anything else holds a prop, types or already acts: no gesture over it)
+const FREE_HANDS = new Set(["idle", "crowdIdle", "walk", "sit", "breathe"]);
+// the gesture for a line's emotion (the reference shorts' body language: blockrig docs/reference-shorts.md)
+const GESTURE: Record<string, any> = { shocked: gestures.armsOut, panic: gestures.handsToFace, scared: gestures.handsToFace, angry: gestures.crossArms,
+  serious: gestures.crossArms, smug: gestures.chinThink, sad: gestures.slump, embarrassed: gestures.shy, whisper: gestures.shy, excited: gestures.leanIn, happy: gestures.leanIn, neutral: gestures.leanIn };
 /** Face a point on the ground: the rotation to give rig.object.rotation.y (rigs face +Z). */
 export const facing = (from: THREE.Vector3, to: THREE.Vector3) => Math.atan2(to.x - from.x, to.z - from.z);
 const faceOf = (shot: Shot, who: string, fallback = "neutral") => shot.faces?.[who] ?? fallback;
@@ -46,6 +90,8 @@ export const meFor = (id: string, cast: Cast) => { const n = +id.slice(1); retur
 const tmp = new THREE.Vector3();
 /** Put a prop in a hand (follows the hand joint every frame; frame-pure). */
 function inHand(obj: THREE.Object3D, q: Person, hand = "RightHand", off = V(0, -0.3, 0), ry = 0) {
+  const gs = gestured.get(q); // hands busy: no gesture (it swung Mom's report card into the camera)
+  if (gs) { gestured.set(q, null); poseAt(q.rig, gs.layers, gs.t); if (gs.contacts.length) groundRig(q.rig, gs.ground, gs.contacts); }
   obj.visible = true; q.rig.object.updateMatrixWorld(true); q.rig.jointPosition(hand, tmp);
   obj.position.copy(tmp).add(off.clone().applyAxisAngle(V(0, 1, 0), q.rig.object.rotation.y)); obj.rotation.set(0, q.rig.object.rotation.y + ry, 0);
 }
@@ -56,7 +102,15 @@ export const HOOK_TURN = 0.9;
 export type Perform = { me: Person; confetti: { at: THREE.Vector3; t: number } | null };
 
 export function perform(shot: Shot, local: number, p: number, cast: Cast, world: World): Perform {
+  pending.length = 0;
+  const out = performShot(shot, local, p, cast, world);
+  livenFaces(cast);
+  return out;
+}
+function performShot(shot: Shot, local: number, p: number, cast: Cast, world: World): Perform {
   const { mom, dad, friend, tm1, tm2, kids } = cast, id = legacy(shot.id), n = +id.slice(1), s = shot as any;
+  shotStart = (shot as any).start ?? 0;
+  speech = { who: (shot as any).speaker ?? null, emotion: (shot as any).emotion, words: (timings as any).clips?.[shot.id]?.words ?? [] };
   for (const q of cast.all) { q.rig.object.visible = false; q.rig.object.scale.setScalar(1); }
   for (const h of cast.headsets) h.visible = false;
   cast.hat.visible = false;

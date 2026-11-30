@@ -1,25 +1,21 @@
 <div align="center">
 
-<img src="docs/hero.png" alt="A blocky character in a crimson coat striking a pose, rendered with BlockRig" width="820">
+<a href="docs/crypto.mp4"><img src="docs/crypto-preview.gif" width="300" alt="My Crypto Teammate, made with BlockRig: a CTF player finds out his crypto teammate, only ever known online, is a girl"></a>
 
 # BlockRig
 
-**Make Roblox-style story videos fast, and make them good.**
+**Make Roblox-style story videos in code, fast, and make them good.**
 
-Narrated vertical shorts (YouTube Shorts, TikTok) made in code with three.js and Remotion: R6/R15 characters that wear real Roblox items and play Roblox animations the Roblox way, plus the rest of the video (Roblox maps, a staging check, voice-timed shots and captions, cameras, lighting, drawn screens) and a template that goes from story to MP4.
+Write the story; BlockRig turns it into a narrated vertical short (YouTube Shorts, TikTok) with three.js and Remotion: real Roblox characters, animations, props and maps, a voice that sets the timing, cameras planned from the story's own notes, people who walk around tables instead of through them, a staging check before you render, and captions on the beat. A template takes you from `story.md` to an MP4.
 
 [![CI](https://github.com/dimasma0305/blockrig/actions/workflows/ci.yml/badge.svg)](https://github.com/dimasma0305/blockrig/actions/workflows/ci.yml)
 [![npm](https://img.shields.io/npm/v/blockrig?color=e3172f)](https://www.npmjs.com/package/blockrig)
 [![three](https://img.shields.io/badge/three.js-r128%20%E2%86%92%20r184-black)](https://threejs.org)
 [![license](https://img.shields.io/badge/license-MIT-f4c430)](LICENSE)
 
-[**Live demo**](https://dimasma0305.github.io/blockrig/) · [Make a video](#make-a-video) · [Modules](#modules) · [Examples](#made-with-blockrig) · [Characters](#characters) · [API](#api)
+▶ [**Watch the example**](docs/crypto.mp4) · [**Live demo**](https://dimasma0305.github.io/blockrig/): a scene planned in your browser · [Make a video](#make-a-video) · [Examples](#made-with-blockrig) · [Modules](#modules) · [Shots and staging](#shots-and-staging) · [Roblox items](#a-videos-roblox-items) · [Characters](#characters) · [API](#api)
 
 </div>
-
-| <img src="docs/wave.png" width="200" alt="wave clip"> | <img src="docs/run.png" width="200" alt="run clip"> | <img src="docs/card.png" width="200" alt="card throw clip"> | <img src="docs/victory.png" width="200" alt="victory jump clip"> |
-|:-:|:-:|:-:|:-:|
-| `wave` | `run` | `card` | `victory` |
 
 ## Make a video
 
@@ -30,13 +26,33 @@ cd examples/template
 npm run new -- ../my-video "My Video" && cd ../my-video && npm install
 ```
 
-1. **Story:** `docs/story.md` holds the hook, the twist and one line per shot (camera, `speaker:`, `note:`, lighting). `docs/visuals.md` covers the cast and places, `docs/audio.md` the voices and music.
+1. **Story:** `docs/story.md` holds the hook, the twist and one line per shot: what happens, a camera note in plain words ("close on her", "over my shoulder onto her"), `speaker:`, `note:`, lighting. `docs/visuals.md` covers the cast and places, `docs/audio.md` the voices and music.
 2. **Voice:** `npm run voice` voices every line offline in Node, one voice per character. Speech recognition checks each take, and the word timings set shot lengths and captions. `npm run check` checks words and pace.
-3. **Assets:** `npm run assets` (CC0 models, skies, textures), `npm run roblox` (catalog items and Toolbox maps through your signed-in browser), `npm run pack -- bundle:356 rthro` ([whole packs](#roblox-packs-by-id)). All of them stay out of git.
-4. **Review:** `npm run stills` gives one frame per shot and a contact sheet. `npm run collide` runs the staging check (cameras in walls, hidden faces, characters inside furniture, floating or sunk).
-5. **Render:** `npm run render` writes `out/<slug>.mp4` (1080×1920, voice, music, captions).
+3. **Assets:** `npm run roblox` downloads the video's [Roblox items](#a-videos-roblox-items) (Roblox's default avatar, catalog clothing and hair, animations and emotes, Toolbox props and maps) through your signed-in browser; `npm run assets` adds CC0 skies and textures, `npm run pack -- bundle:356 rthro` [whole packs](#roblox-packs-by-id). All of them stay out of git.
+4. **Review:** `npm run stills` gives one frame per shot and a contact sheet. `npm run collide` runs the [staging check](#shots-and-staging) (cameras in walls, hidden faces, characters inside furniture or each other, floating or sunk).
+5. **Render:** `npm run render` writes `out/<slug>.mp4` (1080×1920, voice, music, captions) and prints a framing line for any face that is hidden, off screen or under the captions.
 
 `npm run make` runs everything up to collide and writes `out/report.html`; add `-- --render` to render as well. Renders are cached per shot: no change takes 3 s, and one re-voiced or rewritten line takes about 25 s (168 s before). Only lines whose text, voice or mood changed are voiced again.
+
+## Made with BlockRig
+
+<table><tr>
+<td width="300"><a href="docs/crypto.mp4"><img src="docs/crypto-preview.gif" width="300" alt="My Crypto Teammate: a CTF player finds out his crypto teammate, only ever known online, is a girl"></a></td>
+<td>
+
+**"My Crypto Teammate"** ([`examples/crypto`](examples/crypto/README.md)): a CTF player meets the crypto teammate he only knew online, and she turns out to be a girl. Real Roblox assets only: the default blocky body, catalog clothing and hair, Roblox animations and emotes, Toolbox props and a Roblox map. Every camera is planned automatically from the story's notes, people walk around tables, and the framing check keeps faces in view. ▶ [**Watch**](docs/crypto.mp4)
+
+</td>
+</tr><tr>
+<td width="300"></td>
+<td>
+
+**"Hack NASA Before Ten"** ([`examples/nasa`](examples/nasa/README.md)): 70 shots of dialogue with per-character voices, speaker tags, explainer notes, and Toolbox bedrooms staged with the collision check.
+
+</td>
+</tr></table>
+
+More example projects are in [`examples`](examples): ctf and sawit predate `blockrig/video` and keep their own copy of the kit in `src/kit`; the template, crypto and nasa use the library.
 
 ## Modules
 
@@ -44,11 +60,12 @@ ESM with TypeScript types. `three` is the only required peer dependency; the Rem
 
 | Import | For |
 |---|---|
-| `blockrig` | **Characters:** R15/R6 rigs, Roblox `.mesh` / `.rbxm` / `.rbxmx` readers, layered clothing, accessories, welds and tools, faces (Decals, FACS), the Animator, IK. |
-| `blockrig/video` | **The rest of the video**, framework-free and frame-pure (a frame depends only on its time, so frames render in any order). |
-| `blockrig/pack` | **Whole Roblox packs by id** (`bundle:356`, `user:Roblox`, `outfit:<id>`, `asset:<id>`), cached once per machine (`blockrig/pack/cache`) and turned into rig parts, accessories, clothing, clips or a map. |
+| `blockrig/video` | **The video**, framework-free and frame-pure (a frame depends only on its time, so frames render in any order): timeline, automatic shots, walking, staging, posing, lighting, maps, screens and props. |
+| `blockrig/roblox` | **A video's Roblox items, Roblox-only:** `loadRobloxCast` (hair, faces, clothing, dynamic heads, body bundles, Roblox's default avatar, maps and props with their unions, decals, animations), `avatarRig` (strict rigs from Roblox meshes only), `ROBLOX_ANIMATIONS` / `robloxLayer` (Roblox animations for your clip names). `blockrig/roblox/fetch` downloads them in Node from one manifest. |
 | `blockrig/remotion` | **2D layers:** word-synced captions with speaker tags, soundtrack, vignette, glitch and flash cuts, debug overlay. `blockrig/remotion/post` adds N8AO, bloom, SMAA and ACES. |
 | `blockrig/voice` | **Narration decisions:** moods, take judging, pauses, pitch and pace checks. No dependencies; the video runs the models and ffmpeg. |
+| `blockrig/pack` | **Whole Roblox packs by id** (`bundle:356`, `user:Roblox`, `outfit:<id>`, `asset:<id>`), cached once per machine (`blockrig/pack/cache`) and turned into rig parts, accessories, clothing, clips or a map. |
+| `blockrig` | **The characters underneath:** R15/R6 rigs, Roblox `.mesh` / `.rbxm` / `.rbxmx` readers, layered clothing, accessories, welds and tools, faces (Decals, FACS), the Animator, IK. See [Characters](#characters). |
 
 <details>
 <summary><b><code>blockrig/video</code></b> modules</summary>
@@ -56,17 +73,21 @@ ESM with TypeScript types. `three` is the only required peer dependency; the Rem
 | Module | Exports | Does |
 |---|---|---|
 | timeline | `createTimeline`, `speakersOf`, `seedOf`, `shotClock` | Shots (whole frames) and captions from the story and the measured voice. `shotClock` gives a shot its own clock, so a moved shot renders the same. |
+| shoot | `cameraIntent`, `planShots`, `planShot`, `shoot`, `scoreShot`, `shotIssues`, `SHOT_TYPES` | Automatic shots: a camera note becomes an intent, and the library finds the camera for the whole shot ([Shots and staging](#shots-and-staging)). |
+| frame | `checkFraming`, `rigSubject`, `frame`, `screenOf`, `ZONES`, `captionBand` | Is every face in view, turned to the camera, clear of the captions and not hidden? Places a camera so faces land at a chosen height inside the app's margins. |
+| walk, space, obstacles | `walkPath`, `walkAlong`, `keepApart`, `bodyRadius`, `solidBoxes`, `segmentHits` | Walks that go around tables and chairs, people who never stand inside each other, and the solid boxes both use. |
+| camera | `pushIn`, `orbit`, `move`, `follow`, `overShoulder`, `tracking`, `drift`, `dutch`, `lowAngle`, `topDown`, `V`, `applyCamera` | Hand-made camera recipes with seeded shake, for the shots you set yourself. |
 | motion | `rng`, `easeInOut`, `easeOut`, `smooth`, `lerp`, `clamp01` | Seeded randomness and easing. |
 | pose | `poseAt`, `groundRig`, `FEET`, `KNEEL`, `SEAT`, `ON_SEAT` | Frame-pure posing with the Animator; feet or hips on a surface. |
-| camera | `pushIn`, `orbit`, `move`, `follow`, `lowAngle`, `topDown`, `applyCamera` | Camera recipes with seeded shake. |
-| frame | `frame`, `screenOf`, `ZONES`, `captionBand` | Places the camera so faces land at a chosen height, inside the app's margins and clear of captions. |
 | place, surfaces | `surfaces`, `placeOn`, `surfaceOf`, `restOn` | Characters rest on what is under them (raycast), sinking into beds and sofas. |
-| lighting, lights | `createLighting`, `TIMES`, `daylight`, `mixDaylight`, `LOOK`, `applyLook`, `lightsByLocation` | Sky, sun, fill, times of day that blend across a shot; lamps on only where the camera is. |
-| robloxMap | `buildRobloxMap`, `partGeometry`, `materialLook`, `trimUnion` | Draws Toolbox maps (parts, wedges, MeshParts, Decals, lights), merged per material, with collider boxes. |
+| face, mouth | `liveFace`, `mouthSet`, `gazeToward`, `MOUTH_FALLBACK`, `paintedMouth`, `paintedFace`, `faceState`, `MOUTH_SIZE` | Talking, blinking faces that look at whoever they talk to. |
+| props, screens | `robloxProp`, `decalPoster`, `screenSurface`, `fitToScreen` | Roblox props at a real-world size, decals as posters, and content drawn on a device's own screen. |
+| lighting, lights | `createLighting`, `TIMES`, `daylight`, `mixDaylight`, `LOOK`, `applyLook`, `avatarAmbient`, `HAZE`, `applyHaze`, `sunbeam`, `lightsByLocation` | Sky, sun, fill, times of day that blend across a shot; lamps on only where the camera is. |
+| robloxMap | `buildRobloxMap`, `partGeometry`, `facePlane`, `materialLook`, `swallowingUnions`, `trimUnion` | Draws Toolbox maps (parts, wedges, MeshParts, unions, Decals, lights), merged per material, with collider boxes. |
 | collide | `createProbe`, `loadRapier` | The staging check (Rapier, which you install): `camera-inside`, `hidden`, `inside`, `floating`, `sunk`, `stiff`, `overlap`, `caption-over-face`. |
 | boards, images | `panel`, `text`, `pic`, `videoCard`, `browserWindow`, `banner`, `poster`, `standee`, `loadImages` | Drawn screens, signs and cut-outs with real images. |
 | plan, ground | `Plan`, `rect`, `circle`, `polygon`, `layer`, `checkGround` | 2D layout with keep-out zones; flicker-free ground layers. |
-| story | `compileStory`, `checkStory` | Compiles `docs/story.md` and `docs/audio.md`, and catches broken shots before any voice or render time. |
+| story | `compileStory`, `checkStory`, `parseStory`, `parseAudio` | Compiles `docs/story.md` and `docs/audio.md`, and catches broken shots before any voice or render time. |
 
 </details>
 
@@ -84,18 +105,64 @@ ESM with TypeScript types. `three` is the only required peer dependency; the Rem
 
 React components, post-processing, the template's own look (houses, weather, textures) and running the voice models stay in each video. A fix that would help every video moves into the library with a test ([AGENTS.md](AGENTS.md#the-video-toolkit-blockrigvideo)).
 
+One frame of a video:
+
 ```js
-import { createTimeline, poseAt, groundRig, FEET, pushIn, applyCamera, buildRobloxMap, createProbe, loadRapier } from "blockrig/video";
+import { createTimeline, poseAt, groundRig, FEET, applyCamera, walkPath, walkAlong, keepApart, createProbe, loadRapier } from "blockrig/video";
 
 const T = createTimeline(story, timings);                  // story.json + the voice's timings.json
 const { shot, local, p } = T.shotAt(frame / T.FPS);
-const map = buildRobloxMap(mapJson, { meshes, images });    // a Toolbox map, drawn the Roblox way
-poseAt(rig, [{ clip: clips.idle }, { clip: clips.wave, at: 0.4, fade: 0.2 }], local);
-groundRig(rig, 0, FEET);
-applyCamera(camera, pushIn(heroHead, dir, 9, 4, p), frame);
+const path = walkPath(door, seat, { obstacles: [world.root] });            // around the tables, once per shot
+const { pos, heading } = walkAlong(path, p);
+hero.object.position.copy(pos); hero.object.rotation.y = heading;
+poseAt(hero, [{ clip: clips.walk }], local);
+groundRig(hero, 0, FEET);
+keepApart([hero, friend]);                                  // nobody stands inside anybody
+applyCamera(camera, plans.get(shot.id)(p), frame);          // the automatic shot (below)
 const probe = createProbe(await loadRapier(() => import("@dimforge/rapier3d-compat")), world.root);
-probe.check(camera, [{ name: "me", rig }]);                  // [] when the staging is clean
+probe.check(camera, [{ name: "me", rig: hero }]);           // [] when the staging is clean
 ```
+
+## Shots and staging
+
+**Say what a shot is, and the library finds the camera.** `cameraIntent("over my shoulder onto her", names)` reads a story note into an intent (close, medium, wide, establishing, twoShot, overShoulder, reaction, tracking, lowAngle). `planShot(intent, sceneAt)` then searches angle, tilt and distance, and scores each camera on:
+
+- the framing rules: faces in the upper third, inside the app's margins and clear of the captions;
+- faces turned to the camera, and nothing hiding them (a laptop lid, a chair back, the other person);
+- nothing big right in front of the lens (a bystander at the next table), and an over-the-shoulder foreground kept at the side of the frame;
+- the floor, the room and the 180-degree line.
+
+It solves at the shot's keys, follows its subjects in between (a walk is tracked), and then checks the whole shot: where a face gets hidden partway through, it solves that moment again. A face that turns away briefly (sitting down) doesn't send the camera chasing it; one that stays turned away gets a camera that goes round to it. `planShots` plans every shot once, up front, so render tabs that draw frames in parallel all get the same cameras. A shot of a thing (a screen) stays hand-made, and a hand-made camera always wins.
+
+```js
+const plans = planShots(shots.map((s) => ({ id: s.id, intent: cameraIntent(s.camera, { me: "hero", her: "xor" }), sceneAt: (k) => sceneOf(s, k) })));
+applyCamera(camera, plans.get(shot.id)(p), frame);
+checkFraming(camera, subjects, { occluders: [world.root] });   // [] or "xor: hidden", "hero: under the captions", ...
+```
+
+**Movement.** `walkPath(from, to, { obstacles })` finds a walk around the furniture on a floor grid (a rug doesn't block, a table does), and `walkAlong(path, t)` gives the position and heading at any moment. `keepApart(rigs)` pushes people who would overlap (walking side by side, standing in a group) apart; seated people keep their chairs.
+
+**Before you render**, `npm run collide` (`createProbe`) puts the cast and set into Rapier and reports cameras inside walls, hidden faces, characters inside furniture or each other, and feet floating or sunk, with the frames where each happens.
+
+## A video's Roblox items
+
+One manifest lists everything a video takes from Roblox; `blockrig/roblox/fetch` downloads it and `blockrig/roblox` loads it:
+
+```js
+// assets/manifest.json "roblox": { "blocky": { "kind": "default" }, "heroHair": { "assetId": 376548738, "kind": "hair" },
+//   "heroShirt": { "assetId": 382537702, "kind": "shirt" }, "propLaptop": { "assetId": 10714947596, "kind": "map" },
+//   "poster1": { "assetId": 86092989, "kind": "decal" }, ...ROBLOX_ANIMATIONS.entries() }
+await robloxCli(process.argv.slice(2), { decodeDraco });                 // scripts/fetch-roblox.mjs (Node)
+const rb = await loadRobloxCast({ bytes, image });                       // anywhere
+const rig = avatarRig({ avatar: defaultAvatar(rb), skin, clothing: { shirt: rb.clothing.heroShirt } });   // strict
+poseAt(rig, layers.map((L) => robloxLayer(L, rb.animations)), t);        // Roblox's walk, sit, emotes for your clips
+const laptop = robloxProp(rb.maps.propLaptop, { width: 1.6 });           // blockrig/video
+fitToScreen(chatPanel, screenSurface(laptop, towardViewer));             // content on its own screen
+```
+
+- **Roblox's default avatar** (`"kind": "default"`) comes from the Roblox install (`content/avatar`: the R15 character, the classic head mesh, the default face and the R15 clothing compositing meshes) plus its 15 body meshes. `avatarRig` builds every character from it (or from a body bundle) with `strict: true`: a part that isn't a Roblox mesh is an error, not a drawn stand-in.
+- **Unions** (CSG) in maps and props draw as their real shapes: `decodeCsgMesh` reads PartOperationAsset MeshData (CSGMDL 2, 4 and 5).
+- **Asset delivery needs your sign-in.** Each round downloads what it has links for and prints a script for a signed-in tab on assetdelivery.roblox.com, which posts the missing links to `node scripts/fetch-roblox.mjs receive` (127.0.0.1 only). Nothing reads cookies.
 
 ## Roblox packs by id
 
@@ -113,34 +180,13 @@ const rig = rigFromPack(packs.boy, { outline: 0.035 });   // body parts, head, a
 poseAt(rig, [{ clip: packs.rthro.clip("run") }], t);      // by Roblox slot: idle, walk, run, jump, emote...
 ```
 
-## Made with BlockRig
-
-<table><tr>
-<td width="300"><a href="docs/ctf.mp4"><img src="docs/ctf-preview.gif" width="300" alt="Everybody Plays CTF: in a neon city where everyone hacks, the last-ranked player finds the flag in the page source"></a></td>
-<td>
-
-**"Everybody Plays CTF"** ([`examples/ctf`](examples/ctf/README.md)): a world where everyone plays capture-the-flag. Characters dressed entirely in code (drawn Shirt/Pants, layered hair, welded laptops, IK hands on a keyboard) in a rainy neon city with custom shaders. ▶ [**Watch**](docs/ctf.mp4)
-
-</td>
-</tr><tr>
-<td width="300"><a href="docs/sawit.mp4"><img src="docs/sawit-preview.gif" width="300" alt="The Sawit Spirit: forests burn and turn into oil palm overnight, and a kid finds out the kind King is behind it"></a></td>
-<td>
-
-**"The Sawit Spirit"** ([`examples/sawit`](examples/sawit/README.md)): every forest left unplanted burns and is oil palm by morning. Real Roblox catalog items and Toolbox maps, torches held the Roblox way, frame-pure fire and water, a lighting preset per shot. ▶ [**Watch**](docs/sawit.mp4)
-
-</td>
-</tr><tr>
-<td width="300"></td>
-<td>
-
-**"Hack NASA Before Ten"** ([`examples/nasa`](examples/nasa/README.md)): 70 shots of dialogue with per-character voices, speaker tags, explainer notes, and Toolbox bedrooms staged with the collision check.
-
-</td>
-</tr></table>
-
-ctf and sawit predate `blockrig/video` and keep their own copy of the kit in `src/kit`; the template and nasa use the library.
-
 ## Characters
+
+The characters in a video are `blockrig` rigs, usable on their own in any three.js scene.
+
+| <img src="docs/wave.png" width="200" alt="wave clip"> | <img src="docs/run.png" width="200" alt="run clip"> | <img src="docs/card.png" width="200" alt="card throw clip"> | <img src="docs/victory.png" width="200" alt="victory jump clip"> |
+|:-:|:-:|:-:|:-:|
+| `wave` | `run` | `card` | `victory` |
 
 Roblox's layered clothing ships skin weights for all 15 R15 bones inside the binary `.mesh` file. BlockRig reads them and binds the garment to a three.js `SkinnedMesh`, so sleeves bend at the elbow and coat tails follow the legs, as in-game. It follows Roblox's own mechanisms wherever they exist (Motor6D joints, attachment welds, KeyframeSequence clips, AnimationTrack priorities); anything else is opt-in and labelled ([AGENTS.md](AGENTS.md)).
 
@@ -196,7 +242,7 @@ const rig = createRig({
 rig.setClothing({ tshirt: null }); rig.setBodyColors({ TorsoColor3: "#ffffff" });
 ```
 
-Clothing is composited per region (colour, Pants, Shirt, T-shirt) and projected onto body-package meshes from their shape. A body package's joints sit where its `<Joint>RigAttachment`s meet (`BuildRigFromAttachments`). Layered clothing needs R15 and follows every shape. See [`examples/clothing.html`](examples/clothing.html).
+Clothing is composited per region (colour, Pants, Shirt, T-shirt) and projected onto body-package meshes from their shape. **Roblox's default blocky avatar** is real Roblox data too: its character model (`characterR15.rbxm`), the classic head mesh, the default face and the R15 compositing meshes ship with the Roblox client (`content/avatar`), and its 15 body meshes are Roblox assets. Pass the compositing meshes as `createRig({ composite })` and clothing goes onto any R15 body exactly as Roblox composites it (the mesh's own UVs, the 388x272 torso and 264x284 limb layouts); `strict: true` refuses any part that isn't a Roblox mesh. Any catalog body works: classic (ROBLOX Boy, Woman), Rthro, robots and UGC bodies. A part with its own texture (TextureID, or a UGC body's SurfaceAppearance) shows it on its own UVs over the body colour, and the shirt and pants are laid over it, as Roblox composites them. A body package's joints sit where its `<Joint>RigAttachment`s meet (`BuildRigFromAttachments`). Layered clothing needs R15 and follows every shape. See [`examples/clothing.html`](examples/clothing.html).
 
 ### Layered clothing, accessories, heads and tools
 
@@ -248,6 +294,16 @@ track.timePosition = 1.25;                                 // seek: animator.upd
 track.getMarkerReachedSignal("Footstep").connect(playStep);
 ```
 
+Any Roblox animation, Roblox's own (walk, idle, the /e emotes), a catalog emote, an animation pack item or a Creator Store animation, comes in with one call. `robloxClip` detects the rig it was made for and retargets an R6 animation to your R15 rig. An emote or pack item is a small model that points at its animation, and `animationsIn` reads the AnimationIds to fetch next:
+
+```js
+const roots = parseRbxm(bytes);                                  // an Animation asset from asset delivery
+const clip = robloxClip(roots, { loop: false, speed: 1 });       // R6 or R15 source, R15 clip (or { rig: "R6" })
+animationsIn(parseRbxm(emoteBytes));                             // [{ id, slot, weight, name }]: fetch id, then robloxClip
+```
+
+Emotes key the legs too: `maskClip(clip, UPPER_BODY)` keeps only the joints above the hips, so an emote layered on a seated or walking character leaves the legs alone. Roblox's walk is made for a 16 studs/s jog. For a stroll, play it at about half weight, as Roblox's own Animate script does at low speed.
+
 Poses, `Weight`, Roblox easing (legacy Cubic included), `Loop`, `Priority`, named keyframes and markers come across as they are. FaceControls keys drive dynamic heads, and joints your rig lacks are skipped. CurveAnimations decode to within 0.000001 of Roblox Studio's own values (`test/fixtures/studio-curves.json`). BlockRig ships no Roblox animations.
 
 Your own clips are plain JSON shaped like a KeyframeSequence; `ease`/`dir` shape the move from a keyframe to the next:
@@ -281,7 +337,7 @@ const salute = { name: "salute", priority: "Action", length: 1.2, markers: [{ t:
 | `createFace({ images, expression })` · `facsExpression(name)` | Face Decal; FACS presets. |
 | `new Animator(rig)` | `.play(clip, { fade, weight, speed })` · `.loadAnimation` · `.stop` · `.update(dt)` · `.onMarker` |
 | `AnimationTrack` | `.play` · `.stop` · `.adjustSpeed` · `.adjustWeight` · `.timePosition` · `.looped` · `.priority` · `.getMarkerReachedSignal` · events `stopped` `ended` `didLoop` `keyframeReached` |
-| `keyframeSequenceToClip` · `curveAnimationToClip` · `toR6` · `toR15` · `retargetAll` | Import and retarget clips. |
+| `keyframeSequenceToClip` · `curveAnimationToClip` · `robloxClip` · `animationsIn` · `animationRigType` · `maskClip` · `UPPER_BODY` · `toR6` · `toR15` · `retargetAll` | Import and retarget clips. |
 | `parseMesh(bytes, { decodeDraco? })` · `writeMesh` · `parseRbxm` · `parseRbxmx` | Files. |
 | `describeAccessory` · `describeHead` · `describeTool` · `describeBodyParts` · `describeBodyColors` · `describeClothing` | Read Roblox instances. |
 | `cframeToMatrix` · `matrixToCFrame` · `makeCoat` · `clips` | CFrame maths, a procedural coat, original clips (`idle`, `wave`, `showtime`, `run`, `card`, `victory`). |
@@ -300,14 +356,14 @@ Full typings: [`src/index.d.ts`](src/index.d.ts), [`src/video/index.d.ts`](src/v
 npm test             # unit + regression tests (node:test, no browser)
 npm run test:update  # refresh golden snapshots after an intentional change
 npm run screenshots  # re-render docs/*.png with a local Chrome/Edge
-npm run demo         # http://127.0.0.1:8787/examples/
+npm run demo         # http://127.0.0.1:8787/examples/ (the live demo; examples/rig.html is the character playground)
 ```
 
-Tests cover the file readers and writer, joints and bodies, skinning, accessories, the Animator, the video toolkit (timeline, posing, maps, the staging check against real Rapier, boards, layout, story checks) and every narration rule. Golden snapshots pin the writer's bytes and the posed joints of every clip and body. CI runs on Node 20/22/24 × three.js r128/r184 and builds and smoke-tests the UMD bundle. A `v*` tag publishes to npm.
+Tests cover the video toolkit (timeline, automatic shots, framing, walking and spacing, posing, maps and unions, the staging check against real Rapier, boards, layout, story checks), Roblox items and animations, every narration rule, and the characters underneath (file readers and writer, joints and bodies, skinning, accessories, the Animator). Golden snapshots pin the writer's bytes and the posed joints of every clip and body. CI runs on Node 20/22/24 × three.js r128/r184 and builds and smoke-tests the UMD bundle. A `v*` tag publishes to npm.
 
 ## Assets and trademarks
 
-BlockRig contains **no Roblox assets**: screenshots and tests use `makeCoat()` and original animations. Roblox items belong to their creators and Roblox's Terms of Use apply; keep them, and any real creator images, in a video's git-ignored `assets/`. The `.mesh` reader follows the [community spec](https://devforum.roblox.com/t/roblox-mesh-format/326114), the `.rbxm` reader [Rojo's docs](https://dom.rojo.space/binary.html).
+BlockRig contains **no Roblox assets**: the example videos are renders of a video's own downloads, and screenshots and tests use `makeCoat()` and original animations. Roblox items belong to their creators and Roblox's Terms of Use apply; keep them, and any real creator images, in a video's git-ignored `assets/`. The `.mesh` reader follows the [community spec](https://devforum.roblox.com/t/roblox-mesh-format/326114), the `.rbxm` reader [Rojo's docs](https://dom.rojo.space/binary.html).
 
 *Roblox is a trademark of Roblox Corporation. This project is not affiliated with, endorsed by or sponsored by Roblox Corporation.*
 

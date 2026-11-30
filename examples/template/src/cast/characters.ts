@@ -1,16 +1,19 @@
-// The cast (docs/visuals.md "Cast"), built with BlockRig's avatar mode: BodyColors, drawn Shirt/Pants
-// templates, hair and accessories on Roblox attachments, live drawn faces. All original.
+// The cast (docs/visuals.md "Cast"). With the Roblox items downloaded (the default), every character is Roblox's own
+// default blocky R15 avatar (its body meshes, classic head and clothing compositing: "blocky" in assets/manifest.json),
+// built strict so nothing BlockRig draws itself reaches the video, wearing catalog hair, faces and clothing. Without
+// them (--no-roblox) the drawn fallbacks below stand in.
 import * as THREE from "three";
 import { createRig } from "blockrig";
+import { avatarRig, defaultAvatar } from "blockrig/roblox";
 import { hoodie, tee, jeans, shorts } from "./wardrobe";
 import { hair, baseballCap, glasses, outlined, AT, type HairStyle } from "./props";
 import { rng } from "blockrig/video";
 import { avatarAmbient } from "blockrig/video";
-import type { RobloxCast, RobloxHead, RobloxHair } from "./roblox";
+import type { RobloxCast, RobloxHead, RobloxHair, RobloxBody } from "./roblox";
 
 export type Person = { rig: any; face: any; name: string; dynamic?: boolean; faceSets?: Record<string, THREE.Object3D[]> };
 /** Roblox catalog items for one character (local videos only): a dynamic head, hair, classic shirt and pants. */
-export type RobloxLook = { head?: RobloxHead; hair?: RobloxHair; shirt?: HTMLImageElement; pants?: HTMLImageElement; faces?: Record<string, RobloxHair[]>; skin?: string };
+export type RobloxLook = { avatar?: RobloxBody | null; body?: RobloxBody; head?: RobloxHead; hair?: RobloxHair; shirt?: HTMLImageElement; pants?: HTMLImageElement; faces?: Record<string, RobloxHair[]>; skin?: string };
 export type Cast = { hero: Person; sister: Person; neighbours: Person[]; all: Person[] };
 
 const skin = (c: string) => ({ HeadColor3: c, TorsoColor3: c, LeftArmColor3: c, RightArmColor3: c, LeftLegColor3: c, RightLegColor3: c });
@@ -23,8 +26,12 @@ export function person(name: string, o: {
   const rb = o.roblox;
   if (rb) {
     // Roblox items: dynamic head (expressions through FaceControls), catalog hair, classic shirt and pants
-    const rig = createRig({ shape: o.shape as any, scale: o.scale as any, bodyColors: skin(rb.skin ?? o.skin), clothing: { shirt: rb.shirt ?? o.shirt, pants: rb.pants ?? o.pants },
-      bodyParts: rb.head ? { Head: { mesh: rb.head.mesh, size: rb.head.size, attachments: rb.head.attachments, map: rb.head.map ?? undefined } } : undefined, outline: 0.035, shadows: true } as any);
+    // only Roblox meshes (blockrig/roblox avatarRig, strict): Roblox's default blocky avatar, or a body bundle when one
+    // is named, a dynamic head or else the classic head, and clothing composited through Roblox's compositing meshes
+    const rig: any = rb.avatar || rb.body
+      ? avatarRig({ avatar: rb.avatar, body: rb.body, head: rb.head ?? undefined, skin: rb.skin ?? o.skin, clothing: { shirt: rb.shirt ?? o.shirt, pants: rb.pants ?? o.pants }, scale: o.scale as any, outline: 0.035, shadows: true })
+      : createRig({ rigType: (o as any).rigType, shape: o.shape as any, scale: o.scale as any, bodyColors: skin(rb.skin ?? o.skin), clothing: { shirt: rb.shirt ?? o.shirt, pants: rb.pants ?? o.pants },
+        bodyParts: rb.head ? { Head: { mesh: rb.head.mesh, size: rb.head.size, attachments: rb.head.attachments, map: rb.head.map ?? undefined } } : undefined, outline: 0.035, shadows: true } as any);
     if (rb.hair) rig.addAccessory(rb.hair.mesh, { attachment: rb.hair.attachment, map: rb.hair.map, scale: rb.hair.scale, offset: rb.hair.offset });
     else if (o.hair) rig.attachTo(o.hair, "HairAttachment");
     if (o.back) rig.attachTo(o.back, "BodyBackAttachment", AT([0, 0, -0.32]));
@@ -77,16 +84,20 @@ export function buildCast(rb: RobloxCast | null = null): Cast {
   // Roblox-accurate: a face accessory painted with a skin plate is worn on the skin it was made for (as players do),
   // so the plate blends into the head; faces without a plate keep the default skin
   const skinFor = (faces: Record<string, RobloxHair[]>, who: "boy" | "girl") => faces.neutral?.find((f) => f.plate)?.plate ?? (who === "boy" ? "#f0cdb0" : "#fcf3f0");
-  const look = (who: "boy" | "girl", hair: string, shirt: string, pants: string): RobloxLook | undefined =>
-    rb ? (() => { const faces = who === "boy" ? boyFaces() : girlFaces(); return { hair: rb.hair[hair], shirt: rb.clothing[shirt], pants: rb.clothing[pants], faces, skin: skinFor(faces, who) }; })() : undefined;
-  const kid = { shape: "child", scale: { head: 1.15 } };
+  // Roblox's default blocky avatar for everyone, girls too; a catalog body bundle ("kind": "body") only when named
+  const avatar = defaultAvatar(rb);
+  const look = (who: "boy" | "girl", hair: string, shirt: string, pants: string, body?: string): RobloxLook | undefined =>
+    rb ? (() => { const faces = who === "boy" ? boyFaces() : girlFaces();
+      return { avatar, body: body ? rb.bodies[body] : undefined, hair: rb.hair[hair], shirt: rb.clothing[shirt], pants: rb.clothing[pants], faces, skin: skinFor(faces, who) }; })() : undefined;
+  // kids: the same avatar at Roblox's smallest body scales (BodyHeightScale 0.9, BodyWidthScale 0.75)
+  const kid = { shape: "classic", scale: { height: 0.9, width: 0.75, depth: 0.75 } };
   const hero = person("hero", { ...kid, skin: "#f1c27d", shirt: hoodie("#1fa392", "#ffffff", "{ }"), pants: jeans("#2f4f7f", "#f2f2f2", "#19e3c4"), hair: hair("messy", "#5a3a22", { seed: 4 }), expression: "happy", seed: 2, roblox: look("boy", "heroHair", "heroShirt", "heroPants") });
-  const sister = person("sister", { ...kid, shape: "child", skin: "#f5d0b5", shirt: tee("#ff7eb6", "★"), pants: shorts("#6a4c93"), hair: hair("pigtails", "#3b2414", { tie: "#ffd166", seed: 7 }), expression: "angry", seed: 8, roblox: look("girl", "sisterHair", "sisterShirt", "sisterPants") });
+  const sister = person("sister", { ...kid, skin: "#f5d0b5", shirt: tee("#ff7eb6", "★"), pants: shorts("#6a4c93"), hair: hair("pigtails", "#3b2414", { tie: "#ffd166", seed: 7 }), expression: "angry", seed: 8, roblox: look("girl", "sisterHair", "sisterShirt", "sisterPants") });
   const r = rng(99), styles: HairStyle[] = ["swept", "bun", "afro", "slick", "buzz", "spiky"];
   const neighbours = Array.from({ length: 4 }, (_, i) => {
     const c = ["#e63946", "#3a86ff", "#f4a261", "#06d6a0", "#8338ec"][Math.floor(r() * 5)], k = r();
     return person(`neighbour${i}`, {
-      skin: SKINS[Math.floor(r() * SKINS.length)], shape: ["classic", "slender", "buff", "tall"][i % 4],
+      skin: SKINS[Math.floor(r() * SKINS.length)], shape: "classic", // Roblox's default blocky body for everyone (the viral shorts' look)
       shirt: k < 0.5 ? tee(c, ["☺", "♥", "#1", "~"][i % 4]) : hoodie(c, "#ffffff", ["~/", "#", "{}", "$"][i % 4]), pants: r() < 0.6 ? jeans() : shorts(["#023047", "#6a040f"][i % 2]),
       hair: hair(styles[Math.floor(r() * styles.length)], ["#1a1a1a", "#3b2414", "#8a5a2b", "#d9b26f", "#b33c2a"][Math.floor(r() * 5)], { seed: 50 + i }),
       hat: i === 1 ? baseballCap("#ffb703") : undefined, face: i === 2 ? glasses() : undefined, expression: "neutral", seed: 60 + i,

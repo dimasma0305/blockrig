@@ -16,9 +16,9 @@ function color(p) {
   return b ? b.slice(1).map((v) => v / 255) : [0.64, 0.64, 0.64];
 }
 
-/** @returns {{ parts: object[], lights: object[], refs: { meshes: Set<number>, images: Set<number> } }} */
+/** @returns {{ parts: object[], lights: object[], refs: { meshes: Set<number>, images: Set<number>, unions: Set<number> } }} */
 export function describeMap(roots) {
-  const parts = [], lights = [], refs = { meshes: new Set(), images: new Set() };
+  const parts = [], lights = [], refs = { meshes: new Set(), images: new Set(), unions: new Set() };
   const visit = (x, model) => {
     if (SKIP.has(x.className)) return;
     if (x.className === "Model" || x.className === "Folder") model = x.props.Name ?? model;
@@ -34,7 +34,10 @@ export function describeMap(roots) {
         part.mesh = mesh; part.texture = map ?? tex; part.initialSize = vec(p.InitialSize, part.size);
         if (mesh) refs.meshes.add(mesh); if (part.texture) refs.images.add(part.texture);
       }
-      if (x.className === "UnionOperation") part.union = assetId(p.AssetId);
+      if (x.className === "UnionOperation") { // its shape: a PartOperationAsset (decodeCsgMesh), made at InitialSize
+        part.union = assetId(p.AssetId); if (part.union) refs.unions.add(part.union);
+        part.initialSize = vec(p.InitialSize, null); part.usePartColor = !!p.UsePartColor;
+      }
       for (const c of x.children) {
         if (c.className === "SpecialMesh" || c.className === "BlockMesh" || c.className === "CylinderMesh" || c.className === "FileMesh") {
           const q = c.props, mesh = assetId(q.MeshId ?? q.MeshContent), tex = assetId(q.TextureId ?? q.TextureContent);

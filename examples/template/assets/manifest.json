@@ -273,6 +273,10 @@
       "assetId": 13251161977,
       "kind": "hair",
       "about": "Braided Ponytail (Brown) (DIDIgamedev)"
+    },
+    "blocky": {
+      "kind": "default",
+      "about": "Roblox's default blocky R15 avatar: characterR15.rbxm, the classic head mesh, the default face and the R15 compositing meshes from the Roblox install, plus its 15 body meshes (assets 1699715537-1699715652)"
     }
   },
   "packs": {

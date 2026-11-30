@@ -4,12 +4,20 @@
 // so Remotion can render frames in any order and in parallel tabs.
 export { rng, clamp01, smooth, easeInOut, easeOut, lerp } from "./motion.js";
 export { createTimeline, speakersOf, seedOf, shotClock } from "./timeline.js";
-export { V, move, pushIn, orbit, follow, lowAngle, topDown, applyCamera } from "./camera.js";
-export { frame, screenOf } from "./frame.js";
+export { V, move, pushIn, orbit, follow, lowAngle, topDown, overShoulder, tracking, drift, dutch, applyCamera } from "./camera.js";
+export { frame, screenOf, checkFraming, rigSubject } from "./frame.js";
 export { poseAt, groundRig, FEET, KNEEL, SEAT, ON_SEAT } from "./pose.js";
 export { surfaces, placeOn } from "./place.js";
+export { screenSurface, fitToScreen } from "./screens.js";
+export { robloxProp, decalPoster } from "./props.js";
+export { shoot, planShot, planShots, scoreShot, shotIssues, cameraIntent, SHOT_TYPES } from "./shoot.js";
+export { solidBoxes, segmentHits } from "./obstacles.js";
+export { walkPath, walkAlong } from "./walk.js";
+export { keepApart, bodyRadius } from "./space.js";
 export { surfaceOf, restOn } from "./surfaces.js";
-export { LOOK, applyLook, avatarAmbient, TIMES, daylight, mixDaylight, createLighting } from "./lighting.js";
+export { LOOK, applyLook, avatarAmbient, TIMES, daylight, mixDaylight, createLighting, HAZE, applyHaze, sunbeam } from "./lighting.js";
+export { paintedMouth, paintedFace, faceState, MOUTH_SIZE } from "./mouth.js";
+export { liveFace, mouthSet, gazeToward, MOUTH_FALLBACK } from "./face.js";
 export { buildRobloxMap, partGeometry, facePlane, materialLook, swallowingUnions, trimUnion } from "./robloxMap.js";
 export { createProbe, loadRapier } from "./collide.js";
 export { panel, fill, text, coverFit, pic, videoCard, browserWindow, banner, poster, standee, setCanvasFactory, createCanvas, BOARD_FONT } from "./boards.js";

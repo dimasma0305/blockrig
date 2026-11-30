@@ -103,7 +103,7 @@ let encodeSeconds = 0;
 for (const run of runs) {
   const a = run[0].start, b = run.at(-1).end - 1, n = b - a + 1;
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "render-"));
-  t = Date.now(); let first = 0;
+  t = Date.now(); let first = 0, glLost = null;
   process.stdout.write(`rendering ${run.map((s) => s.id).join(" ")} (frames ${a}-${b})`);
   const frameFile = (f) => { const names = fs.readdirSync(dir), m = new Map(names.filter((x) => /\.jpe?g$/.test(x)).map((x) => [Number(/(\d+)\.jpe?g$/.exec(x)[1]), path.join(dir, x)])); return (g) => m.get(g); }; // named by frame number (actual-frames)
   const left = new Map(run.map((s) => [s.id, s.end - s.start])), encodes = [];
@@ -118,12 +118,17 @@ for (const run of runs) {
     } finally { encodeDone(); }
   })());
   await renderFrames({ composition, serveUrl, inputProps: props, outputDir: dir, frameRange: [a, b], imageFormat: "jpeg", jpegQuality: 95, concurrency, browserExecutable, chromiumOptions, puppeteerInstance: browser, timeoutInMilliseconds: 180000,
+    // the GPU dropping out (WebGL context lost, shaders failing) renders blank white frames: noted here, and the run's
+    // segments are thrown away below instead of being cached (a cached blank shot came back on every later render)
+    onBrowserLog: ({ text }) => { if (/CONTEXT LOST|Shader Error/.test(text)) glLost ??= text; },
     onStart: () => {}, onFrameUpdate: (done, frameIndex) => {
       if (done === 1) first = Date.now(); if (done % 60 === 0) process.stdout.write(".");
       // the shot this frame belongs to: when its last frame is in, encode it now
       const f = frameIndex, s = run.find((x) => f >= x.start && f < x.end);
       if (s && left.set(s.id, left.get(s.id) - 1).get(s.id) === 0) encodeShot(s);
     } });
+  if (glLost) { await Promise.allSettled(encodes); for (const s of run) fs.rmSync(s.file, { force: true });
+    throw new Error(`WebGL failed while rendering (${glLost.trim().slice(0, 80)}): the frames are blank, nothing was cached. Run the render again (close other GPU apps; CONCURRENCY=2 uses less GPU).`); }
   const secs = (Date.now() - t) / 1000;
   console.log(` ${secs.toFixed(0)} s, ${(n / secs).toFixed(1)} frames/s (first frame after ${((first - t) / 1000).toFixed(0)} s: tabs starting)`);
   times.push(`render ${run.map((s) => s.id).join(",")} ${secs.toFixed(1)} s`);

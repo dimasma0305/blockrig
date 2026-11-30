@@ -2,10 +2,6 @@
 
 A 30-second vertical short (1080×1920, 60 fps) set in a world where everyone, from bakers to schoolkids, plays capture-the-flag hacking competitions. The cast is made with **BlockRig**; the city is built from downloaded CC0 assets (Kenney City Kit Commercial, Roads and Car Kit; Poly Haven textures) plus custom shaders and particle effects in **three.js**, all rendered by **Remotion**.
 
-[![Everybody Plays CTF, preview](../../docs/ctf-preview.gif)](../../docs/ctf.mp4)
-
-▶ [Watch the full video with sound](../../docs/ctf.mp4)
-
 > *In this world, everybody plays CTF… The pros threw everything. Nothing worked. So I tried the one thing nobody did. I viewed the page source.*
 
 ## Run it
@@ -22,7 +18,7 @@ npm run check          # every take says its line, pace, captions
 npm run collide        # Rapier staging check: cameras in walls, hidden faces, people in props or in each other
 npm run stills         # one still per shot + out/contact-sheet.jpg
 npm run render         # out/ctf.mp4
-npm run preview -- --to ../../docs   # docs/ctf.mp4 + docs/ctf-preview.gif
+npm run preview      # a smaller mp4 and a preview gif
 ```
 
 **Voice.** Chatterbox (expressive, MIT) with its voice taken from a Kokoro `am_adam` sample (Apache 2.0), pitched up

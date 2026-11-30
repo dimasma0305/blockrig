@@ -12,7 +12,7 @@
 //   - captions: In this *town* | it rains | every night
 //   - camera: crane down   - action: ...   - emotion: flat   - speaker: mom   - say: ...   - min: 2   - faces: me=scared
 // audio.md: "## Voice" (engine, voice, pitch, gap, tempo, exaggeration, cfg, commaPause, stopPause, panic, shift: the
-// narrator's finished lines pitched / sped up afterwards, "pitch 1.12, tempo 1.1"),
+// narrator's finished lines pitched / sped up afterwards by resampling, "pitch 1.344, tempo 1.232"),
 //           "## Voices" (- mom: af_heart 1.0), "## Music" (- s01: goofy-piano).
 import { FACS_EXPRESSIONS } from "../facs.js";
 import { EMOTION_NAMES } from "../voice/takes.js";
@@ -59,7 +59,7 @@ export function parseAudio(md) {
   const vb = bullets(section("Voice"));
   const voice = {
     engine: vb.engine ?? "sapi", gapSeconds: num(vb.gap) ?? 0.12, style: vb.style, rate: vb.rate,
-    chatterbox: { voice: vb.voice ?? "am_adam", pitch: num(vb.pitch) ?? 1.2, exaggeration: num(vb.exaggeration) ?? 0.6, cfg: num(vb.cfg) ?? 0.5, tempo: num(vb.tempo) ?? 1.12, commaPause: num(vb.commaPause) ?? 0.14, stopPause: num(vb.stopPause) ?? 0.25, panic: sub(vb.panic), shift: vb.shift === "none" ? undefined : vb.shift ? sub(vb.shift) : { pitch: 1.12, tempo: 1.1 } },
+    chatterbox: { voice: vb.voice ?? "am_adam", pitch: num(vb.pitch) ?? 1, exaggeration: num(vb.exaggeration) ?? 0.6, cfg: num(vb.cfg) ?? 0.5, tempo: num(vb.tempo) ?? 1.12, commaPause: num(vb.commaPause) ?? 0.14, stopPause: num(vb.stopPause) ?? 0.25, panic: sub(vb.panic), shift: vb.shift === "none" ? undefined : vb.shift ? sub(vb.shift) : { pitch: 1.344, tempo: 1.232 } },
     kokoro: { voice: vb.voice ?? "am_adam", pitch: num(vb.pitch) ?? 1.35, speed: num(vb.speed) ?? 1.0 },
   };
   // "## Voices": a voice sample per dialogue speaker ("- mom: af_heart 1.0" = Kokoro voice, pitch)

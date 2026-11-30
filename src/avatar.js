@@ -123,7 +123,8 @@ export function describeBodyParts(roots, { folder } = {}) {
     const size = mp.props.size || mp.props.Size || (orig && orig.props.Value) || null;
     const wt = mp.children.find((x) => x.className === "WrapTarget");
     const cage = wt ? { meshId: assetId(wt.props.CageMeshId), origin: wt.props.CageOrigin ? wt.props.CageOrigin.pos.slice() : [0, 0, 0] } : null;
-    out[name] = { meshId: assetId(mp.props.MeshId ?? mp.props.MeshID), textureId: assetId(mp.props.TextureID ?? mp.props.TextureId), size: size ? size.slice() : null, attachments, cage };
+    // UGC bodies keep their texture in a SurfaceAppearance (ColorMap) instead of TextureID
+    out[name] = { meshId: assetId(mp.props.MeshId ?? mp.props.MeshID), textureId: assetId(mp.props.TextureID ?? mp.props.TextureId) ?? assetId(mp.children.find((x) => x.className === "SurfaceAppearance")?.props.ColorMap), size: size ? size.slice() : null, attachments, cage };
     rank[name] = r;
   };
   // MeshParts in a preferred folder win (in order); parts outside any folder come next; other folders
@@ -275,4 +276,70 @@ export function defaultBodyAttachments(body) {
     at(`${S}FootAttachment`, r6 ? `${S} Leg` : `${S}Foot`, 0, -1, 0);
   }
   return out;
+}
+
+// ---- Roblox's own R15 compositing ----
+// An R15 body mesh's UVs index a per-region composite texture, which Roblox builds by drawing the 585x559 clothing
+// templates through its compositing meshes (content/avatar/compositing/R15Composit*.mesh in the Roblox install):
+// each triangle's UVs are in template space and its positions are pixels of the composite. Drawing them the same
+// way gives the exact Roblox look on any R15 body (blocky, ROBLOX Boy, Rthro, UGC).
+/** Composite texture size in pixels per body region (Roblox's R15 composites). */
+export const COMPOSITE_SIZE = { Torso: [388, 272], LeftArm: [264, 284], RightArm: [264, 284], LeftLeg: [264, 284], RightLeg: [264, 284] };
+/** Which compositing mesh lays a region out: legs use their side's limb layout (the pants template has the same columns). */
+export const COMPOSITE_MESH = { Torso: "R15CompositTorsoBase", LeftArm: "R15CompositLeftArmBase", RightArm: "R15CompositRightArmBase", LeftLeg: "R15CompositLeftArmBase", RightLeg: "R15CompositRightArmBase" };
+
+/**
+ * Draw `img` (a template, top-origin UVs) through a compositing mesh onto a 2D canvas: each triangle is cut out of
+ * the image at its UVs and drawn at its positions (pixels of the composite, times `scale`).
+ */
+export function drawThroughMesh(ctx, img, mesh, scale = 1) {
+  const W = img.width, H = img.height, p = mesh.positions, uv = mesh.uvs, idx = mesh.indices;
+  const tris = idx ? idx.length / 3 : p.length / 9;
+  const at = (t, k) => (idx ? idx[t * 3 + k] : t * 3 + k);
+  for (let t = 0; t < tris; t++) {
+    const a = at(t, 0), b = at(t, 1), c = at(t, 2);
+    const x0 = p[a * 3] * scale, y0 = p[a * 3 + 1] * scale, x1 = p[b * 3] * scale, y1 = p[b * 3 + 1] * scale, x2 = p[c * 3] * scale, y2 = p[c * 3 + 1] * scale;
+    const u0 = uv[a * 2] * W, v0 = uv[a * 2 + 1] * H, u1 = uv[b * 2] * W, v1 = uv[b * 2 + 1] * H, u2 = uv[c * 2] * W, v2 = uv[c * 2 + 1] * H;
+    const d = (u1 - u0) * (v2 - v0) - (u2 - u0) * (v1 - v0);
+    if (Math.abs(d) < 1e-9) continue;
+    // affine map from image space (u, v) to canvas space (x, y)
+    const A = ((x1 - x0) * (v2 - v0) - (x2 - x0) * (v1 - v0)) / d, C = ((x2 - x0) * (u1 - u0) - (x1 - x0) * (u2 - u0)) / d;
+    const B = ((y1 - y0) * (v2 - v0) - (y2 - y0) * (v1 - v0)) / d, D = ((y2 - y0) * (u1 - u0) - (y1 - y0) * (u2 - u0)) / d;
+    const E = x0 - A * u0 - C * v0, F = y0 - B * u0 - D * v0;
+    // the triangle grown by half a pixel, so neighbours meet without hairline gaps
+    const cx = (x0 + x1 + x2) / 3, cy = (y0 + y1 + y2) / 3, g = (x, y) => { const dx = x - cx, dy = y - cy, l = Math.hypot(dx, dy) || 1; return [x + (dx / l) * 0.5, y + (dy / l) * 0.5]; };
+    ctx.save(); ctx.beginPath(); ctx.moveTo(...g(x0, y0)); ctx.lineTo(...g(x1, y1)); ctx.lineTo(...g(x2, y2)); ctx.closePath(); ctx.clip();
+    ctx.transform(A, B, C, D, E, F); ctx.drawImage(img, 0, 0); ctx.restore(); // on top of the caller's transform
+  }
+}
+
+/**
+ * Paint a region's composite texture as Roblox does: body colour, the part's own texture (already in composite
+ * layout), then the Pants, Shirt and T-shirt templates through the region's compositing mesh. The canvas may be the
+ * composite size times any factor.
+ * @param {Record<string, any>} meshes parsed compositing meshes by name (COMPOSITE_MESH values)
+ */
+export function compositeRegion(ctx, region, color, clothing = {}, meshes = {}, partImage = null) {
+  const { width, height } = ctx.canvas, [cw] = COMPOSITE_SIZE[region], k = width / cw;
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, width, height);
+  ctx.fillStyle = color; ctx.fillRect(0, 0, width, height);
+  if (partImage) ctx.drawImage(partImage, 0, 0, width, height);
+  const mesh = meshes[COMPOSITE_MESH[region]];
+  if (!mesh) return;
+  // the compositing meshes count pixels up from the bottom; body-mesh UVs (and this canvas) count down from the top
+  ctx.save(); ctx.translate(0, height); ctx.scale(1, -1);
+  for (const layer of clothingLayers(region)) {
+    const img = clothing[layer];
+    if (!img) continue;
+    if (layer === "tshirt") { // the T-shirt image goes on the torso front: the template's front rect, as composited
+      const tpl = makeTShirtTemplate(img); if (tpl) drawThroughMesh(ctx, tpl, mesh, k);
+    } else drawThroughMesh(ctx, img, mesh, k);
+  }
+  ctx.restore();
+}
+// a T-shirt graphic placed on a blank template at the front rect, so it composites like a shirt
+function makeTShirtTemplate(img) {
+  if (typeof document === "undefined") return null;
+  const c = document.createElement("canvas"); c.width = TEMPLATE_SIZE[0]; c.height = TEMPLATE_SIZE[1];
+  const [x, y, w, h] = T_SHIRT_RECT; c.getContext("2d").drawImage(img, x, y, w, h); return c;
 }

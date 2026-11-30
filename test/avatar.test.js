@@ -175,6 +175,20 @@ test("createRig: classic clothing is projected onto body-package meshes (their o
   assert.ok(Math.abs(keep.parts.LeftUpperArm.geometry.attributes.uv.array[0] - 0.01) < 1e-6, "uvs: \"mesh\" keeps them");
 });
 
+test("createRig: a textured body part keeps its own UVs, and the clothing goes on a projected overlay", () => {
+  const g = new THREE.BoxGeometry(1, 1, 1, 2, 2, 2), idx = g.index.array;
+  const odd = new Float32Array(g.attributes.uv.count * 2).fill(0.01);
+  const mesh = { positions: g.attributes.position.array, normals: g.attributes.normal.array, uvs: odd, indices: Uint32Array.from(idx), faceCount: idx.length / 3, lods: [0, idx.length / 3] };
+  const map = new THREE.Texture();
+  const dressed = createRig({ bodyParts: { LeftUpperArm: { mesh, map } }, clothing: { shirt: {} } });
+  assert.ok(Math.abs(dressed.parts.LeftUpperArm.geometry.attributes.uv.array[0] - 0.01) < 1e-6, "its texture keeps the mesh UVs");
+  const over = dressed.parts.LeftUpperArm.userData.clothing;
+  assert.ok(over, "a clothing overlay");
+  const ou = over.geometry.attributes.uv.array, [TW] = TEMPLATE_SIZE, L = TEMPLATE.LeftLimb;
+  assert.ok([...ou].filter((_, i) => i % 2 === 0).every((u) => u * TW >= L.U[0] - 1e-6 && u * TW <= L.R[0] + L.R[2] + 1e-6), "the overlay is in template space");
+  assert.ok(!createRig({ bodyParts: { LeftUpperArm: { mesh, map } }, clothing: {} }).parts.LeftUpperArm.userData.clothing, "no clothing, no overlay");
+});
+
 test("describeBodyParts / describeBodyColors / describeClothing read avatar items", () => {
   const mp = (name, size, atts, id) => ({ className: "MeshPart", props: { Name: [S, name], MeshId: [S, `rbxassetid://${id}`], TextureID: [S, ""], size: [V3, size] }, children: atts.map(([n, p]) => ({ className: "Attachment", props: { Name: [S, n], CFrame: [CF, { rot: I3, pos: p }] } })) });
   const model = { className: "Model", props: { Name: [S, "LeftArm"] }, children: [
@@ -210,4 +224,28 @@ test("R15 limb parts overlap at their joints like Roblox's R15 block rig (a bent
   assert.ok(near(top(part("RightLowerLeg")) - joint("RightLowerLeg"), R15_OVERLAP.kneeUp));
   // and the upper arm is Roblox's height
   assert.ok(Math.abs(part("RightUpperArm").size[1] - 1.169) < 0.01, `upper arm ${part("RightUpperArm").size[1]}`);
+});
+
+test("drawThroughMesh: each compositing triangle maps its template UVs onto its composite pixels", async () => {
+  const { drawThroughMesh, compositeRegion, COMPOSITE_SIZE } = await import("../src/index.js");
+  const calls = [], ctx = { save() {}, restore() {}, beginPath() {}, moveTo() {}, lineTo() {}, closePath() {}, clip() {}, transform: (...a) => calls.push(a), drawImage() {} };
+  const mesh = { positions: [0, 0, 0, 10, 0, 0, 0, 20, 0], uvs: [0, 0, 0.5, 0, 0, 0.5], indices: [0, 1, 2] };
+  drawThroughMesh(ctx, { width: 100, height: 100 }, mesh, 1);
+  const [A, B, C, D, E, F] = calls[0];
+  // template pixel (50, 0) -> composite (10, 0); (0, 50) -> (0, 20)
+  assert.ok(Math.abs(A * 50 + C * 0 + E - 10) < 1e-9 && Math.abs(B * 50 + D * 0 + F) < 1e-9);
+  assert.ok(Math.abs(A * 0 + C * 50 + E) < 1e-9 && Math.abs(B * 0 + D * 50 + F - 20) < 1e-9);
+  assert.deepEqual(COMPOSITE_SIZE.Torso, [388, 272]);
+  // compositeRegion flips the compositing meshes' bottom-up pixels onto the top-down canvas
+  const ops = [], c2 = { canvas: { width: 776, height: 544 }, setTransform() {}, clearRect() {}, fillRect() {}, drawImage() {}, save() {}, restore() {}, beginPath() {}, moveTo() {}, lineTo() {}, closePath() {}, clip() {}, translate: (...a) => ops.push(["t", ...a]), scale: (...a) => ops.push(["s", ...a]), transform() {} };
+  compositeRegion(c2, "Torso", "#fff", { shirt: { width: 585, height: 559 } }, { R15CompositTorsoBase: mesh });
+  assert.deepEqual(ops, [["t", 0, 544], ["s", 1, -1]]);
+});
+
+test("createRig strict: refuses a rig with any part not from a Roblox mesh", () => {
+  const g = new THREE.BoxGeometry(1, 1, 1), idx = g.index.array;
+  const mesh = { positions: g.attributes.position.array, normals: g.attributes.normal.array, uvs: g.attributes.uv.array, indices: Uint32Array.from(idx), faceCount: idx.length / 3, lods: [0, idx.length / 3] };
+  assert.throws(() => createRig({ strict: true }), /strict rig needs Roblox meshes/);
+  assert.throws(() => createRig({ strict: true, bodyParts: { UpperTorso: { mesh } } }), /LowerTorso/);
+  assert.throws(() => createRig({ strict: true, rigType: "R6" }), /R15/);
 });

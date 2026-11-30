@@ -8,7 +8,7 @@ import { parseFacs, facsBoneOffsets, FACE_CONTROLS } from "./facs.js";
 import { fitLayer, cageMap } from "./wrap.js";
 import { occluder, mergeOccluders, triangleCoverage } from "./hsr.js";
 import { solvePosition, applyPole, solveRotation, solveLookAt } from "./ik.js";
-import { buildBodyFromParts, defaultBodyAttachments, templateUVs, regionSlices, paintRegion, colorHex, BODY_REGION, TEMPLATE_SIZE } from "./avatar.js";
+import { buildBodyFromParts, defaultBodyAttachments, templateUVs, regionSlices, paintRegion, clothingLayers, compositeRegion, COMPOSITE_SIZE, colorHex, BODY_REGION, R15_JOINT_OF, TEMPLATE_SIZE, T_SHIRT_RECT } from "./avatar.js";
 
 const REV = parseInt(THREE.REVISION, 10);
 const LEGACY_SKINNING_FLAG = REV < 129; // r128 and older need material.skinning = true
@@ -159,6 +159,22 @@ function partMesh(p, mats) {
 
 // a body MeshPart: the mesh is fitted to the part's Size by its bounding box and centred on the part, as
 // MeshParts render
+/** Smooth vertex normals: every vertex at a position gets the area-weighted average of the faces around it. */
+function smoothNormals(g) {
+  const pos = g.attributes.position, idx = g.index ? g.index.array : null, n = pos.count, acc = new Map(), keyOf = new Array(n);
+  const key = (i) => `${Math.round(pos.getX(i) * 1e4)},${Math.round(pos.getY(i) * 1e4)},${Math.round(pos.getZ(i) * 1e4)}`;
+  for (let i = 0; i < n; i++) { keyOf[i] = key(i); if (!acc.has(keyOf[i])) acc.set(keyOf[i], new THREE.Vector3()); }
+  const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), tris = idx ? idx.length / 3 : n / 3;
+  for (let t = 0; t < tris; t++) {
+    const i0 = idx ? idx[t * 3] : t * 3, i1 = idx ? idx[t * 3 + 1] : t * 3 + 1, i2 = idx ? idx[t * 3 + 2] : t * 3 + 2;
+    a.fromBufferAttribute(pos, i0); b.fromBufferAttribute(pos, i1).sub(a); c.fromBufferAttribute(pos, i2).sub(a); b.cross(c); // length = 2 x area
+    acc.get(keyOf[i0]).add(b); acc.get(keyOf[i1]).add(b); acc.get(keyOf[i2]).add(b);
+  }
+  const out = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) { const v = acc.get(keyOf[i]).clone().normalize(); out[i * 3] = v.x; out[i * 3 + 1] = v.y; out[i * 3 + 2] = v.z; }
+  g.setAttribute("normal", new THREE.BufferAttribute(out, 3));
+}
+
 function fittedGeometry(mesh, size) {
   if (mesh && mesh.isBufferGeometry) mesh = meshFromGeometry(mesh);
   const g = geometryFromMesh(mesh); g.computeBoundingBox();
@@ -209,9 +225,20 @@ function partsFromJoints(bind, spec) {
  *   RightArmColor3, LeftLegColor3, RightLegColor3 (a three.js colour, "#rrggbb", or [r, g, b] 0..1)
  * @param {{shirt?:any, pants?:any, tshirt?:any}} [o.clothing] classic clothing images or textures on the
  *   585x559 template (Shirt.ShirtTemplate, Pants.PantsTemplate, ShirtGraphic.Graphic)
+ * @param {Record<string, object>} [o.composite] Roblox's R15 compositing meshes, parsed, by name
+ *   (R15CompositTorsoBase, R15CompositLeftArmBase, R15CompositRightArmBase: content/avatar/compositing in a Roblox
+ *   install). With them every body-part mesh keeps its own UVs and its clothing is composited exactly as Roblox
+ *   does it; without them the clothing is projected onto the mesh from its shape.
+ * @param {boolean} [o.strict] only real Roblox meshes: throws if any body part or the head has no mesh in
+ *   bodyParts (BlockRig would otherwise draw that part itself), so nothing hand-made reaches a video
  */
 export function createRig(o = {}) {
   const opts = Object.assign({ body: {}, face: null, outline: 0 }, o);
+  if (opts.strict) { // every part from a Roblox mesh, or nothing
+    const have = opts.bodyParts || {}, need = [...Object.keys(R15_JOINT_OF).filter((n) => n !== "HumanoidRootPart"), "Head"];
+    const missing = (opts.rigType || "R15").toUpperCase() !== "R15" ? ["an R15 rig"] : need.filter((n) => !(have[n] && have[n].mesh));
+    if (missing.length) throw new Error(`blockrig: strict rig needs Roblox meshes for ${missing.join(", ")} (bodyParts)`);
+  }
   const avatarMode = !!(opts.bodyParts || opts.bodyColors || opts.clothing);
   if (opts.bodyParts && (opts.rigType || "R15").toUpperCase() !== "R15") throw new Error("blockrig: bodyParts needs an R15 rig");
   const spec = opts.bodyParts
@@ -286,13 +313,14 @@ export function createRig(o = {}) {
     for (const p of spec.parts) {
       const region = BODY_REGION[p.bone], src = (opts.bodyParts || {})[p.bone];
       let g;
+      let over = null; // a textured part's classic clothing, laid over it
       if (src && src.mesh) {
         g = fittedGeometry(src.mesh, p.size).geometry;
         // R15 body meshes are UV-mapped to Roblox's per-limb composite textures, whose layout isn't published,
         // so classic clothing is projected onto the mesh from its shape (each vertex by its normal and height),
-        // the same way it maps onto the blocky parts. A part with its own texture keeps its own UVs.
-        if (!src.map && src.uvs !== "mesh") {
-          const gi = g.index ? g.toNonIndexed() : g, pos = gi.attributes.position.array, flat = new Float32Array(pos.length);
+        // the same way it maps onto the blocky parts.
+        const projected = () => {
+          const gi = g.index ? g.toNonIndexed() : g.clone(), pos = gi.attributes.position.array, flat = new Float32Array(pos.length);
           const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
           for (let t = 0; t < pos.length; t += 9) { // one normal per triangle decides its template face
             a.fromArray(pos, t); b.fromArray(pos, t + 3); c.fromArray(pos, t + 6);
@@ -300,16 +328,28 @@ export function createRig(o = {}) {
             for (let k = 0; k < 3; k++) b.toArray(flat, t + k * 3);
           }
           gi.setAttribute("uv", new THREE.BufferAttribute(templateUVs(pos, flat, p.size, region, slices[p.bone]), 2));
-          g = gi; // shading keeps the mesh's own smooth normals
-        }
+          return gi; // shading keeps the mesh's own smooth normals
+        };
+        // A part with its own texture (TextureID / SurfaceAppearance: Rthro, robots, UGC bodies) keeps its own UVs
+        // for it, over the body colour; the shirt and pants go on a second, projected copy laid over it, as Roblox
+        // composites clothing over a part's texture.
+        if (opts.composite) { /* Roblox compositing: the mesh UVs as they are */ }
+        else if (src.map) { if (clothingLayers(region).some((k) => avatar.clothing[k])) over = projected(); }
+        else if (src.uvs !== "mesh") g = projected();
       } else {
         g = new THREE.BoxGeometry(p.size[0], p.size[1], p.size[2]);
         g.setAttribute("uv", new THREE.BufferAttribute(templateUVs(g.attributes.position.array, g.attributes.normal.array, p.size, region, slices[p.bone]), 2));
         if (p.taper && p.taper !== 1) { const a = g.attributes.position; for (let i = 0; i < a.count; i++) if (a.getY(i) < 0) a.setX(i, a.getX(i) * p.taper); g.computeVertexNormals(); }
       }
       g.translate(p.center[0], p.center[1], p.center[2]);
-      const m = new THREE.Mesh(g, skinLayer(region, src && src.map ? src.map : null).mat); m.name = p.bone;
+      const layer = src && src.mesh && opts.composite ? compositeLayer(region, src.map || null) : skinLayer(region, src && src.map ? src.map : null);
+      const m = new THREE.Mesh(g, layer.mat); m.name = p.bone;
       parts[p.bone] = hang(p.bone, m);
+      if (over) {
+        over.translate(p.center[0], p.center[1], p.center[2]);
+        const o = new THREE.Mesh(over, clothingLayer(region).mat); o.name = p.bone + "Clothing";
+        o.applyMatrix4(new THREE.Matrix4().copy(bindWorld[index.get(p.bone)]).invert()); bones[p.bone].add(o); m.userData.clothing = o;
+      }
     }
     paintAvatar();
   }
@@ -322,6 +362,28 @@ export function createRig(o = {}) {
     if (partMap) avatar.extra.push(L); else avatar.layers[region] = L;
     return L;
   }
+  // a Roblox R15 composite texture for a region (COMPOSITE_SIZE, drawn by compositeRegion)
+  function compositeLayer(region, partMap) {
+    const key = "composite:" + region;
+    if (!partMap && avatar.layers[key]) return avatar.layers[key];
+    const k = 2, [cw, ch] = COMPOSITE_SIZE[region], canvas = makeCanvas(cw * k, ch * k), ctx = canvas && canvas.getContext ? canvas.getContext("2d") : null;
+    const L = { region, partMap, composite: true, ctx, tex: null, mat: null };
+    if (ctx) { L.tex = setSRGB(new THREE.CanvasTexture(canvas)); L.tex.flipY = false; OWN_TEXTURES.add(L.tex); L.mat = material({ map: L.tex }); }
+    else L.mat = material({ color: avatar.colors[region] });
+    if (partMap) avatar.extra.push(L); else avatar.layers[key] = L;
+    return L;
+  }
+  // the classic clothing alone, transparent elsewhere: laid over a part that has its own texture
+  function clothingLayer(region) {
+    const key = "over:" + region;
+    if (avatar.layers[key]) return avatar.layers[key];
+    const k = 2, canvas = makeCanvas(TEMPLATE_SIZE[0] * k, TEMPLATE_SIZE[1] * k), ctx = canvas && canvas.getContext ? canvas.getContext("2d") : null;
+    const L = { region, partMap: null, over: true, ctx, tex: null, mat: null };
+    if (ctx) { L.tex = setSRGB(new THREE.CanvasTexture(canvas)); L.tex.flipY = false; OWN_TEXTURES.add(L.tex); }
+    L.mat = material({ map: L.tex, transparent: true, alphaTest: 0.5, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+    if (!ctx) L.mat.visible = false;
+    avatar.layers[key] = L; return L;
+  }
   function paintAvatar() {
     const clothing = {};
     for (const k of ["shirt", "pants", "tshirt"]) { const img = imageOf(avatar.clothing[k]); if (ready(img)) clothing[k] = img; }
@@ -329,7 +391,10 @@ export function createRig(o = {}) {
       const colour = avatar.colors[L.region];
       if (!L.ctx) { L.mat.color.set(colour); continue; }
       const own = imageOf(L.partMap);
-      paintRegion(L.ctx, L.region, colour, clothing, ready(own) ? own : null);
+      if (L.composite) compositeRegion(L.ctx, L.region, colour, clothing, opts.composite, ready(own) ? own : null);
+      else if (L.over) { L.ctx.clearRect(0, 0, L.ctx.canvas.width, L.ctx.canvas.height); for (const k of clothingLayers(L.region)) if (clothing[k]) { if (k === "tshirt") { const q = L.ctx.canvas.width / TEMPLATE_SIZE[0], [x, y, w, h] = T_SHIRT_RECT; L.ctx.drawImage(clothing[k], x * q, y * q, w * q, h * q); } else L.ctx.drawImage(clothing[k], 0, 0, L.ctx.canvas.width, L.ctx.canvas.height); } }
+      // a part's own texture is laid out on its own UVs: body colour and texture only (its clothing is the overlay)
+      else paintRegion(L.ctx, L.region, colour, L.partMap ? {} : clothing, ready(own) ? own : null);
       L.tex.needsUpdate = true;
     }
     if (headMaterial && !headMaterial.map) headMaterial.color.set(avatar.colors.Head);
@@ -749,6 +814,10 @@ export function createRig(o = {}) {
         if (bs.x > ext.x * 0.75 && bs.y > ext.y * 0.75) { // a whole-head shell, not a pair of glasses or a mask
           const bc = b.getCenter(new THREE.Vector3()), k = Math.max(1, ext.x / bs.x, ext.y / bs.y, ext.z / bs.z);
           geo.translate(-bc.x, -bc.y, -bc.z); if (k > 1) geo.scale(k, k, k); geo.translate(c.x, c.y, c.z);
+          // many shells are saved with flat, per-facet normals: lit from the side their skin plate shows every facet as
+          // a stepped vertical band across a head that itself shades smoothly. Smooth normals light the shell like the
+          // round head under it (the mesh and its texture are untouched)
+          smoothNormals(geo);
           fitCentre = [c.x, c.y, c.z];
         }
       }

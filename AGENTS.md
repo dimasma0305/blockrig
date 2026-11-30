@@ -45,7 +45,7 @@ When a video turns up a problem (the user's feedback, `npm run check`, `npm run 
 
 `README.md` is read by people deciding whether to use BlockRig and by coding agents looking for the function to call. Both need the same thing: what exists, what it's for, and one example of using it, fast. Keep it that way:
 
-- **Order:** what BlockRig is → make a video → modules → Roblox packs → examples → characters → API → how it works → testing → assets. New material goes in the section it belongs to, not in a new section at the end.
+- **Order (video first):** what BlockRig is, with the example video → make a video → examples → modules → shots and staging → Roblox items → Roblox packs → characters → API → how it works → testing → assets. New material goes in the section it belongs to, not in a new section at the end.
 - **Say what something does and how to call it**, in one or two sentences and one short example. Leave out how it was found, what it replaced, measurements of past bugs and other history: that goes in `CHANGELOG.md`. Reasons and Roblox parity details go in this file.
 - **Name real things only.** Every export, method, script, file and image the README names must exist; `test/readme.test.js` checks the module tables and every relative link and image. Use exact export names in backticks, so an agent can search for them.
 - **One home per fact.** Each module's exports are listed once (the module tables, collapsed in `<details>`); the API table groups the character methods; typings and JSDoc carry the rest. Link to them instead of repeating.

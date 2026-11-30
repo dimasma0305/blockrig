@@ -206,7 +206,9 @@ export function buildRobloxMap(data, assets, o = {}) {
   const group = new THREE.Group(); group.name = "roblox-map";
   // desk and table tops drawn as one box over the furniture standing in them: trimmed to the part that clears it
   // ("trim", the default), left out ("skip"), or kept as boxes ("box")
-  const mode = o.unions ?? "trim", dropped = mode === "box" ? [] : swallowingUnions(data.parts), drop = new Set(dropped);
+  // (a union whose shape is decoded, assets.unions, is drawn as itself: it never needs trimming)
+  const decoded = (p) => p.union != null && !!assets.unions?.[String(p.union)];
+  const mode = o.unions ?? "trim", dropped = mode === "box" ? [] : swallowingUnions(data.parts).filter((p) => !decoded(p)), drop = new Set(dropped);
   const standIns = dropped.map((u) => (mode === "trim" ? trimUnion(u, data.parts) : null));
   if (dropped.length && o.warn !== false) console.warn(`roblox map: ${mode === "trim" ? "trimmed" : "left out"} ${dropped.length} union(s) drawn as boxes over furniture: ${dropped.map((p) => `${p.model ?? "?"}/${p.name ?? "Union"}`).join(", ")}`);
   const shadows = o.shadows ?? true, boxes = [], colliders = [];
@@ -225,7 +227,23 @@ export function buildRobloxMap(data, assets, o = {}) {
     const opacity = lk.glass ? Math.min(1 - p.transparency, 0.45) : 1 - p.transparency;
     const visible = p.transparency < 0.98;
     const fileId = p.cls === "MeshPart" ? p.mesh : p.modifier?.type === 5 ? p.modifier.mesh : undefined;
-    if (visible && fileId != null) {
+    if (visible && decoded(p)) {
+      // a union drawn as its real shape (its PartOperationAsset, decodeCsgMesh): the mesh is in the union's own frame at
+      // the size it was made (InitialSize, else the mesh's own bounds), scaled to its Size and placed at its CFrame
+      const u = assets.unions[String(p.union)], src = u.mesh ?? u, g = fileMesh(src);
+      g.computeBoundingBox(); const made = p.initialSize ?? u.bounds?.size ?? g.boundingBox.getSize(new THREE.Vector3()).toArray();
+      const k = (i) => (Array.isArray(made) ? made[i] : [made.x, made.y, made.z][i]) || 1;
+      g.scale(p.size[0] / k(0), p.size[1] / k(1), p.size[2] / k(2));
+      // its colour: the part's (UsePartColor, or a mesh without colours), else the colours of the parts it was made from
+      const own = !p.usePartColor && src.colors?.length;
+      if (own) { const n = g.attributes.position.count, col = new Float32Array(n * 3), cs = src.colors, w = cs.length / n >= 4 ? 4 : 3, c = new THREE.Color();
+        const d = cs instanceof Uint8Array || cs instanceof Uint8ClampedArray ? 255 : 1; // colour bytes, or 0..1
+        for (let i = 0; i < n; i++) { c.setRGB(cs[i * w] / d, cs[i * w + 1] / d, cs[i * w + 2] / d, THREE.SRGBColorSpace); col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; }
+        g.setAttribute("color", new THREE.BufferAttribute(col, 3)); }
+      const mat = new THREE.MeshStandardMaterial({ color: own ? 0xffffff : toLinear(p.color), vertexColors: !!own, roughness: lk.rough, metalness: lk.metal ?? 0, transparent: opacity < 1, opacity, side: THREE.DoubleSide });
+      const mesh = new THREE.Mesh(g, mat); mesh.applyMatrix4(matrix); mesh.castShadow = shadows && opacity > 0.5; mesh.receiveShadow = true; mesh.name = p.name ?? "Union";
+      group.add(mesh);
+    } else if (visible && fileId != null) {
       // a file mesh: its own mesh, with its texture when it has one
       const src = assets.meshes?.[String(fileId)];
       if (src) {

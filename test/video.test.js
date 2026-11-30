@@ -407,3 +407,91 @@ test("video: one set of frame zones for captions, the app buttons, frame() and t
   const c = frame([V(0, 4, 0)], { size: 0.1 });
   assert.ok(c.screen[0].x < ZONES.buttons.x[0], "clear of the app buttons");
 });
+
+test("camera: over the shoulder, tracking, handheld drift and dutch angle (framings from viral shorts)", async () => {
+  const { overShoulder, tracking, drift, dutch } = await import("../src/video/camera.js");
+  const speaker = V(0, 4, 10), listener = V(0, 4, 0);
+  const os = overShoulder(speaker, listener, 0);
+  assert.ok(os.pos.z < listener.z, "behind the listener"); assert.ok(Math.abs(os.pos.x) > 0.5, "off to one side");
+  assert.ok(overShoulder(speaker, listener, 0, { side: -1 }).pos.x * os.pos.x < 0, "the other shoulder");
+  assert.ok(overShoulder(speaker, listener, 1).pos.z > os.pos.z, "pushes in over the shot");
+  const tr = tracking(V(0, 0, 0), V(0, 0, -1), { dist: 6 });
+  assert.ok(Math.abs(Math.hypot(tr.pos.x, tr.pos.z) - Math.hypot(6, 1.2)) < 1e-6);
+  const base = { pos: V(1, 2, 3), target: V(0, 0, 0), fov: 40, shake: 0 };
+  const a = drift(base, 1.3, { seed: 2 }), b = drift(base, 1.3, { seed: 2 }), c = drift(base, 1.4, { seed: 2 });
+  assert.ok(a.pos.equals(b.pos), "same frame, same drift"); assert.ok(!a.pos.equals(c.pos), "it moves");
+  assert.ok(a.pos.distanceTo(base.pos) <= 0.12 * Math.sqrt(1 + 0.36 + 1) + 1e-9 && Math.abs(a.roll) <= 0.012 + 1e-9);
+  assert.equal(dutch(base, 0.2).roll, 0.2);
+});
+
+test("cinematic look helpers: haze sets an exp fog, sunbeam makes a shadow-casting spot (shafts need a browser)", async () => {
+  const THREE = await import("three"); const { applyHaze, HAZE, sunbeam } = await import("../src/video/index.js");
+  const scene = new THREE.Scene(); applyHaze(scene, HAZE.outdoor);
+  assert.ok(scene.fog instanceof THREE.FogExp2); assert.equal(scene.fog.density, HAZE.outdoor.density);
+  const g = sunbeam(new THREE.Vector3(0, 20, 0), new THREE.Vector3(0, 0, 0));
+  const spot = g.children.find((c) => c.isSpotLight); assert.ok(spot && spot.castShadow);
+});
+
+test("paintedMouth: needs a browser canvas and a face texture (null otherwise)", async () => {
+  const { paintedMouth } = await import("../src/video/index.js"); const { createRig } = await import("../src/index.js");
+  assert.equal(paintedMouth(createRig()), null);
+  const { paintedFace, faceState } = await import("../src/video/index.js");
+  assert.equal(paintedFace(createRig()), null);
+  assert.deepEqual(faceState({ LeftEyeClosed: 1, RightEyeClosed: 0.5, EyesLookRight: 0.3, EyesLookUp: 0.2 }, { open: 0.4, round: 0 }), { open: 0.4, round: 0, blink: [1, 0.5], look: { x: 0.3, y: 0.2 } });
+});
+
+test("liveFace helpers: mouth sets fall back to the nearest shape, pupils aim at what she sees", async () => {
+  const { mouthSet, gazeToward, liveFace } = await import("../src/video/index.js"); const { createRig } = await import("../src/index.js");
+  const a = { width: 1 }, o = { width: 2 }, m = { width: 3 };
+  const set = mouthSet({ mouthA: a, mouthO: o, mouthMBP: m, other: {} });
+  assert.equal(set.A, a); assert.equal(set.U, o); assert.equal(set.S, a); assert.equal(set.FV, m); assert.equal(set.rest, m); assert.equal(set.D, a);
+  const rig = createRig(); rig.object.updateMatrixWorld(true);
+  const THREE = await import("three");
+  const ahead = gazeToward(rig, new THREE.Vector3(0, 4.5, 20));
+  assert.ok(ahead && Math.abs(ahead.x) < 0.1, JSON.stringify(ahead)); // the rig faces +Z
+  const side = gazeToward(rig, new THREE.Vector3(8, 4.5, 10)); // +X in the world is her left
+  assert.ok(side.x > 0.5, JSON.stringify(side));
+  assert.equal(gazeToward(rig, new THREE.Vector3(0, 4.5, -20)), null); // behind her
+  const f = liveFace(rig); // no browser canvas: FaceControls only
+  const r = f.update({ t: 0.1, words: [{ word: "ma", start: 0, end: 0.3 }], sees: [new THREE.Vector3(8, 4.5, 10)] });
+  assert.equal(r.shape, "MBP"); assert.ok(f.looking); assert.ok(rig.faceControls.LipsTogether > 0.9);
+});
+
+test("screenSurface / fitToScreen: a display lands flush on the face turned to the viewer", async () => {
+  const THREE = await import("three");
+  const { screenSurface, fitToScreen } = await import("../src/video/index.js");
+  // a monitor: a 3 x 2 x 0.2 slab facing +Z, on a stand below it
+  const g = new THREE.Group(), slab = new THREE.Mesh(new THREE.BoxGeometry(3, 2, 0.2)); slab.position.set(0, 3, 0); g.add(slab);
+  g.add(new THREE.Mesh(new THREE.BoxGeometry(0.4, 2, 0.4)));
+  const s = screenSurface(g, new THREE.Vector3(0, 0, 1));
+  assert.ok(Math.abs(s.center.z - 0.1) < 1e-6 && Math.abs(s.center.y - 3) < 1e-6, "the front face");
+  assert.ok(Math.abs(s.width - 3) < 1e-6 && Math.abs(s.height - 2) < 1e-6);
+  assert.ok(Math.abs(screenSurface(g, new THREE.Vector3(0, -1, 0)).normal.y + 1) < 1e-6, "only faces turned to the viewer count");
+  const plane = new THREE.Mesh(new THREE.PlaneGeometry(4, 2));
+  fitToScreen(plane, s, { inset: 0.9, lift: 0.01 });
+  assert.ok(Math.abs(plane.scale.x - 0.675) < 1e-6, "as large as fits: 4 wide into 2.7");
+  assert.ok(Math.abs(plane.position.z - 0.11) < 1e-6);
+});
+
+test("checkFraming: speakers on screen, clear of captions, big enough and facing the camera", async () => {
+  const THREE = await import("three");
+  const { checkFraming, rigSubject } = await import("../src/video/index.js");
+  const { createRig } = await import("../src/index.js");
+  const rig = createRig({}); rig.object.updateMatrixWorld(true);
+  const s = rigSubject(rig, "hero");
+  assert.ok(s.forward.z > 0.9, "a rig faces +Z");
+  const cam = new THREE.PerspectiveCamera(45, 9 / 16, 0.1, 500);
+  const look = (pos, at) => { cam.position.copy(pos); cam.lookAt(at); cam.updateMatrixWorld(); };
+  // in front, the face in the upper third: clean
+  look(new THREE.Vector3(0, s.head.y - 1.2, 9), s.head.clone().add(new THREE.Vector3(0, -1.2, 0)));
+  assert.deepEqual(checkFraming(cam, [{ ...s, speaking: true }]).map((i) => i.problem), []);
+  // the same shot from behind: the back of the head
+  look(new THREE.Vector3(0, s.head.y - 1.2, -9), s.head.clone().add(new THREE.Vector3(0, -1.2, 0)));
+  assert.deepEqual(checkFraming(cam, [{ ...s, speaking: true }]).map((i) => i.problem), ["away"]);
+  // panned away: the face leaves the frame; far away: too small; a listener is not checked
+  look(new THREE.Vector3(0, s.head.y, 9), new THREE.Vector3(10, s.head.y, 3)); // panned 59 degrees to the side
+  assert.deepEqual(checkFraming(cam, [{ ...s, speaking: true }]).map((i) => i.problem), ["offscreen"]);
+  look(new THREE.Vector3(0, s.head.y, 120), s.head);
+  assert.ok(checkFraming(cam, [{ ...s, speaking: true }]).some((i) => i.problem === "small"));
+  assert.deepEqual(checkFraming(cam, [{ ...s }]), []);
+});

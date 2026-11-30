@@ -27,3 +27,14 @@ export const toR6 = (clip) => remap(clip, R15_TO_R6, "-r6", { LowerTorso: "Torso
 export const toR15 = (clip) => remap(clip, R6_TO_R15, "-r15");
 /** Retarget every clip in a { name: clip } map. */
 export const retargetAll = (clips, fn) => Object.fromEntries(Object.entries(clips).map(([k, c]) => [k, fn(c)]));
+
+/** The R15 joints above the hips: torso, head, arms and hands. */
+export const UPPER_BODY = ["UpperTorso", "Neck", "Head", "LeftUpperArm", "LeftLowerArm", "LeftHand", "RightUpperArm", "RightLowerArm", "RightHand", "Torso", "Left Arm", "Right Arm"];
+/**
+ * A clip that only moves `joints` (e.g. UPPER_BODY): an emote layered on a seated or walking character keeps their
+ * legs. Face keys are kept.
+ */
+export function maskClip(clip, joints = UPPER_BODY) {
+  const keep = new Set(joints);
+  return { ...clip, keyframes: clip.keyframes.map((k) => ({ ...k, poses: Object.fromEntries(Object.entries(k.poses).filter(([j]) => keep.has(j))) })) };
+}

@@ -147,9 +147,18 @@ export const T_SHIRT_RECT: [number, number, number, number];
 export function templateUVs(positions: ArrayLike<number>, normals: ArrayLike<number>, size: number[], region: Exclude<BodyRegion, "Head">, slice?: [number, number]): Float32Array;
 export function regionSlices(parts: BodyPart[]): Record<string, [number, number]>;
 export function clothingLayers(region: BodyRegion): ("pants" | "shirt" | "tshirt")[];
+/** Roblox's R15 composite texture size (px) per region: what an R15 body mesh's UVs index. */
+export const COMPOSITE_SIZE: Record<BodyRegion, [number, number]>;
+/** The compositing mesh (content/avatar/compositing in a Roblox install) that lays out each region. */
+export const COMPOSITE_MESH: Record<BodyRegion, "R15CompositTorsoBase" | "R15CompositLeftArmBase" | "R15CompositRightArmBase">;
+/** Draw an image through a compositing mesh: triangles cut at their UVs, drawn at their positions (times scale). */
+export function drawThroughMesh(ctx: CanvasRenderingContext2D, img: CanvasImageSource & { width: number; height: number }, mesh: ParsedMesh, scale?: number): void;
+/** Paint a region's composite exactly as Roblox does: colour, the part's own texture, then Pants / Shirt / T-shirt through the compositing mesh. */
+export function compositeRegion(ctx: CanvasRenderingContext2D, region: BodyRegion, color: string, clothing?: { shirt?: CanvasImageSource; pants?: CanvasImageSource; tshirt?: CanvasImageSource }, meshes?: Record<string, ParsedMesh>, partImage?: CanvasImageSource | null): void;
 export function paintRegion(ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D, region: BodyRegion, color: string, clothing?: { shirt?: CanvasImageSource; pants?: CanvasImageSource; tshirt?: CanvasImageSource }, partImage?: CanvasImageSource | null): void;
 export function toR6(clip: Clip): Clip;
 export function toR15(clip: Clip): Clip;
+/** The R15 (and R6) joints above the hips. */ export const UPPER_BODY: string[]; /** A clip that only moves `joints` (default UPPER_BODY): layer an emote without moving the legs. */ export function maskClip(clip: Clip, joints?: string[]): Clip;
 export function retargetAll<T extends Record<string, Clip>>(clips: T, fn: (c: Clip) => Clip): Record<keyof T, Clip>;
 
 export type BodyColors = Partial<Record<"HeadColor3" | "TorsoColor3" | "LeftArmColor3" | "RightArmColor3" | "LeftLegColor3" | "RightLegColor3", THREE.ColorRepresentation | [number, number, number]>>;
@@ -173,6 +182,10 @@ export const ATTACHMENT_ROT: Record<string, number[]>;
 export function createRig(o?: {
   rigType?: RigType;
   bodyParts?: Record<string, BodyPartSpec>;
+  /** Roblox's R15 compositing meshes by name (R15CompositTorsoBase, R15CompositLeftArmBase, R15CompositRightArmBase): clothing composited exactly as Roblox does */
+  composite?: Record<string, ParsedMesh>;
+  /** only real Roblox meshes: throws if any body part or the head has no mesh in bodyParts */
+  strict?: boolean;
   bodyColors?: BodyColors;
   clothing?: Clothing;
   /** cast and receive shadows (outlines never cast) */
@@ -249,9 +262,30 @@ export class Animator {
 export function ease(style: EasingStyle, dir: EasingDirection, t: number): number;
 export const PRIORITY: Record<Priority, number>;
 /** toolHold: Roblox's "toolnone" (right arm forward) for a tool from rig.equipTool: a +Y-up handle stands upright. */
-export const clips: Record<"idle" | "wave" | "showtime" | "run" | "card" | "victory" | "toolHold", Clip>;
+/** Body-language gestures held for a line, each on a breath (arms and torso only, so walk or idle plays under them). */
+export type GestureName = "chinThink" | "handsToFace" | "armsOut" | "crossArms" | "shy" | "slump" | "point" | "leanIn" | "lookUp";
+export const gestures: Record<GestureName, Clip>;
+export const clips: Record<"idle" | "wave" | "showtime" | "run" | "card" | "victory" | "toolHold" | GestureName, Clip>;
 export function makeCoat(o?: { slices?: number; length?: number; puff?: number; tails?: boolean }): ParsedMesh;
 export function lz4Block(src: Uint8Array, outLen: number): Uint8Array;
+
+/** A decoded CSG union mesh (decodeCsgMesh): parseMesh's shape plus per-vertex face ids. Vertices are in the union's
+ *  frame at its InitialSize, in studs; draw lodIndices(mesh, 0) with part.CFrame * scale(part.Size / part.InitialSize). */
+export interface CsgMesh extends ParsedMesh {
+  /** "CSGMDL 2" | "CSGMDL 4" | "CSGMDL 5" */
+  version: string;
+  /** RGBA per vertex (the source part colours). */
+  colors: Uint8Array | null;
+  /** Roblox NormalId of the face each vertex came from (1 Right, 2 Top, 3 Back, 4 Left, 5 Bottom, 6 Front). */
+  normalIds: Uint8Array | null;
+}
+export interface MeshBounds { min: number[]; max: number[]; size: number[]; center: number[] }
+export interface UnionSourcePart { className: string; name: string; size: number[]; cframe: CFrame; color: number[] | null; brickColor: number | null; shape: number | null; negate: boolean }
+export const CSG_KEY: Uint8Array;
+export function csgObfuscate(bytes: ArrayBuffer | ArrayBufferView, offset?: number): Uint8Array;
+export function decodeCsgMesh(meshData: ArrayBuffer | ArrayBufferView | string): CsgMesh;
+export function meshBounds(mesh: Pick<ParsedMesh, "positions" | "indices" | "lods">): MeshBounds;
+export function describeUnion(roots: RbxInstance[]): { className: string; version: string; mesh: CsgMesh; bounds: MeshBounds; parts: UnionSourcePart[] };
 export type ExpressionName = "neutral" | "happy" | "grin" | "laugh" | "smug" | "wink" | "determined" | "angry" | "furious" | "roar" | "shocked" | "scared" | "sad" | "hurt" | "sleepy" | "embarrassed" | "dazed";
 /** A classic Roblox face Decal: its Texture is one of `images`; set() replaces it instantly. */
 export interface Face {
@@ -269,6 +303,12 @@ export const POSE_EASING_DIRECTION: Record<number, EasingDirection>;
 export const ANIMATION_PRIORITY: Record<number, Priority>;
 export const R6_C0_ROTATIONS: Record<string, number[]>;
 export function keyframeSequenceToClip(roots: RbxInstance[], o?: { name?: string; rigType?: RigType; cubicLegacy?: "runtime" | "named" }): Clip;
+/** A Roblox Animation asset (KeyframeSequence or CurveAnimation) as a clip for `rig` (default R15): R6 animations are detected and retargeted. */
+export function robloxClip(roots: RbxInstance[], o?: { rig?: RigType; name?: string; loop?: boolean; priority?: string; speed?: number }): Clip;
+/** Which rig an animation was made for, from its pose names. */
+export function animationRigType(roots: RbxInstance[]): RigType;
+/** The Animation instances (AnimationId) inside an emote / animation pack item / model, heaviest first. */
+export function animationsIn(roots: RbxInstance[]): { name: string | null; id: number; weight: number; slot: string | null }[];
 export type FaceControlName =
   | "ChinRaiser" | "ChinRaiserUpperLip" | "Corrugator" | "EyesLookDown" | "EyesLookLeft" | "EyesLookRight" | "EyesLookUp" | "FlatPucker" | "Funneler"
   | "JawDrop" | "JawLeft" | "JawRight" | "LipPresser" | "LipsTogether" | "LowerLipSuck" | "MouthLeft" | "MouthRight" | "Pucker" | "TongueDown" | "TongueOut" | "TongueUp" | "UpperLipSuck"
@@ -286,6 +326,22 @@ export function facsBoneOffsets(facs: Facs, values: Partial<Record<string, numbe
 export const FACS_EXPRESSIONS: Record<string, Partial<Record<FaceControlName, number>>>;
 /** FaceControls values (every control, 0 when unused) for an expression name; `amount` scales it. */
 export function facsExpression(name: string, amount?: number): Record<FaceControlName, number>;
+/** A living dynamic head at time t: expression + blinks + glances + a talking mouth (words in seconds). Seeded, pure. */
+export function facsLive(o: { t: number; clock?: number; expression?: string; amount?: number; words?: { word: string; start: number; end: number }[]; seed?: number; blink?: boolean; gaze?: boolean; look?: { x: number; y: number }; gazeRange?: number }): Record<FaceControlName, number>;
+export function blinkAt(t: number, seed?: number): number;
+export function gazeAt(t: number, seed?: number, range?: number): { x: number; y: number };
+/** The mouth pictures a talking mouth swaps between (Preston Blair's set, plus the closed smile / frown and a happy open "D"). */
+export type Viseme = "rest" | "smile" | "frown" | "MBP" | "FV" | "L" | "S" | "E" | "A" | "O" | "U" | "D";
+export const VISEMES: Viseme[];
+/** A word's mouth shapes in order, each with its share of the word's time. */
+export function visemesOf(word: string): { v: Viseme; weight: number }[];
+/** The mouth shape showing at `t` while `words` are spoken (`rest` between words). */
+export function visemeAt(t: number, words?: { word: string; start: number; end: number }[], o?: { rest?: Viseme }): Viseme;
+/** FaceControls for a mouth shape (heads with a modelled mouth). */
+export function visemeFacs(v: Viseme): Partial<Record<FaceControlName, number>>;
+/** The closed mouth an expression rests on: smile, frown, O (shocked) or rest. */
+export function restMouth(expression?: string): Viseme;
+export function mouthAt(t: number, words?: { word: string; start: number; end: number }[]): { open: number; round: number };
 export function cageKey(u: number, v: number): string;
 export function cageMap(cage: CageMesh, o?: { origin?: number[]; at?: number[]; scale?: number[]; into?: Map<string, number[]> }): Map<string, number[]>;
 export function fitLayer(positions: ArrayLike<number>, layer: WrapLayerSpec, target: Map<string, number[]>, o?: { k?: number; normals?: ArrayLike<number> | null; inflate?: number }): { positions: Float32Array; target: Map<string, number[]>; matched: number };

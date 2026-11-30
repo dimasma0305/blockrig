@@ -5,10 +5,6 @@ forest left unplanted burns at night and is sawit by morning, and everyone blame
 three men with torches, follows them into the palace, and finds out the kind King is behind it. In the morning the
 whole town sees the proof: the King's map, a guard's badge, and the guard's confession.
 
-[![The Sawit Spirit, preview](../../docs/sawit-preview.gif)](../../docs/sawit.mp4)
-
-▶ [Watch the full video with sound](../../docs/sawit.mp4)
-
 Made from the [video template](../template/README.md) (`npm run new`), so the docs, kit, scripts and agent skills
 are the template's.
 

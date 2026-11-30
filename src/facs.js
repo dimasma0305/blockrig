@@ -110,3 +110,143 @@ export function facsExpression(name, amount = 1) {
   for (const [c, v] of Object.entries(FACS_EXPRESSIONS[name] ?? {})) out[c] = Math.min(1, v * amount);
   return out;
 }
+
+// ---- a living face: blinks, glances and a talking mouth on top of an expression ----
+// From the cute characters of viral Roblox shorts (user's references, 2026-11-29): their anime dynamic heads blink
+// every few seconds, their pupils drift and dart between glances, and the mouth opens and closes with the words while
+// the expression (shocked, nervous, smug) holds for the whole beat. The main character keeps a classic face decal
+// swapped per beat ("the main character just uses the template"): this is for dynamic heads only.
+// Pure function of time, seeded: the same frame always gives the same face (Remotion renders frames out of order).
+const hash = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+const smooth = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
+
+/** The eyelids at time `t`: 0 open .. 1 shut. Blinks every 2.2-5.5 s (one in five a double blink), 0.16 s each. */
+export function blinkAt(t, seed = 0) {
+  let at = 0.4 + hash(seed * 7.3) * 2, i = 0;
+  while (at <= t + 0.5 && i < 100000) {
+    const d = t - at;
+    if (d >= 0 && d < 0.16) return d < 0.06 ? smooth(d / 0.06) : 1 - smooth((d - 0.06) / 0.1);
+    const dbl = hash(seed + i * 3.1) < 0.2;
+    if (dbl) { const d2 = t - at - 0.24; if (d2 >= 0 && d2 < 0.16) return d2 < 0.06 ? smooth(d2 / 0.06) : 1 - smooth((d2 - 0.06) / 0.1); }
+    at += 2.2 + hash(seed + i * 1.7 + 0.5) * 3.3 + (dbl ? 0.24 : 0); i++;
+  }
+  return 0;
+}
+
+/** Where the pupils look at `t`: `{ x, y }` in -1..1 (x right, y up). Holds a glance 0.7-2.4 s, darts in 0.07 s. */
+export function gazeAt(t, seed = 0, range = 0.35) {
+  const target = (k) => k === 0 ? { x: 0, y: 0 } : { x: (hash(seed * 3 + k * 5.3) * 2 - 1) * range, y: (hash(seed * 5 + k * 9.1) * 2 - 1) * range * 0.5 };
+  let at = 0, k = 0;
+  for (;;) { const hold = 0.7 + hash(seed + k * 2.9) * 1.7; if (t < at + hold || k > 100000) break; at += hold; k++; }
+  const a = target(Math.max(0, k - 1)), b = target(k), f = k === 0 ? 1 : smooth((t - at) / 0.07);
+  return { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f };
+}
+
+const syllables = (w) => Math.max(1, (String(w).toLowerCase().replace(/[^a-z]/g, "").replace(/e$/, "").match(/[aeiouy]+/g) ?? []).length);
+/**
+ * How open the mouth is at `t` (0..1) while speaking `words` (`[{ word, start, end }]`, seconds): one open-close per
+ * syllable, wider on stressed (first) syllables and on "o"/"u" a rounder shape (`round`). Shut between words.
+ */
+export function mouthAt(t, words = []) {
+  for (const w of words) {
+    if (t < w.start || t >= w.end) continue;
+    const n = syllables(w.word), p = ((t - w.start) / Math.max(0.05, w.end - w.start)) * n, i = Math.floor(p), f = p - i;
+    const open = Math.sin(Math.PI * f) ** 2 * (i === 0 ? 0.9 : 0.7); // wide enough to read on a small anime mouth (0.55 barely showed)
+    const vowels = (String(w.word).toLowerCase().match(/[aeiouy]+/g) ?? [""])[Math.min(i, n - 1)] ?? "";
+    return { open, round: /[ou]/.test(vowels) ? open : 0 };
+  }
+  return { open: 0, round: 0 };
+}
+
+/**
+ * FaceControls for a living dynamic head at time `t`: `expression` (a FACS_EXPRESSIONS name, `amount`), plus blinks,
+ * glances (`gaze: false` to hold still, or `look: { x, y }` to aim) and, while `words` are spoken, the mouth.
+ * `seed` makes each character blink and glance on their own beat. Expressions that already close the eyes or open the
+ * jaw keep them (the larger value wins).
+ * @param {{ t: number, expression?: string, amount?: number, words?: { word: string, start: number, end: number }[],
+ *           seed?: number, blink?: boolean, gaze?: boolean, look?: { x: number, y: number }, gazeRange?: number }} o
+ */
+export function facsLive(o) {
+  // `clock` drives the blinks and glances (default `t`): pass the video's time when `t` restarts every shot, or a
+  // 1.5 s close-up never reaches its first blink or glance (found 2026-11-30: xorQueen's eyes never moved)
+  const { t, clock = t, expression = "neutral", amount = 1, words = [], seed = 0, blink = true, gaze = true, look, gazeRange = 0.35 } = o;
+  const out = facsExpression(expression, amount);
+  if (blink) { const b = blinkAt(clock, seed); for (const s of ["Left", "Right"]) out[`${s}EyeClosed`] = Math.max(out[`${s}EyeClosed`], b); }
+  const g = look ?? (gaze ? gazeAt(clock, seed, gazeRange) : null);
+  if (g) {
+    out.EyesLookRight = Math.min(1, out.EyesLookRight + Math.max(0, g.x)); out.EyesLookLeft = Math.min(1, out.EyesLookLeft + Math.max(0, -g.x));
+    out.EyesLookUp = Math.min(1, out.EyesLookUp + Math.max(0, g.y)); out.EyesLookDown = Math.min(1, out.EyesLookDown + Math.max(0, -g.y));
+  }
+  const m = mouthAt(t, words);
+  if (m.open) { out.JawDrop = Math.max(out.JawDrop, m.open); out.Funneler = Math.max(out.Funneler, m.round * 0.6); out.LipsTogether = 0; out.LipPresser = 0; }
+  return out;
+}
+
+// ---- Mouth shapes from the words (visemes) ---------------------------------------------------------------------
+// A talking mouth that matches the text, the way 2D animators do it: every sound gets one of a few mouth pictures
+// (Preston Blair's set) and the picture is swapped, not blended. `visemeAt(t, words)` says which picture shows at
+// `t`; blockrig/video draws them (mouthSprites) and paints them on a cute head (paintedFace / liveFace).
+//   rest   closed, relaxed           smile  closed, corners up        frown  closed, corners down
+//   MBP    lips pressed (m b p)      FV     top teeth on lip (f v)    L      open, tongue up (l t d n th)
+//   E      open, teeth (e i y)       S      teeth together (s z c k g j r x h ch sh)                A  wide open (a)
+//   O      round (o)                 U      small round (u w q oo)    D      happy open "D" (a/o when smiling)
+export const VISEMES = ["rest", "smile", "frown", "MBP", "FV", "L", "S", "E", "A", "O", "U", "D"];
+const LETTER = { a: "A", e: "E", i: "E", y: "E", o: "O", u: "U", w: "U", q: "U", m: "MBP", b: "MBP", p: "MBP", f: "FV", v: "FV",
+  l: "L", t: "L", d: "L", n: "L", s: "S", z: "S", c: "S", k: "S", g: "S", j: "S", r: "S", x: "S", h: "S" };
+const VOWEL = new Set(["A", "E", "O", "U"]);
+
+/** The mouth shapes of one word, in order, each with a weight (its share of the word's time): vowels hold longer. */
+export function visemesOf(word) {
+  let w = String(word).toLowerCase().replace(/[^a-z0-9]/g, "");
+  if (!w) return [];
+  if (/^\d+$/.test(w)) w = "nnaa".repeat(w.length); // a number is said as a few syllables
+  if (w.length > 3) w = w.replace(/e$/, ""); // a silent final e
+  const out = [];
+  for (let i = 0; i < w.length; i++) {
+    const two = w.slice(i, i + 2);
+    let v;
+    if (two === "th") { v = "L"; i++; } else if (two === "ch" || two === "sh") { v = "S"; i++; } else if (two === "oo" || two === "ou") { v = "U"; i++; }
+    else if (two === "ee" || two === "ea") { v = "E"; i++; } else v = LETTER[w[i]] ?? "L";
+    const last = out[out.length - 1];
+    if (last && last.v === v) { last.weight += VOWEL.has(v) ? 0.5 : 0.2; continue; } // a doubled letter is one sound
+    out.push({ v, weight: VOWEL.has(v) ? 1 : v === "MBP" ? 0.55 : 0.45 });
+  }
+  return out;
+}
+
+/** The closed mouth an expression rests on between words. */
+export function restMouth(expression = "neutral") {
+  if (/happy|grin|laugh|smug|wink|goofy|love|excited|proud/.test(expression)) return "smile";
+  if (/sad|sob|hurt|cry|angry|annoyed|deadpan|nervous|scared|panic/.test(expression)) return "frown";
+  if (/shock|gasp|surprise/.test(expression)) return "O";
+  return "rest";
+}
+
+/**
+ * Which mouth picture shows at `t` while `words` (`[{ word, start, end }]`, seconds) are spoken: each word's time is
+ * split over its sounds (visemesOf), and between words the mouth rests (`rest`, e.g. restMouth(expression)). A
+ * smiling speaker opens into the happy "D" on a and o. Returns a VISEMES name.
+ */
+export function visemeAt(t, words = [], { rest = "rest" } = {}) {
+  for (const w of words) {
+    if (t < w.start || t >= w.end) continue;
+    const vs = visemesOf(w.word);
+    if (!vs.length) return rest;
+    const total = vs.reduce((s, x) => s + x.weight, 0);
+    let at = ((t - w.start) / Math.max(0.03, w.end - w.start)) * total;
+    for (const x of vs) { if (at < x.weight) return rest === "smile" && (x.v === "A" || x.v === "O") ? "D" : x.v; at -= x.weight; }
+    return vs[vs.length - 1].v;
+  }
+  return rest;
+}
+
+/** FaceControls for a mouth picture, for real FACS heads (whose mouths are modelled, not painted). */
+export function visemeFacs(v) {
+  const f = {
+    rest: {}, smile: { LeftLipCornerPuller: 0.5, RightLipCornerPuller: 0.5 }, frown: { LeftLipCornerDown: 0.5, RightLipCornerDown: 0.5 },
+    MBP: { LipsTogether: 1, LipPresser: 0.4 }, FV: { JawDrop: 0.08, LowerLipSuck: 0.6 }, L: { JawDrop: 0.3, TongueUp: 0.6 },
+    E: { JawDrop: 0.3, LeftLipStretcher: 0.5, RightLipStretcher: 0.5 }, S: { JawDrop: 0.06, LeftLipStretcher: 0.6, RightLipStretcher: 0.6 }, A: { JawDrop: 0.75 }, O: { JawDrop: 0.45, Funneler: 0.7 },
+    U: { JawDrop: 0.15, Pucker: 0.8 }, D: { JawDrop: 0.6, LeftLipCornerPuller: 0.6, RightLipCornerPuller: 0.6 },
+  }[v] ?? {};
+  return f;
+}

@@ -43,7 +43,8 @@ export function createPost(gl: THREE.WebGLRenderer, scene: THREE.Scene, camera: 
   // mip chain) spreads it into NaN over the whole frame (wide shots facing the sun came out black)
   composer.addPass(new EffectPass(camera, new SanitizeEffect()));
   const ao = new N8AOPostPass(scene, camera, w, h);
-  Object.assign(ao.configuration, { aoRadius: o.aoRadius, distanceFalloff: 1.2, intensity: o.ao, halfRes: true, depthAwareUpsampling: true, color: new THREE.Color(0, 0, 0), aoSamples: 12, denoiseSamples: 8, denoiseRadius: 10 });
+  Object.assign(ao.configuration, { aoRadius: o.aoRadius, distanceFalloff: 1.2, intensity: o.ao, halfRes: true, depthAwareUpsampling: true, color: new THREE.Color(0, 0, 0), aoSamples: 12, denoiseSamples: 8, denoiseRadius: 10,
+    transparencyAware: true }); // so meshes marked userData.cannotReceiveAO (anime dynamic heads under long hair) skip AO
   ao.setQualityMode("Medium"); ao.configuration.halfRes = true;
   composer.addPass(ao);
   composer.addPass(new EffectPass(camera, new SanitizeEffect())); // its own pass: bloom reads this pass's output

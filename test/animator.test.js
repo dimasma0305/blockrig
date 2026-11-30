@@ -123,3 +123,22 @@ test("bundled clips are well-formed and only key real joints", () => {
     an.rig.object.traverse((o) => { if (o.isBone) for (const e of o.matrixWorld.elements) assert.ok(Number.isFinite(e)); });
   }
 });
+
+test("gestures put the hands where the pose says (body language from viral Roblox shorts)", () => {
+  const at = (name) => {
+    const an = new Animator(createRig({ body: false })); an.play(clips[name], { fade: 0 }); an.update(0.01);
+    an.rig.object.updateMatrixWorld(true);
+    const w = (b) => an.rig.object.getObjectByName(b).getWorldPosition(new THREE.Vector3());
+    return { rh: w("RightHand"), lh: w("LeftHand"), head: w("Head"), torso: w("UpperTorso") };
+  };
+  const rest = at("idle");
+  const face = at("handsToFace"); // both hands up at the head, in front of it
+  assert.ok(face.rh.y > rest.head.y - 0.3 && face.lh.y > rest.head.y - 0.3 && Math.abs(face.rh.x) < 0.9 && Math.abs(face.lh.x) < 0.9, "hands on the face");
+  const out = at("armsOut"); // wider than the shoulders and above the waist
+  assert.ok(out.rh.distanceTo(out.lh) > rest.rh.distanceTo(rest.lh) + 1.2 && out.rh.y > rest.torso.y + 1, "flung out and up");
+  const cross = at("crossArms"); // the hands cross the middle and sit at the chest
+  assert.ok(Math.abs(cross.rh.x - cross.torso.x) < 1 && Math.abs(cross.lh.x - cross.torso.x) < 1 && cross.rh.y > rest.rh.y + 0.8);
+  const chin = at("chinThink");
+  assert.ok(Math.abs(chin.rh.y - rest.head.y) < 0.4 && Math.abs(chin.rh.x) < 0.6 && chin.lh.y < chin.rh.y, "a hand at the chin");
+  assert.ok(at("slump").head.y < rest.head.y - 0.1, "the head hangs");
+});

@@ -131,3 +131,49 @@ test("FACS expressions: the drawn expression names, valid FaceControls, in range
   assert.equal(facsExpression("nope").JawDrop, 0);
   assert.equal(facsExpression("shocked", 0.5).JawDrop, 0.35);
 });
+
+test("facsLive: a cute dynamic head blinks, glances and talks on top of its expression (user's reference shorts)", async () => {
+  const { facsLive, blinkAt, gazeAt, mouthAt } = await import("../src/facs.js");
+  // blinks: a few in 20 s, each short, eyes open most of the time; same frame -> same value
+  const fps = 30, closed = [];
+  for (let f = 0; f < 20 * fps; f++) closed.push(blinkAt(f / fps, 1));
+  const shutFrames = closed.filter((v) => v > 0.5).length, blinks = closed.filter((v, i) => v > 0.5 && !(closed[i - 1] > 0.5)).length;
+  assert.ok(blinks >= 4 && blinks <= 10, `${blinks} blinks in 20 s`); assert.ok(shutFrames < 0.1 * closed.length);
+  assert.equal(blinkAt(7.3, 1), blinkAt(7.3, 1)); assert.notDeepEqual(closed, Array.from({ length: 20 * fps }, (_, f) => blinkAt(f / fps, 2)));
+  // gaze: holds, then darts; stays in range
+  const g = Array.from({ length: 10 * fps }, (_, f) => gazeAt(f / fps, 3));
+  assert.ok(g.every((p) => Math.abs(p.x) <= 0.35 + 1e-9 && Math.abs(p.y) <= 0.175 + 1e-9));
+  assert.ok(new Set(g.map((p) => p.x.toFixed(3))).size >= 4, "the pupils move");
+  // mouth: opens inside a word, one bump per syllable, shut between words; "o" rounds the lips
+  const words = [{ word: "I", start: 0, end: 0.2 }, { word: "don't", start: 0.4, end: 0.7 }];
+  assert.equal(mouthAt(0.3, words).open, 0); assert.ok(mouthAt(0.1, words).open > 0.4); assert.ok(mouthAt(0.55, words).round > 0);
+  // on top of an expression: shocked keeps its jaw, the eyes still blink
+  const f = facsLive({ t: 0.1, expression: "shocked", words, seed: 1 });
+  assert.ok(f.JawDrop >= 0.7 && f.LeftEyeUpperLidRaiser > 0.5);
+  const quiet = facsLive({ t: 0.3, words, gaze: false, blink: false });
+  assert.equal(quiet.JawDrop, 0); assert.equal(quiet.EyesLookLeft + quiet.EyesLookRight, 0);
+});
+
+test("facsLive: `clock` drives blinks and glances, `t` the mouth (a shot's clock restarts at every cut)", async () => {
+  const { facsLive, blinkAt } = await import("../src/facs.js");
+  let at = 0; while (blinkAt(at, 3) < 0.9) at += 0.01; // a moment mid-blink on the video's clock
+  const f = facsLive({ t: 0.05, clock: at, seed: 3, gaze: false });
+  assert.ok(f.LeftEyeClosed > 0.9 && f.RightEyeClosed > 0.9);
+  assert.equal(facsLive({ t: 0.05, seed: 3, gaze: false }).LeftEyeClosed, 0); // no blink 0.05 s into the shot
+});
+
+test("visemes: words become mouth pictures in order, the mouth rests between words (lip-sync like 2D animators)", async () => {
+  const { visemesOf, visemeAt, restMouth, visemeFacs, VISEMES, FACE_CONTROLS } = await import("../src/facs.js");
+  assert.deepEqual(visemesOf("Camera").map((x) => x.v), ["S", "A", "MBP", "E", "S", "A"]);
+  assert.deepEqual(visemesOf("you").map((x) => x.v), ["E", "U"]);
+  assert.deepEqual(visemesOf("off.").map((x) => x.v), ["O", "FV"]);
+  const words = [{ word: "Mama", start: 0, end: 0.4 }, { word: "oh", start: 0.6, end: 0.8 }];
+  assert.equal(visemeAt(0.02, words), "MBP");
+  assert.equal(visemeAt(0.15, words), "A");
+  assert.equal(visemeAt(0.5, words), "rest");
+  assert.equal(visemeAt(0.5, words, { rest: restMouth("happy") }), "smile");
+  assert.equal(visemeAt(0.15, words, { rest: "smile" }), "D"); // a smiling speaker opens into the happy D
+  assert.equal(restMouth("shocked"), "O"); assert.equal(restMouth("sob"), "frown");
+  const ok = new Set(FACE_CONTROLS);
+  for (const v of VISEMES) for (const k of Object.keys(visemeFacs(v))) assert.ok(ok.has(k), `${v}: ${k}`);
+});

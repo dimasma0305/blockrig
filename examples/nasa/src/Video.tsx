@@ -29,12 +29,15 @@ export type VideoProps = { debug?: boolean; roblox?: boolean; collide?: boolean;
 
 function Scene({ lib, rb, rapier, post = true, cam }: { lib: AssetLibrary; rb: RobloxCast | null; rapier: any; post?: boolean; cam?: VideoProps["cam"] }) {
   const frame = useCurrentFrame(), time = frame / T.FPS;
-  usePost(POST_DEFAULTS, post); // ambient occlusion, bloom, MSAA, ACES (src/kit/post.ts); { post: false } renders without
+  const fx = usePost(POST_DEFAULTS, post); // ambient occlusion, bloom, MSAA, ACES (src/kit/post.ts); { post: false } renders without
   const { camera, gl, scene } = useThree() as any;
   // straight to the canvas with the kit look (ACES Filmic) and soft shadows (an EffectComposer blanks Remotion's frames)
   const world = useMemo(() => { applyLook(gl); return buildWorld(gl, scene, lib, rb); }, [gl, scene, lib, rb]);
   const cast = useMemo(() => buildCast(rb), [rb]);
   const { shot, local, p } = T.shotAt(time);
+  // the nursery's lamp lights Mom's white hair and pale anime face far past the bloom threshold: she haloed (s06),
+  // so the nursery has no bloom
+  fx?.set({ bloom: shot.location === "nursery" ? 0 : POST_DEFAULTS.bloom });
   const state = perform(shot, local, p, cast, world);
   // clocks and seeds from the shot itself (shotClock), not from where it sits in the video: a re-voiced line before it
   // moves it but does not change its frames, so its cached segment stays valid (scripts/render.mjs)

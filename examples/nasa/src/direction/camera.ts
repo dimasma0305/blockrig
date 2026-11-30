@@ -3,7 +3,7 @@
 // Check each changed shot: npm run stills -- s03
 import * as THREE from "three";
 import { V, move, orbit, type Cam, type Shot } from "../kit";
-import { easeInOut } from "blockrig/video";
+import { easeInOut, drift, overShoulder, seedOf } from "blockrig/video";
 import type { Cast, Person } from "../cast/characters";
 import { LOCATIONS, type World } from "../world/World";
 import { meFor, legacy } from "./performance";
@@ -27,7 +27,8 @@ const mid2 = (a: Person, b: Person) => head(a).lerp(head(b), 0.5);
 const shaken = (c: Cam, s: number) => ({ ...c, shake: s });
 
 export function cameraFor(shot: Shot, p: number, local: number, cast: Cast, world: World): Cam {
-  const cam = shotCamera(shot, p, local, cast, world);
+  // never a dead frame (blockrig docs/reference-shorts.md): a slow handheld drift on every shot, the same each render
+  const cam = drift(shotCamera(shot, p, local, cast, world), local, { amount: 0.08, roll: 0.01, seed: seedOf(shot.id) });
   // closed rooms: keep the camera inside the walls (s62 looks in through the window from the yard)
   if (shot.location === "room" && legacy(shot.id) !== "s62") world.room.open.clampPoint(cam.pos, cam.pos);
   if (shot.location === "nursery") world.nursery.box.clampPoint(cam.pos, cam.pos);
@@ -96,7 +97,7 @@ function shotCamera(shot: Shot, p: number, local: number, cast: Cast, world: Wor
     case "s36": return fromFloor(head(mom), 1.5, -0.4, 36);
     case "s37": return { pos: V(9, 7, -10), target: V(1.5, 3, -3), fov: 54, shake: 0 };
     case "s38": return on(me, 0.2, 3.8, 0.4, 40);
-    case "s39": return fromFloor(head(mom), 0.8, 0.5, 34);
+    case "s39": return overShoulder(head(mom), head(me), p, { side: -1, back: 2.4, out: 1.0, up: 0.3, fov: 38 }); // over my shoulder at Mom
     case "s69": return { ...on(mom, 0, 3.6, -1.1, 42), target: head(mom).add(V(0, -0.5, 0)) }; // from below her eyes: she looks down at the tablet, and from above we only saw the top of her head
     case "s40": { const b = world.props.ball.position; return { pos: b.clone().add(V(-2.6, 1.2, 2.4)), target: head(me).add(V(0, -1.2, 0)), fov: 46, shake: 0 }; }
     case "s41": { const h = head(me); return move([h.clone().add(V(-1, 1.2, -8)), h.clone().add(V(0.5, -0.8, 0))], [h.clone().add(V(4, 1.6, -7.5)), h.clone().lerp(scr, 0.4).add(V(0, -0.6, 0))], p, 48); }

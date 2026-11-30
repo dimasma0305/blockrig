@@ -47,10 +47,17 @@ export function speechBounds(x, sr, { quiet = 0.03, pad = 0.03, tail = 0.06 } = 
   if (a >= x.length) return { from: 0, to: dur };
   return { from: Math.max(0, a / sr - pad), to: Math.min(dur, (b + hop) / sr + tail) };
 }
-/** Trim a clip to its speech and move the word times with it: `{ x, from, to, duration, words }`. */
-export function trimToSpeech(x, sr, words = [], o) {
-  const { from, to } = speechBounds(x, sr, o);
+/**
+ * Trim a clip to its speech and move the word times with it: `{ x, from, to, duration, words }`. The ends are
+ * faded (`fadeIn` 5 ms, `fadeOut` 20 ms): some takes start on a full-loudness syllable, and a cut there clicked
+ * ("a sharp edge, like it's synthesized").
+ */
+export function trimToSpeech(x, sr, words = [], o = {}) {
+  const { from, to } = speechBounds(x, sr, o), { fadeIn = 0.005, fadeOut = 0.02 } = o;
   const y = x.slice(Math.round(from * sr), Math.round(to * sr));
+  const fi = Math.min(y.length >> 1, Math.round(fadeIn * sr)), fo = Math.min(y.length >> 1, Math.round(fadeOut * sr));
+  for (let k = 0; k < fi; k++) y[k] *= Math.sin((k / fi) * Math.PI / 2) ** 2;
+  for (let k = 0; k < fo; k++) y[y.length - 1 - k] *= Math.sin((k / fo) * Math.PI / 2) ** 2;
   return { x: y, from, to, duration: +(y.length / sr).toFixed(3), words: words.map((w) => ({ ...w, start: Math.max(0, +(w.start - from).toFixed(3)), end: Math.max(0, +(w.end - from).toFixed(3)) })) };
 }
 

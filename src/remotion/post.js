@@ -7,6 +7,11 @@
 //
 //   const post = usePost(POST_DEFAULTS)       // inside the ThreeCanvas tree, once
 //   post.set({ ao: 0 })                       // per shot, if a shot needs it different
+//   post.focus(camTarget, camera)             // every frame: depth of field sharp on what the shot looks at
+//
+// The default look is cinematic (the user's reference short, 2026-11-30: warm sunlit air, soft background, a film
+// grade): depth of field, a warm grade (lifted warm shadows, gentle S-curve, a little more saturation, teal deep shade,
+// warm light) and a vignette. { dof: 0, grade: 0, vignette: 0 } is the old flat look.
 //
 // Fixes carried in: a NaN / Infinity pixel (some materials, the HDR sky's sun) used to spread through bloom's blur and
 // black out whole daylight frames: every pixel is sanitised before the blurs, and bloom uses the Kawase blur. A tab's
@@ -15,11 +20,29 @@ import { useEffect, useMemo } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { useCurrentFrame, useVideoConfig } from "remotion";
 import * as THREE from "three";
-import { EffectComposer, RenderPass, EffectPass, BloomEffect, ToneMappingEffect, ToneMappingMode, SMAAEffect, Effect } from "postprocessing";
+import { EffectComposer, RenderPass, EffectPass, BloomEffect, ToneMappingEffect, ToneMappingMode, SMAAEffect, Effect, DepthOfFieldEffect, VignetteEffect } from "postprocessing";
 import { N8AOPostPass } from "n8ao";
 
-/** ao: occlusion strength (0 = off) and radius in studs; bloom over bloomThreshold (HDR); msaa samples (0 = SMAA). */
-export const POST_DEFAULTS = { ao: 1.8, aoRadius: 2.5, bloom: 0.6, bloomThreshold: 1.35, msaa: 0 };
+/** ao: occlusion strength (0 = off) and radius in studs; bloom over bloomThreshold (HDR); msaa samples (0 = SMAA);
+ *  dof: depth-of-field bokeh size (0 = off); grade: the warm film grade (0 = off .. 1); vignette: its darkness (0 = off). */
+export const POST_DEFAULTS = { ao: 1.8, aoRadius: 2.5, bloom: 0.6, bloomThreshold: 1.35, msaa: 0, dof: 3, grade: 1, vignette: 0 }; // (vignette 0: the videos draw their own 2D <Vignette>)
+
+/** The warm film grade, after tone mapping: lifted warm shadows (no pure black), a gentle S-curve, +20% saturation,
+ *  slightly teal deep shade and warm light. `amount` 0..1. */
+class GradeEffect extends Effect {
+  constructor() {
+    super("Grade", `uniform float amount;
+    void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor) {
+      vec3 c = inputColor.rgb;
+      float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
+      vec3 g = mix(vec3(l), c, 1.2);
+      g = g * g * (3.0 - 2.0 * g) * 0.35 + g * 0.65;
+      g = g * (1.0 - 0.035) + vec3(0.04, 0.028, 0.018);
+      g *= mix(vec3(0.96, 1.0, 1.03), vec3(1.05, 1.0, 0.92), smoothstep(0.15, 0.8, l));
+      outputColor = vec4(mix(c, clamp(g, 0.0, 1.0), amount), inputColor.a);
+    }`, { uniforms: new Map([["amount", new THREE.Uniform(1)]]) });
+  }
+}
 
 /** Keeps every pixel a finite colour in 0..64 before the blurs (NaN / Infinity become black). */
 class SanitizeEffect extends Effect {
@@ -32,7 +55,8 @@ class SanitizeEffect extends Effect {
   }
 }
 
-export function createPost(gl, scene, camera, w, h, o = POST_DEFAULTS) {
+export function createPost(gl, scene, camera, w, h, opts = POST_DEFAULTS) {
+  const o = { ...POST_DEFAULTS, ...opts };
   const composer = new EffectComposer(gl, { frameBufferType: THREE.HalfFloatType, multisampling: o.msaa });
   composer.addPass(new RenderPass(scene, camera));
   composer.addPass(new EffectPass(camera, new SanitizeEffect()));
@@ -43,7 +67,12 @@ export function createPost(gl, scene, camera, w, h, o = POST_DEFAULTS) {
   composer.addPass(new EffectPass(camera, new SanitizeEffect()));
   const bloom = new BloomEffect({ intensity: o.bloom, luminanceThreshold: o.bloomThreshold, luminanceSmoothing: 0.25, mipmapBlur: false });
   const tone = new ToneMappingEffect({ mode: ToneMappingMode.ACES_FILMIC });
-  const effects = [bloom, tone]; if (!o.msaa) effects.push(new SMAAEffect());
+  // depth of field: sharp on what the camera looks at (focus() per frame), soft before and behind it
+  const dof = new DepthOfFieldEffect(camera, { focusDistance: 8, focusRange: 4, bokehScale: o.dof, resolutionScale: 0.5 });
+  const dofPass = new EffectPass(camera, dof); dofPass.enabled = o.dof > 0; composer.addPass(dofPass);
+  const grade = new GradeEffect(), vignette = new VignetteEffect({ offset: 0.3, darkness: o.vignette });
+  grade.uniforms.get("amount").value = o.grade;
+  const effects = [bloom, tone, grade, vignette]; if (!o.msaa) effects.push(new SMAAEffect());
   composer.addPass(new EffectPass(camera, ...effects));
   composer.setSize(w, h, false);
   let cur = { ...o }, warm = false;
@@ -53,6 +82,11 @@ export function createPost(gl, scene, camera, w, h, o = POST_DEFAULTS) {
       cur = { ...cur, ...p };
       ao.enabled = cur.ao > 0; ao.configuration.intensity = cur.ao; ao.configuration.aoRadius = cur.aoRadius;
       bloom.intensity = cur.bloom; bloom.luminanceMaterial.threshold = cur.bloomThreshold;
+      dofPass.enabled = cur.dof > 0; dof.bokehScale = cur.dof; grade.uniforms.get("amount").value = cur.grade; vignette.darkness = cur.vignette;
+    },
+    /** Focus the depth of field on a point (what the camera looks at); the sharp band grows with the distance. */
+    focus(target, cam = camera) {
+      const d = cam.position.distanceTo(target); dof.cocMaterial.focusDistance = d; dof.cocMaterial.focusRange = Math.max(2.5, d * 0.35);
     },
     /** `seconds`: the video time. N8AO seeds its noise from performance.now(); it gets the video time instead. */
     render(seconds = 0) {

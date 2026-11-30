@@ -1,8 +1,9 @@
 // The narration in plain Node (no Python): engine "chatterbox-js" in docs/audio.md.
 //   node scripts/voice-js/make_voice.mjs --lines assets/audio/lines.json --config '{...}'
 // Same job as scripts/voice/make_voice_chatterbox.py:
-// - the voice sample: Kokoro (kokoro-js) reading our own text as am_adam, pitched x1.2 with Rubber Band (ffmpeg; higher pitches made the cloned voice warble, so the finished lines are
-//   pitched up instead: docs/audio.md "shift", scripts/voice.mjs);
+// - the voice sample: Kokoro (kokoro-js) reading our own text as am_adam, as it is (pitch 1: a sample pitched with
+//   Rubber Band gave every cloned line its metallic edge; the narrator's finished lines are pitched up instead,
+//   docs/audio.md "shift", scripts/voice.mjs);
 // - every line: Chatterbox (scripts/voice-js/chatterbox.mjs) copying that one sample (one narrator), emotion from
 //   `exaggeration`, then tempo and loudness per emotion (ffmpeg), up to `takes` takes;
 // - every take checked with Whisper (Transformers.js): the words must match the script (letter by letter), and the
@@ -24,7 +25,7 @@ import { emotionSettings, moodOf, voiceOf as voiceFor, judgeTake, maxTakeSeconds
 
 env.cacheDir = path.join(os.homedir(), ".cache", "transformers-js");
 const arg = (k) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : null; };
-const cfg = { voice: "am_adam", pitch: 1.2, exaggeration: 0.6, cfg: 0.5, tempo: 1.12, takes: 8,
+const cfg = { voice: "am_adam", pitch: 1, exaggeration: 0.6, cfg: 0.5, tempo: 1.12, takes: 8,
   prompt: "In this world, everybody plays the game. Even the bakery hides a secret in its receipts. Kids learn it before they can read. And me? I'm ranked last. Tonight is the final.",
   ...JSON.parse(arg("--config") || "{}") };
 // VOICE_ONLY=s03,s07 re-voices just those lines (the others keep their takes)
@@ -32,7 +33,9 @@ const only = process.env.VOICE_ONLY ? new Set(process.env.VOICE_ONLY.split(","))
 const lines = JSON.parse(fs.readFileSync(arg("--lines"), "utf8")).filter((l) => !only || only.has(l.id));
 // the moods (one voice sample; emotion = performance strength, tempo within 5%, loudness), with docs/audio.md's
 // exaggeration / cfg for neutral and its "panic" overrides
-const EMO = (mood) => emotionSettings(mood, cfg);
+// the narrator's speed comes from "shift" (one resample, after), so its takes get only the mood's own tempo: a second
+// time-stretch was part of the synthetic edge
+const EMO = (mood, who) => emotionSettings(mood, cfg.shift && who === "narrator" ? { ...cfg, tempo: 1 } : cfg);
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "voice-js-"));
 const readPcm = (file, sr) => { const b = execFileSync("ffmpeg", ["-v", "error", "-i", file, "-f", "f32le", "-ac", "1", "-ar", String(sr), "pipe:1"], { maxBuffer: 1e9 }); return new Float32Array(b.buffer, b.byteOffset, b.byteLength / 4); };
@@ -46,7 +49,7 @@ const PAUSES = { commaPause: cfg.commaPause ?? 0.22, stopPause: cfg.stopPause ??
 const VOICES = cfg.voices ?? {}, voiceOf = (L) => voiceFor(L, VOICES);
 const takeOf = (l) => { try { return JSON.parse(fs.readFileSync(l.out + ".json", "utf8")); } catch { return null; } };
 const takeKey = (L) => { const who = voiceOf(L), mood = moodOf(L);
-  return crypto.createHash("sha1").update(JSON.stringify({ v: 2, text: L.text, voice: who === "narrator" ? { voice: cfg.voice, pitch: cfg.pitch } : VOICES[who], prompt: cfg.prompt, mood, emo: EMO(mood), pauses: PAUSES, takes: cfg.takes })).digest("hex").slice(0, 16); };
+  return crypto.createHash("sha1").update(JSON.stringify({ v: 2, text: L.text, voice: who === "narrator" ? { voice: cfg.voice, pitch: cfg.pitch } : VOICES[who], prompt: cfg.prompt, mood, emo: EMO(mood, who), pauses: PAUSES, takes: cfg.takes })).digest("hex").slice(0, 16); };
 const cached = (L) => !only && takeOf(L)?.key === takeKey(L) && fs.existsSync(L.out);
 const todo = lines.filter((L) => !cached(L));
 if (todo.length < lines.length) console.log(`${lines.length - todo.length} line(s) unchanged since they were voiced: kept (VOICE_ONLY=<ids> forces them)`);
@@ -73,7 +76,7 @@ lines.sort((a, b) => voiceOf(a).localeCompare(voiceOf(b))); todo.sort((a, b) => 
 const ALL = JSON.parse(fs.readFileSync(arg("--lines"), "utf8"));
 // `round` shifts the seeds, so a line voiced again gets new takes
 async function voiceLine(L, refPitch, round = 0) {
-  const mood = moodOf(L), emo = EMO(mood);
+  const mood = moodOf(L), emo = EMO(mood, voiceOf(L));
   let best = null;
   for (let take = 0; take < cfg.takes; take++) {
     // a runaway take (Chatterbox without CFG sometimes loses the text and babbles) stops early: ~2.5 words/s, x1.8, 25 speech tokens/s

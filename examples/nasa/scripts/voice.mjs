@@ -57,16 +57,17 @@ if (musicOnly) {
       timings.clips[s.id] = { duration: info.duration, words: (info.words || []).map((w) => ({ word: w.word ?? w.text, start: w.start, end: w.end })) };
     } else if (engine === "chatterbox" || engine === "chatterbox-js") {
       const info = JSON.parse(fs.readFileSync(out + ".json", "utf8"));
-      // docs/audio.md "shift: pitch 1.12, tempo 1.1": the narrator's finished lines pitched up and sped up afterwards
-      // (rubberband, high quality), the squeaky fast voice of AI story shorts. Pitching the voice sample itself instead
-      // made the cloned voice warble. Applied once per take (marked in its .json), word times scaled to match.
+      // docs/audio.md "shift: pitch 1.344, tempo 1.232": the narrator's finished lines pitched up and sped up afterwards,
+      // the squeaky fast voice of AI story shorts. Done by resampling (pitch and speed together, like a faster tape: no
+      // phase vocoder, whose smeared consonants sounded synthetic), then one small atempo for the rest of the speed.
+      // Applied once per take (marked in its .json), word times scaled to match.
       const shift = story.voice?.chatterbox?.shift, cast = story.voice?.chatterbox?.voices ?? {};
       if (shift && !(s.speaker && cast[s.speaker])) {
-        const mark = `pitch ${shift.pitch ?? 1} tempo ${shift.tempo ?? 1}`;
+        const mark = `resample ${shift.pitch ?? 1} tempo ${shift.tempo ?? 1}`;
         if (info.shift !== mark) {
           if (info.shift) throw new Error(`${s.id}: shifted with other settings (${info.shift}); re-voice it (VOICE_ONLY=${s.id})`);
           const tmpOut = out.replace(/.wav$/, ".shift.wav"), k = 1 / (shift.tempo ?? 1);
-          execFileSync("ffmpeg", ["-nostdin", "-y", "-v", "error", "-i", out, "-af", `rubberband=pitch=${shift.pitch ?? 1}:tempo=${shift.tempo ?? 1}:transients=smooth:pitchq=quality`, "-ar", "48000", "-ac", "1", tmpOut], { stdio: ["ignore", "pipe", "pipe"], timeout: 600000 });
+          execFileSync("ffmpeg", ["-nostdin", "-y", "-v", "error", "-i", out, "-af", [`asetrate=48000*${shift.pitch ?? 1}`, "aresample=48000:resampler=soxr", Math.abs((shift.tempo ?? 1) / (shift.pitch ?? 1) - 1) > 1e-3 ? `atempo=${((shift.tempo ?? 1) / (shift.pitch ?? 1)).toFixed(4)}` : null].filter(Boolean).join(","), "-ar", "48000", "-ac", "1", tmpOut], { stdio: ["ignore", "pipe", "pipe"], timeout: 600000 });
           fs.renameSync(tmpOut, out);
           Object.assign(info, { shift: mark, duration: +(info.duration * k).toFixed(3), words: (info.words ?? []).map((w) => ({ ...w, start: +(w.start * k).toFixed(3), end: +(w.end * k).toFixed(3) })) });
           fs.writeFileSync(out + ".json", JSON.stringify(info));

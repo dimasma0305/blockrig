@@ -3,136 +3,248 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>BlockRig Playground</title>
+<title>BlockRig: a video, planned in your browser</title>
 <style>
-  :root{--ink:#0d0a0b;--panel:#171214;--line:#2d2427;--paper:#f6efe9;--muted:#a3948e;--red:#e3172f;--gold:#f4c430;color-scheme:dark}
+  :root{--ink:#0d0a0b;--panel:#171214;--line:#2d2427;--paper:#f6efe9;--muted:#a3948e;--red:#e3172f;--gold:#f4c430;--ok:#5fd38d;color-scheme:dark}
   *{box-sizing:border-box}
   html,body{height:100%;margin:0}
-  body{background:var(--ink);color:var(--paper);font:15px/1.45 system-ui,-apple-system,Segoe UI,sans-serif;display:grid;grid-template-rows:auto 1fr}
-  header{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;padding:12px max(16px,env(safe-area-inset-left));border-bottom:1px solid var(--line)}
-  h1{margin:0;font-size:18px;letter-spacing:.02em}
+  body{background:var(--ink);color:var(--paper);font:14px/1.45 system-ui,-apple-system,Segoe UI,sans-serif;display:grid;grid-template-columns:auto minmax(300px,440px);gap:0;justify-content:center}
+  #frame{position:relative;height:100vh;aspect-ratio:9/16;max-width:100vw;background:#000;overflow:hidden}
+  #frame canvas{display:block;width:100%;height:100%}
+  #caption{position:absolute;left:8%;right:16%;text-align:center;font:900 clamp(16px,3.6vh,34px)/1.15 system-ui,sans-serif;text-transform:uppercase;color:#fff;
+    text-shadow:0 3px 0 #000,0 0 8px #000,2px 0 0 #000,-2px 0 0 #000,0 -2px 0 #000;pointer-events:none}
+  #caption b{color:var(--gold)}
+  .guide{position:absolute;left:0;right:0;border-top:1px dashed rgba(244,196,48,.55);border-bottom:1px dashed rgba(244,196,48,.55);background:rgba(244,196,48,.06);pointer-events:none}
+  .guide.side{top:0;bottom:0;border:0;border-left:1px dashed rgba(227,23,47,.6);background:rgba(227,23,47,.07)}
+  .guide span{position:absolute;right:6px;top:2px;font-size:10px;color:var(--gold);opacity:.8}
+  #badge{position:absolute;left:10px;top:10px;font:600 11px system-ui;background:rgba(0,0,0,.55);padding:4px 8px;border-radius:6px;color:var(--muted)}
+  aside{height:100vh;overflow:auto;padding:16px 18px;border-left:1px solid var(--line);background:var(--panel)}
+  h1{margin:0 0 2px;font-size:19px}
   h1 b{color:var(--red)}
-  .clips{display:flex;flex-wrap:wrap;gap:6px}
-  button{font:600 13px system-ui,sans-serif;background:var(--panel);color:var(--paper);border:1px solid var(--line);border-radius:999px;padding:6px 14px;cursor:pointer}
+  h2{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:18px 0 8px}
+  p{margin:6px 0;color:#d8ccc6}
+  a{color:var(--gold)}
+  code{font:12px ui-monospace,SFMono-Regular,Consolas,monospace;color:#ffd9de}
+  .row{display:flex;gap:8px;align-items:center}
+  button{font:600 13px system-ui,sans-serif;background:#241b1e;color:var(--paper);border:1px solid var(--line);border-radius:999px;padding:6px 14px;cursor:pointer}
   button:hover{border-color:var(--muted)}
-  button[aria-pressed=true]{background:var(--red);border-color:var(--red)}
-  .hint{color:var(--muted);font-size:13px;margin-left:auto}
-  #stage{position:relative;min-height:0;touch-action:pan-y;cursor:grab}
-  #stage canvas{display:block;width:100%;height:100%}
-  body.shot header{display:none}
+  input[type=range]{flex:1;accent-color:var(--red)}
+  .shot{display:grid;grid-template-columns:28px 1fr;gap:4px 8px;align-items:center;padding:6px 8px;border:1px solid transparent;border-radius:8px}
+  .shot.on{border-color:var(--red);background:#21171a}
+  .shot .id{font:700 11px ui-monospace,monospace;color:var(--muted)}
+  .shot input{width:100%;font:13px system-ui;background:#0f0b0c;color:var(--paper);border:1px solid var(--line);border-radius:6px;padding:5px 7px}
+  .shot .what{grid-column:2;font-size:12px;color:var(--muted)}
+  .shot .intent{grid-column:2;font:11px ui-monospace,monospace;color:#c9a9b0}
+  label{display:flex;gap:6px;align-items:center;color:#d8ccc6;margin:3px 0}
+  #issues{list-style:none;padding:0;margin:0;font:12px ui-monospace,monospace}
+  #issues li{padding:2px 0;color:var(--red)}
+  #issues li.ok{color:var(--ok)}
+  @media (max-width:860px){body{grid-template-columns:1fr}#frame{height:auto;width:100vw}aside{height:auto;border-left:0}}
 </style>
 <script type="importmap">
-  { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.184.0/build/three.module.js", "blockrig": "../src/index.js" } }
+  { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.184.0/build/three.module.js", "blockrig": "../src/index.js", "blockrig/video": "../src/video/index.js" } }
 </script>
 </head>
 <body>
-<header>
-  <h1>Block<b>Rig</b> playground</h1>
-  <div class="clips" id="clips" role="group" aria-label="Animation clips"></div>
-  <span class="hint">Drag to turn · original character, procedural coat</span>
-</header>
-<div id="stage"></div>
+<div id="frame">
+  <div id="badge">1080×1920 · planned live</div>
+  <div id="caption"></div>
+</div>
+<aside>
+  <h1>Block<b>Rig</b>: a video, planned live</h1>
+  <p>A 15-second scene made with <code>blockrig/video</code>, running in your browser. Nobody placed these cameras: each shot is a plain camera note, and the library finds the camera. She walks <em>around</em> the table, nobody stands inside anybody, and the framing check runs on every frame.</p>
+  <p>▶ <a href="../docs/crypto.mp4">Watch a finished video</a> made the same way with real Roblox items · <a href="rig.html">character playground</a> · <a href="https://github.com/dimasma0305/blockrig">GitHub</a></p>
+
+  <h2>Playback</h2>
+  <div class="row"><button id="play">Pause</button><input id="scrub" type="range" min="0" max="1" step="0.001" value="0" aria-label="Time"><span id="clock" style="font:12px ui-monospace,monospace;color:var(--muted);width:44px">0.0s</span></div>
+
+  <h2>Shots: edit a camera note</h2>
+  <div id="shots"></div>
+  <p style="font-size:12px;color:var(--muted)">Try "close on me", "low angle on her", "wide on us", "push in on the two of us", "over her shoulder onto me". <code>cameraIntent</code> reads the note; <code>planShots</code> solves every shot once.</p>
+
+  <h2>Framing check, this frame</h2>
+  <ul id="issues"></ul>
+
+  <h2>Show</h2>
+  <label><input type="checkbox" id="showPath" checked> her walk (<code>walkPath</code>, around the table)</label>
+  <label><input type="checkbox" id="showBoxes"> solid boxes (<code>solidBoxes</code>: what hides a face, what a walk avoids)</label>
+  <label><input type="checkbox" id="showGuides" checked> caption band and the app's buttons (<code>ZONES</code>)</label>
+  <label><input type="checkbox" id="spacing" checked> personal space (<code>keepApart</code>)</label>
+
+  <h2>What runs each frame</h2>
+  <p><code>poseAt</code> poses everyone from the shot's own clock, <code>walkAlong</code> moves her along the path, <code>keepApart</code> separates anyone who would overlap, <code>plan(p)</code> follows the subjects with the planned camera, and <code>checkFraming</code> reports a face that is hidden, off screen, under the captions or turned away.</p>
+</aside>
 <script type="module">
 import * as THREE from "three";
-import { createRig, Animator, clips, makeCoat } from "blockrig";
+import { createRig, clips } from "blockrig";
+import { poseAt, cameraIntent, planShots, walkPath, walkAlong, keepApart, checkFraming, rigSubject, solidBoxes, applyCamera, ZONES, captionBand, easeInOut } from "blockrig/video";
 
-const q = new URLSearchParams(location.search);
-const SHOT = q.has("shot");
-if (SHOT) document.body.classList.add("shot");
-const stage = document.getElementById("stage");
-
-const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: SHOT });
-renderer.setPixelRatio(SHOT ? 1 : Math.min(devicePixelRatio, 2));
-stage.appendChild(renderer.domElement);
+// ---------------------------------------------------------------- the set: a room with a table, a bench, a plant
+const frameEl = document.getElementById("frame");
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.2;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+frameEl.prepend(renderer.domElement);
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(q.get("bg") || "#1a1316");
-const cam = new THREE.PerspectiveCamera(28, 1, 0.1, 100);
-cam.position.set(0, 3.4, 17); cam.lookAt(0, 2.8, 0);
-renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.35;
-scene.add(new THREE.HemisphereLight(0xfff2ea, 0x4a1a22, 3.2));
-const key = new THREE.DirectionalLight(0xffffff, 3.6); key.position.set(4, 8, 10); scene.add(key);
-const fill = new THREE.DirectionalLight(0xffe6c8, 1.2); fill.position.set(-6, 3, 8); scene.add(fill);
-const rim = new THREE.DirectionalLight(0xff2d45, 4); rim.position.set(-6, 5, -7); scene.add(rim);
+scene.background = new THREE.Color("#241a1d"); scene.fog = new THREE.Fog("#241a1d", 40, 80);
+const camera = new THREE.PerspectiveCamera(40, 9 / 16, 0.3, 200);
+scene.add(new THREE.HemisphereLight(0xfff0e6, 0x3a2226, 2.4));
+const sun = new THREE.DirectionalLight(0xffffff, 3); sun.position.set(10, 22, 14); sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -25, right: 25, top: 25, bottom: -25 }); scene.add(sun);
+const rim = new THREE.DirectionalLight(0xff4a60, 2.2); rim.position.set(-12, 8, -14); scene.add(rim);
 
-// floor: a red burst disc
-const disc = new THREE.Mesh(new THREE.CircleGeometry(3.2, 48), new THREE.MeshBasicMaterial({ color: 0x2a1a1e }));
-disc.rotation.x = -Math.PI / 2; disc.position.y = 0.001; scene.add(disc);
+const set = new THREE.Group(); set.name = "room"; scene.add(set);
+const mat = (c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.8 });
+const block = (name, [w, h, d], [x, y, z], color) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(color)); m.name = name; m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; set.add(m); return m; };
+const floor = block("floor", [60, 0.2, 60], [0, -0.1, 0], "#4a3a36"); floor.userData.noCollide = true; // the floor never blocks a walk or a face
+const rug = block("rug", [10, 0.05, 7], [0, 0.03, 0], "#7a2030");
+block("back wall", [60, 16, 0.6], [0, 8, -16], "#3a2c2f"); block("side wall", [0.6, 16, 32], [-22, 8, 0], "#33272a");
+block("table", [6, 2.6, 3.2], [0, 1.3, 0], "#c9a27a");
+block("laptop", [1.6, 0.1, 1.1], [1.2, 2.66, 0.3], "#20262b");
+block("bench", [5, 1.4, 1.6], [-4, 0.7, -9], "#6b4f3e");
+block("plant pot", [1.6, 2.2, 1.6], [13, 1.1, -10], "#8d5a3b"); block("plant", [3, 3, 3], [13, 3.6, -10], "#2f6b3e");
+block("shelf", [6, 7, 1.4], [8, 3.5, -14.6], "#55403a");
+for (let i = 0; i < 6; i++) block("book " + i, [0.5, 1.4, 1], [6 + i * 0.6, 4.9, -14.4], ["#e3172f", "#f4c430", "#3b82f6", "#5fd38d", "#f6efe9", "#a855f7"][i]).userData.noCollide = true;
 
-// ---- an original face decal, drawn here ----
-function drawFace() {
+// ---------------------------------------------------------------- the cast: original blocky characters
+function face(mood = "smile") {
   const c = document.createElement("canvas"); c.width = c.height = 256; const g = c.getContext("2d");
   g.fillStyle = "#111"; g.lineCap = "round";
-  for (const s of [-1, 1]) { g.beginPath(); g.ellipse(128 + s * 44, 104, 13, 20, 0, 0, Math.PI * 2); g.fill(); }
-  g.lineWidth = 11; g.beginPath(); g.arc(128, 132, 58, 0.15 * Math.PI, 0.85 * Math.PI); g.stroke();
-  g.lineWidth = 8; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(128 + s * 20, 70); g.lineTo(128 + s * 68, 58); g.stroke(); }
+  for (const s of [-1, 1]) { g.beginPath(); g.ellipse(128 + s * 42, 108, 12, 19, 0, 0, Math.PI * 2); g.fill(); }
+  g.lineWidth = 10; g.beginPath(); g.arc(128, mood === "o" ? 170 : 134, mood === "o" ? 16 : 50, mood === "o" ? 0 : 0.18 * Math.PI, mood === "o" ? Math.PI * 2 : 0.82 * Math.PI); g.stroke();
   return c;
 }
+const person = (name, body, extra = {}) => { const r = createRig({ face: face(extra.mood), outline: 0.03, shadows: true, body, ...extra.rig }); r.object.name = name; scene.add(r.object); return r; };
+const me = person("me", { skin: "#f3d2b9", shirt: "#1f2937", pants: "#111827", shoes: "#0b0b0b" });
+const her = person("her", { skin: "#f6dcc6", shirt: "#f9a8d4", pants: "#f6efe9", shoes: "#e3172f" }, { rig: { shape: "slender" } });
+const guy = person("bystander", { skin: "#c58c5c", shirt: "#3b82f6", pants: "#334155", shoes: "#111" }, { mood: "o" });
+const cast = { me, her, bystander: guy };
 
-// ---- coat texture: crimson with gold trim, drawn here ----
-function coatTexture() {
-  const c = document.createElement("canvas"); c.width = c.height = 512; const g = c.getContext("2d");
-  g.fillStyle = "#c8182f"; g.fillRect(0, 0, 512, 512);
-  g.fillStyle = "#a8122a"; for (let x = 0; x < 512; x += 32) g.fillRect(x, 0, 14, 512);
-  g.fillStyle = "#f4c430"; g.fillRect(0, 0, 512, 18); g.fillRect(0, 494, 512, 18);
-  for (let x = 0; x < 512; x += 128) g.fillRect(x + 60, 0, 8, 512);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
+// ---------------------------------------------------------------- the story: shots with plain camera notes
+const DOOR = new THREE.Vector3(16, 0, 3), SPOT = new THREE.Vector3(-5.2, 0, 0.6), MINE = new THREE.Vector3(-6, 0, 3.4);
+const SHOTS = [
+  { id: "s1", dur: 3.0, camera: "wide on her", what: "she comes in at the door", line: "She said she'd <b>meet me</b> here." },
+  { id: "s2", dur: 4.0, camera: "tracking on her", what: "she walks round the table, not through it", line: "Right <b>past</b> the table..." },
+  { id: "s3", dur: 2.6, camera: "over my shoulder onto her", what: "she reaches me", line: "...and there she <b>was</b>." },
+  { id: "s4", dur: 2.4, camera: "close on her", what: "she waves", line: "<b>Hi.</b>" },
+  { id: "s5", dur: 3.0, camera: "push in on the two of us", what: "side by side; I jump", line: "Best. Day. <b>Ever.</b>" },
+];
+let t0 = 0; for (const s of SHOTS) { s.start = t0; t0 += s.dur; } const TOTAL = t0;
+const WALK = [0, SHOTS[2].start + 0.9]; // she walks from the start until just into s3
+const path = walkPath(DOOR, SPOT, { obstacles: [set], radius: 1.4 });
+const shotAt = (t) => SHOTS.find((s) => t < s.start + s.dur) ?? SHOTS[SHOTS.length - 1];
+const opts = { spacing: true };
+
+/** Everyone at time t (seconds): frame-pure, so any moment can be posed in any order. */
+function perform(t) {
+  const w = Math.min(1, Math.max(0, (t - WALK[0]) / (WALK[1] - WALK[0])));
+  const walking = w > 0 && w < 1;
+  const at = walkAlong(path, easeInOut(w) * 0.85 + w * 0.15);
+  her.object.position.copy(at.pos);
+  const toMe = Math.atan2(me.object.position.x - at.pos.x, me.object.position.z - at.pos.z);
+  const end = t >= SHOTS[4].start + 0.6; // the last shot: side by side, both turned to the room
+  her.object.rotation.y = walking ? at.heading : end ? 0.5 : toMe;
+  const s = shotAt(t), local = t - s.start;
+  poseAt(her, walking ? [{ clip: clips.run, speed: 0.55, weight: 0.8 }] : [{ clip: clips.idle }, ...(s.id === "s4" ? [{ clip: clips.wave, at: 0.2, fade: 0.2 }] : [])], walking ? t : local);
+  // I wait by the table, turn to her as she comes, and jump at the end
+  me.object.position.copy(t < SHOTS[4].start ? MINE : MINE.clone().lerp(SPOT.clone().add(new THREE.Vector3(-3.6, 0, 1.4)), Math.min(1, (t - SHOTS[4].start) / 0.8)));
+  me.object.rotation.y = end ? 0.5 : Math.atan2(her.object.position.x - me.object.position.x, her.object.position.z - me.object.position.z);
+  poseAt(me, s.id === "s5" ? [{ clip: clips.idle }, { clip: clips.victory, at: 0.9, fade: 0.15 }] : [{ clip: clips.idle }], local);
+  // a bystander reading by the shelf: in the room, not in the story
+  guy.object.position.set(6.5, 0, -10.5); guy.object.rotation.y = -0.4; poseAt(guy, [{ clip: clips.idle }], t);
+  if (opts.spacing) keepApart([me, her, guy]);
+  for (const r of [me, her, guy]) r.object.updateMatrixWorld(true);
 }
 
-const rig = createRig({ face: drawFace(), outline: 0.025, body: { skin: "#f3d2b9", shirt: "#241b1e", pants: "#2b2124", shoes: "#0d0a0b" } });
-scene.add(rig.object);
-rig.addLayeredClothing(makeCoat({ length: 1.45 }), { map: coatTexture() });
-
-// a cap, attached by HatAttachment: built from a three.js geometry in the parseMesh() shape
-const capGeo = new THREE.CylinderGeometry(0.7, 0.66, 0.34, 32).toNonIndexed();
-capGeo.translate(0, 0.12, 0);
-const brim = new THREE.CylinderGeometry(0.9, 0.9, 0.06, 32).toNonIndexed(); brim.translate(0, -0.02, -0.18);
-const mergeAttr = (n) => { const a = capGeo.attributes[n].array, b = brim.attributes[n].array, o = new Float32Array(a.length + b.length); o.set(a); o.set(b, a.length); return o; };
-const pos = mergeAttr("position");
-const cap = { positions: pos, normals: mergeAttr("normal"), uvs: mergeAttr("uv"), indices: Uint32Array.from({ length: pos.length / 3 }, (_, i) => i), vertexCount: pos.length / 3, faceCount: pos.length / 9, lods: [0, pos.length / 9] };
-rig.addAccessory(cap, { attachment: { name: "HatAttachment", cframe: { rot: [1, 0, 0, 0, 1, 0, 0, 0, 1], pos: [0, -0.15, 0] } }, color: 0x1d1416 });
-
-// red scarf on the neck joint
-const scarf = new THREE.Mesh(new THREE.TorusGeometry(0.72, 0.16, 12, 32), new THREE.MeshStandardMaterial({ color: 0xf4c430, roughness: 0.6 }));
-scarf.rotation.x = Math.PI / 2; scarf.position.y = 0.05; rig.neck.add(scarf);
-
-// ---- animation ----
-const anim = new Animator(rig);
-anim.play(clips.idle, { fade: 0 });
-const names = Object.keys(clips);
-let current = "idle";
-const box = document.getElementById("clips");
-const btns = names.map((n) => { const b = document.createElement("button"); b.textContent = n; b.setAttribute("aria-pressed", n === "idle"); b.onclick = () => play(n); box.appendChild(b); return b; });
-function play(n, fade = 0.3) {
-  if (current !== "idle" && current !== n) anim.stop(clips[current], fade);
-  if (n !== "idle") anim.play(clips[n], { fade });
-  current = n; btns.forEach((b) => b.setAttribute("aria-pressed", b.textContent === n));
+function sceneNow() {
+  const subjects = {};
+  for (const [n, r] of Object.entries(cast)) subjects[n] = rigSubject(r, n);
+  return { subjects, floor: 0, occluders: [set, me.object, her.object, guy.object] };
 }
 
-let yaw = +(q.get("yaw") || 0.35), drag = null;
-stage.addEventListener("pointerdown", (e) => { drag = e.clientX; stage.setPointerCapture(e.pointerId); });
-stage.addEventListener("pointermove", (e) => { if (drag != null) { yaw += (e.clientX - drag) * 0.01; drag = e.clientX; } });
-stage.addEventListener("pointerup", () => { drag = null; });
+// plan every shot once, up front (planShots): the solver asks for any moment of a shot and gets the scene posed then
+let plans = new Map(), solving = false;
+function plan() {
+  solving = true;
+  const names = { me: "me", her: "her", partner: "her" };
+  for (const s of SHOTS) s.intent = cameraIntent(s.camera, names);
+  plans = planShots(SHOTS.map((s) => ({ id: s.id, intent: s.intent, keys: [0.5], sceneAt: (k) => { if (solving) perform(s.start + k * s.dur); return sceneNow(); } })));
+  solving = false;
+  drawShots();
+}
 
-function resize() { const w = stage.clientWidth, h = stage.clientHeight; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
+// ---------------------------------------------------------------- overlays: the walk, the boxes, the guides
+const pathLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints(path.map((p) => p.clone().setY(0.12))), new THREE.LineBasicMaterial({ color: 0xf4c430 }));
+scene.add(pathLine);
+const boxGroup = new THREE.Group(); scene.add(boxGroup);
+function drawBoxes() {
+  boxGroup.clear();
+  if (!document.getElementById("showBoxes").checked) return;
+  for (const b of solidBoxes([set, me.object, her.object, guy.object])) {
+    const g = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(b.half.x * 2, b.half.y * 2, b.half.z * 2)), new THREE.LineBasicMaterial({ color: 0x5fd38d }));
+    g.applyMatrix4(b.matrix); boxGroup.add(g);
+  }
+}
+const band = captionBand();
+const guides = [
+  Object.assign(document.createElement("div"), { className: "guide", innerHTML: "<span>captions</span>" }),
+  Object.assign(document.createElement("div"), { className: "guide side", innerHTML: "" }),
+];
+guides[0].style.top = band[0] * 100 + "%"; guides[0].style.height = (band[1] - band[0]) * 100 + "%";
+guides[1].style.left = ZONES.buttons.x[0] * 100 + "%"; guides[1].style.top = ZONES.buttons.y[0] * 100 + "%"; guides[1].style.bottom = (1 - ZONES.buttons.y[1]) * 100 + "%";
+for (const g of guides) frameEl.appendChild(g);
+const cap = document.getElementById("caption"); cap.style.top = (band[0] + 0.005) * 100 + "%";
+
+// ---------------------------------------------------------------- the panel
+const shotsEl = document.getElementById("shots");
+function drawShots() {
+  shotsEl.innerHTML = "";
+  for (const s of SHOTS) {
+    const d = document.createElement("div"); d.className = "shot"; d.dataset.id = s.id;
+    const i = s.intent;
+    d.innerHTML = `<span class="id">${s.id}</span><input value="${s.camera}" aria-label="${s.id} camera note"><span class="what">${s.what} · ${s.dur}s</span><span class="intent">${i ? `${i.type}${i.subject ? " on " + i.subject : ""}${i.subjects ? " on " + i.subjects.join(" + ") : ""}${i.other ? " over " + i.other : ""}${i.push ? " · push in" : ""}` : "hand-made (no intent)"}${plans.has(s.id) ? "" : " · not planned"}</span>`;
+    d.querySelector("input").addEventListener("change", (e) => { s.camera = e.target.value; plan(); });
+    d.addEventListener("click", (e) => { if (e.target.tagName !== "INPUT") seek(s.start + 0.05); });
+    shotsEl.appendChild(d);
+  }
+}
+
+// ---------------------------------------------------------------- playback
+let t = 0, playing = true, last = performance.now(), lastIssues = "";
+const scrub = document.getElementById("scrub"), clock = document.getElementById("clock"), playBtn = document.getElementById("play"), issuesEl = document.getElementById("issues");
+playBtn.onclick = () => { playing = !playing; playBtn.textContent = playing ? "Pause" : "Play"; last = performance.now(); };
+scrub.oninput = () => seek(+scrub.value * TOTAL);
+function seek(x) { t = Math.max(0, Math.min(TOTAL - 1e-3, x)); }
+document.getElementById("showBoxes").onchange = drawBoxes;
+document.getElementById("spacing").onchange = (e) => { opts.spacing = e.target.checked; plan(); };
+document.getElementById("showGuides").onchange = (e) => guides.forEach((g) => (g.style.display = e.target.checked ? "" : "none"));
+
+function resize() { const w = frameEl.clientWidth, h = frameEl.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
 addEventListener("resize", resize); resize();
 
-if (SHOT) {
-  // deterministic frame for screenshots: ?shot&clip=run&t=0.3&yaw=1.2
-  const n = q.get("clip") || "idle", t = +(q.get("t") || 0);
-  play(n, 0); const steps = Math.max(1, Math.round(t * 120)); for (let i = 0; i < steps; i++) anim.update(t / steps || 1e-6);
-  rig.object.rotation.y = yaw;
-  renderer.render(scene, cam);
-  window.__ready = true;
-} else {
-  const clock = new THREE.Clock();
-  renderer.setAnimationLoop(() => {
-    const dt = Math.min(clock.getDelta(), 0.05);
-    anim.update(dt);
-    if (drag == null) yaw += dt * 0.25;
-    rig.object.rotation.y = yaw;
-    renderer.render(scene, cam);
-  });
+function tick(now) {
+  if (playing) { t += Math.min(0.05, (now - last) / 1000); if (t >= TOTAL) t = 0; }
+  last = now;
+  perform(t);
+  const s = shotAt(t), p = (t - s.start) / s.dur, pl = plans.get(s.id);
+  if (pl) applyCamera(camera, { ...pl(p), shake: 0 }, Math.round(t * 30));
+  pathLine.visible = document.getElementById("showPath").checked;
+  if (boxGroup.children.length) drawBoxes(); // the people move: their boxes follow
+  renderer.render(scene, camera);
+  cap.innerHTML = s.line; scrub.value = t / TOTAL; clock.textContent = t.toFixed(1) + "s";
+  for (const el of shotsEl.children) el.classList.toggle("on", el.dataset.id === s.id);
+  // the framing check, on the people this shot is about
+  const i = s.intent, about = new Set([i?.subject, ...(i?.subjects ?? [])].filter((n) => n && cast[n]));
+  const subjects = [...about].map((n) => ({ ...rigSubject(cast[n], n), important: true }));
+  const found = checkFraming(camera, subjects, { occluders: [set, me.object, her.object, guy.object] });
+  const html = found.length ? found.map((x) => `<li>${x.name}: ${x.problem}${x.detail ? " (" + x.detail + ")" : ""}</li>`).join("") : `<li class="ok">${[...about].join(", ") || "nobody"}: in view, clear of the captions, turned to the camera</li>`;
+  if (html !== lastIssues) { issuesEl.innerHTML = html; lastIssues = html; }
+  requestAnimationFrame(tick);
 }
+plan();
+window.demo = { cast, SHOTS, set, camera, perform, sceneNow, plans: () => plans }; // for poking at it from the console
+requestAnimationFrame(tick);
 </script>
 </body>
 </html>

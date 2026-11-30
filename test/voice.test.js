@@ -76,6 +76,10 @@ test("voice: clips are trimmed to their speech (TTS padding made long gaps), wor
   const b = speechBounds(x, SR); close(b.from, 0.47, 0.02); close(b.to, 1.56, 0.02);
   const t = trimToSpeech(x, SR, [{ word: "hi", start: 0.6, end: 1.4 }]);
   close(t.words[0].start, 0.13, 0.02); close(t.duration, 1.09, 0.03);
+  // a take that starts and ends on loud speech is faded, not cut (the cut clicked)
+  const loud = trimToSpeech(tone(150, 0.5), SR);
+  assert.equal(loud.x[0], 0); assert.ok(Math.abs(loud.x[loud.x.length - 1]) < 1e-6);
+  assert.ok(Math.max(...loud.x.slice(0, Math.round(0.002 * SR)).map(Math.abs)) < 0.6 * Math.max(...loud.x.map(Math.abs)));
 });
 
 test("voice: commas and stops get real silence, cut only into silence (no glitch inside a word)", () => {

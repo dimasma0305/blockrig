@@ -56,6 +56,14 @@ export function orbit(center: THREE.Vector3, radius: number, a0: number, a1: num
 export function follow(subject: THREE.Vector3, offset: THREE.Vector3, ahead?: THREE.Vector3, fov?: number): Cam;
 export function lowAngle(subject: THREE.Vector3, dir: THREE.Vector3, dist?: number, fov?: number): Cam;
 export function topDown(center: THREE.Vector3, height?: number, tilt?: number, fov?: number): Cam;
+/** Over the listener's shoulder at the speaker (head positions); side 1 right, -1 left; pushes in a little over p. */
+export function overShoulder(speaker: THREE.Vector3, listener: THREE.Vector3, p?: number, o?: { side?: number; back?: number; out?: number; up?: number; fov?: number; push?: number }): Cam;
+/** Alongside a walker moving along heading, a little ahead. */
+export function tracking(subject: THREE.Vector3, heading: THREE.Vector3, o?: { side?: number; dist?: number; height?: number; lead?: number; fov?: number }): Cam;
+/** A slow, seeded handheld drift (and a little roll) on any Cam; t in seconds. */
+export function drift(c: Cam, t: number, o?: { amount?: number; roll?: number; seed?: number }): Cam;
+/** The Cam rolled by angle radians. */
+export function dutch(c: Cam, angle?: number): Cam;
 export function applyCamera(cam: THREE.PerspectiveCamera, c: Cam, frame: number): void;
 export type FrameOpts = {
   /** direction from the subjects towards the camera (y tilts it) */ from?: THREE.Vector3; fov?: number; aspect?: number;
@@ -106,6 +114,19 @@ export type Lighting = {
   update(o: { time: Daylight; overcast?: number; flash?: number; focus?: THREE.Vector3 }): void;
 };
 export function createLighting(o?: { shadowSize?: number; shadowMap?: number; sky?: boolean }): Lighting;
+/** The cinematic warm haze (indoor / dim / outdoor presets); call every frame after the world's own fog. */
+export const HAZE: Record<"indoor" | "dim" | "outdoor", { color: string; density: number }>;
+export function applyHaze(scene: THREE.Scene, haze?: { color: string; density: number }): void;
+/** Warm light through a high window: a soft-shadow spot from `from` onto `to` plus light shafts in the air. */
+export function sunbeam(from: THREE.Vector3, to: THREE.Vector3, o?: { color?: string; intensity?: number; angle?: number; shafts?: [number, number, number][]; opacity?: number }): THREE.Group;
+/** A talking mouth painted onto a dynamic head's face texture (cute heads paint the mouth as a dot, so JawDrop alone
+ *  shows nothing): call set(open, round) every frame with mouthAt(t, words). Browser only; null without a texture. */
+export type PaintedFaceState = { open?: number; round?: number; blink?: [number, number]; look?: { x: number; y: number }; mouth?: string | null };
+/** A dynamic head's painted eyes and mouth brought to life on its face texture (blinks, glances, a talking mouth). Browser only. */
+export function paintedFace(rig: any, o?: { at?: [number, number]; size?: number; inside?: string; tongue?: string; line?: string; eyes?: boolean; iris?: string; lash?: string; mouths?: Record<string, CanvasImageSource>; mouthWidth?: number; mouthSizes?: Record<string, number> }): { set(s?: PaintedFaceState): void; at: [number, number] | null; mouths: string[]; eyes: { x: number; y: number; w: number; h: number }[] | null } | null;
+/** paintedFace's inputs from a rig's FaceControls, plus the mouth from mouthAt. */
+export function faceState(faceControls: Record<string, number>, mouth?: { open: number; round: number }): PaintedFaceState;
+export function paintedMouth(rig: any, o?: { at?: [number, number]; size?: number; inside?: string; tongue?: string; line?: string }): { set(open: number, round?: number): void; at: [number, number] } | null;
 
 // ---- Roblox maps
 export type MapPart = {
@@ -225,3 +246,71 @@ export function compileStory(storyMd: string, audioMd?: string, o?: StoryCheckOp
 export const ZONES: { captions: [number, number]; buttons: { x: [number, number]; y: [number, number] }; bottom: number; top: number };
 /** The band a watched face must stay out of while a caption shows. */
 export function captionBand(top?: number): [number, number];
+
+/** Mouth pictures from images named `<prefix><shape>` (Roblox decals "mouthA", "mouthO", ...): `{ A, O, ... }`. */
+export function mouthSet(images?: Record<string, CanvasImageSource>, prefix?: string): Record<string, CanvasImageSource>;
+/** Where the pupils point to look at a world point or object: x toward her left (the texture's right), y up; null if behind. */
+export function gazeToward(rig: any, target: any, o?: { maxYaw?: number; maxPitch?: number }): { x: number; y: number; yaw: number } | null;
+/**
+ * A cute character's face alive in one call per frame: expression, blinks, pupils that look at the speaker or at
+ * what is in front of her, and a lip-synced mouth from mouth pictures (Roblox decals). Browser only for the painting.
+ */
+export function liveFace(rig: any, o?: { mouths?: Record<string, CanvasImageSource>; iris?: string; seed?: number; gazeRange?: number; mouthWidth?: number; mouthSizes?: Record<string, number>; painted?: boolean }): {
+  painted: ReturnType<typeof paintedFace>;
+  readonly looking: any;
+  update(o: { t: number; clock?: number; expression?: string; amount?: number; words?: { word: string; start: number; end: number }[]; sees?: any[]; speaker?: any; look?: { x: number; y: number } | null }): { shape: string; looking: any };
+};
+/** Each mouth shape's width as a share of the wide-open A. */
+export const MOUTH_SIZE: Record<string, number>;
+/** The shapes that stand in for a missing mouth picture, nearest first. */
+export const MOUTH_FALLBACK: Record<string, string[]>;
+
+/** A device's screen: the largest flat face (in world space) turned towards `facing`. */
+export interface ScreenSurface { center: THREE.Vector3; normal: THREE.Vector3; u: THREE.Vector3; v: THREE.Vector3; width: number; height: number }
+/** The screen of a laptop / monitor / TV / phone model: the largest flat surface facing `facing` (world space), or null. */
+export function screenSurface(object: THREE.Object3D, facing: THREE.Vector3, o?: { minDot?: number }): ScreenSurface | null;
+/** Lay a flat display (facing +Z in its own frame) on a screen surface: centred, upright, just in front, as large as fits inside `inset`. */
+export function fitToScreen<T extends THREE.Object3D>(plane: T, surface: ScreenSurface, o?: { inset?: number; lift?: number; width?: number; height?: number }): T;
+
+/** A Creator Store model (a loaded "map" item) as a prop: base on y = 0, centred, fitted to a size. */
+export function robloxProp(item: { data: any; meshes?: Record<string, any>; images?: Record<string, any>; unions?: Record<string, any> }, size?: { height?: number; width?: number; depth?: number; longest?: number }, o?: Record<string, any>): THREE.Group;
+/** A Creator Store decal hung as a poster `width` studs wide, facing +Z. */
+export function decalPoster(img: CanvasImageSource & { width: number; height: number }, width?: number, o?: { board?: string | null; border?: number }): THREE.Group;
+
+export interface FramingSubject { name: string; head: THREE.Vector3; forward?: THREE.Vector3; root?: THREE.Object3D; speaking?: boolean; important?: boolean }
+/** A rig's face position and facing (world space), for checkFraming. */
+export function rigSubject(rig: any, name?: string): FramingSubject;
+/** Problems with a shot's framing: speakers / important subjects behind the camera, off screen, under the captions, too small, or facing away. */
+export function checkFraming(camera: THREE.PerspectiveCamera, subjects: FramingSubject[], o?: { minSize?: number; away?: number; avoid?: [number, number][]; margin?: number; occluders?: THREE.Object3D[] | null }): { name: string; problem: "behind" | "offscreen" | "captions" | "small" | "away" | "hidden"; detail: string }[];
+
+export interface ShotIntent { type: "close" | "medium" | "wide" | "establishing" | "twoShot" | "overShoulder" | "reaction" | "tracking" | "lowAngle" | string; subject?: string | null; other?: string | null; subjects?: string[]; push?: number; size?: number; faceY?: number; from?: THREE.Vector3 }
+export interface ShotScene { subjects: Record<string, { head: THREE.Vector3; forward?: THREE.Vector3; root?: THREE.Object3D }>; floor?: number; bounds?: THREE.Box3; occluders?: THREE.Object3D[] }
+export interface SolvedCam { pos: THREE.Vector3; target: THREE.Vector3; fov: number; shake: number; score: number; issues: string[]; params: Record<string, any> }
+/** Shot intents and their rules (head size, face height, lens, tilt and angle ranges). */
+export const SHOT_TYPES: Record<string, { size: number; faceY: number; fov: number; pitch: [number, number]; yaw: [number, number] }>;
+/** The best camera for one moment of a shot: scored on framing, faces turned to the camera, occlusion, the floor and room, and the 180-degree line. */
+export function shoot(intent: ShotIntent, scene: ShotScene, o?: { aspect?: number; side?: number; prev?: any; steps?: number; sizeScale?: number }): SolvedCam;
+/** A whole shot: solved at its start, end and keys, following its subjects in between, with an optional push in. Returns (p) => Cam. */
+export function planShot(intent: ShotIntent, sceneAt: (p: number) => ShotScene, o?: { keys?: number[]; aspect?: number; side?: number }): ((p: number) => { pos: THREE.Vector3; target: THREE.Vector3; fov: number; shake: number }) & { keys: any[] };
+/** Score a camera for a shot (lower is better) and list what is wrong with it. */
+export function scoreShot(cam: { pos: THREE.Vector3; target: THREE.Vector3; fov: number }, need: boolean[], o: Record<string, any>): { score: number; issues: string[] };
+/** A story camera note ("close on her", "over my shoulder onto her", "push in on the two of us") as a shot intent, or null for a shot of a thing. */
+export function cameraIntent(note: string, names?: Record<string, string>): ShotIntent | null;
+
+export interface SolidBox { matrix: THREE.Matrix4; inverse: THREE.Matrix4; half: THREE.Vector3; center: THREE.Vector3; box: THREE.Box3; owner: THREE.Object3D }
+/** The solid things near a spot as oriented boxes (Roblox maps by their part boxes): visible ones, at least minSize studs (default 0.6). */
+export function solidBoxes(roots: THREE.Object3D[], o?: { center?: THREE.Vector3; radius?: number; skip?: (o: THREE.Object3D) => boolean; minSize?: number }): SolidBox[];
+/** The first box the segment from a to b passes through (not owned by anything in ignore), or null. */
+export function segmentHits(boxes: SolidBox[], a: THREE.Vector3, b: THREE.Vector3, ignore?: Set<THREE.Object3D> | null, near?: number, far?: number): SolidBox | null;
+/** A walking path from `from` to `to` around tables, chairs and walls (A* on a floor grid, straightened). */
+export function walkPath(from: THREE.Vector3, to: THREE.Vector3, o?: { obstacles?: THREE.Object3D[]; boxes?: SolidBox[]; radius?: number; cell?: number; margin?: number; low?: number; high?: number; ignore?: THREE.Object3D[] }): THREE.Vector3[];
+/** Where along a path a walker is at t (0..1): its position and heading (rotation.y for a rig facing +Z), turning smoothly. */
+export function walkAlong(path: THREE.Vector3[], t: number, o?: { ahead?: number }): { pos: THREE.Vector3; heading: number; length: number };
+/** Plan every shot's camera up front (once, before frames render), so every render tab gets the same cameras. */
+export function planShots(shots: { id: string; intent: ShotIntent | null; sceneAt: (p: number) => ShotScene; keys?: number[] }[], o?: { keys?: number[]; aspect?: number }): Map<string, ReturnType<typeof planShot>>;
+/** What is wrong with a camera for a shot at one moment (the solver's own rules), e.g. ["her: hidden"]; empty is good. */
+export function shotIssues(intent: ShotIntent, scene: ShotScene, cam: { pos: THREE.Vector3; target: THREE.Vector3; fov: number }, o?: Record<string, any>): string[];
+/** Half a body's width on the floor (shoulders and arms), times its scale. */
+export function bodyRadius(rig: any): number;
+/** Push overlapping people apart on the floor; seated people stay put. Returns how far each moved. */
+export function keepApart(rigs: any[], o?: { gap?: number; iterations?: number; fixed?: (rig: any) => boolean; radius?: (rig: any) => number }): Map<any, number>;
