@@ -49,6 +49,10 @@ async function loadAll(list: AssetList) {
 }
 
 function fit(obj: THREE.Object3D, o: FitOpts) {
+  // a skinned model (an animal with an armature) is measured posed: its bone matrices are all zeros until the first
+  // render, and measured then every vertex sat at one point (the shiba came out infinitely scaled and vanished)
+  const skinned = () => { obj.updateMatrixWorld(true); obj.traverse((c: any) => { if (c.isSkinnedMesh) { c.skeleton.update(); c.computeBoundingBox?.(); c.computeBoundingSphere?.(); } }); };
+  skinned();
   if (o.scale) obj.scale.setScalar(o.scale);
   else if (o.height || o.width || o.length) {
     const size = new THREE.Box3().setFromObject(obj).getSize(new THREE.Vector3());
@@ -56,7 +60,7 @@ function fit(obj: THREE.Object3D, o: FitOpts) {
     obj.scale.multiplyScalar(k);
   }
   // sit on the ground (lowest point at y = 0) and, unless center: false, centre the footprint on the origin
-  obj.updateMatrixWorld(true);
+  skinned();
   const box = new THREE.Box3().setFromObject(obj), c = box.getCenter(new THREE.Vector3());
   const wrap = new THREE.Group(); obj.position.y -= box.min.y;
   if (o.center !== false) { obj.position.x -= c.x; obj.position.z -= c.z; }
