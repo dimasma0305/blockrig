@@ -43,7 +43,7 @@ const SPECS = {
   reddit: { app: "reddit", post: { subreddit: "bugbounty", title: "Check your bug first", likes: 12400 } },
   custom: { app: "custom", draw: (g) => g.fillText("mine", 0, 0) },
   chrome: { app: "chrome", url: "https://a.com/b" }, edge: { app: "edge", url: "https://a.com" }, firefox: { app: "firefox", url: "https://a.com" }, safari: { app: "safari", url: "https://a.com" },
-  camera: { app: "camera", selfie: true, recording: 12 }, lockscreen: { app: "lockscreen", notifications: [{ app: "WhatsApp", title: "Mom", text: "hi" }] }, call: { app: "call", name: "Mom" },
+  camera: { app: "camera", selfie: true, recording: 12 }, hackerone: { app: "hackerone", report: { title: "XSS", status: "resolved", severity: "high", score: 8.1, bounty: 1500 } }, bugcrowd: { app: "bugcrowd", report: { title: "XSS", severity: "critical" } }, payout: { app: "payout", amount: 1500 }, lockscreen: { app: "lockscreen", notifications: [{ app: "WhatsApp", title: "Mom", text: "hi" }] }, call: { app: "call", name: "Mom" },
 };
 
 test("drawApp: every app draws without throwing", () => {
@@ -95,4 +95,13 @@ test("drawApp: browsers keep their own chrome; the camera shows its modes; calls
   for (const b of ["chrome", "edge", "firefox", "safari"]) { const c = fakeCanvas(1920, 1080); drawApp(c.g, { app: b, url: "https://bounty.example.com/r/1", tabs: [{ title: "Report" }] }); assert.ok(shows(c.texts, "bounty.example.com"), b); }
   const cam = fakeCanvas(780, 1688); drawApp(cam.g, { app: "iphone", screen: { app: "camera", recording: 75 } }); assert.ok(shows(cam.texts, "PHOTO") && shows(cam.texts, "00:01:15"), "modes and the recording time");
   const call = fakeCanvas(780, 1688); drawApp(call.g, { app: "iphone", screen: { app: "call", name: "Mom" } }); assert.ok(shows(call.texts, "Decline") && shows(call.texts, "Accept"));
+});
+
+test("drawApp: bug bounty reports show their status, severity and bounty; payouts count up", () => {
+  const rep = fakeCanvas(1920, 1080); drawApp(rep.g, { app: "hackerone", report: { id: "42", title: "Stored XSS", status: "resolved", severity: "high", score: 8.1, bounty: 1500, timeline: [{ who: "leo", action: "submitted a report to", target: "Acme" }, { who: "Acme", action: "rewarded leo with a bounty", bounty: 1500 }] } });
+  assert.ok(shows(rep.texts, "#42") && shows(rep.texts, "Resolved") && shows(rep.texts, "High (8.1)") && shows(rep.texts, "$1,500") && shows(rep.texts, "bounty awarded"));
+  const bc = fakeCanvas(780, 1688); drawApp(bc.g, { app: "bugcrowd", report: { title: "x", severity: "critical", status: "n/a" } }); assert.ok(shows(bc.texts, "P1") && shows(bc.texts, "Not Applicable"));
+  const early = fakeCanvas(780, 1688); drawApp(early.g, { app: "payout", amount: 1500, reveal: true }, 0.2); assert.ok(!shows(early.texts, "$1,500"), "still counting");
+  const done = fakeCanvas(780, 1688); drawApp(done.g, { app: "payout", amount: 1500, reveal: true }, 1); assert.ok(shows(done.texts, "$1,500") && shows(done.texts, "Bounty awarded"));
+  const earn = fakeCanvas(1920, 1080); drawApp(earn.g, { app: "payout", view: "earnings", amount: 1500 }); assert.ok(shows(earn.texts, "Payout history") && shows(earn.texts, "Available balance"));
 });

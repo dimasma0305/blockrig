@@ -326,6 +326,9 @@ export type UiPost = {
   views?: number | string; liked?: boolean; headline?: string; degree?: string; location?: string; subreddit?: string; title?: string; join?: boolean;
 };
 type UiCommon = { dark?: boolean; reveal?: boolean; zoom?: number; key?: string };
+/** A bug bounty report: status "new" | "triaged" | "needs-more-info" | "resolved" | "informative" | "duplicate" | "n/a" | "spam"; severity "critical" | "high" | "medium" | "low" | "none". */
+export type UiReport = { id?: string; title?: string; status?: string; severity?: string; score?: number; priority?: number; program?: string; reporter?: string; asset?: string; weakness?: string; bounty?: number | string; currency?: string; disclosed?: boolean; submitted?: string; summary?: string;
+  timeline?: { who?: string; action?: string; target?: string; time?: string; text?: string; status?: string; bounty?: number | string }[] };
 export type AppSpec = UiCommon & (
   | { app: "windows" | "mac" | "linux"; windows?: { x?: number; y?: number; w?: number; h?: number; title?: string; icon?: string; dark?: boolean; content: AppSpec }[]; apps?: string[]; active?: string; time?: string; date?: string; appName?: string; menus?: string[]; dock?: boolean }
   | { app: "terminal"; os?: "windows" | "mac" | "linux"; shell?: "powershell" | "cmd" | "zsh" | "bash"; user?: string; host?: string; cwd?: string; title?: string; lines?: ({ cmd: string; cwd?: string } | { out: string; color?: string })[]; banner?: string[] | false; cols?: number; fontSize?: number; cursor?: boolean; prompt?: boolean }
@@ -336,8 +339,12 @@ export type AppSpec = UiCommon & (
   | { app: "call"; os?: "ios" | "android"; name?: string; label?: string; caller?: CanvasImageSource; state?: "incoming" | "active"; seconds?: number; video?: boolean; image?: UiMedia; self?: UiMedia }
   | { app: "whatsapp" | "telegram" | "imessage" | "discord"; layout?: "web" | "mobile"; title?: string; status?: string; avatar?: CanvasImageSource; typing?: boolean; group?: boolean; messages?: UiMessage[]; chats?: { name: string; last?: string; time?: string; unread?: number; active?: boolean; avatar?: CanvasImageSource }[]; me?: UiPerson; theme?: "light"; server?: string; servers?: string[]; channels?: string[]; online?: string[]; members?: boolean; u?: number }
   | { app: "x" | "facebook" | "instagram" | "linkedin" | "reddit"; layout?: "web" | "mobile"; post?: UiPost; posts?: UiPost[]; bar?: boolean; me?: UiPerson; view?: "post"; active?: string; trends?: [string, string, string][]; contacts?: string[]; stories?: UiMedia[]; news?: [string, string][]; about?: string; viewport?: number }
+  | { app: "hackerone" | "bugcrowd"; layout?: "web" | "mobile"; report?: UiReport; viewport?: number; u?: number }
+  | { app: "payout"; layout?: "web" | "mobile"; platform?: "hackerone" | "bugcrowd"; view?: "awarded" | "earnings"; amount?: number; currency?: string; program?: string; report?: string; title?: string; reporter?: string; balance?: number; total?: number; resolved?: number; history?: { program: string; amount: number; date: string; status?: string }[]; viewport?: number; u?: number }
   | { app: "custom"; draw: (g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, p: number) => void }
 );
+/** Bug bounty report states: [label, pill colour]. */
+export const REPORT_STATUS: Record<string, [string, string]>;
 /** Every app drawApp knows. */
 export const APPS: string[];
 /** Font stacks per platform (the real UI font first). */

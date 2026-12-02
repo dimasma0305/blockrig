@@ -81,7 +81,7 @@ ESM with TypeScript types. `three` is the only required peer dependency; the Rem
 | pose | `poseAt`, `groundRig`, `FEET`, `KNEEL`, `SEAT`, `ON_SEAT` | Frame-pure posing with the Animator; feet or hips on a surface. |
 | place, surfaces | `surfaces`, `placeOn`, `surfaceOf`, `restOn` | Characters rest on what is under them (raycast), sinking into beds and sofas. |
 | face, mouth | `liveFace`, `mouthSet`, `gazeToward`, `MOUTH_FALLBACK`, `paintedMouth`, `paintedFace`, `faceState`, `MOUTH_SIZE` | Talking, blinking faces that look at whoever they talk to. |
-| ui | `drawApp`, `appScreen`, `APPS`, `windowFrame`, `UI_FONTS` | Screens that look like the real thing: desktops, terminals, browsers, phones, chats and social media ([Screens](#screens)). |
+| ui | `drawApp`, `appScreen`, `APPS`, `windowFrame`, `UI_FONTS`, `REPORT_STATUS` | Screens that look like the real thing: desktops, terminals, browsers, phones, chats and social media ([Screens](#screens)). |
 | props, screens | `robloxProp`, `decalPoster`, `screenSurface`, `fitToScreen` | Roblox props at a real-world size, decals as posters, and content drawn on a device's own screen. |
 | lighting, lights | `createLighting`, `TIMES`, `daylight`, `mixDaylight`, `LOOK`, `applyLook`, `avatarAmbient`, `HAZE`, `applyHaze`, `sunbeam`, `lightsByLocation` | Sky, sun, fill, times of day that blend across a shot; lamps on only where the camera is. |
 | robloxMap | `buildRobloxMap`, `partGeometry`, `facePlane`, `materialLook`, `swallowingUnions`, `trimUnion` | Draws Toolbox maps (parts, wedges, MeshParts, unions, Decals, lights), merged per material, with collider boxes. |
@@ -153,6 +153,7 @@ Every screen in a video (a laptop, a phone, a monitor, a billboard) can show a r
 - **Terminals:** `terminal` with the real prompt and chrome per system: Windows Terminal with PowerShell or cmd, macOS Terminal with zsh, GNOME Terminal with bash.
 - **Browsers:** `chrome`, `edge`, `firefox`, `safari`, each with its own tabs, toolbar and address bar; the page is another spec or your own drawing.
 - **Phones:** `iphone`, `android` (status bar, Dynamic Island, home indicator) around any app, plus `camera` (the selfie view, photo or recording), `lockscreen` (notifications) and `call` (incoming, voice or video).
+- **Bug bounty:** `hackerone` and `bugcrowd` report pages (status, severity with CVSS score or P1-P5, the activity timeline, the bounty, the sidebar), and `payout` (the "bounty awarded" card, the earnings page with payout history).
 - **Chats:** `whatsapp`, `telegram`, `imessage`, `discord`. **Social media:** `x`, `facebook`, `instagram`, `linkedin`, `reddit`. On a wide screen they draw their web / desktop version (X's three columns, WhatsApp Web, Discord with servers and channels), on a tall one the phone app; `layout: "web" | "mobile"` to choose.
 
 ```js

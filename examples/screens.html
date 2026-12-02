@@ -26,6 +26,7 @@
 <h2>Desktops and terminals</h2><div class="row desk" id="desk"></div>
 <h2>Browsers</h2><div class="row desk" id="browsers"></div>
 <h2>Desktop / web versions</h2><div class="row desk" id="web"></div>
+<h2>Bug bounty</h2><div class="row desk" id="bountyDesk"></div><div class="row phone" id="bountyPhone" style="margin-top:16px"></div>
 <h2>Phone: camera, lock screen, calls</h2><div class="row phone" id="phone"></div>
 <h2>Chats (phones)</h2><div class="row phone" id="chats"></div>
 <h2>Social media (phones)</h2><div class="row phone" id="social"></div>
@@ -79,8 +80,21 @@ const PHONE = [
   ["incoming call", { app: "iphone", screen: { app: "call", name: "Mom", label: "mobile" } }],
   ["video call", { app: "iphone", screen: { app: "call", video: true, state: "active", name: "Dad", image: photo(190), self: selfie } }],
 ];
+const REPORT = { id: "2841937", title: "Stored XSS in the support ticket subject leads to account takeover", status: "resolved", severity: "high", score: 8.1, program: "Bounty Office", reporter: "leo_h4x", asset: "support.bounty.example.com", weakness: "Cross-site Scripting (XSS) - Stored", bounty: 1500,
+  timeline: [{ who: "leo_h4x", action: "submitted a report to", target: "Bounty Office", time: "3 days ago", text: "Steps to reproduce: 1. Open a ticket with the subject <img src=x onerror=alert(document.domain)> 2. An agent opens the ticket list: the script runs in their session. I checked it twice on a fresh account." },
+    { who: "triager", action: "changed the status to", time: "2 days ago", status: "triaged", text: "Thanks! Reproduced on our side. Sending to the team." }, { who: "Bounty Office", action: "rewarded leo_h4x with a bounty", time: "1 hour ago", bounty: 1500 }, { who: "Bounty Office", action: "closed the report and changed the status to", time: "1 hour ago", status: "resolved" }] };
+const SLOP = { id: "2840117", title: "CRITICAL: the website has a website", status: "n/a", severity: "critical", score: 10, program: "Bounty Office", reporter: "tractor_ai_420", asset: "www.bounty.example.com", weakness: "Information Disclosure",
+  timeline: [{ who: "tractor_ai_420", action: "submitted a report to", target: "Bounty Office", time: "0.4 seconds ago", text: "Impact: anyone can visit the website. Proof of concept: a screenshot of the website. flag{example} Regards, AI" }, { who: "triager", action: "closed the report and changed the status to", time: "just now", status: "n/a", text: "Please read page one." }] };
+const BOUNTY_DESK = [
+  ["hackerone report", inBrowser("windows", "chrome", "https://hackerone.com/reports/2841937", { app: "hackerone", reveal: true, report: REPORT })],
+  ["earnings", inBrowser("mac", "safari", "https://hackerone.com/settings/bounties", { app: "payout", view: "earnings", amount: 1500, program: "Bounty Office" })],
+];
+const BOUNTY_PHONE = [
+  ["bugcrowd report", { app: "iphone", screen: { app: "bugcrowd", report: SLOP } }],
+  ["payout awarded", { app: "iphone", screen: { app: "payout", reveal: true, amount: 1500, program: "Bounty Office", report: "2841937", title: "Stored XSS in the support ticket subject" } }],
+];
 const make = (box, [name, spec], W, H) => { const f = document.createElement("figure"), c = document.createElement("canvas"); c.width = W; c.height = H; f.append(c); const cap = document.createElement("figcaption"); cap.textContent = name; f.append(cap); box.append(f); return { c, spec }; };
-const all = [...BROWSERS.map((d) => make(document.getElementById("browsers"), d, 1920, 1080)), ...WEB.map((d) => make(document.getElementById("web"), d, 1920, 1080)), ...PHONE.map((d) => make(document.getElementById("phone"), d, 780, 1688)), ...DESK.map((d) => make(document.getElementById("desk"), d, 1920, 1080)), ...CHATS.map((d) => make(document.getElementById("chats"), d, 780, 1688)), ...SOCIAL.map((d) => make(document.getElementById("social"), d, 780, 1688))];
+const all = [...BOUNTY_DESK.map((d) => make(document.getElementById("bountyDesk"), d, 1920, 1080)), ...BOUNTY_PHONE.map((d) => make(document.getElementById("bountyPhone"), d, 780, 1688)), ...BROWSERS.map((d) => make(document.getElementById("browsers"), d, 1920, 1080)), ...WEB.map((d) => make(document.getElementById("web"), d, 1920, 1080)), ...PHONE.map((d) => make(document.getElementById("phone"), d, 780, 1688)), ...DESK.map((d) => make(document.getElementById("desk"), d, 1920, 1080)), ...CHATS.map((d) => make(document.getElementById("chats"), d, 780, 1688)), ...SOCIAL.map((d) => make(document.getElementById("social"), d, 780, 1688))];
 const draw = () => { const p = +document.getElementById("p").value, dark = document.getElementById("dark").checked; document.getElementById("pv").textContent = p.toFixed(2);
   for (const { c, spec } of all) { const g = c.getContext("2d"); g.clearRect(0, 0, c.width, c.height); const s = spec.screen ? { ...spec, dark, screen: { ...spec.screen, dark } } : { ...spec, dark }; drawApp(g, s, p); } };
 document.getElementById("p").oninput = draw; document.getElementById("dark").onchange = draw;

@@ -16,12 +16,14 @@ import { desktop, terminal, browser } from "./desktop.js";
 import { phoneBars, chat, social } from "./apps.js";
 import { webApp, WEB_APPS } from "./web.js";
 import { camera, lockscreen, call } from "./phone.js";
+import { report, payout } from "./bounty.js";
+export { REPORT_STATUS } from "./bounty.js";
 
 export { FONTS, icon, avatar } from "./common.js";
 export { windowFrame } from "./desktop.js";
 
 /** Every app `drawApp` knows, by the name its spec uses. */
-export const APPS = ["windows", "mac", "linux", "terminal", "browser", "chrome", "edge", "firefox", "safari", "iphone", "android", "camera", "lockscreen", "call", "whatsapp", "telegram", "imessage", "discord", "x", "facebook", "instagram", "linkedin", "reddit", "custom"];
+export const APPS = ["windows", "mac", "linux", "terminal", "browser", "chrome", "edge", "firefox", "safari", "iphone", "android", "camera", "lockscreen", "call", "whatsapp", "telegram", "imessage", "discord", "x", "facebook", "instagram", "linkedin", "reddit", "hackerone", "bugcrowd", "payout", "custom"];
 /** Phone screens drawn edge to edge (the system bars over them in white). */
 const FULL = new Set(["camera", "lockscreen", "call"]);
 const BROWSER_NAMES = new Set(["chrome", "edge", "firefox", "safari"]);
@@ -59,6 +61,8 @@ export function drawApp(g, spec, p = 0, r = null) {
     case "camera": camera(g, x, y, w, h, spec, p); break;
     case "lockscreen": lockscreen(g, x, y, w, h, spec, p); break;
     case "call": call(g, x, y, w, h, spec, p); break;
+    case "hackerone": case "bugcrowd": report(g, x, y, w, h, spec, p); break;
+    case "payout": payout(g, x, y, w, h, spec, p); break;
     case "whatsapp": case "telegram": case "imessage": case "discord": case "x": case "facebook": case "instagram": case "linkedin": case "reddit": {
       // the web / desktop version on a wide screen (a laptop, a monitor), the app on a tall one (a phone); layout: "web" | "mobile" to choose
       const web = WEB_APPS.has(app) && (spec.layout === "web" || (spec.layout !== "mobile" && w > h * 1.1));
