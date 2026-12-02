@@ -1,6 +1,6 @@
 ---
 name: viral-short
-description: Overview of making a viral Roblox-style story short with this template - the format, the stage order, and the defaults users have asked for again and again. Read first, before any other skill, whenever the user wants a new video or a better one.
+description: Overview of making a viral Roblox-style story short with this template - the format, the stage order, and the defaults users have asked for again and again. Read first, before any other skill, whenever the user wants a new video or a better one: a Roblox video, Roblox animation, Roblox short or "viral Roblox" clip, even with no other detail.
 ---
 
 # Viral Roblox-style story short
@@ -21,6 +21,9 @@ every 1–3 s, and 2–4 words of caption are always on screen. One twist at the
 4. **camera / vfx** → `src/direction`, effects. Stills after every change, then `npm run collide` until it finds nothing.
 5. **review / render** → the quality bar below, contact sheet, full render, frame sheet from the MP4, report.
 
+If the video will use Roblox items or packs, ask the user to sign in to roblox.com in the browser pane at the start:
+those downloads wait on it, nothing else does.
+
 For a first version, shrink everything (5–7 shots, ~15 s) rather than skip a stage. The user's reaction to a real
 video is worth more than questions up front.
 
@@ -28,6 +31,9 @@ video is worth more than questions up front.
 
 Reference shorts in docs/references.md: https://www.youtube.com/shorts/Xd_yEnAdiGo (faces, hair, bodies),
 https://www.youtube.com/shorts/wVjP5B-94MM (shade, texture, light, sky). Open them and compare stills side by side.
+When the user shares a new reference or says something looks off, look at several frames of it first (pause, zoom
+into a character, render our `Lineup` or the same shot) and list the differences before changing anything. Copy its
+format and feel, never its story, characters or scenes.
 
 - **Assets first, don't reinvent:** models, textures, skies, clouds, animals, props, faces, clothes, hair and
   animations come from downloadable assets (`assets` skill, `assets/manifest.json`; Roblox catalog items and Toolbox maps
@@ -40,7 +46,7 @@ https://www.youtube.com/shorts/wVjP5B-94MM (shade, texture, light, sky). Open th
   blue sky with big cumulus, saturated contrast (`applyLook`), clear days crisp to the horizon. Low cameras show the sky.
 - **Surfaces** (`materials` skill): everything textured at its real size with visible grain and relief; soft things
   give way (`restOn`: beds, sofas), floors do not.
-- **Places** (`world` skill): planned, not scattered: houses set back behind lawns facing the road, roads along the
+- **Places** (`world` skill): planned, not scattered: houses (few windows) set back behind lawns facing the road, roads along the
   street, paths, fences with gaps, trees in yards, lamps, cars at the kerb, people walking in lanes; detailed rooms
   (Toolbox maps). Weather and time of day per shot.
 - **Voice** (`voice` skill): ONE narrator on every line (one voice sample; emotion from performance, never per-mood
@@ -48,7 +54,7 @@ https://www.youtube.com/shorts/wVjP5B-94MM (shade, texture, light, sky). Open th
   beat at "...", ~150–190 wpm overall with 0.35–0.45 s between lines.
 - **Staging** (`camera` skill): faces never under captions; nobody inside walls, props or each other; seated people
   sink into soft seats; the camera never inside anything. `npm run collide` proves it.
-- **Licences:** Roblox allows Roblox avatars and catalog items in videos, monetized too (Developer Relations, devforum.roblox.com/t/1843674, 2022): use them freely in the shorts. The downloaded FILES stay out of git (assets/roblox, fetched per machine by `npm run roblox` / `npm run pack`; packs are cached once per machine in ~/.cache/blockrig/roblox): videos yes, redistributing asset files no. Everything else committed is original or CC0; music is always original.
+- **Licences:** Roblox allows Roblox avatars and catalog items in videos, monetized too (Developer Relations, devforum.roblox.com/t/1843674, 2022): use them freely in the shorts. The downloaded FILES stay out of git (assets/roblox, fetched per machine by `npm run roblox` / `npm run pack`; packs are cached once per machine in ~/.cache/blockrig/roblox): videos yes, redistributing asset files no. Everything else committed is original or CC0; music is original unless the user asks for a CC-BY track (voice skill).
 
 ## Quality bar (every item, before every full render)
 
@@ -73,4 +79,6 @@ there with a test (BlockRig's AGENTS.md), not only in this copy.
 ## Hand-over
 
 Send the MP4. Say what is original, what was downloaded (with licences), that you checked frames by eye and the
-voice with speech recognition but cannot hear it, and what is still a stand-in. Posting is the user's job.
+voice with speech recognition but cannot hear it, and what is still a stand-in. Give the credit lines to paste into
+the video description for anything CC-BY (poly.pizza models, a Kevin MacLeod track). Posting is the user's job: never
+upload or post it yourself.

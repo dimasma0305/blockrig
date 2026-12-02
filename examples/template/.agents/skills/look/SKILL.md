@@ -30,6 +30,9 @@ its mood, an outfit bundle, an animation pack, or any single catalog item.
 5. Still `avatarAmbient(rig.object)` on every character, and the skin set to the face plate colour when a face
    accessory paints one (below).
 
+Fantasy bundles (knights, aliens, animal people) read as "not Roblox" to the user even when official; pick
+everyday story-channel looks (rejected ids: assets skill, references/known-ids.md).
+
 A pack that comes back with "Authentication required" needs the user signed in to roblox.com in the browser pane.
 Packs are Roblox's and their creators': the files never go in git (the cache lives in the user's home folder).
 

@@ -51,6 +51,8 @@ ground and a hazy horizon. Outdoor close-ups: low and level; wides: high only wh
 - **Blocked hero**: crowds, fences, trees and poles between camera and hero. Go top-down, low, or to the other side.
 - **Seated characters floating or standing on furniture**: use `ON_SEAT`, not feet contacts, and `restOn()` for soft seats.
 - **Perched on a bed like a board**: `npm run collide` reports "stiff"; seat with `restOn(top, "bed")`.
+- **Hero a silhouette**: they face away from the sun. Restage so the sun is on the camera's side; if the sun must
+  turn for that shot, nobody notices shadows changing direction across a cut.
 - **App zones**: keep faces out of the right 14% (buttons) and bottom 16% (username/caption).
 
 `npm run stills -- s03 s05` for changed shots, `DEBUG=1` to see the caption band and app zones, and the `Shot`

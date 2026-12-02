@@ -45,7 +45,8 @@ Add a texture: a painter in `TEXTURES` (paint at 256 px over `studs` studs), the
 Poly Haven / ambientCG CC0 sets (colour + roughness + normal) are the default for every large surface. List them under
 `textures` in `assets/manifest.json`, `npm run assets` (downloads into `assets/textures/<name>/`, git-ignored, licence
 kept), then load with `TextureLoader` inside a `delayRender` and use the same `studs` repeat. Keep them stylised
-enough for blocky characters (low-contrast, not noisy).
+enough for blocky characters (low-contrast, not noisy). Tint only light base textures (plaster): a tint multiplies,
+so a dark set only gets darker (`weathered_brown_planks` went near-black as house siding).
 
 ## How surfaces behave (blockrig/video `surfaceOf`/`restOn`)
 

@@ -1,6 +1,6 @@
 ---
 name: voice
-description: Make the narration (one clip per shot, word timings) and music from docs/audio.md - engines (Chatterbox, Kokoro, Edge, SAPI), pitch, pace, panic lines, checking takes you cannot hear. Use after the story is approved, and whenever the voice, pace, pitch, emotion or music need to change.
+description: Make the narration (one clip per shot, word timings) and music from docs/audio.md - engines (Chatterbox, Kokoro, Edge, SAPI), pitch, pace, panic lines, checking takes you cannot hear. Use after the story is approved, and whenever the video needs a voice, voiceover, narration, text-to-speech, pitched-up voice, background music or a soundtrack, or the voice sounds wrong, robotic, too low, too fast or flat.
 ---
 
 # Voice and music
@@ -40,7 +40,7 @@ dialogue speakers with their own voice are left alone and keep `tempo`): the use
 | **chatterbox-js** (default) | plain Node, no Python, CPU: Chatterbox (MIT, ONNX via onnxruntime-node) with classifier-free guidance, voice copied from a kokoro-js `am_adam` sample as it is (then `shift`); every take checked by Whisper (Transformers.js) | same voice as the Python engine; ~10–15 s per take on a laptop CPU; first run downloads ~1.6 GB of models to `~/.cache` (tell the user) |
 | chatterbox | the same model in Python on an NVIDIA GPU (`npm run setup-voice`) | faster with a GPU; adds per-word clarity scores |
 | kokoro | open model (Apache 2.0), offline, fast | clean but flat; male voices are adult, so pitch up ×1.3–1.4 with formant shift |
-| edge | Microsoft neural (edge-tts) | needs the user's OK: the text goes to Microsoft |
+| edge | Microsoft neural (edge-tts) | needs the user's OK: the text goes to Microsoft; a 403 means an outdated package: `pip install --upgrade edge-tts` (7.2.8 failed, 7.3.1 worked) |
 | sapi | Windows voice | placeholder only |
 
 chatterbox-js needs only `npm install` (`scripts/voice-js/`). Each line gets up to 8 seeded takes and keeps the first
@@ -80,6 +80,17 @@ clip whose pitch drifts more than 20% from the narrator's median.
 
 Lesson: an early version also pitched sad lines down (184 → 128 Hz) and it sounded like another voice. Tune or add
 emotions in `docs/audio.md` (`- emotions: ...` is passed to the script as `emotions`) or in `EMOTIONS`.
+
+## Background: what real channels do (researched 2026-11; the settings above win)
+
+- One creator's published recipe for a Roblox horror short: ElevenLabs "Adam", all lines in one request, tempo-only
+  speed-up 1.15–1.25x (~210 wpm, no pitch shift), 0.1–0.3 s between lines with the longest before the twist, word
+  timestamps from speech recognition drive cuts and captions; music ~6 dB under the voice and dipping under words, a
+  low drone under that, one big sound effect every 7–10 s, from free libraries (Pixabay, Mixkit).
+- Popular story shorts credit "Original Sound" (narration and music mixed in by the creator) and show "[music]"
+  captions: music runs under the whole narration.
+- The genre has two narrator styles: a fast, high, natural young voice for everyday stories and a deep, firm
+  adult voice for horror. Both are natural voices sped up; a robotic TTS voice is only ever a placeholder.
 
 ## Pace and emotion
 
@@ -155,7 +166,12 @@ leaps, one motif developed, the tune the loudest band). For a jokey short: `brai
 Also: `goofy-piano` / `sneaky-piano` (simple 4-note piano loops), mystery, suspense, happy, comedy, sad, action,
 chill, cyber, triumph, `memory` / `memory-faded` (a worn 1930s record; "not good" to the user, only on request).
 Never download chart songs or copyrighted albums ("Everywhere at the End of Time" was refused for reuse; Content ID
-claims it); the user adds trending sounds in the app. Pick themes per shot in docs/audio.md "Music", then `node scripts/voice.mjs --music-only` rebuilds the music without re-voicing. You cannot hear it: check loudness and
+claims it); the user adds trending sounds in the app. Optional, only when the user asks for the familiar quirky
+tracks of meme shorts: Kevin MacLeod's (CC BY 4.0, monetized videos allowed with a credit), e.g. "Monkeys Spinning
+Monkeys", "Sneaky Snitch", "Fluffing a Duck", "Investigations", from
+`https://incompetech.com/music/royalty-free/mp3-royaltyfree/<Exact Title>.mp3` (git-ignored, like Roblox files). Hand
+the user the credit line for the description: `"<Title>" Kevin MacLeod (incompetech.com) - Licensed under Creative
+Commons: By Attribution 4.0 License - http://creativecommons.org/licenses/by/4.0/`. Pick themes per shot in docs/audio.md "Music", then `node scripts/voice.mjs --music-only` rebuilds the music without re-voicing. You cannot hear it: check loudness and
 bands (`ffmpeg ... volumedetect` per band) and ask the user to listen.
 
 ## Dialogue: a voice per character

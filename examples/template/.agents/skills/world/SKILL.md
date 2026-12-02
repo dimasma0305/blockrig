@@ -52,7 +52,8 @@ Scale: a character is ~5 studs, a door ~7, a storey ~10. Everything is seeded an
 | props | `bed`, `tableLamp` (with light), `floorLamp`, `desk` (lit monitor), `chair`, `sofa`, `tv`, `shelf` (books), `rug`, `tree`, `bush`, `fence`, `lampPost`, `mailbox`, `car`, `bench`, `hydrant`, `trashBin`, `powerPole` + `wires` |
 
 Rules: no empty boxes. A street needs layers (road, curb, sidewalk, lawn, fence, house, roofline, sky) and clutter
-at character height. A room needs a bed/sofa, a light source, a rug, something on the walls and a window. Put
+at character height: budget about a dozen small props per location. Houses get one to three windows per wall: a grid
+of windows reads as an office block and the user rejected it. A room needs a bed/sofa, a light source, a rug, something on the walls and a window. Put
 locations far apart (`LOCATIONS` in src/world/World.ts) so they never share a frame. New builders go in the kit.
 
 ## The look (blockrig/video lighting; user's reference https://www.youtube.com/shorts/wVjP5B-94MM)

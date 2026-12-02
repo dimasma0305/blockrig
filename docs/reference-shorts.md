@@ -99,4 +99,4 @@ In BlockRig these are on by default:
 - **Gesture clips.** `clips` has idle, wave, showtime, run, card, victory and toolHold. Missing: chinThink, handsToFace, armsOut (shock), crossArms, handsOnHips, shy, slump, point.
 - **Camera helpers.** `src/video/camera.js` has move, pushIn, orbit, follow, lowAngle and topDown, and applyCamera takes `roll`. Missing: overShoulder, a slow handheld drift on every hold, a tracking shot beside a walker, and depth of field / foreground blur.
 - **Transitions.** Fade to black and a "time-skip" colour card.
-- **A cute anime dynamic head** in the cast. BlockRig can already pose one (rig.faceControls); a video needs a dynamic head asset fetched through roblox-assets.
+- **A cute anime dynamic head** in the cast. BlockRig can already pose one (rig.faceControls); a video needs a dynamic head asset fetched through the template's assets skill (`npm run roblox`).

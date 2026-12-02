@@ -1,6 +1,6 @@
 ---
 name: assets
-description: Find and download assets for a video BEFORE building anything in code - CC0 models (Kenney, KayKit, Quaternius via poly.pizza), HDRI skies and PBR textures (Poly Haven, ambientCG), animals, clouds, and Roblox catalog items (hair, faces, heads, layered clothing, animations, bundles) for local use through the user's signed-in browser. Use whenever a video needs any model, environment, sky, texture, animal, face, clothing or hair, and when the user wants real Roblox items or their avatar.
+description: Find and download assets for a video BEFORE building anything in code - CC0 models (Kenney, KayKit, Quaternius via poly.pizza), HDRI skies and PBR textures (Poly Haven, ambientCG), animals, clouds, and Roblox catalog items (hair, faces, heads, layered clothing, animations, bundles) for local use through the user's signed-in browser. Use whenever a video needs any model, environment, sky, texture, animal, face, clothing or hair, when the user wants real Roblox items, their avatar or more people for a scene, or just says "download some assets" or "get my avatar".
 ---
 
 # Assets
@@ -46,7 +46,7 @@ models with GLTFLoader inside `delayRender` / `continueRender` so they never app
 
 Roblox allows Roblox avatars and catalog items in videos, monetized too (Developer Relations, devforum.roblox.com/t/1843674, 2022): use them freely in the shorts. The downloaded FILES stay out of git (assets/roblox, fetched per machine by `npm run roblox`): videos yes, redistributing asset files no. Two rules from those guidelines: a TV show or film with classic R6/R15 avatars needs Roblox's OK;
 a channel whose name uses "Roblox" or "Blox" says it is not affiliated with Roblox. The user signs in to Roblox in the browser pane themselves; never type passwords or read
-cookies.
+cookies, and never send their Roblox id or name to anything but Roblox itself.
 
 **Pick by quality, not price.** The user wants premium, good-looking avatars like popular story channels. Search
 sorted by favourites (`SortType=1&SortAggregation=5`, from a roblox.com page; `Category=1` for accessories, `Category=3`
@@ -60,6 +60,10 @@ and the character's skin follows it, as in Roblox (look skill).
 — shirts `Category=3&Subcategory=56`, pants `Category=3&Subcategory=57`, hair `Category=1&Keyword=hair` (keep
 assetType 41), dynamic heads `Category=1&Keyword=face` (bundles with bundleType 4: Man Face 949, Woman Face 948).
 There are no free classic face decals: expressions come from dynamic heads (FaceControls), see `facsExpression`.
+Public lookups (no login, `curl -A "Mozilla/5.0"`): an item's name, type and creator at
+`https://economy.roblox.com/v2/assets/<id>/details` (AssetTypeId 41 = hair); every bundle by a creator at
+`https://catalog.roblox.com/v1/users/<userId>/bundles?limit=100` (user 1 is Roblox). Ids checked earlier, and
+bundles the user rejected: [references/known-ids.md](references/known-ids.md).
 
 **Fetch them** (`scripts/fetch-roblox.mjs`, a loop because each item references meshes and textures):
 1. List items in `assets/manifest.json` under `roblox`: `{ "heroHair": { "assetId": 376548738, "kind": "hair" }, "heroShirt": { "assetId": 382537702, "kind": "shirt" }, "boyHead": { "bundle": 949, "kind": "head" }, "mapHouseA": { "assetId": 317197851, "kind": "map" } }`. Kinds: head, hair, face (face accessories), shirt, pants, map.
