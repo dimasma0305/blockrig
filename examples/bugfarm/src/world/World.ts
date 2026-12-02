@@ -303,7 +303,8 @@ export function buildWorld(gl: THREE.WebGLRenderer, scene: THREE.Scene, lib: Lib
   hoe.visible = false; hoe.userData.noCollide = true; root.add(hoe);
   const manual = screen(1.7, 1.15); manual.visible = false; root.add(manual);
   { const cover = new THREE.Mesh(new THREE.BoxGeometry(1.86, 1.28, 0.12), new THREE.MeshStandardMaterial({ color: "#2f6b3e", roughness: 0.7 })); cover.position.z = -0.07; manual.add(cover); }
-  const cheque = screen(1.7, 0.8); cheque.visible = false; root.add(cheque);
+  const cheque = screen(0.62, 1.34); cheque.visible = false; root.add(cheque); // the kid's phone: the payout
+  { const body = new THREE.Mesh(new THREE.BoxGeometry(0.72, 1.46, 0.07), new THREE.MeshStandardMaterial({ color: "#111216", roughness: 0.3, metalness: 0.4 })); body.position.z = -0.045; cheque.add(body); }
   const heldBug = bugSprite("#ffd23d"); heldBug.visible = false; heldBug.scale.set(1.3, 1.3, 1); root.add(heldBug);
   const deskBug = bugSprite("#7cff6b"); deskBug.visible = false; deskBug.scale.set(0.7, 0.7, 1); root.add(deskBug);
   const paper = new THREE.Group(); paper.visible = false; paper.userData.noCollide = true; root.add(paper);

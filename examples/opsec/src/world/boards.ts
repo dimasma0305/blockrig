@@ -3,7 +3,8 @@
 // event names appear only as plain text, never as logos. Drawn in code because no asset carries these words;
 // each `set(key, p)` redraws only when what it shows changes (frame-pure: the picture is a function of key and p).
 import * as THREE from "three";
-import { rng } from "blockrig/video";
+import { rng, drawApp } from "blockrig/video";
+import { appSpec } from "./apps";
 import { BRAND, type BrandName } from "./brands";
 
 const FONT = "Arial Black, Arial, sans-serif";
@@ -64,6 +65,8 @@ const browser = (g: CanvasRenderingContext2D, W: number, H: number, tabs: string
 export function screen(w = 3.4, h = 2.1) {
   return panel(w, h, 1024, (g, W, H, key, p) => {
     const K = key.toUpperCase();
+    // a real app (src/world/apps.ts: blockrig/video drawApp) when the key is one; otherwise drawn below
+    const app = appSpec(key); if (app) { drawApp(g, app, p, { x: 0, y: 0, w: W, h: H }); return; }
     if (!key) { g.fillStyle = "#0b1020"; g.fillRect(0, 0, W, H); centre(g, "> _", W / 2, H / 2, H * 0.12, "#3dff8b"); return; }
     // ---------------------------------------------------------------- OPSEC Level
     // a social post (phone or monitor): avatar, name, the picture drawn by pict(), the caption lines, likes

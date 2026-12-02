@@ -174,7 +174,7 @@ function sceneNow(cast: Cast, world: World) {
 }
 const AUTO_SHOT = /^(s(0[0-9]|1[01])b?|o\d+|b\d+)$/;
 // OPSEC Level shots of a thing (a phone, the projector, a monitor, the dog) or the opening crane: hand-made
-const FARM_MANUAL = new Set(["b01", "b03", "b04", "b06", "b07", "b08", "b09", "b11", "b12"]);
+const FARM_MANUAL = new Set(["b01", "b03", "b04", "b06", "b07", "b08", "b09", "b10", "b11", "b12"]);
 const OPSEC_MANUAL = new Set(["o01", "o03", "o04", "o05", "o07", "o09", "o11", "o12", "o15"]);
 let solving = false; // while plans are solved they read their snapshots; afterwards they follow the live subjects
 // while solving, a plan reads the shot at any moment it asks for (its keys, and the whole-shot check between them):
@@ -289,6 +289,8 @@ function farmCamera(id: string, p: number, cast: Cast, world: World): Cam {
     case "b09": { const m = world.farm.manual.position.clone(), ry = kid.rig.object.rotation.y, out = V(Math.sin(ry), 0, Math.cos(ry)), side = V(Math.cos(ry), 0, -Math.sin(ry)); return { pos: m.clone().addScaledVector(out, 4.4 - 0.5 * e).add(V(0, 1.6, 0)), target: m.clone().add(V(0, -0.1, 0)), fov: 40, shake: 0 }; } // page one, held up to us (above the exhaust pipe)
     // the kid reading, from the side: the green cover, his face above it
     case "b08": { const h = head(kid), ry = kid.rig.object.rotation.y, out = V(Math.sin(ry), 0, Math.cos(ry)), side = V(Math.cos(ry), 0, -Math.sin(ry)); return { pos: h.clone().addScaledVector(out, 5).addScaledVector(side, 3.8).add(V(0, 0.4, 0)), target: h.clone().add(V(0, -1.1, 0)), fov: 42, shake: 0 }; }
+    // one real bug, paid: the kid cheering, then close on his phone (the bounty awarded)
+    case "b10": { if (p < 0.42) return { ...on(kid, 0.25, 3.6, -0.9, 48), shake: 0.03 }; const m = world.farm.cheque.position.clone(), ry = kid.rig.object.rotation.y, out = V(Math.sin(ry), 0, Math.cos(ry)); return { pos: m.clone().addScaledVector(out, 2.3 - 0.3 * e).add(V(0, 0.15, 0)), target: m.clone().add(V(0, -0.2, 0)), fov: 40, shake: 0 }; }
     // the office board: the slop report, then the AI triage
     case "b06": case "b11": return { pos: board.clone().add(V(0, 0.6, 15.5 - 1.5 * e)), target: board.clone().add(V(0, -0.1, 0)), fov: 32, shake: 0 }; // above the desks: the board's centre column fills the frame
     // the triager asleep in her paper mountain, the AI still rejecting on the board behind

@@ -276,8 +276,8 @@ export function buildWorld(gl: THREE.WebGLRenderer, scene: THREE.Scene, lib: Lib
   // ---------------------------------------------------------------- OPSEC Level
   // the level signs (one per person in a shot, placed by performance.ts) and the phone's own screen
   const levels = Array.from({ length: 12 }, () => { const t = levelTag(); root.add(t); return t; });
-  const phoneScreen = screen(0.62, 1.12); phoneScreen.visible = false; root.add(phoneScreen);
-  { const body = new THREE.Mesh(new THREE.BoxGeometry(0.72, 1.26, 0.07), new THREE.MeshStandardMaterial({ color: "#111216", roughness: 0.3, metalness: 0.4 })); body.position.z = -0.045; body.castShadow = true; phoneScreen.add(body); }
+  const phoneScreen = screen(0.62, 1.34); phoneScreen.visible = false; root.add(phoneScreen); // an iPhone screen (19.5:9)
+  { const body = new THREE.Mesh(new THREE.BoxGeometry(0.72, 1.46, 0.07), new THREE.MeshStandardMaterial({ color: "#111216", roughness: 0.3, metalness: 0.4 })); body.position.z = -0.045; body.castShadow = true; phoneScreen.add(body); }
   // Mr. Whiskers: a shiba (Poly Pizza, CC0) on the rug by my bed, in drawn sunglasses
   const dog = new THREE.Group(), dogModel = lib.model("dog", { height: 2.4 }); dog.add(dogModel); dog.userData.noCollide = true; dog.visible = false; root.add(dog);
   let dogHead: THREE.Object3D | null = null;

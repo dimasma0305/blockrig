@@ -643,7 +643,7 @@ function performFarm(shot: Shot, local: number, p: number, cast: Cast, world: Wo
       park(0, O.kid.clone().add(V(-1.5, 0, -4)), -0.5);
       stand(kid, O.kid.clone().add(V(1.2, 0, 1.5)), -0.35, [{ clip: C.idle }, { clip: C.cheer, fade: 0.15 }], faceOf(shot, "hero", "laugh"));
       kid.rig.object.updateMatrixWorld(true); kid.rig.jointPosition("RightHand", tmp); F.heldBug.visible = true; F.heldBug.position.copy(tmp).add(V(0, 0.7, 0));
-      held(world.farm.cheque, kid, "CHEQUE", -0.4, 1.0);
+      held(world.farm.cheque, kid, "PAYOUT", 0.45, 1.2, 0.45); // his phone: the bounty awarded
       out.confetti = { at: kid.rig.object.position.clone(), t: local };
       break;
     }
