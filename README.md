@@ -13,7 +13,7 @@ Write the story; BlockRig turns it into a narrated vertical short (YouTube Short
 [![three](https://img.shields.io/badge/three.js-r128%20%E2%86%92%20r184-black)](https://threejs.org)
 [![license](https://img.shields.io/badge/license-MIT-f4c430)](LICENSE)
 
-▶ [**Watch the example**](docs/crypto.mp4) · [**Live demo**](https://dimasma0305.github.io/blockrig/): a scene planned in your browser · [Make a video](#make-a-video) · [Examples](#made-with-blockrig) · [Modules](#modules) · [Shots and staging](#shots-and-staging) · [Roblox items](#a-videos-roblox-items) · [Characters](#characters) · [API](#api)
+▶ [**Watch the example**](docs/crypto.mp4) · [**Live demo**](https://dimasma0305.github.io/blockrig/): a scene planned in your browser · [Make a video](#make-a-video) · [Examples](#made-with-blockrig) · [Modules](#modules) · [Shots and staging](#shots-and-staging) · [Screens](#screens) · [Roblox items](#a-videos-roblox-items) · [Characters](#characters) · [API](#api)
 
 </div>
 
@@ -81,6 +81,7 @@ ESM with TypeScript types. `three` is the only required peer dependency; the Rem
 | pose | `poseAt`, `groundRig`, `FEET`, `KNEEL`, `SEAT`, `ON_SEAT` | Frame-pure posing with the Animator; feet or hips on a surface. |
 | place, surfaces | `surfaces`, `placeOn`, `surfaceOf`, `restOn` | Characters rest on what is under them (raycast), sinking into beds and sofas. |
 | face, mouth | `liveFace`, `mouthSet`, `gazeToward`, `MOUTH_FALLBACK`, `paintedMouth`, `paintedFace`, `faceState`, `MOUTH_SIZE` | Talking, blinking faces that look at whoever they talk to. |
+| ui | `drawApp`, `appScreen`, `APPS`, `windowFrame`, `UI_FONTS` | Screens that look like the real thing: desktops, terminals, browsers, phones, chats and social media ([Screens](#screens)). |
 | props, screens | `robloxProp`, `decalPoster`, `screenSurface`, `fitToScreen` | Roblox props at a real-world size, decals as posters, and content drawn on a device's own screen. |
 | lighting, lights | `createLighting`, `TIMES`, `daylight`, `mixDaylight`, `LOOK`, `applyLook`, `avatarAmbient`, `HAZE`, `applyHaze`, `sunbeam`, `lightsByLocation` | Sky, sun, fill, times of day that blend across a shot; lamps on only where the camera is. |
 | robloxMap | `buildRobloxMap`, `partGeometry`, `facePlane`, `materialLook`, `swallowingUnions`, `trimUnion` | Draws Toolbox maps (parts, wedges, MeshParts, unions, Decals, lights), merged per material, with collider boxes. |
@@ -143,6 +144,30 @@ checkFraming(camera, subjects, { occluders: [world.root] });   // [] or "xor: hi
 **Movement.** `walkPath(from, to, { obstacles })` finds a walk around the furniture on a floor grid (a rug doesn't block, a table does), and `walkAlong(path, t)` gives the position and heading at any moment. `keepApart(rigs)` pushes people who would overlap (walking side by side, standing in a group) apart; seated people keep their chairs.
 
 **Before you render**, `npm run collide` (`createProbe`) puts the cast and set into Rapier and reports cameras inside walls, hidden faces, characters inside furniture or each other, and feet floating or sunk, with the frames where each happens.
+
+## Screens
+
+Every screen in a video (a laptop, a phone, a monitor, a billboard) can show a real-looking app with one spec. `drawApp(g, spec, p)` draws it on a canvas; `appScreen(w, h, spec)` is a glowing 3D screen that shows it; specs nest (a terminal in a desktop window, an app in a phone, a page in a browser). It is frame-pure: with `reveal: true`, messages arrive, the last command types itself and counts grow across p.
+
+- **Desktops:** `windows` (Windows 11: taskbar, Mica title bars), `mac` (menu bar, dock, traffic lights), `linux` (Ubuntu GNOME: top bar, dock, header bars).
+- **Terminals:** `terminal` with the real prompt and chrome per system: Windows Terminal with PowerShell or cmd, macOS Terminal with zsh, GNOME Terminal with bash.
+- **Browsers:** `chrome`, `edge`, `firefox`, `safari`, each with its own tabs, toolbar and address bar; the page is another spec or your own drawing.
+- **Phones:** `iphone`, `android` (status bar, Dynamic Island, home indicator) around any app, plus `camera` (the selfie view, photo or recording), `lockscreen` (notifications) and `call` (incoming, voice or video).
+- **Chats:** `whatsapp`, `telegram`, `imessage`, `discord`. **Social media:** `x`, `facebook`, `instagram`, `linkedin`, `reddit`. On a wide screen they draw their web / desktop version (X's three columns, WhatsApp Web, Discord with servers and channels), on a tall one the phone app; `layout: "web" | "mobile"` to choose.
+
+```js
+import { drawApp, appScreen } from "blockrig/video";
+
+const chat = { app: "iphone", screen: { app: "whatsapp", title: "Mom", reveal: true, messages: [
+  { from: "them", text: "Did you post your baby photo?" }, { from: "me", text: "MOM" }] } };
+const phone = appScreen(0.62, 1.34, chat);                  // a phone screen in the 3D scene
+phone.show(chat, p);                                         // each frame: the messages arrive across the shot
+const laptop = appScreen(2.6, 1.6, { app: "linux", windows: [{ content: { app: "terminal", reveal: true,
+  lines: [{ cmd: "nmap -sV 10.10.11.42" }, { out: "22/tcp open ssh" }] } }] });
+drawApp(g, { app: "chrome", url: "https://x.com/leo/status/1", page: { app: "x", post: { name: "Leo", handle: "leo", verified: true, text: "gm" } } });
+```
+
+Layouts, colours, fonts and spacing follow each app (X's measured on x.com; MiniMock's chat themes, MIT, were the starting point). Brand names are drawn as text: no logos are reproduced. Every screen is in [`examples/screens.html`](examples/screens.html).
 
 ## A video's Roblox items
 

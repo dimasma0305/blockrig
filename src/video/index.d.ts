@@ -314,3 +314,41 @@ export function shotIssues(intent: ShotIntent, scene: ShotScene, cam: { pos: THR
 export function bodyRadius(rig: any): number;
 /** Push overlapping people apart on the floor; seated people stay put. Returns how far each moved. */
 export function keepApart(rigs: any[], o?: { gap?: number; iterations?: number; fixed?: (rig: any) => boolean; radius?: (rig: any) => number }): Map<any, number>;
+
+// ---------------------------------------------------------------- ui: app screens that look like the real thing
+/** A picture in a screen: an image / canvas (a render of the scene), a draw function, or a colour. */
+export type UiMedia = CanvasImageSource | string | ((g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number) => void);
+export type UiPerson = string | { name?: string; handle?: string; avatar?: CanvasImageSource; color?: string; headline?: string };
+export type UiMessage = { from: "me" | string; text?: string; time?: string; read?: boolean | string; image?: UiMedia; avatar?: CanvasImageSource; color?: string };
+export type UiPost = {
+  name?: string; handle?: string; avatar?: CanvasImageSource; verified?: boolean | "gold" | "grey"; time?: string; text?: string;
+  image?: UiMedia; imageRatio?: number; likes?: number | string; comments?: number | string; shares?: number | string; reposts?: number | string;
+  views?: number | string; liked?: boolean; headline?: string; degree?: string; location?: string; subreddit?: string; title?: string; join?: boolean;
+};
+type UiCommon = { dark?: boolean; reveal?: boolean; zoom?: number; key?: string };
+export type AppSpec = UiCommon & (
+  | { app: "windows" | "mac" | "linux"; windows?: { x?: number; y?: number; w?: number; h?: number; title?: string; icon?: string; dark?: boolean; content: AppSpec }[]; apps?: string[]; active?: string; time?: string; date?: string; appName?: string; menus?: string[]; dock?: boolean }
+  | { app: "terminal"; os?: "windows" | "mac" | "linux"; shell?: "powershell" | "cmd" | "zsh" | "bash"; user?: string; host?: string; cwd?: string; title?: string; lines?: ({ cmd: string; cwd?: string } | { out: string; color?: string })[]; banner?: string[] | false; cols?: number; fontSize?: number; cursor?: boolean; prompt?: boolean }
+  | { app: "browser" | "chrome" | "edge" | "firefox" | "safari"; browser?: "chrome" | "edge" | "firefox" | "safari"; os?: "windows" | "mac" | "linux"; url?: string; tabs?: { title: string; favicon?: string }[]; active?: number; page?: AppSpec; draw?: (g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, p: number) => void; profile?: UiPerson }
+  | { app: "iphone" | "android"; screen?: AppSpec; time?: string; battery?: number; frame?: boolean; carrier?: string; barColor?: string }
+  | { app: "camera"; os?: "ios" | "android"; selfie?: boolean; mode?: "PHOTO" | "VIDEO" | "PORTRAIT"; recording?: number; image?: UiMedia; last?: UiMedia; zoom?: number }
+  | { app: "lockscreen"; os?: "ios" | "android"; time?: string; date?: string; wallpaper?: UiMedia; notifications?: { app?: string; color?: string; title?: string; text?: string; time?: string }[] }
+  | { app: "call"; os?: "ios" | "android"; name?: string; label?: string; caller?: CanvasImageSource; state?: "incoming" | "active"; seconds?: number; video?: boolean; image?: UiMedia; self?: UiMedia }
+  | { app: "whatsapp" | "telegram" | "imessage" | "discord"; layout?: "web" | "mobile"; title?: string; status?: string; avatar?: CanvasImageSource; typing?: boolean; group?: boolean; messages?: UiMessage[]; chats?: { name: string; last?: string; time?: string; unread?: number; active?: boolean; avatar?: CanvasImageSource }[]; me?: UiPerson; theme?: "light"; server?: string; servers?: string[]; channels?: string[]; online?: string[]; members?: boolean; u?: number }
+  | { app: "x" | "facebook" | "instagram" | "linkedin" | "reddit"; layout?: "web" | "mobile"; post?: UiPost; posts?: UiPost[]; bar?: boolean; me?: UiPerson; view?: "post"; active?: string; trends?: [string, string, string][]; contacts?: string[]; stories?: UiMedia[]; news?: [string, string][]; about?: string; viewport?: number }
+  | { app: "custom"; draw: (g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, p: number) => void }
+);
+/** Every app drawApp knows. */
+export const APPS: string[];
+/** Font stacks per platform (the real UI font first). */
+export const UI_FONTS: Record<string, string>;
+/**
+ * Draw an app screen into `r` (the whole canvas by default) at p (0..1 through the shot). Specs nest: a terminal in a
+ * desktop window, an app inside a phone, a page in a browser. On a wide area the social and chat apps draw their web /
+ * desktop version, on a tall one their phone app (`layout` to choose). BlockRig extra.
+ */
+export function drawApp(g: CanvasRenderingContext2D, spec: AppSpec, p?: number, r?: { x: number; y: number; w: number; h: number } | null): void;
+/** A glowing 3D screen `w` by `h` studs showing an app spec; `show(spec, p)` redraws when the spec or p changes. */
+export function appScreen(w: number, h: number, spec?: AppSpec | null, o?: { px?: number; emissive?: boolean }): Panel & { show(spec: AppSpec, p?: number): void };
+/** A window frame by system (title bar, buttons); returns the client area. */
+export function windowFrame(g: CanvasRenderingContext2D, os: "windows" | "mac" | "linux", x: number, y: number, w: number, h: number, u: number, o?: { title?: string; dark?: boolean; bar?: boolean; icon?: string | null }): { x: number; y: number; w: number; h: number; rad: number };

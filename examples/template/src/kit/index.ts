@@ -10,11 +10,12 @@ export {
   LOOK, applyLook, avatarAmbient, TIMES, daylight, mixDaylight, createLighting,
   buildRobloxMap, surfaceOf, restOn,
   panel, pic, coverFit, videoCard, browserWindow, banner, poster, standee, loadImages,
+  drawApp, appScreen, APPS,
   Plan, rect, circle, polygon, points, inside, layer, checkGround, groundConflicts, LAYER_STEP, lightsByLocation,
 } from "blockrig/video";
 export type {
   Word, StoryShot, StoryFile, Timings, Shot, Caption, Timeline, SpeakerTag, Cam, Layer, Daylight, Lighting,
-  MapPart, MapLight, MapData, MapAssets, MapOpts, RobloxMap, Surface, Panel, Shape, PlanItem,
+  MapPart, MapLight, MapData, MapAssets, MapOpts, RobloxMap, Surface, Panel, Shape, PlanItem, AppSpec, UiPost, UiMessage, UiMedia,
 } from "blockrig/video";
 export * from "./weather";
 export * from "./textures";
