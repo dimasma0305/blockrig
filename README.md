@@ -44,15 +44,15 @@ npm run new -- ../my-video "My Video" && cd ../my-video && npm install
 
 </td>
 </tr><tr>
-<td width="300"></td>
+<td width="300"><a href="docs/opsec.mp4"><img src="docs/opsec-preview.gif" width="300" alt="OPSEC Level: everyone has an OPSEC level over their head, until Mom posts a baby photo with the answer to a security question"></a></td>
 <td>
 
-**"Hack NASA Before Ten"** ([`examples/nasa`](examples/nasa/README.md)): 70 shots of dialogue with per-character voices, speaker tags, explainer notes, and Toolbox bedrooms staged with the collision check.
+**"OPSEC Level"** ([`examples/opsec`](examples/opsec/README.md)): in this world, everyone's OPSEC level floats above their head. The neighbor posts his house keys in 4K, the teacher's password is on a sticky note on the projector, Dad posts every boarding pass. I'm a 99, until Mom posts my baby photo with the answer to my security question. Level signs that count, drawn social posts on held-up phones, and the dog is still a thousand. ▶ [**Watch**](docs/opsec.mp4)
 
 </td>
 </tr></table>
 
-More example projects are in [`examples`](examples): ctf and sawit predate `blockrig/video` and keep their own copy of the kit in `src/kit`; the template, crypto and nasa use the library.
+Both are made from [`examples/template`](examples/template/README.md), the starting point for a new video, and use the library.
 
 ## Modules
 

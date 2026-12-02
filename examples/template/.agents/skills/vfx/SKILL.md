@@ -42,7 +42,7 @@ casting shadows themselves.
 | vignette, scanlines, glitch cut, flash cut, lightning flash | `kit/Overlays.tsx` |
 | lit windows and lamps at night | `Materials.setNight` |
 
-## Patterns to copy (from the CTF example, `../ctf/src/vfx.ts`)
+## Patterns to copy (from the old CTF example, `examples/ctf/src/vfx.ts` in git history)
 
 Shader particle bursts (`burst(count)` with per-point velocity and `userData.at(age)`), aimed beams, hologram
 material (scanlines, RGB split, glitch band), hex force-field dome (fresnel, impact ripples, shatter by hash),

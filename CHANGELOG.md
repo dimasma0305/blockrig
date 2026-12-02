@@ -11,7 +11,7 @@ Video first: the README leads with the example video and how a video is made; th
 - **`blockrig/roblox`:** `loadRobloxCast`, `avatarRig` (strict), `defaultAvatar`, `ROBLOX_ANIMATIONS`, `robloxLayer`; `blockrig/roblox/fetch` downloads a manifest's items. Unions draw as their real shapes (`decodeCsgMesh`).
 - **Animations:** `robloxClip`, `animationsIn`, `animationRigType`, `maskClip`, `UPPER_BODY`.
 - **Live demo** (`examples/index.html`): a scene planned in the browser with `blockrig/video`: camera notes you can edit, a walk around the table, `keepApart` and the framing check on every frame. The character playground moved to `examples/rig.html`.
-- **Example:** `examples/crypto` ("My Crypto Teammate") replaces the ctf and sawit videos in the README.
+- **Examples:** `examples/crypto` ("My Crypto Teammate") and `examples/opsec` ("OPSEC Level") are the examples; the older ctf, sawit and nasa projects are removed (they stay in git history).
 
 ## 0.3.0
 

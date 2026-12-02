@@ -1,9 +1,13 @@
 # OPSEC example: "OPSEC Level"
 
-A 30-second vertical short (1080×1920): in this world, everyone's OPSEC level floats above their head. My neighbor posts his
+A 26-second vertical short (1080×1920): in this world, everyone's OPSEC level floats above their head. My neighbor posts his
 house keys in 4K, my teacher's password is on a sticky note on the projector, my dad posts every boarding pass. I'm a
 99, one point from 100, until Mom posts my baby photo with the answer to my security question. Every character, prop
 and set is a real Roblox asset or a free CC0 model; cameras are planned automatically from the story's notes.
+
+[![OPSEC Level, preview](../../docs/opsec-preview.gif)](../../docs/opsec.mp4)
+
+▶ [Watch the full video with sound](../../docs/opsec.mp4)
 
 Made from the [video template](../template/README.md), so the rest of this page is the template's.
 

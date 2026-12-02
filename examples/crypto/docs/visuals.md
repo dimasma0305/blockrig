@@ -1,6 +1,6 @@
 # Visuals: the look bible
 
-What "Hack NASA Before Ten" looks like. The code follows this file; when the look changes, change it here first.
+What "My Crypto Teammate" looks like (this file still carries notes from the video it was copied from). The code follows this file; when the look changes, change it here first.
 
 ## Format
 

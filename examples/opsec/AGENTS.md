@@ -1,4 +1,4 @@
-# AGENTS.md: "Hack NASA Before Ten" (made from examples/template)
+# AGENTS.md: "OPSEC Level" (made from examples/template)
 
 **The rules and the skills live in the template, once:** read [`../template/AGENTS.md`](../template/AGENTS.md) and
 follow it here. Where it says `.agents/skills/<stage>`, read [`../template/.agents/skills/<stage>/SKILL.md`](../template/.agents/skills/).
@@ -7,8 +7,8 @@ specific to this video below.
 
 ## This video
 
-A kid raised as a hacker must hack NASA before ten or the government removes him; nine years of real hacking tricks (Mitnick's phone con, aircrack-ng, Log4Shell, Heartbleed, Gary McKinnon's UFO hunt) fail, and Dad, eating a sandwich, asks "Did you try admin, admin?". It works; the next objective is the Sun. 37 shots, about 1:45; every dialogue speaker has their own voice, narration one voice.
+In this world, everyone's OPSEC level floats above their head: the neighbor posts his house keys in 4K (2), the teacher's password is on a sticky note on the projector (1), Dad posts every boarding pass (-10). I'm a 99, until Mom posts my baby photo with the answer to my security question. Zero. The dog, Mr. Whiskers, is still a thousand. 15 shots, about 26 s.
 
-Places (`LOCATIONS` in src/world/World.ts): my room (Roblox Toolbox bedroom with a gaming desk; the window shows kids playing), the nursery (Roblox Toolbox bedroom), the preschool, the conference hall and the friend's room (Kenney). Unusual here: docs/story.md `say:` (pronunciation), `speaker:`, `title:` / `timer:` / `screen:` (on-screen text, src/world/boards.ts and src/direction/Layers2D.tsx), music theme `none` (silence), one hero rig scaled by age (performance.ts `ageScale`), shots mapped onto earlier staging by `legacy()` (new beats are s80-s90), story props in src/world/storyProps.ts.
+Places: the street, the classroom (preschool) and my room. Unusual here: docs/story.md `levels:` (the OPSEC signs, src/world/boards.ts `levelTag`), the posts drawn on held-up phones (`showPhone`), staging in `performOpsec` and hand-made cameras for things in `opsecCamera`.
 
 Read `docs/feedback.md` first.
