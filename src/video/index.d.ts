@@ -23,7 +23,7 @@ export type StoryShot = {
 };
 export type StoryFile = {
   title: string; slug: string; fps: number; width: number; height: number;
-  voice?: { gapSeconds?: number; [k: string]: unknown }; music?: { theme: string; fromShot: string }[]; shots: StoryShot[];
+  voice?: { gapSeconds?: number; [k: string]: unknown }; music?: { theme: string; fromShot: string }[]; shots: StoryShot[]; cast?: CastRow[];
 };
 export type Timings = { clips: Record<string, { duration: number; words: Word[] }>; music: { file: string | null; from: number; to: number; theme: string }[]; total: number };
 export type Shot = StoryShot & {
@@ -236,11 +236,31 @@ export function lightsByLocation(root: THREE.Object3D, locations: Record<string,
 // ---- story documents
 export const WEATHER_NAMES: string[];
 export const LIGHT_PRESET_NAMES: string[];
-export type StoryCheckOpts = { expressions?: string[]; weather?: string[]; times?: string[]; emotions?: string[]; lights?: string[]; themes?: string[] };
+export type StoryCheckOpts = { expressions?: string[]; weather?: string[]; times?: string[]; emotions?: string[]; lights?: string[]; themes?: string[]; visuals?: string; poses?: string[] };
 export function parseStory(md: string): { front: Record<string, string>; shots: (StoryShot & Record<string, any>)[]; errors: string[] };
 export function parseAudio(md: string): { voice: StoryFile["voice"] & Record<string, any>; music: { theme: string; fromShot: string }[] };
 export function checkStory(story: { shots: (StoryShot & Record<string, any>)[]; music?: { theme: string; fromShot: string }[] }, o?: StoryCheckOpts): { errors: string[]; warnings: string[]; words: number };
 export function compileStory(storyMd: string, audioMd?: string, o?: StoryCheckOpts): { story: StoryFile; errors: string[]; warnings: string[]; words: number };
+
+// ---- character presets (docs/visuals.md "Cast" Preset column; BlockRig extra)
+export type BodyScale = { height?: number; width?: number; depth?: number; head?: number };
+export type PresetPart = { kind: string; colour: string; accent?: string; print?: string; shoe?: string; belt?: string; long?: boolean };
+export type PresetAccessory = { kind: string; colour?: string; attachment: string; /** manifest key of a catalog accessory that replaces the drawn one once downloaded */ roblox?: string };
+export type CharacterPreset = {
+  group: string; about: string; body?: "blocky" | "model"; scale?: BodyScale; skin?: string; bodyColors?: Record<string, string>;
+  look?: "boy" | "girl"; face?: string; pose?: string; accent?: string;
+  shirt?: PresetPart; pants?: PresetPart; hair?: { style: string; colour: string; tie?: string } | null; accessories?: PresetAccessory[];
+  roblox?: { hair?: string; shirt?: string; pants?: string; faces?: Record<string, string[]> | false };
+  model?: { name: string; height: number; clip?: string };
+};
+/** A cast row from docs/visuals.md that names a preset (story.cast). */
+export type CastRow = { id: string; preset: string; face?: string; pose?: string; skin?: string; accent?: string };
+export const CHARACTER_PRESETS: Record<string, CharacterPreset>;
+export function presetGroups(presets?: Record<string, CharacterPreset>): Record<string, string[]>;
+/** A preset with the row's overrides applied (a fresh copy), plus its `name` and the row's `id`. */
+export function castPreset(row: CastRow | string, presets?: Record<string, CharacterPreset>): CharacterPreset & { name: string; id: string };
+export function parseCast(visualsMd: string): CastRow[];
+export function checkCast(rows: CastRow[], o?: { presets?: Record<string, CharacterPreset>; expressions?: string[]; poses?: string[] }): { errors: string[] };
 
 // ---- frame zones of a vertical short
 export const ZONES: { captions: [number, number]; buttons: { x: [number, number]; y: [number, number] }; bottom: number; top: number };

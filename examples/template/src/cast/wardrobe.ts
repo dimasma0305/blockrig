@@ -101,6 +101,80 @@ export function tee(base: string, print: string, seed = 5) {
   });
 }
 
+// ---- shirts for the character presets (blockrig/video CHARACTER_PRESETS; src/cast/presets.ts) ----
+/** A cropped top: the belly shows the skin under it (the Shirt template is left clear there), short sleeves. */
+export function crop(base: string, accent = "#ffffff", seed = 9) {
+  return sheet((g) => {
+    for (const s of SIDES) cloth(g, T.Torso[s], base, 0, 0.62, seed);
+    cloth(g, T.Torso.U, base);
+    for (const L of LIMBS) { for (const s of SIDES) { cloth(g, L[s], base, 0, 0.26, seed); band(g, L[s], accent, 0.22, 0.26); } cloth(g, L.U, base); }
+    for (const s of SIDES) band(g, T.Torso[s], accent, 0.57, 0.62, true);
+    const [fx, fy, fw] = T.Torso.F; g.fillStyle = accent; g.beginPath(); g.moveTo(fx + fw / 2 - 20, fy); g.lineTo(fx + fw / 2, fy + 18); g.lineTo(fx + fw / 2 + 20, fy); g.fill(); // v-neck
+  });
+}
+/** An open jacket over a hoodie or tee (`inner`), with a print on the inner shirt. */
+export function jacket(base: string, inner = "#ffffff", print = "", seed = 10) {
+  return sheet((g) => {
+    for (const f of Object.values(T.Torso)) cloth(g, f, base, 0, 1, seed);
+    for (const L of LIMBS) { for (const s of SIDES) { cloth(g, L[s], base, 0, 0.8, seed); band(g, L[s], shade(base, -0.25), 0.74, 0.8); } cloth(g, L.U, base); }
+    const [fx, fy, fw, fh] = T.Torso.F;
+    cloth(g, [fx + fw * 0.3, fy, fw * 0.4, fh], inner, 0, 1, seed + 1);
+    if (print) text(g, print, fx + fw / 2, fy + fh * 0.42, 22, shade(inner, -0.6));
+    for (const s of [0.3, 0.7]) seam(g, fx + fw * s, fy, fx + fw * s, fy + fh, "rgba(255,255,255,0.55)", 2, []);
+    for (const s of [-1, 1]) { g.fillStyle = shade(base, -0.2); g.fillRect(fx + fw / 2 + s * fw * 0.32 - 9, fy + fh * 0.6, 18, 16); } // pockets
+    band(g, T.Torso.F, shade(base, -0.25), 0.92, 1); band(g, T.Torso.B, shade(base, -0.25), 0.92, 1);
+    g.fillStyle = shade(base, 0.15); for (const s of [-1, 1]) { g.beginPath(); g.moveTo(fx + fw / 2 + s * fw * 0.2, fy); g.lineTo(fx + fw / 2 + s * fw * 0.36, fy); g.lineTo(fx + fw / 2 + s * fw * 0.22, fy + 30); g.fill(); } // lapels
+  });
+}
+/** A polo shirt: collar, placket and buttons, short sleeves. */
+export function polo(base: string, accent = "#ffffff", seed = 11) {
+  return sheet((g) => {
+    for (const f of Object.values(T.Torso)) cloth(g, f, base, 0, 1, seed);
+    for (const L of LIMBS) { for (const s of SIDES) { cloth(g, L[s], base, 0, 0.3, seed); band(g, L[s], accent, 0.26, 0.3); } cloth(g, L.U, base); }
+    const [fx, fy, fw] = T.Torso.F;
+    g.fillStyle = accent; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(fx + fw / 2, fy + 4); g.lineTo(fx + fw / 2 + s * 30, fy); g.lineTo(fx + fw / 2 + s * 26, fy + 14); g.fill(); }
+    g.fillStyle = shade(base, -0.2); g.fillRect(fx + fw / 2 - 5, fy + 4, 10, 34);
+    for (let i = 0; i < 3; i++) { g.fillStyle = "#f2f2f2"; g.beginPath(); g.arc(fx + fw / 2, fy + 12 + i * 10, 2.4, 0, 7); g.fill(); }
+    g.fillStyle = accent; g.fillRect(fx + fw * 0.7, fy + 34, 14, 10); // a little logo
+  });
+}
+/** A buttoned cardigan over a shirt (`inner`), long sleeves, two pockets. */
+export function cardigan(base: string, inner = "#ffffff", seed = 12) {
+  return sheet((g) => {
+    for (const f of Object.values(T.Torso)) cloth(g, f, base, 0, 1, seed);
+    for (const L of LIMBS) { for (const s of SIDES) { cloth(g, L[s], base, 0, 0.82, seed); band(g, L[s], shade(base, -0.2), 0.76, 0.82, true); } cloth(g, L.U, base); }
+    const [fx, fy, fw, fh] = T.Torso.F;
+    g.fillStyle = inner; g.beginPath(); g.moveTo(fx + fw / 2 - 22, fy); g.lineTo(fx + fw / 2 + 22, fy); g.lineTo(fx + fw / 2, fy + fh * 0.35); g.fill();
+    seam(g, fx + fw / 2, fy + fh * 0.35, fx + fw / 2, fy + fh, "rgba(0,0,0,0.4)", 2, []);
+    for (let i = 0; i < 4; i++) { g.fillStyle = shade(base, -0.45); g.beginPath(); g.arc(fx + fw / 2 + 6, fy + fh * 0.42 + i * 18, 3.4, 0, 7); g.fill(); }
+    for (const s of [-1, 1]) { g.fillStyle = shade(base, -0.12); g.fillRect(fx + fw / 2 + s * 34 - 14, fy + fh * 0.66, 28, 22); }
+    for (const s of SIDES) band(g, T.Torso[s], shade(base, -0.2), 0.9, 1, true);
+  });
+}
+/** A baby's onesie top (use with onesiePants in the same colour). */
+export function onesie(base: string, print = "", seed = 13) {
+  return sheet((g) => {
+    for (const f of Object.values(T.Torso)) cloth(g, f, base, 0, 1, seed);
+    for (const L of LIMBS) { for (const s of SIDES) { cloth(g, L[s], base, 0, 0.35, seed); band(g, L[s], "#ffffff", 0.3, 0.35); } cloth(g, L.U, base); }
+    const [fx, fy, fw, fh] = T.Torso.F;
+    g.fillStyle = "#ffffff"; g.beginPath(); g.ellipse(fx + fw / 2, fy + 6, 30, 12, 0, 0, 7); g.fill(); // round bib collar
+    for (let i = 0; i < 3; i++) { g.fillStyle = shade(base, -0.35); g.beginPath(); g.arc(fx + fw / 2, fy + fh * 0.35 + i * 18, 3, 0, 7); g.fill(); }
+    if (print) text(g, print, fx + fw * 0.72, fy + fh * 0.5, 26, "#ffffff");
+  });
+}
+/** A superhero suit: full sleeves with gloves, a chest emblem in a diamond. */
+export function suit(base: string, accent: string, emblem = "S", seed = 14) {
+  return sheet((g) => {
+    for (const f of Object.values(T.Torso)) cloth(g, f, base, 0, 1, seed);
+    for (const L of LIMBS) { for (const s of SIDES) { cloth(g, L[s], base, 0, 0.72, seed); cloth(g, L[s], accent, 0.72, 1, seed); band(g, L[s], shade(accent, -0.25), 0.72, 0.76); } cloth(g, L.U, base); cloth(g, L.D, accent); }
+    const [fx, fy, fw, fh] = T.Torso.F, cx = fx + fw / 2, cy = fy + fh * 0.4;
+    g.fillStyle = accent; g.beginPath(); g.moveTo(cx, cy - 34); g.lineTo(cx + 40, cy); g.lineTo(cx, cy + 34); g.lineTo(cx - 40, cy); g.closePath(); g.fill();
+    g.strokeStyle = shade(accent, 0.5); g.lineWidth = 4; g.stroke();
+    text(g, emblem, cx, cy + 2, 36, base, "900 SIZEpx 'Arial Black', sans-serif");
+    for (const s of [-1, 1]) { g.fillStyle = shade(base, 0.15); g.fillRect(cx + s * 52 - 3, fy, 6, fh * 0.8); } // muscle lines
+  });
+}
+
 // ---- pants (legs use the limb rects; the torso's bottom is the belt line) ----
 function shoes(g: CanvasRenderingContext2D, colour: string, stripe: string) {
   for (const L of LIMBS) {
@@ -131,6 +205,49 @@ export function shorts(base: string, sock = "#ffffff", shoe = "#222831", seed = 
     for (const L of LIMBS) { for (const s of SIDES) { cloth(g, L[s], base, 0, 0.3, seed); band(g, L[s], sock, 0.72, 0.86); } cloth(g, L.U, base); }
     for (const s of SIDES) cloth(g, T.Torso[s], base, 0.8, 1, seed);
     shoes(g, shoe, "#ffd166");
+  });
+}
+
+// ---- pants for the character presets ----
+function boots(g: CanvasRenderingContext2D, colour: string, from = 0.84) {
+  for (const L of LIMBS) { for (const s of SIDES) { cloth(g, L[s], colour, from, 1); band(g, L[s], shade(colour, -0.4), 0.96, 1); } cloth(g, L.D, shade(colour, -0.4)); }
+}
+/** A skirt over bare legs (or to the ankle with `long`), with shoes. */
+export function skirt(base: string, shoe = "#1b1b1b", long = false, seed = 15) {
+  return sheet((g) => {
+    const to = long ? 0.8 : 0.34;
+    for (const L of LIMBS) { for (const s of SIDES) { cloth(g, L[s], base, 0, to, seed); band(g, L[s], shade(base, -0.3), to - 0.04, to); } cloth(g, L.U, base); }
+    for (const L of LIMBS) for (const s of SIDES) { const [x, y, w, h] = L[s]; for (let i = 1; i < 4; i++) seam(g, x + (w * i) / 4, y, x + (w * i) / 4, y + h * to, "rgba(0,0,0,0.18)", 1.2, []); } // pleats
+    for (const s of SIDES) cloth(g, T.Torso[s], base, 0.8, 1, seed);
+    band(g, T.Torso.F, shade(base, -0.35), 0.8, 0.84); band(g, T.Torso.B, shade(base, -0.35), 0.8, 0.84);
+    boots(g, shoe, long ? 0.86 : 0.8);
+  });
+}
+/** Plain trousers with a crease and dark shoes (khakis, slacks). */
+export function slacks(base: string, shoe = "#3b2414", seed = 16) {
+  return sheet((g) => {
+    for (const L of LIMBS) { for (const s of SIDES) { cloth(g, L[s], base, 0, 0.88, seed); const [x, y, w, h] = L[s]; seam(g, x + w / 2, y + 4, x + w / 2, y + h * 0.88, "rgba(0,0,0,0.25)", 1.2, []); } cloth(g, L.U, base); }
+    for (const s of SIDES) cloth(g, T.Torso[s], base, 0.8, 1, seed);
+    band(g, T.Torso.F, "#2b2b2b", 0.8, 0.84); band(g, T.Torso.B, "#2b2b2b", 0.8, 0.84);
+    boots(g, shoe, 0.88);
+  });
+}
+/** Superhero tights with tall boots and a belt. */
+export function tights(base: string, boot: string, belt = "#ffd166", seed = 17) {
+  return sheet((g) => {
+    for (const L of LIMBS) { for (const s of SIDES) cloth(g, L[s], base, 0, 0.58, seed); cloth(g, L.U, base); }
+    for (const s of SIDES) cloth(g, T.Torso[s], base, 0.8, 1, seed);
+    band(g, T.Torso.F, belt, 0.8, 0.86); band(g, T.Torso.B, belt, 0.8, 0.86); band(g, T.Torso.L, belt, 0.8, 0.86); band(g, T.Torso.R, belt, 0.8, 0.86);
+    const [fx, fy, fw, fh] = T.Torso.F; g.fillStyle = shade(belt, -0.3); g.fillRect(fx + fw / 2 - 10, fy + fh * 0.8, 20, fh * 0.06); // buckle
+    boots(g, boot, 0.58);
+    for (const L of LIMBS) for (const s of SIDES) band(g, L[s], shade(boot, 0.25), 0.58, 0.62);
+  });
+}
+/** The legs of a baby's onesie, with soft feet. */
+export function onesiePants(base: string, seed = 18) {
+  return sheet((g) => {
+    for (const L of LIMBS) { for (const s of SIDES) { cloth(g, L[s], base, 0, 1, seed); band(g, L[s], "#ffffff", 0.86, 1); } cloth(g, L.U, base); cloth(g, L.D, "#ffffff"); }
+    for (const s of SIDES) cloth(g, T.Torso[s], base, 0.8, 1, seed);
   });
 }
 

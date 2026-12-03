@@ -16,7 +16,7 @@ new ones) point here from their own short AGENTS.md, so improve them here and ev
 | `src/cast/` | characters, wardrobe (Shirt/Pants drawn in code), hair and props, pose clips | per video |
 | `src/world/` | locations, their props, and how weather and daylight apply | per video |
 | `src/direction/` | `performance.ts` (who does what per shot), `camera.ts` (one recipe per shot) | per video |
-| `src/debug/` | Lineup, PoseLab, MaterialBoard, WeatherLab, MapLab (Roblox maps), PlanLab (layout from above) compositions | when adding cast, clips, textures, weather, maps, layout |
+| `src/debug/` | Lineup, PresetLineup (every character preset), PoseLab, MaterialBoard, WeatherLab, MapLab (Roblox maps), PlanLab (layout from above) compositions | when adding cast, clips, textures, weather, maps, layout |
 | `assets/` | Remotion's public folder: `audio/` (generated), `cc0/`, `textures/`, `roblox/` (downloaded, git-ignored), `manifest.json` | via scripts |
 | `scripts/` | docs compiler, voice, setup, asset fetchers, stills, render, preview, checks, new-video | |
 | `.agents/skills/` | how to do each stage well | read the one for the stage you are in |
@@ -27,7 +27,7 @@ new ones) point here from their own short AGENTS.md, so improve them here and ev
 |---|---|---|---|
 | 0 | Overview, defaults the user expects | `viral-short` | — |
 | 1 | Story and shot list | `story` | `docs/story.md` |
-| 2 | Look: cast, places, materials, weather | `look`, `world`, `materials` | `docs/visuals.md`, `src/cast`, `src/world` |
+| 2 | Look: cast, places, materials, weather | `look`, `roblox-items`, `world`, `materials` | `docs/visuals.md`, `src/cast`, `src/world` |
 | 3 | Voice and music | `voice` | `docs/audio.md`, `assets/audio/` |
 | 4 | Assets (optional) | `assets` | `assets/manifest.json`, downloads |
 | 5 | Acting, camera, effects | `camera`, `vfx` | `src/direction`, `src/kit` |

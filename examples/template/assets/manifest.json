@@ -277,6 +277,76 @@
     "blocky": {
       "kind": "default",
       "about": "Roblox's default blocky R15 avatar: characterR15.rbxm, the classic head mesh, the default face and the R15 compositing meshes from the Roblox install, plus its 15 body meshes (assets 1699715537-1699715652)"
+    },
+    "foxEars": {
+      "assetId": 6076612186,
+      "kind": "accessory",
+      "about": "Black Fox Ears (JohnDrinkin): fox-baddie preset"
+    },
+    "foxTail": {
+      "assetId": 5804102871,
+      "kind": "accessory",
+      "about": "Black Fox Tail (PolarCub): fox-baddie preset"
+    },
+    "hairBow": {
+      "assetId": 6201860992,
+      "kind": "accessory",
+      "about": "White Flowy Bow (Ellzd): cute-girl preset"
+    },
+    "nerdGlasses": {
+      "assetId": 11884330,
+      "kind": "accessory",
+      "about": "Nerd Glasses (Roblox): nerd preset"
+    },
+    "readingGlasses": {
+      "assetId": 4197739997,
+      "kind": "accessory",
+      "about": "Reading Glasses (WhoToTrus): grandpa and grandma presets"
+    },
+    "pacifier": {
+      "assetId": 103153123715372,
+      "kind": "accessory",
+      "about": "pacifier (angelsfearme): baby preset"
+    },
+    "heroCape": {
+      "assetId": 5890452566,
+      "kind": "accessory",
+      "about": "Red Void Cape (IDontHaveAUse): superhero preset"
+    },
+    "heroineCape": {
+      "assetId": 9764374800,
+      "kind": "accessory",
+      "about": "White Royal Knight's Cape (DIDIgamedev): superheroine preset"
+    },
+    "villainCape": {
+      "assetId": 9764302228,
+      "kind": "accessory",
+      "about": "Black Royal Knight's Cape (DIDIgamedev): supervillain preset"
+    },
+    "grandpaHair": {
+      "assetId": 5891091101,
+      "kind": "hair",
+      "about": "White Anime Hair (PolarCub): grandpa preset"
+    },
+    "grandmaHair": {
+      "assetId": 6216526940,
+      "kind": "hair",
+      "about": "Loose White Anime Side Buns (bunnexh): grandma preset"
+    },
+    "whiteFoxEars": {
+      "assetId": 4684602091,
+      "kind": "accessory",
+      "about": "Grey Fox Ears (Onigiri_Tsuki): fox-girl preset"
+    },
+    "kitsuneTail": {
+      "assetId": 4524992705,
+      "kind": "accessory",
+      "about": "Kitsune Tail (WhoToTrus): fox-girl preset"
+    },
+    "foxGirlHair": {
+      "assetId": 6413290259,
+      "kind": "hair",
+      "about": "Blonde Flowy Pigtails (simplyalemon): fox-girl preset"
     }
   },
   "packs": {

@@ -26,5 +26,6 @@ export { Plan, polygon, rect, circle, points, inside, intersects } from "./plan.
 export { layer, groundConflicts, checkGround, LAYER_STEP } from "./ground.js";
 export { lightsByLocation } from "./lights.js";
 export { parseStory, parseAudio, checkStory, compileStory, WEATHER_NAMES, LIGHT_PRESET_NAMES } from "./story.js";
+export { CHARACTER_PRESETS, presetGroups, castPreset, parseCast, checkCast } from "./cast.js";
 export { ZONES, captionBand } from "./zones.js";
 export { drawApp, appScreen, APPS, windowFrame, FONTS as UI_FONTS, REPORT_STATUS } from "./ui/index.js";

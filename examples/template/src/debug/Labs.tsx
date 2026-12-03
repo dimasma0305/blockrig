@@ -1,5 +1,6 @@
 // Debug compositions (open them in `npm run studio`, or render a still: npm run stills -- --comp Lineup):
 //   Lineup        the whole cast side by side, turning, with names: check clothes, hair, faces, scale
+//   PresetLineup  every character preset (blockrig/video CHARACTER_PRESETS) in its default face and pose, with names
 //   PoseLab       the hero playing every clip in src/cast/clips.ts, 1.5 s each, with the clip's name
 //   MaterialBoard every texture in src/kit/textures.ts as a swatch with its name
 //   WeatherLab    the street cycling through every weather preset and time of day
@@ -13,6 +14,9 @@ import { useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { applyLook, LOOK, TEXTURES, texture, WEATHER, TIMES, createLighting, createWeather, applyFog, applyWetness, suburbanStreet, Materials, applyCamera, V } from "../kit";
 import { buildCast } from "../cast/characters";
+import { presetPerson, presetPet } from "../cast/presets";
+import { rankTag } from "../cast/props";
+import { CHARACTER_PRESETS, presetGroups } from "blockrig/video";
 import { ALL } from "../cast/clips";
 import { act, place } from "../direction/performance";
 import { useRobloxCast, type RobloxCast } from "../cast/roblox";
@@ -64,6 +68,43 @@ export const Lineup: React.FC<{ roblox?: boolean }> = ({ roblox }) => {
       <div style={{ ...label, bottom: 120, left: 0, right: 0, display: "flex", justifyContent: "space-around", fontSize: 30 }}>{cast.all.map((q) => <span key={q.name}>{q.name}</span>)}</div>
     </AbsoluteFill>
   );
+};
+
+// ---------------------------------------------------------------- PresetLineup
+// every preset, grouped (kids, teens, popular, ... pets), in rows of PRESET_COLS, landscape
+export const PRESET_COLS = 7;
+const PRESET_ORDER = Object.values(presetGroups()).flat(), PET_ASSETS = { models: { dog: ASSETS.models!.dog } };
+function PresetScene({ rb, lib, only, faces = true }: { rb: RobloxCast | null; lib: AssetLibrary; only?: string[]; faces?: boolean }) {
+  const frame = useCurrentFrame(), { fps } = useVideoConfig(), { camera } = useThree();
+  useStage("#2b3445");
+  const chars = useMemo(() => (only ?? PRESET_ORDER).map((name) => {
+    const pet = CHARACTER_PRESETS[name].body === "model";
+    const c = pet ? presetPet(name, lib) : presetPerson(name, rb), tag = rankTag(name, CHARACTER_PRESETS[name].accent ?? "#ffffff");
+    tag.scale.multiplyScalar(1.15);
+    return { name, pet, c: c as any, tag };
+  }), [rb, lib, only]);
+  const cols = only ? only.length : PRESET_COLS, rows = Math.ceil(chars.length / cols), dx = 4.3, dy = 8.4, t = frame / fps;
+  // a toy shelf: each row stands on its own shelf, the names on the shelves' front edges
+  const shelves = useMemo(() => Array.from({ length: rows }, (_, r) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(cols * dx + 1.2, 0.6, 3.4), new THREE.MeshStandardMaterial({ color: "#6b4f3a", roughness: 0.8 }));
+    m.position.set(0, (rows - 1 - r) * dy + 0.9, 0.3); m.receiveShadow = true; m.castShadow = true; return m;
+  }), [rows, cols]);
+  chars.forEach(({ pet, c, tag }, i) => {
+    const col = i % cols, row = Math.floor(i / cols), x = (col - (cols - 1) / 2) * dx, y = (rows - 1 - row) * dy + 1.2; // every row on a shelf, the bottom one too
+    if (pet) { c.object.position.set(x, y, 0); c.object.rotation.set(0, 0.7, 0); lib.pose(c.object, c.clip, t); }
+    else { place(c, x, 0, 0.2 + Math.max(0, t - 1) * 1.2, y); act(c, [{ clip: c.pose }], t, c.preset.face ?? "neutral", y); if (!faces) for (const set of Object.values(c.faceSets ?? {}) as THREE.Object3D[][]) for (const o of set) o.visible = false; } // a turn after 1 s shows backs: capes, tails
+    tag.position.set(x, y - 0.3, 2.15); // on the shelf's front edge
+  });
+  const midY = ((rows - 1) * dy) / 2 + 2.6;
+  // only: a close-up on the named presets' heads (checking hair and face fit)
+  if (only) applyCamera(camera as THREE.PerspectiveCamera, { pos: V(0, 3.4, Math.max(6, cols * dx * 0.75)), target: V(0, 2.6, 0), fov: 30, shake: 0 }, frame);
+  else applyCamera(camera as THREE.PerspectiveCamera, { pos: V(0, midY + 2, 58), target: V(0, midY, 0), fov: 30, shake: 0 }, frame);
+  return <>{shelves.map((m, i) => <primitive key={`s${i}`} object={m} />)}{chars.map(({ name, pet, c, tag }) => <group key={name}><primitive object={pet ? c.object : c.rig.object} /><primitive object={tag} /></group>)}</>;
+}
+// PROPS='{"only":["boy","dad"],"faces":false}': a close-up on those presets, optionally without their face accessories
+export const PresetLineup: React.FC<{ roblox?: boolean; only?: string[]; faces?: boolean }> = ({ roblox, only, faces }) => {
+  const rb = useRobloxCast(!!roblox), lib = useAssetLibrary(PET_ASSETS);
+  return <AbsoluteFill>{rb !== undefined && lib && <Canvas><PresetScene rb={rb} lib={lib} only={only} faces={faces} /></Canvas>}</AbsoluteFill>;
 };
 
 // ---------------------------------------------------------------- PoseLab

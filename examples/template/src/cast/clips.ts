@@ -35,6 +35,8 @@ export const crowdIdle = loop("crowdIdle", 3.2, [
 export const lookUp = hold("lookUp", { Neck: [0.7, 0, 0], UpperTorso: [0.18, 0, 0], LeftUpperArm: [0.1, 0, -0.3], RightUpperArm: [0.1, 0, 0.3] });
 export const slump = hold("slump", { Neck: [-0.55, 0, 0], UpperTorso: [-0.3, 0, 0], LowerTorso: [-0.05, 0, 0], LeftUpperArm: [0.05, 0, -0.05], RightUpperArm: [0.05, 0, 0.05], LeftLowerArm: [0.1, 0, 0], RightLowerArm: [0.1, 0, 0], LeftUpperLeg: [0.1, 0, -0.05], RightUpperLeg: [0.05, 0, 0.05] });
 export const smug = hold("smug", { LeftUpperArm: [0.15, 0, -0.75], RightUpperArm: [0.15, 0, 0.75], LeftLowerArm: [1.3, 0, 0.9], RightLowerArm: [1.3, 0, -0.9], UpperTorso: [0.1, 0.12, 0], Neck: [0.12, -0.15, 0.06], LeftUpperLeg: [0, 0, -0.12], RightUpperLeg: [0, 0, 0.12] });
+// an old person's stoop: back bent, head up to look ahead, knees soft, the right hand low on a cane
+export const stoop = hold("stoop", { UpperTorso: [-0.28, 0, 0], LowerTorso: [-0.06, 0, 0], Neck: [0.3, 0, 0], LeftUpperArm: [0.25, 0, -0.08], RightUpperArm: [0.35, 0, 0.12], RightLowerArm: [0.25, 0, 0], LeftUpperLeg: [0.12, 0, 0], RightUpperLeg: [0.12, 0, 0], LeftLowerLeg: [-0.2, 0, 0], RightLowerLeg: [-0.2, 0, 0] }, "Idle");
 // the pros: laptop raised in the right hand like a weapon, left hand bracing, a wide stance
 export const aim = loop("aim", 0.6, [
   [0, { RightUpperArm: [1.45, 0, 0.15], RightLowerArm: [0.35, 0, 0], LeftUpperArm: [1.2, 0, -0.35], LeftLowerArm: [0.9, 0, 0.3], UpperTorso: [-0.08, 0.15, 0], Neck: [0.08, -0.1, 0], LeftUpperLeg: [0.25, 0, -0.18], RightUpperLeg: [-0.2, 0, 0.18], LeftLowerLeg: [-0.25, 0, 0] }],

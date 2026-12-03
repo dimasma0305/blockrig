@@ -20,6 +20,8 @@ export interface RobloxCast {
 export function loadRobloxCast(io: { bytes(path: string): Promise<Uint8Array>; image(path: string): Promise<any>; cast?: object | string; decodeUnion?: (bytes: Uint8Array) => any }): Promise<RobloxCast>;
 /** The skin tone a face accessory's painted plate was made for ("#rrggbb"), or null. Needs a browser canvas. */
 export function facePlate(img: CanvasImageSource & { width: number; height: number }): string | null;
+/** The face texture with its bare plate (texels within `tolerance` of `plate`) made transparent, so the head under the shell shows and hair covers it. Needs a browser canvas; else returns `img`. */
+export function clearPlate(img: any, plate: string | null | undefined, tolerance?: number): any;
 
 /** Roblox's default avatar in a loaded cast, or null. */
 export function defaultAvatar(rb: RobloxCast | null | undefined): RobloxBody | null;

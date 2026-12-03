@@ -155,3 +155,66 @@ export function rankTag(text: string, colour = "#00e5ff") {
 function roundRect(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
   g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath();
 }
+
+// ---- accessories for the character presets (blockrig/video CHARACTER_PRESETS; src/cast/presets.ts) ----
+// Each is built in its Roblox attachment's frame: HatAttachment = top of the head, FaceFrontAttachment = front of the
+// head at eye height (front is -Z), NeckAttachment = top of the torso, WaistBackAttachment = back of the waist (+Z),
+// RightGripAttachment = the palm. Stand-ins until a video downloads catalog ones (assets/manifest.json "roblox").
+const mat = (colour: string, o: THREE.MeshStandardMaterialParameters = {}) => new THREE.MeshStandardMaterial({ color: colour, roughness: 0.7, ...o });
+const put = (mesh: THREE.Mesh, x: number, y: number, z: number, rx = 0, ry = 0, rz = 0) => { mesh.position.set(x, y, z); mesh.rotation.set(rx, ry, rz); return outlined(mesh, 0.02); };
+/** Fox ears: two pointed ears with pale insides, above the hair. */
+export function foxEars(colour: string) {
+  const g = new THREE.Group();
+  for (const s of [-1, 1]) {
+    const ear = new THREE.Group(); ear.position.set(s * 0.42, 0.22, 0.05); ear.rotation.set(-0.1, 0, -s * 0.28); g.add(ear);
+    ear.add(put(new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.62, 4), mat(colour)), 0, 0.3, 0, 0, Math.PI / 4));
+    const inner = new THREE.Mesh(new THREE.ConeGeometry(0.17, 0.4, 4), mat("#fff1e0")); inner.position.set(0, 0.24, -0.12); inner.rotation.y = Math.PI / 4; ear.add(inner);
+    const tip = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.2, 4), mat("#2b1a10")); tip.position.set(0, 0.55, 0); tip.rotation.y = Math.PI / 4; ear.add(tip);
+  }
+  return g;
+}
+/** A big fox tail curling up behind the waist, with a white tip. */
+export function foxTail(colour: string) {
+  const g = new THREE.Group(), segs: [number, number, number, number, number, string][] = [
+    [0.22, 0.34, 0.0, 0.05, 0.35, colour], [0.34, 0.44, 0.05, 0.3, 0.85, colour], [0.4, 0.46, 0.15, 0.75, 1.2, colour], [0.34, 0.4, 0.2, 1.25, 1.35, colour], [0.24, 0.3, 0.22, 1.7, 1.3, "#fff6ea"]];
+  for (const [r0, r1, x, y, z, c] of segs) { const m = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 1), mat(c, { flatShading: true })); m.scale.set(r1, r0 + r1, r1); g.add(put(m, x, y, z)); }
+  return g;
+}
+/** A cape hanging from the shoulders down the back, flaring out a little, with a collar. */
+export function cape(colour: string) {
+  const g = new THREE.Group(), m = mat(colour, { roughness: 0.55, side: THREE.DoubleSide });
+  const cloth = new THREE.Mesh(new THREE.BoxGeometry(2.0, 2.7, 0.08), m); cloth.geometry.translate(0, -1.35, 0);
+  g.add(put(cloth, 0, 0.05, 0.62, 0.16));
+  for (const s of [-1, 1]) g.add(put(new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.12, 0.9), m), s * 0.62, 0.02, 0.15, 0, 0, s * -0.15)); // over the shoulders
+  return g;
+}
+/** A domino mask around the eyes, with ties at the back. */
+export function mask(colour: string) {
+  const g = new THREE.Group(), m = mat(colour, { roughness: 0.4 });
+  for (const s of [-1, 1]) { const rim = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.08, 6, 6), m); rim.scale.set(1.25, 0.9, 1); g.add(put(rim, s * 0.27, 0.0, -0.1)); }
+  g.add(put(new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.1, 0.08), m), 0, 0.02, -0.12));
+  for (const s of [-1, 1]) g.add(put(new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.12, 1.1), m), s * 0.64, 0, 0.45));
+  return g;
+}
+/** A big bow on top of the head, a little to one side. */
+export function bow(colour: string) {
+  const g = new THREE.Group(), m = mat(colour, { roughness: 0.5 });
+  for (const s of [-1, 1]) g.add(put(new THREE.Mesh(new THREE.ConeGeometry(0.26, 0.5, 4), m), 0.3 + s * 0.27, 0.12, -0.1, 0, Math.PI / 4, s * Math.PI / 2));
+  g.add(put(new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.2, 0.18), m), 0.3, 0.12, -0.1));
+  return g;
+}
+/** A pacifier in front of the mouth. */
+export function pacifier(colour: string) {
+  const g = new THREE.Group();
+  const shield = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.06, 16), mat(colour, { roughness: 0.3 })); shield.scale.set(1.3, 1, 0.8); g.add(put(shield, 0, -0.42, -0.08, Math.PI / 2));
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.035, 6, 16), mat("#ffffff", { roughness: 0.3 })); g.add(put(ring, 0, -0.46, -0.16));
+  return g;
+}
+/** A walking cane held in the right hand, reaching to the floor. Built in the grip's frame: RightGripAttachment is
+ * turned -90 degrees about X (Roblox's default grip), so its -Z points down the arm towards the floor. */
+export function cane(colour: string) {
+  const g = new THREE.Group(), m = mat(colour, { roughness: 0.5 });
+  g.add(put(new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 2.2, 8), m), 0, 0, -1.0, Math.PI / 2));
+  const hook = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.06, 6, 12, Math.PI), m); g.add(put(hook, 0, -0.18, 0.1, 0, Math.PI / 2, Math.PI / 2));
+  return g;
+}

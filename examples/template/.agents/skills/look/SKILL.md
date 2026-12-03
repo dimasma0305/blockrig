@@ -41,13 +41,35 @@ Woman Face) whose expressions come from FaceControls (`facsExpression("sad")`), 
 official hair, classic shirts and pants. `npm run roblox`; renders use them by default. The drawn wardrobe and procedural hair below are the fallback for videos
 that will be published or committed, where catalog items can't be used.
 
+## Presets first
+
+For a common type of character, name a ready-made preset in the Cast table's Preset column instead of building one
+(`blockrig/video` `CHARACTER_PRESETS`): `boy`, `girl`, `nerd`, `teen-boy`, `teen-girl`, `popular-boy`, `popular-girl`,
+`cute-girl`, `fox-girl`, `fox-baddie`, `noob`, `dad`, `mom`, `grandpa`, `grandma`, `baby`, `superhero`, `superheroine`,
+`supervillain`, `dog`. Default face, Pose, Skin and Accent columns override the preset; "–" means the video builds that
+character itself.
+
+| Id | Preset | Default face | Accent |
+|---|---|---|---|
+| vixen | fox-baddie | smug | #ff7b00 |
+
+`npm run docs` copies the rows into story.json (`story.cast`, checked: unknown presets and faces fail);
+`buildPresets(story.cast, rb, lib)` (src/cast/presets.ts) gives `{ people, pets }` by id, and each person's `preset.face`
+and `pose` clip are its defaults for `act()`. See them all: `npm run stills -- --comp PresetLineup`. Presets use the
+manifest's catalog items where they name them (hair, clothes, faces, fox ears and kitsune tails, capes, glasses, the
+bow, the pacifier, grey hair). The rest (masks, the cane, some outfits) are drawn stand-ins until a catalog item is
+found: follow the `roblox-items` skill (any price, premium UGC included) and add it under the preset's key.
+Pets are glTF models (no rig).
+
+## Building a character
+
 A bare rig is flat-coloured blocks. Every character gets five layers (all in `src/cast/`), recorded in the Cast
 table of `docs/visuals.md` first.
 
 1. **Body** — Roblox's own default blocky R15 avatar for everyone, girls too: `"blocky": { "kind": "default" }` in assets/manifest.json (its body meshes, classic head and clothing compositing, from the Roblox install and asset delivery; `npm run roblox`). `person()` builds it `strict`, so a part BlockRig would draw itself is an error, not a stand-in. Kids: Roblox body scales (`scale: { height: 0.9, width: 0.75, depth: 0.75 }`), not other shapes. A catalog body (`"kind": "body"`, ROBLOX Girl, Rthro...) only for a character that asks for one. Skin tones from `SKINS`. (Without Roblox items, `--no-roblox`, the drawn blocky fallback stands in.)
-2. **Clothes as Roblox templates** — `src/cast/wardrobe.ts` paints 585×559 Shirt/Pants canvases (`clothing: { shirt, pants }`), composited by BlockRig like Roblox. Garments: `hoodie(base, accent, logo, seed, back)`, `teamJacket`, `chefJacket`, `uniformShirt`, `tee(base, print)`, `cargo`, `jeans`, `shorts`; `shoes()` draws sneakers. Shade and grain every face; flat fills look untextured.
+2. **Clothes as Roblox templates** — `src/cast/wardrobe.ts` paints 585×559 Shirt/Pants canvases (`clothing: { shirt, pants }`), composited by BlockRig like Roblox. Garments: `hoodie(base, accent, logo, seed, back)`, `teamJacket`, `chefJacket`, `uniformShirt`, `tee(base, print)`, `crop`, `jacket`, `polo`, `cardigan`, `onesie`, `suit`, `cargo`, `jeans`, `shorts`, `skirt`, `slacks`, `tights`, `onesiePants`; `shoes()` draws sneakers. Shade and grain every face; flat fills look untextured.
 3. **Hair** — `hair(style, colour, { streak, seed, tie })`: messy, swept, spiky, slick, pigtails, bun, afro, buzz. Root-to-tip gradient + outline. A streak or tie colour = identity.
-4. **Accessories by attachment** (as in Roblox) — `rig.attachTo(obj, "HatAttachment" | "HairAttachment" | "FaceFrontAttachment" | "BodyBackAttachment", offset)`: caps, headphones, glasses, visors, backpacks.
+4. **Accessories by attachment** (as in Roblox) — `rig.attachTo(obj, "HatAttachment" | "HairAttachment" | "FaceFrontAttachment" | "BodyBackAttachment", offset)`: caps, headphones, glasses, visors, backpacks; `foxEars`, `foxTail` (WaistBackAttachment), `cape` (NeckAttachment), `mask`, `bow`, `pacifier`, `cane` (RightGripAttachment).
 5. **Held props by weld** — `rig.weld(obj, "RightHand", { c0 })`. Hands reach exact points with `rig.addIKControl({ type: "Position", chainRoot, endEffector, pole })`.
 
 Wrap every prop in `outlined()` so it matches the rig's outline. Layered clothing (`addLayeredClothing`) hides the

@@ -3,7 +3,7 @@
 import { Composition, Folder, Sequence } from "remotion";
 import { Video, type VideoProps } from "./Video";
 import { T, FPS, WIDTH, HEIGHT, TOTAL_FRAMES } from "./story";
-import { Lineup, PoseLab, MaterialBoard, WeatherLab, POSE_SECONDS, WEATHER_SECONDS, WEATHER_PRESET_COUNT, MapLab, MAP_SECONDS, PlanLab } from "./debug/Labs";
+import { Lineup, PresetLineup, PoseLab, MaterialBoard, WeatherLab, POSE_SECONDS, WEATHER_SECONDS, WEATHER_PRESET_COUNT, MapLab, MAP_SECONDS, PlanLab } from "./debug/Labs";
 import { ALL } from "./cast/clips";
 import { Sandbox, SANDBOX_DEFAULTS } from "./debug/Sandbox";
 
@@ -22,6 +22,7 @@ export const RemotionRoot: React.FC = () => (
         calculateMetadata={({ props }) => { const s = T.byId(props.shot) ?? T.SHOTS[0]; return { durationInFrames: Math.max(1, s.endFrame - s.startFrame) }; }} />
       <Composition id="Sandbox" component={Sandbox} durationInFrames={FPS * 30} fps={FPS} width={WIDTH} height={HEIGHT} defaultProps={SANDBOX_DEFAULTS} />
       <Composition id="Lineup" component={Lineup} durationInFrames={FPS * 4} fps={FPS} width={WIDTH} height={HEIGHT} />
+      <Composition id="PresetLineup" component={PresetLineup} durationInFrames={FPS * 4} fps={FPS} width={1920} height={1080} defaultProps={{ roblox: true }} />
       <Composition id="PoseLab" component={PoseLab} durationInFrames={Math.round(FPS * POSE_SECONDS * Object.keys(ALL).length)} fps={FPS} width={WIDTH} height={HEIGHT} />
       <Composition id="MaterialBoard" component={MaterialBoard} durationInFrames={1} fps={FPS} width={WIDTH} height={HEIGHT} />
       <Composition id="WeatherLab" component={WeatherLab} durationInFrames={Math.round(FPS * WEATHER_SECONDS * WEATHER_PRESET_COUNT)} fps={FPS} width={WIDTH} height={HEIGHT} />

@@ -17,6 +17,7 @@
 import { FACS_EXPRESSIONS } from "../facs.js";
 import { EMOTION_NAMES } from "../voice/takes.js";
 import { TIMES } from "./lighting.js";
+import { parseCast, checkCast } from "./cast.js";
 
 export const WEATHER_NAMES = ["clear", "overcast", "fog", "drizzle", "rain", "storm", "snow", "blizzard", "lightning"];
 export const LIGHT_PRESET_NAMES = ["day", "golden", "night", "indoor", "studio"];
@@ -106,11 +107,19 @@ export function checkStory(story, o = {}) {
   return { errors, warnings, words: total };
 }
 
-/** Both documents -> `{ story, errors, warnings }` (the story object createTimeline and the voice scripts read). */
+/**
+ * Both documents -> `{ story, errors, warnings }` (the story object createTimeline and the voice scripts read). With
+ * `o.visuals` (docs/visuals.md), the Cast rows that name a character preset become `story.cast` and are checked
+ * (`o.poses`: the video's clip names, for the Pose column).
+ */
 export function compileStory(storyMd, audioMd = "", o = {}) {
   const { front, shots, errors: parseErrors } = parseStory(storyMd), { voice, music } = parseAudio(audioMd);
   const [width, height] = (front.size ?? "1080x1920").split("x").map(Number);
   const story = { title: front.title ?? "Untitled", slug: front.slug ?? "video", fps: Number(front.fps ?? 60), width, height, voice, music, shots };
   const { errors, warnings, words: w } = checkStory(story, o);
+  if (o.visuals) { // only videos whose cast names a preset get story.cast (the others' story.json stays as it was)
+    const cast = parseCast(o.visuals);
+    if (cast.length) { story.cast = cast; errors.push(...checkCast(cast, { expressions: o.expressions, poses: o.poses }).errors); }
+  }
   return { story, errors: [...parseErrors, ...errors], warnings, words: w };
 }

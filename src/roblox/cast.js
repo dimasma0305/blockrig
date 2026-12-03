@@ -31,6 +31,29 @@ export function facePlate(img) {
 }
 
 /**
+ * A face accessory is a shell around the whole head, a little larger than it: where its plate is bare skin, the
+ * shell pokes out through the hair (hair is modelled around the head, not around the shell). The character wears the
+ * plate's skin (see facePlate), so the plate's skin texels are made transparent: the shell keeps only what is painted
+ * on it (eyes, brows, mouth, blush) and the head under it shows, covered by the hair like Roblox draws it.
+ * Returns a canvas (or the image unchanged without a 2D canvas or a plate).
+ */
+export function clearPlate(img, plate, tolerance = 26) {
+  if (!plate || typeof document === "undefined") return img;
+  const cv = document.createElement("canvas"); cv.width = img.width; cv.height = img.height;
+  const g = cv.getContext("2d"); if (!g) return img; g.drawImage(img, 0, 0);
+  const d = g.getImageData(0, 0, cv.width, cv.height), px = d.data, n = parseInt(plate.slice(1), 16);
+  const pr = (n >> 16) & 255, pg = (n >> 8) & 255, pb = n & 255;
+  for (let i = 0; i < px.length; i += 4) {
+    if (px[i + 3] < 8) continue;
+    const e = Math.max(Math.abs(px[i] - pr), Math.abs(px[i + 1] - pg), Math.abs(px[i + 2] - pb));
+    if (e <= tolerance) px[i + 3] = 0; // bare plate: the head shows
+    else if (e <= tolerance * 2) px[i + 3] = Math.min(px[i + 3], Math.round(255 * (e - tolerance) / tolerance)); // soft edge
+  }
+  g.putImageData(d, 0, 0);
+  return cv;
+}
+
+/**
  * @param {{ bytes: (path: string) => Promise<Uint8Array>, image: (path: string) => Promise<any>, cast?: object|string, decodeUnion?: (bytes: Uint8Array) => any }} io
  *   bytes / image read a file by its cast.json path (relative to the assets folder); cast: the parsed cast.json, or its
  *   path (default "roblox/cast.json"); decodeUnion: turns a union asset into a mesh (blockrig's union decoder)
@@ -55,8 +78,8 @@ export async function loadRobloxCast({ bytes, image, cast = "roblox/cast.json", 
       out.maps[name] = { data: JSON.parse(new TextDecoder().decode(await bytes(c.data))), meshes, images, unions };
     } else if (c.kind === "shirt" || c.kind === "pants") out.clothing[name] = await image(c.template);
     else if (c.kind === "face") {
-      const img = await image(c.texture), t = new THREE.Texture(img); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.needsUpdate = true;
-      out.faces[name] = { mesh: parseMesh(await bytes(c.mesh)), map: t, attachment: c.attachment, plate: facePlate(img), scale: c.scale, offset: c.offset };
+      const img = await image(c.texture), plate = facePlate(img), t = new THREE.Texture(clearPlate(img, plate)); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.needsUpdate = true;
+      out.faces[name] = { mesh: parseMesh(await bytes(c.mesh)), map: t, attachment: c.attachment, plate, scale: c.scale, offset: c.offset };
     } else if (c.kind === "decal") out.decals[name] = await image(c.image);
     else if (c.kind === "animation") out.animations[name] = robloxClip(parseRbxm(await bytes(c.file)), { name, loop: c.loop, speed: c.speed, priority: c.priority });
     else if (c.kind === "body") {

@@ -26,7 +26,7 @@ cd examples/template
 npm run new -- ../my-video "My Video" && cd ../my-video && npm install
 ```
 
-1. **Story:** `docs/story.md` holds the hook, the twist and one line per shot: what happens, a camera note in plain words ("close on her", "over my shoulder onto her"), `speaker:`, `note:`, lighting. `docs/visuals.md` covers the cast and places, `docs/audio.md` the voices and music.
+1. **Story:** `docs/story.md` holds the hook, the twist and one line per shot: what happens, a camera note in plain words ("close on her", "over my shoulder onto her"), `speaker:`, `note:`, lighting. `docs/visuals.md` covers the cast and places, `docs/audio.md` the voices and music. A cast row can name a ready-made character in its Preset column (`| vixen | fox-baddie | smug |`): `fox-girl`, `fox-baddie`, `popular-girl`, `grandpa`, `baby`, `superhero`, `dog` and the rest of `CHARACTER_PRESETS`; the template's `PresetLineup` composition shows them all.
 2. **Voice:** `npm run voice` voices every line offline in Node, one voice per character. Speech recognition checks each take, and the word timings set shot lengths and captions. `npm run check` checks words and pace.
 3. **Assets:** `npm run roblox` downloads the video's [Roblox items](#a-videos-roblox-items) (Roblox's default avatar, catalog clothing and hair, animations and emotes, Toolbox props and maps) through your signed-in browser; `npm run assets` adds CC0 skies and textures, `npm run pack -- bundle:356 rthro` [whole packs](#roblox-packs-by-id). All of them stay out of git.
 4. **Review:** `npm run stills` gives one frame per shot and a contact sheet. `npm run collide` runs the [staging check](#shots-and-staging) (cameras in walls, hidden faces, characters inside furniture or each other, floating or sunk).
@@ -89,6 +89,7 @@ ESM with TypeScript types. `three` is the only required peer dependency; the Rem
 | boards, images | `panel`, `text`, `pic`, `videoCard`, `browserWindow`, `banner`, `poster`, `standee`, `loadImages` | Drawn screens, signs and cut-outs with real images. |
 | plan, ground | `Plan`, `rect`, `circle`, `polygon`, `layer`, `checkGround` | 2D layout with keep-out zones; flicker-free ground layers. |
 | story | `compileStory`, `checkStory`, `parseStory`, `parseAudio` | Compiles `docs/story.md` and `docs/audio.md`, and catches broken shots before any voice or render time. |
+| cast | `CHARACTER_PRESETS`, `castPreset`, `parseCast`, `checkCast`, `presetGroups` | Ready-made characters (kids, teens, popular kids, a fox baddie, grown-ups, grandparents, a baby, superheroes, a dog) a `docs/visuals.md` Cast row names in its Preset column. BlockRig extra. |
 
 </details>
 
