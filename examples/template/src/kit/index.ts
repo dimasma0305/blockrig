@@ -10,7 +10,7 @@ export {
   LOOK, applyLook, avatarAmbient, TIMES, daylight, mixDaylight, createLighting,
   buildRobloxMap, surfaceOf, restOn,
   panel, pic, coverFit, videoCard, browserWindow, banner, poster, standee, loadImages,
-  drawApp, appScreen, APPS,
+  drawApp, appScreen, APPS, appDevice, holdDevice, appScreenOn, DEVICES,
   Plan, rect, circle, polygon, points, inside, layer, checkGround, groundConflicts, LAYER_STEP, lightsByLocation,
 } from "blockrig/video";
 export type {

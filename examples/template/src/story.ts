@@ -5,7 +5,7 @@ import story from "./generated/story.json";
 import timings from "../assets/audio/timings.json";
 import { createTimeline, parseWeather, mixWeather, daylight, mixDaylight, type Shot, type StoryFile, type Timings } from "./kit";
 
-// The render scripts pass the current story data as input props (scripts/bundle.mjs withStory), so a cached bundle
+// The render scripts pass the current story data as input props (blockrig/src/cli/bundle.mjs withStory), so a cached bundle
 // built from older data renders the current story: a re-voice or a story edit needs no new bundle. Studio and the
 // CLI use the files imported above.
 const live = (getInputProps() as { storyData?: { story: unknown; timings: unknown } }).storyData;

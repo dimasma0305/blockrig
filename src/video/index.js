@@ -28,4 +28,4 @@ export { lightsByLocation } from "./lights.js";
 export { parseStory, parseAudio, checkStory, compileStory, WEATHER_NAMES, LIGHT_PRESET_NAMES } from "./story.js";
 export { CHARACTER_PRESETS, presetGroups, castPreset, parseCast, checkCast } from "./cast.js";
 export { ZONES, captionBand } from "./zones.js";
-export { drawApp, appScreen, APPS, windowFrame, FONTS as UI_FONTS, REPORT_STATUS } from "./ui/index.js";
+export { drawApp, appScreen, APPS, windowFrame, FONTS as UI_FONTS, REPORT_STATUS, appDevice, holdDevice, appScreenOn, DEVICES } from "./ui/index.js";

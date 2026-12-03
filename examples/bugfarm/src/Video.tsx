@@ -25,7 +25,7 @@ import { GlitchCut } from "./kit";
 const SPEAKER_TAGS = speakersOf(T);
 // the framing check (blockrig/video checkFraming): the shot's speaker must be on screen, clear of the captions, big
 // enough and facing the camera; in a narrated shot, the faces it names on screen and facing it. Each problem is printed once per
-// shot as "[framing] s04 hero: away (...)": scripts/stills.mjs and render.mjs show them
+// shot as "[framing] s04 hero: away (...)": blockrig/src/cli/stills.mjs and render.mjs show them
 const framingSeen = new Set<string>();
 function checkShotFraming(shot: any, p: number, cast: any, world: any, camera: THREE.PerspectiveCamera) {
   const who = (id: string) => (id === "me" ? cast.hero : cast[id]);
@@ -69,7 +69,7 @@ function Scene({ lib, rb, rapier, post = true, cam }: { lib: AssetLibrary; rb: R
   fx?.set({ bloom: shot.location === "nursery" ? 0 : POST_DEFAULTS.bloom });
   const state = perform(shot, local, p, cast, world);
   // clocks and seeds from the shot itself (shotClock), not from where it sits in the video: a re-voiced line before it
-  // moves it but does not change its frames, so its cached segment stays valid (scripts/render.mjs)
+  // moves it but does not change its frames, so its cached segment stays valid (blockrig/src/cli/render.mjs)
   const clock = shotClock(shot, local);
   for (const q of cast.all) q.rig.object.updateMatrixWorld(true);
   const view = cam ? { pos: new THREE.Vector3(...cam.pos), target: new THREE.Vector3(...cam.target), fov: cam.fov ?? 50, shake: 0 } : cameraFor(shot, p, local, cast, world);

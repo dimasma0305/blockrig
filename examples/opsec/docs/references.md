@@ -23,5 +23,5 @@ lines jump 30-50% above the narrator's median pitch; the narrator sits around 19
 
 How to measure a reference: download its audio only with the user's OK (`python -m yt_dlp -f "bestaudio[ext=m4a]"
 -o "out/ref/<id>.%(ext)s" <url>`; out/ is git-ignored, never commit it), then run
-`~/.venvs/chatterbox/Scripts/python scripts/voice/analyze_ref.py out/ref/*.m4a` and `... --ours` for ours: per
+`~/.venvs/chatterbox/Scripts/python node_modules/blockrig/src/cli/voice/analyze_ref.py out/ref/*.m4a` and `... --ours` for ours: per
 sentence words per minute, median pitch, pitch movement in semitones, and the pause before it.

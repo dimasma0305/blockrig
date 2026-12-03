@@ -8,7 +8,8 @@ import { facsLive, gestures, clips as BR } from "blockrig";
 import { robloxLayer as swapRoblox } from "blockrig/roblox";
 import timings from "../../assets/audio/timings.json";
 import type { Shot } from "../kit";
-import { easeInOut } from "blockrig/video";
+import { easeInOut, holdDevice } from "blockrig/video";
+import { appSpec } from "../world/apps";
 import * as C from "../cast/clips";
 import type { Cast, Person } from "../cast/characters";
 import { LOCATIONS, type World } from "../world/World";
@@ -484,9 +485,7 @@ function performOpsec(shot: Shot, local: number, p: number, cast: Cast, world: W
   // a phone held up to show its screen (the post), its picture on the phone's face
   const showPhone = (q: Person, key: string) => {
     P.phone.visible = false; const gs = gestured.get(q); if (gs) { gestured.set(q, null); poseAt(q.rig, gs.layers.map(robloxLayer), gs.t); if (gs.contacts.length) groundRig(q.rig, gs.ground, gs.contacts); }
-    q.rig.object.updateMatrixWorld(true); q.rig.jointPosition("RightHand", tmp);
-    const sc = world.phoneScreen, ry = q.rig.object.rotation.y; sc.visible = true; sc.set(key, p);
-    sc.position.copy(tmp).add(V(0, 1.05, 0)).add(V(Math.sin(ry), 0, Math.cos(ry)).multiplyScalar(0.7)); sc.rotation.set(0, ry, 0);
+    const spec = appSpec(key); if (spec) world.phoneScreen.show(spec, p); holdDevice(world.phoneScreen, q.rig, { toward: "camera" }); // blockrig/video
   };
   switch (id) {
     // ---- the street: everyone on a phone or a laptop, a level over every head
@@ -643,7 +642,7 @@ function performFarm(shot: Shot, local: number, p: number, cast: Cast, world: Wo
       park(0, O.kid.clone().add(V(-1.5, 0, -4)), -0.5);
       stand(kid, O.kid.clone().add(V(1.2, 0, 1.5)), -0.35, [{ clip: C.idle }, { clip: C.cheer, fade: 0.15 }], faceOf(shot, "hero", "laugh"));
       kid.rig.object.updateMatrixWorld(true); kid.rig.jointPosition("RightHand", tmp); F.heldBug.visible = true; F.heldBug.position.copy(tmp).add(V(0, 0.7, 0));
-      held(world.farm.cheque, kid, "PAYOUT", 0.45, 1.2, 0.45); // his phone: the bounty awarded
+      world.farm.cheque.show(appSpec("PAYOUT")!, p); holdDevice(world.farm.cheque, kid.rig, { hand: "UpperTorso", up: 0.45, out: 1.2, side: 0.45 }); // his phone (blockrig/video): the bounty awarded
       out.confetti = { at: kid.rig.object.position.clone(), t: local };
       break;
     }

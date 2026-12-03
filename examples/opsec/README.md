@@ -53,7 +53,7 @@ golden hour, a lone rain cloud, and an expressive narrator with an emotion per l
 | `src/cast`, `src/world`, `src/direction` | this video's characters, places, acting and camera |
 | `src/debug/` | debug compositions |
 | `assets/` | Remotion public folder: generated audio, downloads (git-ignored), `manifest.json` |
-| `scripts/` | docs compiler, voice engines and setup, asset and Roblox fetchers, stills, render, preview, checks, new-video |
+| `npx blockrig <command>` | docs compiler, voice engines and setup, asset and Roblox fetchers, stills, render, preview, checks, new video (BlockRig `src/cli`; the npm scripts call it) |
 | `.agents/skills/` | one skill per stage, for coding agents ([`AGENTS.md`](AGENTS.md) is the entry point) |
 
 Everything committed is original (MIT). Downloads are never committed; `assets/credits.json` lists each one's source

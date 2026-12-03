@@ -16,7 +16,7 @@ size: 1080x1920
 - **The cute character:** xorQueen wears an anime dynamic head (gold eyes, brown wolf cut): she blinks, glances and talks (blockrig facsLive); I keep the template faces, swapped per line.
 
 <!--
-How to write a shot (scripts/docs.mjs compiles this file into src/generated/story.json):
+How to write a shot (blockrig/src/cli/docs.mjs compiles this file into src/generated/story.json):
 
 ### <id> · <location>
 > Narration, one or two sentences. Leave the quote out for a silent shot, and give it a "min".

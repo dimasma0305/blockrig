@@ -32,6 +32,8 @@ npm run new -- ../my-video "My Video" && cd ../my-video && npm install
 4. **Review:** `npm run stills` gives one frame per shot and a contact sheet. `npm run collide` runs the [staging check](#shots-and-staging) (cameras in walls, hidden faces, characters inside furniture or each other, floating or sunk).
 5. **Render:** `npm run render` writes `out/<slug>.mp4` (1080×1920, voice, music, captions) and prints a framing line for any face that is hidden, off screen or under the captions.
 
+The npm scripts are the `blockrig` command (`npx blockrig help`), which lives in the library: videos carry no scripts of their own.
+
 `npm run make` runs everything up to collide and writes `out/report.html`; add `-- --render` to render as well. Renders are cached per shot: no change takes 3 s, and one re-voiced or rewritten line takes about 25 s (168 s before). Only lines whose text, voice or mood changed are voiced again.
 
 ## Made with BlockRig
@@ -64,6 +66,7 @@ ESM with TypeScript types. `three` is the only required peer dependency; the Rem
 | `blockrig/roblox` | **A video's Roblox items, Roblox-only:** `loadRobloxCast` (hair, faces, clothing, dynamic heads, body bundles, Roblox's default avatar, maps and props with their unions, decals, animations), `avatarRig` (strict rigs from Roblox meshes only), `ROBLOX_ANIMATIONS` / `robloxLayer` (Roblox animations for your clip names). `blockrig/roblox/fetch` downloads them in Node from one manifest. |
 | `blockrig/remotion` | **2D layers:** word-synced captions with speaker tags, soundtrack, vignette, glitch and flash cuts, debug overlay. `blockrig/remotion/post` adds N8AO, bloom, SMAA and ACES. |
 | `blockrig/voice` | **Narration decisions:** moods, take judging, pauses, pitch and pace checks. No dependencies; the video runs the models and ffmpeg. |
+| `blockrig` (command) | **The pipeline:** `npx blockrig docs | voice | music | check | stills | collide | render | make | preview | assets | roblox | pack | new`, run inside a video project. Music is original and synthesized: `npx blockrig music` lists the themes, ten of them written 8-bar earworm hooks in sounds familiar from viral Roblox shorts, arranged with [scribbletune](https://github.com/scribbletune/scribbletune), played on BlockRig's own synths and made as seamless loops that repeat under each section (each also as `<theme>-hook`, tune forward, and `<theme>-bed`, no tune). Every video's npm scripts call it, so a fix reaches every video; Remotion and the voice models load from the video's own `node_modules`. |
 | `blockrig/pack` | **Whole Roblox packs by id** (`bundle:356`, `user:Roblox`, `outfit:<id>`, `asset:<id>`), cached once per machine (`blockrig/pack/cache`) and turned into rig parts, accessories, clothing, clips or a map. |
 | `blockrig` | **The characters underneath:** R15/R6 rigs, Roblox `.mesh` / `.rbxm` / `.rbxmx` readers, layered clothing, accessories, welds and tools, faces (Decals, FACS), the Animator, IK. See [Characters](#characters). |
 
@@ -81,7 +84,7 @@ ESM with TypeScript types. `three` is the only required peer dependency; the Rem
 | pose | `poseAt`, `groundRig`, `FEET`, `KNEEL`, `SEAT`, `ON_SEAT` | Frame-pure posing with the Animator; feet or hips on a surface. |
 | place, surfaces | `surfaces`, `placeOn`, `surfaceOf`, `restOn` | Characters rest on what is under them (raycast), sinking into beds and sofas. |
 | face, mouth | `liveFace`, `mouthSet`, `gazeToward`, `MOUTH_FALLBACK`, `paintedMouth`, `paintedFace`, `faceState`, `MOUTH_SIZE` | Talking, blinking faces that look at whoever they talk to. |
-| ui | `drawApp`, `appScreen`, `APPS`, `windowFrame`, `UI_FONTS`, `REPORT_STATUS` | Screens that look like the real thing: desktops, terminals, browsers, phones, chats and social media ([Screens](#screens)). |
+| ui | `drawApp`, `appScreen`, `appDevice`, `holdDevice`, `appScreenOn`, `DEVICES`, `APPS`, `windowFrame`, `UI_FONTS`, `REPORT_STATUS` | Screens that look like the real thing (desktops, terminals, browsers, phones, chats, social media, bug bounty), and the devices that show them in the scene ([Screens](#screens)). |
 | props, screens | `robloxProp`, `decalPoster`, `screenSurface`, `fitToScreen` | Roblox props at a real-world size, decals as posters, and content drawn on a device's own screen. |
 | lighting, lights | `createLighting`, `TIMES`, `daylight`, `mixDaylight`, `LOOK`, `applyLook`, `avatarAmbient`, `HAZE`, `applyHaze`, `sunbeam`, `lightsByLocation` | Sky, sun, fill, times of day that blend across a shot; lamps on only where the camera is. |
 | robloxMap | `buildRobloxMap`, `partGeometry`, `facePlane`, `materialLook`, `swallowingUnions`, `trimUnion` | Draws Toolbox maps (parts, wedges, MeshParts, unions, Decals, lights), merged per material, with collider boxes. |
@@ -154,18 +157,19 @@ Every screen in a video (a laptop, a phone, a monitor, a billboard) can show a r
 - **Terminals:** `terminal` with the real prompt and chrome per system: Windows Terminal with PowerShell or cmd, macOS Terminal with zsh, GNOME Terminal with bash.
 - **Browsers:** `chrome`, `edge`, `firefox`, `safari`, each with its own tabs, toolbar and address bar; the page is another spec or your own drawing.
 - **Phones:** `iphone`, `android` (status bar, Dynamic Island, home indicator) around any app, plus `camera` (the selfie view, photo or recording), `lockscreen` (notifications) and `call` (incoming, voice or video).
+- **Devices in the scene:** `appDevice("iphone" | "android" | "tablet" | "laptop" | "monitor" | "tv", spec)` is a real-size device with its bezel showing the app (a phone wraps the app in its system bars), `holdDevice(device, rig, { toward: "camera" | "self" })` holds it up at a BlockRig rig's hand, and `appScreenOn(model, spec, facing)` puts an app on a downloaded model's own display (`screenSurface` + `fitToScreen`).
 - **Bug bounty:** `hackerone` and `bugcrowd` report pages (status, severity with CVSS score or P1-P5, the activity timeline, the bounty, the sidebar), and `payout` (the "bounty awarded" card, the earnings page with payout history).
 - **Chats:** `whatsapp`, `telegram`, `imessage`, `discord`. **Social media:** `x`, `facebook`, `instagram`, `linkedin`, `reddit`. On a wide screen they draw their web / desktop version (X's three columns, WhatsApp Web, Discord with servers and channels), on a tall one the phone app; `layout: "web" | "mobile"` to choose.
 
 ```js
-import { drawApp, appScreen } from "blockrig/video";
+import { drawApp, appScreen, appDevice, holdDevice, appScreenOn } from "blockrig/video";
 
-const chat = { app: "iphone", screen: { app: "whatsapp", title: "Mom", reveal: true, messages: [
-  { from: "them", text: "Did you post your baby photo?" }, { from: "me", text: "MOM" }] } };
-const phone = appScreen(0.62, 1.34, chat);                  // a phone screen in the 3D scene
-phone.show(chat, p);                                         // each frame: the messages arrive across the shot
-const laptop = appScreen(2.6, 1.6, { app: "linux", windows: [{ content: { app: "terminal", reveal: true,
-  lines: [{ cmd: "nmap -sV 10.10.11.42" }, { out: "22/tcp open ssh" }] } }] });
+const chat = { app: "whatsapp", title: "Mom", reveal: true, messages: [
+  { from: "them", text: "Did you post your baby photo?" }, { from: "me", text: "MOM" }] };
+const phone = appDevice("iphone", chat); scene.add(phone);   // a real-size iPhone showing the chat
+phone.show(chat, p); holdDevice(phone, rig);                 // each frame: messages arrive; held up at the hand
+appScreenOn(laptopModel, { app: "linux", windows: [{ content: { app: "terminal", reveal: true,
+  lines: [{ cmd: "nmap -sV 10.10.11.42" }, { out: "22/tcp open ssh" }] } }] }, towardViewer);   // on a downloaded laptop's own display
 drawApp(g, { app: "chrome", url: "https://x.com/leo/status/1", page: { app: "x", post: { name: "Leo", handle: "leo", verified: true, text: "gm" } } });
 ```
 
@@ -179,7 +183,7 @@ One manifest lists everything a video takes from Roblox; `blockrig/roblox/fetch`
 // assets/manifest.json "roblox": { "blocky": { "kind": "default" }, "heroHair": { "assetId": 376548738, "kind": "hair" },
 //   "heroShirt": { "assetId": 382537702, "kind": "shirt" }, "propLaptop": { "assetId": 10714947596, "kind": "map" },
 //   "poster1": { "assetId": 86092989, "kind": "decal" }, ...ROBLOX_ANIMATIONS.entries() }
-await robloxCli(process.argv.slice(2), { decodeDraco });                 // scripts/fetch-roblox.mjs (Node)
+await robloxCli(process.argv.slice(2), { decodeDraco });                 // what `blockrig roblox` runs (Node)
 const rb = await loadRobloxCast({ bytes, image });                       // anywhere
 const rig = avatarRig({ avatar: defaultAvatar(rb), skin, clothing: { shirt: rb.clothing.heroShirt } });   // strict
 poseAt(rig, layers.map((L) => robloxLayer(L, rb.animations)), t);        // Roblox's walk, sit, emotes for your clips
@@ -189,7 +193,7 @@ fitToScreen(chatPanel, screenSurface(laptop, towardViewer));             // cont
 
 - **Roblox's default avatar** (`"kind": "default"`) comes from the Roblox install (`content/avatar`: the R15 character, the classic head mesh, the default face and the R15 clothing compositing meshes) plus its 15 body meshes. `avatarRig` builds every character from it (or from a body bundle) with `strict: true`: a part that isn't a Roblox mesh is an error, not a drawn stand-in.
 - **Unions** (CSG) in maps and props draw as their real shapes: `decodeCsgMesh` reads PartOperationAsset MeshData (CSGMDL 2, 4 and 5).
-- **Asset delivery needs your sign-in.** Each round downloads what it has links for and prints a script for a signed-in tab on assetdelivery.roblox.com, which posts the missing links to `node scripts/fetch-roblox.mjs receive` (127.0.0.1 only). Nothing reads cookies.
+- **Asset delivery needs your sign-in.** Each round downloads what it has links for and prints a script for a signed-in tab on assetdelivery.roblox.com, which posts the missing links to `npx blockrig roblox receive` (127.0.0.1 only). Nothing reads cookies.
 
 ## Roblox packs by id
 

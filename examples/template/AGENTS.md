@@ -18,7 +18,7 @@ new ones) point here from their own short AGENTS.md, so improve them here and ev
 | `src/direction/` | `performance.ts` (who does what per shot), `camera.ts` (one recipe per shot) | per video |
 | `src/debug/` | Lineup, PresetLineup (every character preset), PoseLab, MaterialBoard, WeatherLab, MapLab (Roblox maps), PlanLab (layout from above) compositions | when adding cast, clips, textures, weather, maps, layout |
 | `assets/` | Remotion's public folder: `audio/` (generated), `cc0/`, `textures/`, `roblox/` (downloaded, git-ignored), `manifest.json` | via scripts |
-| `scripts/` | docs compiler, voice, setup, asset fetchers, stills, render, preview, checks, new-video | |
+| `blockrig` (BlockRig `src/cli`, run as `npx blockrig <command>` or the npm scripts) | docs compiler, voice, setup, asset fetchers, stills, render, preview, checks, new video: one copy for every video | improve in BlockRig |
 | `.agents/skills/` | how to do each stage well | read the one for the stage you are in |
 
 ## Stages (skills in `.agents/skills/`)
@@ -39,7 +39,7 @@ npm install
 npm run docs             # compile + check docs/ (every other command runs it first)
 npm run voice            # narration clips, word timings, music
 # compare the narration with reference shorts (tempo, pauses, pitch, expression): docs/references.md, voice skill
-~/.venvs/chatterbox/Scripts/python scripts/voice/analyze_ref.py out/ref/*.m4a   # then: ... --ours
+~/.venvs/chatterbox/Scripts/python node_modules/blockrig/src/cli/voice/analyze_ref.py out/ref/*.m4a   # then: ... --ours
 npm run check            # voice says the right words, pace, captions, types
 npm run collide          # Rapier: cameras in walls, hidden faces, characters in props / floating / sunk / stiff on soft seats (-- --no-roblox for the all-original cut)
 npm run studio           # live preview; Debug folder: Sandbox (one character: orbit, try faces, hair, clips, light, effects), Shot, Lineup, PoseLab, MaterialBoard, WeatherLab, MapLab, PlanLab

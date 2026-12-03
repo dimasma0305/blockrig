@@ -21,6 +21,7 @@ export { REPORT_STATUS } from "./bounty.js";
 
 export { FONTS, icon, avatar } from "./common.js";
 export { windowFrame } from "./desktop.js";
+export { appDevice, holdDevice, appScreenOn, DEVICES } from "./devices.js";
 
 /** Every app `drawApp` knows, by the name its spec uses. */
 export const APPS = ["windows", "mac", "linux", "terminal", "browser", "chrome", "edge", "firefox", "safari", "iphone", "android", "camera", "lockscreen", "call", "whatsapp", "telegram", "imessage", "discord", "x", "facebook", "instagram", "linkedin", "reddit", "hackerone", "bugcrowd", "payout", "custom"];

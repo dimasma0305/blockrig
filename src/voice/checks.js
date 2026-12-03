@@ -52,12 +52,14 @@ export function wordTimeProblems(id, clip) {
 
 /**
  * Music sections from the story's `music` list (`[{ theme, fromShot }]`) and each shot's clip length: each section
- * runs from its shot's start to the next section's. Theme `none` is silence. `[{ theme, from, to, index }]`.
+ * runs from its shot's start to the next section's. Theme `none` is silence. `[{ theme, from, to, index }]`. A story
+ * that lists no music gets DEFAULT_MUSIC under the whole video.
  */
+export const DEFAULT_MUSIC = "quirky-arp-dream";
 export function musicSections(story, durations) {
   const gap = story.voice?.gapSeconds ?? 0.12;
   let total = 0; const starts = {};
   for (const s of story.shots) { starts[s.id] = total; total += Math.max((durations[s.id] ?? 0) + gap, s.minSeconds ?? 0); }
-  const music = story.music ?? [];
+  const music = story.music?.length ? story.music : [{ theme: DEFAULT_MUSIC, fromShot: story.shots[0]?.id }];
   return { total, sections: music.map((m, i) => ({ theme: m.theme, index: i, silent: m.theme === "none", from: starts[m.fromShot] ?? 0, to: i + 1 < music.length ? starts[music[i + 1].fromShot] ?? total : total })) };
 }

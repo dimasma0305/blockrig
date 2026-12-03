@@ -135,5 +135,11 @@
     "n8ao": {
       "optional": true
     }
+  },
+  "bin": {
+    "blockrig": "src/cli/index.js"
+  },
+  "dependencies": {
+    "scribbletune": "^5.5.5"
   }
 }

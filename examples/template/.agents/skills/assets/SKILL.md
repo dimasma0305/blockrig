@@ -25,7 +25,7 @@ hair before building anything in code; the code-built kit is only a fallback. Do
 | faces / expressions | Roblox catalog faces and face accessories (see below), first choice | Roblox only: dynamic heads, face accessories, or classic face decals (no drawn faces) | Roblox (videos allowed) |
 | clothes, hair, accessories | Roblox catalog, first choice | the drawn wardrobe and procedural hair | Roblox (videos allowed) |
 
-### How to download each (for scripts/fetch-assets.mjs)
+### How to download each (for `blockrig assets`)
 
 - **Kenney packs** (zip with GLB, FBX and OBJ: use the GLB folder): GET `https://kenney.nl/assets/<slug>` keeping cookies, then GET `https://kenney.nl/download-link/<hex of "assets/<slug>">` with those cookies and `Referer: https://kenney.nl/assets/<slug>` → `{ url }` (signed, expires) → GET it. Without cookie + Referer you get `{"error":"forbidden"}`; use GET, not HEAD.
 - **Kenney starter kits**: `https://raw.githubusercontent.com/KenneyNL/<repo>/main/models/<name>.glb` (repos: Starter-Kit-City-Builder, Starter-Kit-3D-Platformer, …).
@@ -65,7 +65,7 @@ Public lookups (no login, `curl -A "Mozilla/5.0"`): an item's name, type and cre
 `https://catalog.roblox.com/v1/users/<userId>/bundles?limit=100` (user 1 is Roblox). Ids checked earlier, and
 bundles the user rejected: [references/known-ids.md](references/known-ids.md).
 
-**Fetch them** (`scripts/fetch-roblox.mjs`, a loop because each item references meshes and textures):
+**Fetch them** (`blockrig roblox`, a loop because each item references meshes and textures):
 1. List items in `assets/manifest.json` under `roblox`: `{ "heroHair": { "assetId": 376548738, "kind": "hair" }, "heroShirt": { "assetId": 382537702, "kind": "shirt" }, "boyHead": { "bundle": 949, "kind": "head" }, "mapHouseA": { "assetId": 317197851, "kind": "map" } }`. Kinds: head, hair, face (face accessories), shirt, pants, map.
 2. `npm run roblox` downloads what it can and writes `assets/roblox/needs.json` for the rest.
 3. Resolve the needs in the browser pane **on an `https://assetdelivery.roblox.com/...` page** (same origin; from roblox.com the request is blocked): `fetch("/v2/assetId/<id>", { credentials: "include", headers: format ? { "Roblox-AssetFormat": format } : {} })` → `locations[0].location`. Bundle contents come from `https://catalog.roblox.com/v1/bundles/<id>/details`, which only works from a roblox.com page. Heads need format `avatar_meshpart_head`.

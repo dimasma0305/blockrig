@@ -8,7 +8,8 @@ import { facsLive, gestures, clips as BR } from "blockrig";
 import { robloxLayer as swapRoblox } from "blockrig/roblox";
 import timings from "../../assets/audio/timings.json";
 import type { Shot } from "../kit";
-import { easeInOut } from "blockrig/video";
+import { easeInOut, holdDevice } from "blockrig/video";
+import { appSpec } from "../world/apps";
 import * as C from "../cast/clips";
 import type { Cast, Person } from "../cast/characters";
 import { LOCATIONS, type World } from "../world/World";
@@ -482,9 +483,8 @@ function performOpsec(shot: Shot, local: number, p: number, cast: Cast, world: W
   // a phone held up to show its screen (the post), its picture on the phone's face
   const showPhone = (q: Person, key: string) => {
     P.phone.visible = false; const gs = gestured.get(q); if (gs) { gestured.set(q, null); poseAt(q.rig, gs.layers.map(robloxLayer), gs.t); if (gs.contacts.length) groundRig(q.rig, gs.ground, gs.contacts); }
-    q.rig.object.updateMatrixWorld(true); q.rig.jointPosition("RightHand", tmp);
-    const sc = world.phoneScreen, ry = q.rig.object.rotation.y; sc.visible = true; sc.set(key, p);
-    sc.position.copy(tmp).add(V(0, 1.05, 0)).add(V(Math.sin(ry), 0, Math.cos(ry)).multiplyScalar(0.7)); sc.rotation.set(0, ry, 0);
+    // blockrig/video: the iPhone shows the post, held up at the hand and turned to the camera
+    world.phoneScreen.show(appSpec(key)!, p); holdDevice(world.phoneScreen, q.rig, { toward: "camera" });
   };
   switch (id) {
     // ---- the street: everyone on a phone or a laptop, a level over every head

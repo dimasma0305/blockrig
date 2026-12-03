@@ -15,7 +15,7 @@ size: 1080x1920
 - **The levels:** a sign above everyone's head, `OPSEC` and a number, coloured by level (red at the bottom, gold at 90+). `levels:` in a shot says who shows which number (`a -> b` counts across the shot).
 
 <!--
-How to write a shot (scripts/docs.mjs compiles this file into src/generated/story.json):
+How to write a shot (blockrig/src/cli/docs.mjs compiles this file into src/generated/story.json):
 
 ### <id> · <location>
 > Narration, one or two sentences. Leave the quote out for a silent shot, and give it a "min".

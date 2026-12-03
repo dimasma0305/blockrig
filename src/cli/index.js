@@ -1,0 +1,41 @@
+#!/usr/bin/env node
+// The video pipeline as one command (BlockRig extra): run it inside a video project made from examples/template.
+// Each video's package.json calls it ("voice": "blockrig docs && blockrig voice"), so a fix here reaches every video;
+// the commands read and write the current folder (docs/, assets/, src/generated, out/) and load Remotion and the voice
+// models from the video's own node_modules (project.mjs).
+//   npx blockrig stills s03 s05        npx blockrig render --only s03        npx blockrig help
+import path from "node:path";
+import { pathToFileURL } from "node:url";
+import { CLI_DIR } from "./project.mjs";
+
+/** command -> [file in src/cli, what it does] */
+export const COMMANDS = {
+  docs: ["docs.mjs", "compile and check docs/story.md + docs/audio.md into src/generated/story.json"],
+  voice: ["voice.mjs", "narration (one clip per shot), word timings and music; --music-only keeps the narration"],
+  music: ["music-preview.mjs", "list the music themes, or hear one: blockrig music happy (its loop in out/music-happy.wav)"],
+  check: ["check.mjs", "the voice says the right words, pace, captions (run after voice)"],
+  stills: ["stills.mjs", "one still per shot and out/contact-sheet.jpg; `stills s03 s05@0.2`, SCALE=1, DEBUG=1"],
+  collide: ["collide.mjs", "the staging check: cameras in walls, hidden faces, people in props or each other"],
+  render: ["render.mjs", "the video to out/<slug>.mp4, cached per shot; --only s03,s05, --fresh, --debug"],
+  make: ["make.mjs", "everything up to collide and out/report.html; --render to render too"],
+  preview: ["preview.mjs", "a small mp4 and a gif for sharing; --to <dir> --start <s> --len <s>"],
+  assets: ["fetch-assets.mjs", "download the CC0 models, skies and textures in assets/manifest.json"],
+  roblox: ["fetch-roblox.mjs", "download the Roblox items in assets/manifest.json (signed-in browser step)"],
+  pack: ["pack.mjs", "whole Roblox packs by id: bundle:356 rthro, user:Roblox player, asset:<id> name"],
+  new: ["new-video.mjs", "start a new video from the template: blockrig new ../my-video \"Title\""],
+  "setup-voice": ["setup-voice.mjs", "install the optional Python voices (Kokoro, Chatterbox) outside the project"],
+  bench: ["bench.mjs", "render-speed benchmark: frames per second under different settings"],
+  "fast-gpu": ["fast-gpu.mjs", "render on the fast GPU on a Windows laptop with two (asks first)"],
+  "asset-sizes": ["asset-sizes.mjs", "print GLB model sizes, to pick a scale before placing"],
+};
+
+const [cmd, ...rest] = process.argv.slice(2);
+if (!cmd || cmd === "help" || cmd === "--help" || !COMMANDS[cmd]) {
+  if (cmd && !COMMANDS[cmd] && cmd !== "help" && cmd !== "--help") console.error(`blockrig: unknown command "${cmd}"\n`);
+  console.log("blockrig <command> [args]   (run inside a video project)\n");
+  for (const [k, [, what]] of Object.entries(COMMANDS)) console.log(`  ${k.padEnd(12)} ${what}`);
+  process.exit(cmd && !COMMANDS[cmd] && cmd !== "help" && cmd !== "--help" ? 1 : 0);
+}
+const file = path.join(CLI_DIR, COMMANDS[cmd][0]);
+process.argv = [process.argv[0], file, ...rest]; // the command reads its own arguments from process.argv.slice(2)
+await import(pathToFileURL(file).href);

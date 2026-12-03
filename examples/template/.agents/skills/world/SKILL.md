@@ -37,7 +37,12 @@ lights, merged per material, with the CC0 PBR sets for surface detail. Then:
 Unions (CSG) are drawn as their bounding shape; prefer maps built from parts and MeshParts. A map whose front yard
 sits in the hero's spot pushes him into flower beds: anchor the lot edge, not the facade.
 
-Measure an unknown model first: `node scripts/asset-sizes.mjs assets/kenney/<kit>/<model>.glb` (size, animations).
+**Screens** (phones, laptops, monitors, TVs, billboards): never draw an app by hand. `appDevice("iphone" | "laptop" |
+"monitor" | ..., spec)` is a ready device showing a real-looking app (blockrig/video drawApp: chats, social media, terminals,
+bug bounty reports, the camera...), `holdDevice(device, rig)` holds it up at a hand, and `appScreenOn(model, spec, facing)`
+puts an app on a downloaded model's own display. Every spec is in examples/screens.html.
+
+Measure an unknown model first: `npx blockrig asset-sizes assets/kenney/<kit>/<model>.glb` (size, animations).
 Keep cameras on the inside of fences and hedges, or leave the hero's own lot open.
 
 ## Structure fallback (src/kit/structures.ts)
@@ -137,7 +142,7 @@ PCSS: sharp where a foot meets the ground, soft further away). Presets:
 
 Keep the shot's `time:` consistent with it (the sun and exposure still come from `time:`). Try presets in the
 Sandbox first (`light` prop, `soft` for the soft shadows). Add a preset by adding an entry to `LIGHT_PRESETS` and to
-the list in scripts/docs.mjs. Both are frame-pure (the environment renders once, the PCSS noise depends on the pixel).
+the list in blockrig/src/cli/docs.mjs. Both are frame-pure (the environment renders once, the PCSS noise depends on the pixel).
 
 ## Ground layers: never two surfaces at one height (blockrig/video `layer`)
 

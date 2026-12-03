@@ -13,7 +13,7 @@ size: 1080x1920
 - **Length:** ~17 s, 7 shots, 2 locations (street, bedroom).
 
 <!--
-How to write a shot (scripts/docs.mjs compiles this file into src/generated/story.json):
+How to write a shot (blockrig/src/cli/docs.mjs compiles this file into src/generated/story.json):
 
 ### <id> · <location>
 > Narration, one or two sentences. End a line with "!" and the voice performs it with panic/energy.

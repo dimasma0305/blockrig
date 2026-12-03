@@ -5,7 +5,7 @@ description: Make the narration (one clip per shot, word timings) and music from
 
 # Voice and music
 
-`npm run voice` compiles docs, then `scripts/voice.mjs` writes `assets/audio/<shot>.wav`, per-word timings and the
+`npm run voice` compiles docs, then `blockrig/src/cli/voice.mjs` writes `assets/audio/<shot>.wav`, per-word timings and the
 music into `assets/audio/timings.json`. Shot lengths and captions follow it.
 
 Takes are kept while a line's text, voice sample, mood settings and pauses are unchanged (`key` in its .wav.json):
@@ -31,7 +31,7 @@ Why (user, 2026-11-29): the old 1.35 sample pitch with exaggeration 0.9 / cfg 0.
 the opening was too slow. Then (same day) "a sharp edge, like it's synthesized, sometimes": the sample had been pitched x1.2 with Rubber Band
 (the clone copied its metallic edge), and the narrator was time-stretched twice (atempo, then Rubber Band). Now the
 sample is Kokoro as it is (`pitch: 1`), the narrator's takes get no `tempo`, and the finished lines are resampled
-x1.344 (pitch and speed together, like a faster tape) plus one atempo to 1.232 overall (`shift` in scripts/voice.mjs;
+x1.344 (pitch and speed together, like a faster tape) plus one atempo to 1.232 overall (`shift` in blockrig/src/cli/voice.mjs;
 dialogue speakers with their own voice are left alone and keep `tempo`): the user picked this by ear over the old chain.
 `shift: none` turns it off. Clip ends are faded (5 ms in, 20 ms out): a cut on a loud first syllable clicked.
 
@@ -43,7 +43,7 @@ dialogue speakers with their own voice are left alone and keep `tempo`): the use
 | edge | Microsoft neural (edge-tts) | needs the user's OK: the text goes to Microsoft; a 403 means an outdated package: `pip install --upgrade edge-tts` (7.2.8 failed, 7.3.1 worked) |
 | sapi | Windows voice | placeholder only |
 
-chatterbox-js needs only `npm install` (`scripts/voice-js/`). Each line gets up to 8 seeded takes and keeps the first
+chatterbox-js needs only `npm install` (`blockrig/src/cli/voice-js/`). Each line gets up to 8 seeded takes and keeps the first
 that Whisper hears word for word *and* whose pitch is within the check's limits of the other lines' median (so
 `VOICE_ONLY=s04 npm run voice` re-voices one line to match the rest). CFG matters: without it 1 in 4 takes slurred
 or babbled; with it every CTF line passed in 1–3 takes. Per-emotion `cfg` is in `EMOTIONS`.
@@ -108,11 +108,47 @@ the reference's length.
 
 ## Music
 
-Synthesized in `scripts/music.mjs` (no downloads, nothing to credit): mystery, suspense, happy, comedy, sad, action,
-chill, cyber, triumph (add a mood by adding a line to `THEMES`). Set sections in docs/audio.md (`- s04: suspense`). Mixed at 0.2. Never
-chart songs; the user adds trending sounds when posting.
+Synthesized in `blockrig/src/cli/music.mjs` (no downloads, nothing to credit). Set sections in docs/audio.md (`- s04: suspense`);
+each section gets its own seed, so two sections of one theme have different tunes. Mixed at 0.13 (about 14 dB under the voice). Never chart songs; the user adds
+trending sounds when posting.
 
-## Measure, don't guess (scripts/voice/analyze_ref.py)
+- **Scored themes** (the default choice): happy, comedy, mystery, suspense, action, cyber, triumph, sad, chill, heartfelt.
+  `blockrig/src/cli/music-score.mjs`, built to the user's "Ultimate Earworm" blueprint: each theme is one written 8-bar hook
+  (bars 1-2 introduce, 3-4 reinforce, 5-6 contrast with a thinner band, 7-8 recall and a pickup that turns back to bar 1)
+  over its own chords, in the blueprint's key and tempo, so the loop is 13-27 s. One dominant hook timbre, picked from
+  the sounds viewers know from viral Roblox shorts (marimba + celesta sparkle, cowbell phonk with 808 glide, comedy bassoon
+  and oom-pah tuba, pizzicato sneak, music box, Rhodes and vibes lo-fi with vinyl crackle, felt piano, horn fanfare); a
+  countervoice answers only in the gaps the hook leaves (comedy keeps its awkward pauses empty), and pads, comping and
+  arpeggios stay on the bar's chord (scribbletune reads the chord symbols, A/C#, C9, A7b9, CmMaj7 included, and makes the
+  arpeggios and rhythms). Subtle swing, light humanising, stereo, mastered with a dip at 2.8 kHz under the narrator. Each
+  section's file is the seamless loop (tails wrapped around), `loop: true` in timings.json; the render and Soundtrack repeat
+  it for the section (0.05 s fade in, 0.6 s fade out).
+- **Three mixes of every theme:** `<theme>` is voice-safe (the default, hook pulled back), `<theme>-hook` brings the tune
+  forward for shots with no narration, `<theme>-bed` drops the tune (underscore only, under dense talking).
+  `- s04: suspense-bed` in docs/audio.md. The music is mixed at 0.13, about 14 dB under the voice (12-18 dB is the guideline; at 0.2 it measured only about 10 dB under, which the user found too loud).
+- **One song per video: the song families.** The user found a different theme on every beat "too much songs": score a
+  video with one family, a variant per beat; each section picks up the tune at the bar the song has reached
+  (blockrig/src/cli/voice.mjs). Both were built from reference videos the user shared, by measuring them in the
+  browser pane (pitch-class chroma per bar for the chords, onset spacing for the tempo, band energy for the sound;
+  nothing downloaded): only the progression and the sound are taken, the melody is our own.
+  - `town`: slowed dreamcore synths (an "In this town" video): roots a major third apart, Bbmaj7 F#m(add9) Dmaj7
+    F#maj7, a soft eighth-note triangle arpeggio, no drums or bass, muffled under 1.8 kHz, written 3 semitones up and
+    slowed by exactly 3. Variants `town-tense`, `town-sad`, `town-happy`, `town-funny`, `town-hype` (slowed phonk),
+    `town-memory` (the tune as a worn 1930s ballroom record: band-limited, near mono, warbling).
+  - `lullaby`: a 3/4 waltz (a gentle game-soundtrack reprise): 111 bpm, F#m B7/D# Gmaj7 Gmaj7 Gm9 D/F# E7 D#m7b5,
+    soft piano over held strings and a round bass. Variants `lullaby-sad`, `lullaby-dream` (on the town's synths),
+    `lullaby-memory`.
+  A theme can set `meter: 3`; `slowed` is real resampling (pitch and tempo together) with a tape wobble (`wow`), and
+  stays a seamless loop. The songs these sounds come from (slowed piano edits, game soundtracks, The Caretaker's "It's
+  Just a Burning Memory", which samples a 1931 song) are never used, nor their melodies.
+- **Hear one before choosing:** `npx blockrig music` lists the themes and what each sounds like; `npx blockrig music cyber`
+  writes its loop to out/music-cyber.wav, `npx blockrig music cyber 40` 40 s of it repeating (`--seed n` for another take:
+  other fills and humanising, the same tune). Then `npm run voice -- --music-only` rebuilds the video's music.
+- **A new mood** is one entry in `THEMES` in music-score.mjs: bpm, key, eight chord symbols, the hook (`on` beats, `dur`,
+  eight bars of notes, "-" a rest) and its instrument, then the parts around it (counter, pad, comp, arp, bass, drums as
+  one-bar scribbletune patterns `"x-x-x-xx"`: x hit, - rest, _ hold) and what bars 5-6 drop.
+
+## Measure, don't guess (blockrig/src/cli/voice/analyze_ref.py)
 
 Compare our lines with the user's reference shorts by numbers: words per minute per sentence, pause between
 sentences, median pitch and pitch movement in semitones (docs/references.md has the method and the measured
@@ -137,41 +173,45 @@ line needs the beat anyway, re-voice it (another take) rather than forcing a cut
 
 ## Music
 
-Every theme is synthesised in code (scripts/music.mjs), original and free to commit and post. **Default:
-`quirky-arp`** (scripts/music-arp.mjs): a bouncy staccato piano + detuned synth arpeggio, 94 bpm, tuned to A=451 Hz,
-over Db, Db6/Bbm, Bbm and an augmented A-Db-F twist (the awkward colour the user likes). When the user brings a
+Every theme is synthesised in code (blockrig/src/cli/music.mjs), original and free to commit and post. **Default:
+`quirky-arp-dream`** (blockrig/src/cli/music-arp.mjs; also what a video gets when its docs list no music): the `quirky-arp`
+loop (a bouncy arpeggio, 94 bpm, tuned to A=451 Hz, over Db, Db6/Bbm, Bbm and an augmented A-Db-F twist, the awkward
+colour the user likes) played on soft, ringing piano doubled by a triangle-wave dream synth, the top line sung on that
+synth, a quiet pad and a soft bass, no drums, muffled, in a big reverb: the sound of the user's references (the "In this
+town" dreamcore video, "Fallen Down (Reprise)"), and the one they call "the good one". `quirky-arp` is the same notes on
+staccato piano, a detuned retro synth and a lo-fi beat. Keep it simple: one soft sound, a simple melody; a rebuild with
+more parts and polish (stereo mastering, mood variants) was liked less. When the user brings a
 transcription of a song they like, use what nobody owns (tempo, tuning, chord progression, instruments, texture)
 and write the riff and melody yourself; never play a song's riff or melody note for note. Also: `casio`
-(scripts/music-casio.mjs), built to the user's own brief: instrumental lo-fi bedroom pop, cheap 90s Casio toy
+(blockrig/src/cli/music-casio.mjs), built to the user's own brief: instrumental lo-fi bedroom pop, cheap 90s Casio toy
 keyboard (pulse-wave stabs and rhythm box crushed to 6 bits / 11 kHz), bouncy staccato bass (root-octave-fifth
 eighths, chromatic walk-ups), slightly detuned retro lead (+-12 cents), quirky awkward comedy (C E7 F Fm, a
 hesitating tune with a chromatic "wah-wah" slide), 120 bpm, 4-bar loop. When the user writes a brief like that,
 build to every item and show which line answers which. Also: `bedroom`
-(scripts/music-bedroom.mjs): a dreamy two-bar guitar melody looped over Fmaj7 Em7 Dm7 Cmaj7, lo-fi, 88 bpm, the
+(blockrig/src/cli/music-bedroom.mjs): a dreamy two-bar guitar melody looped over Fmaj7 Em7 Dm7 Cmaj7, lo-fi, 88 bpm, the
 melody the loudest band. When the user names a song ("use this, it's free"), check its page for a license first:
 free to WATCH is not free to USE. A song without an explicit licence (no "no copyright", "free to use", Creative
 Commons) is not used, and neither is its melody (a melody is the most protected part); make an original loop in its
 vibe instead and say why. Also: `story`
-(scripts/music-story.mjs) under the whole video: a singable 8-bar tune that is neither happy nor sad (D Dorian,
+(blockrig/src/cli/music-story.mjs) under the whole video: a singable 8-bar tune that is neither happy nor sad (D Dorian,
 curious and thoughtful, ends open so it keeps moving), marimba and piano over a laid-back beat. The user asked for
 "more of melody, that isn't happy or sad": a real tune beats a 4-note loop, but keep it singable (steps and small
 leaps, one motif developed, the tune the loudest band). For a jokey short: `brainrot`
-(scripts/music-brainrot.mjs), an earworm loop. What makes it stick (the user asked for music
+(blockrig/src/cli/music-brainrot.mjs), an earworm loop. What makes it stick (the user asked for music
 "easy to remember, easy to echo", and found a full tune "too complex"):
 - a hook of 3-4 notes only, on intervals everyone can already sing (the playground chant sol-mi-la-sol), in a chant
   rhythm ("da-da DUM"), repeated A A A B;
 - sung ("la-la" formant voice) and doubled by a bell an octave up, LOUDER than the drums and bass (check the
   250 Hz-1 kHz band is the loudest);
 - the most familiar chords (C Am F G), a bouncy bass, four-on-the-floor kick, claps on 2 and 4, hats.
-Also: `goofy-piano` / `sneaky-piano` (simple 4-note piano loops), mystery, suspense, happy, comedy, sad, action,
-chill, cyber, triumph, `memory` / `memory-faded` (a worn 1930s record; "not good" to the user, only on request).
+Also: `goofy-piano` / `sneaky-piano` (simple 4-note piano loops), the scored themes above (and their `-hook` / `-bed` mixes), `memory` / `memory-faded` (a worn 1930s record; "not good" to the user, only on request).
 Never download chart songs or copyrighted albums ("Everywhere at the End of Time" was refused for reuse; Content ID
 claims it); the user adds trending sounds in the app. Optional, only when the user asks for the familiar quirky
 tracks of meme shorts: Kevin MacLeod's (CC BY 4.0, monetized videos allowed with a credit), e.g. "Monkeys Spinning
 Monkeys", "Sneaky Snitch", "Fluffing a Duck", "Investigations", from
 `https://incompetech.com/music/royalty-free/mp3-royaltyfree/<Exact Title>.mp3` (git-ignored, like Roblox files). Hand
 the user the credit line for the description: `"<Title>" Kevin MacLeod (incompetech.com) - Licensed under Creative
-Commons: By Attribution 4.0 License - http://creativecommons.org/licenses/by/4.0/`. Pick themes per shot in docs/audio.md "Music", then `node scripts/voice.mjs --music-only` rebuilds the music without re-voicing. You cannot hear it: check loudness and
+Commons: By Attribution 4.0 License - http://creativecommons.org/licenses/by/4.0/`. Pick themes per shot in docs/audio.md "Music", then `npx blockrig voice --music-only` rebuilds the music without re-voicing. You cannot hear it: check loudness and
 bands (`ffmpeg ... volumedetect` per band) and ask the user to listen.
 
 ## Dialogue: a voice per character

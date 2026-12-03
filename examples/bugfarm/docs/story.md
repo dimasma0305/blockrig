@@ -15,7 +15,7 @@ size: 1080x1920
 - **Length:** ~35 s, 12 shots, 2 locations (the farm, the Bounty Office). The office is built in the template's classroom (`preschool` in src/world/World.ts).
 
 <!--
-How to write a shot (scripts/docs.mjs compiles this file into src/generated/story.json):
+How to write a shot (blockrig/src/cli/docs.mjs compiles this file into src/generated/story.json):
 
 ### <id> · <location>
 > Narration, one or two sentences.

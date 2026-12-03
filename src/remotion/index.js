@@ -39,13 +39,16 @@ export function Captions({ captions, top = CAPTION_TOP, highlight = "#ffd60a", s
     })));
 }
 
-/** Voice clips on their shots and the music sections under them, served from the public folder (npm run voice). */
-export function Soundtrack({ timeline, musicVolume = 0.2, voiceVolume = 1 }) {
+/** Voice clips on their shots and the music sections under them, served from the public folder (npm run voice). A music
+ * section marked `loop` (the scored themes) repeats its short loop for the section, fading in 0.05 s and out 0.6 s. */
+// musicVolume 0.13: the music about 14 dB under the narration (12-18 dB is the guideline; 0.2 measured about 10 dB)
+export function Soundtrack({ timeline, musicVolume = 0.13, voiceVolume = 1 }) {
   const { SHOTS, MUSIC, FPS } = timeline;
   return h(Fragment, null,
     ...SHOTS.filter((s) => s.audio).map((s) => h(Sequence, { key: s.id, from: s.startFrame, durationInFrames: s.endFrame - s.startFrame + 30, name: `voice ${s.id}` }, h(Audio, { src: staticFile(s.audio), volume: voiceVolume }))),
-    ...MUSIC.filter((m) => m.file).map((m, i) => h(Sequence, { key: `m${i}`, from: Math.round(m.from * FPS), durationInFrames: Math.max(1, Math.round((m.to - m.from) * FPS)), name: `music ${m.theme}` }, h(Audio, { src: staticFile(m.file), volume: musicVolume }))));
+    ...MUSIC.filter((m) => m.file).map((m, i) => h(Sequence, { key: `m${i}`, from: Math.round(m.from * FPS), durationInFrames: Math.max(1, Math.round((m.to - m.from) * FPS)), name: `music ${m.theme}` }, h(Audio, { src: staticFile(m.file), ...(m.loop ? { loop: true, volume: loopFade(Math.max(1, Math.round((m.to - m.from) * FPS)), FPS, musicVolume) } : { volume: musicVolume }) }))));
 }
+const loopFade = (frames, fps, volume) => (f) => volume * Math.max(0, Math.min(1, f / (0.05 * fps), (frames - f) / (0.6 * fps)));
 
 export const Vignette = ({ strength = 0.5 }) => h(AbsoluteFill, { style: { background: `radial-gradient(ellipse at center, rgba(0,0,0,0) 52%, rgba(0,0,12,${strength}) 100%)`, pointerEvents: "none" } });
 export const Scanlines = ({ alpha = 0.1 }) => h(AbsoluteFill, { style: { background: `repeating-linear-gradient(0deg, rgba(0,0,0,${alpha}) 0px, rgba(0,0,0,${alpha}) 2px, rgba(0,0,0,0) 2px, rgba(0,0,0,0) 5px)`, pointerEvents: "none" } });

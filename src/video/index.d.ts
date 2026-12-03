@@ -25,7 +25,7 @@ export type StoryFile = {
   title: string; slug: string; fps: number; width: number; height: number;
   voice?: { gapSeconds?: number; [k: string]: unknown }; music?: { theme: string; fromShot: string }[]; shots: StoryShot[]; cast?: CastRow[];
 };
-export type Timings = { clips: Record<string, { duration: number; words: Word[] }>; music: { file: string | null; from: number; to: number; theme: string }[]; total: number };
+export type Timings = { clips: Record<string, { duration: number; words: Word[] }>; music: { file: string | null; from: number; to: number; theme: string; loop?: boolean }[]; total: number };
 export type Shot = StoryShot & {
   idx: number; faces: Record<string, string>; start: number; end: number; dur: number; startFrame: number; endFrame: number; audio: string | null;
   /** 0..999 from the shot id: for clocks and randomness that stay the same wherever the shot sits */
@@ -379,3 +379,11 @@ export function drawApp(g: CanvasRenderingContext2D, spec: AppSpec, p?: number, 
 export function appScreen(w: number, h: number, spec?: AppSpec | null, o?: { px?: number; emissive?: boolean }): Panel & { show(spec: AppSpec, p?: number): void };
 /** A window frame by system (title bar, buttons); returns the client area. */
 export function windowFrame(g: CanvasRenderingContext2D, os: "windows" | "mac" | "linux", x: number, y: number, w: number, h: number, u: number, o?: { title?: string; dark?: boolean; bar?: boolean; icon?: string | null }): { x: number; y: number; w: number; h: number; rad: number };
+/** Device sizes in studs: the screen, the body, how a phone wraps a plain app spec. */
+export const DEVICES: Record<"iphone" | "android" | "tablet" | "laptop" | "monitor" | "tv", { screen: [number, number]; body: [number, number, number]; radius: number; wrap: string | null; handheld?: boolean; base?: [number, number, number]; stand?: boolean }>;
+/** A device that shows an app spec, facing +Z (a laptop or monitor standing on y = 0); a phone wraps a plain app in its system bars. */
+export function appDevice(kind: "iphone" | "android" | "tablet" | "laptop" | "monitor" | "tv", spec?: AppSpec | null, o?: { px?: number; color?: string; open?: number }): THREE.Group & { screen: Panel & { show(spec: AppSpec, p?: number): void }; show(spec: AppSpec, p?: number): void };
+/** Hold a device up at a rig's hand (frame-pure: after posing), turned to the camera or to the holder. */
+export function holdDevice(device: THREE.Object3D, rig: { object: THREE.Object3D; jointPosition(name: string, target?: THREE.Vector3): THREE.Vector3 } | THREE.Object3D, o?: { hand?: string; toward?: "camera" | "self"; up?: number; out?: number; side?: number; tilt?: number }): THREE.Object3D;
+/** An app on a model's own display (screenSurface + fitToScreen); add the model to the scene first. Null when it has no screen. */
+export function appScreenOn(model: THREE.Object3D, spec: AppSpec, facing: THREE.Vector3, o?: { inset?: number; px?: number }): (Panel & { show(spec: AppSpec, p?: number): void }) | null;

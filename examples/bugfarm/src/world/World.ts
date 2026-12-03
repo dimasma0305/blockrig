@@ -8,7 +8,7 @@ import { createLighting, applyFog, LOOK, rng, type AssetLibrary, type Weather, t
 import { buildRobloxMap, screenSurface, fitToScreen, robloxProp as fitProp, decalPoster } from "blockrig/video";
 import { createCascades, type Cascades } from "../kit/cascades";
 import { layer, checkGround, lightsByLocation } from "blockrig/video";
-import { restOn } from "blockrig/video";
+import { restOn, appDevice } from "blockrig/video";
 import type { RobloxCast } from "../cast/roblox";
 import { HOUSES } from "./assets";
 import { screen, banner, fanFlag, calendar, timerTag, poster, standee, nameTag, levelTag, bugSprite } from "./boards";
@@ -303,8 +303,7 @@ export function buildWorld(gl: THREE.WebGLRenderer, scene: THREE.Scene, lib: Lib
   hoe.visible = false; hoe.userData.noCollide = true; root.add(hoe);
   const manual = screen(1.7, 1.15); manual.visible = false; root.add(manual);
   { const cover = new THREE.Mesh(new THREE.BoxGeometry(1.86, 1.28, 0.12), new THREE.MeshStandardMaterial({ color: "#2f6b3e", roughness: 0.7 })); cover.position.z = -0.07; manual.add(cover); }
-  const cheque = screen(0.62, 1.34); cheque.visible = false; root.add(cheque); // the kid's phone: the payout
-  { const body = new THREE.Mesh(new THREE.BoxGeometry(0.72, 1.46, 0.07), new THREE.MeshStandardMaterial({ color: "#111216", roughness: 0.3, metalness: 0.4 })); body.position.z = -0.045; cheque.add(body); }
+  const cheque = appDevice("iphone"); cheque.visible = false; root.add(cheque); // the kid's phone (blockrig/video): the payout
   const heldBug = bugSprite("#ffd23d"); heldBug.visible = false; heldBug.scale.set(1.3, 1.3, 1); root.add(heldBug);
   const deskBug = bugSprite("#7cff6b"); deskBug.visible = false; deskBug.scale.set(0.7, 0.7, 1); root.add(deskBug);
   const paper = new THREE.Group(); paper.visible = false; paper.userData.noCollide = true; root.add(paper);
@@ -316,8 +315,7 @@ export function buildWorld(gl: THREE.WebGLRenderer, scene: THREE.Scene, lib: Lib
   // ---------------------------------------------------------------- OPSEC Level
   // the level signs (one per person in a shot, placed by performance.ts) and the phone's own screen
   const levels = Array.from({ length: 12 }, () => { const t = levelTag(); root.add(t); return t; });
-  const phoneScreen = screen(0.62, 1.12); phoneScreen.visible = false; root.add(phoneScreen);
-  { const body = new THREE.Mesh(new THREE.BoxGeometry(0.72, 1.26, 0.07), new THREE.MeshStandardMaterial({ color: "#111216", roughness: 0.3, metalness: 0.4 })); body.position.z = -0.045; body.castShadow = true; phoneScreen.add(body); }
+  const phoneScreen = appDevice("iphone"); phoneScreen.visible = false; root.add(phoneScreen);
   // Mr. Whiskers: a shiba (Poly Pizza, CC0) on the rug by my bed, in drawn sunglasses
   const dog = new THREE.Group(), dogModel = lib.model("dog", { height: 2.4 }); dog.add(dogModel); dog.userData.noCollide = true; dog.visible = false; root.add(dog);
   let dogHead: THREE.Object3D | null = null;

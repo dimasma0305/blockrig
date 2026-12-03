@@ -120,4 +120,7 @@ test("voice: music sections follow the shots, and theme none is silence", () => 
   const m = musicSections(story, { s01: 2, s02: 1.5 });
   close(m.total, 2.5 + 2 + 4, 1e-9);
   assert.deepEqual(m.sections.map((s) => [s.theme, s.from, s.to, s.silent]), [["goofy-piano", 0, 4.5, false], ["none", 4.5, 8.5, true]]);
+  // no music listed: the default (quirky-arp-dream) under the whole video
+  const d = musicSections({ ...story, music: [] }, { s01: 2, s02: 1.5 });
+  assert.deepEqual(d.sections.map((s) => [s.theme, s.from, s.to]), [["quirky-arp-dream", 0, 8.5]]);
 });
