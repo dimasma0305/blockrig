@@ -43,17 +43,18 @@ export function cameraFor(shot: Shot, p: number, local: number, cast: Cast, scre
         return { pos: V(radius * Math.sin(a), y, 6 + radius * Math.cos(a)), target: aim, fov, roll, shake: 0.04 * Math.exp(-beat * 9) };
       };
       const h = head(hero.rig);
-      if (b < 2) return orbit(-0.42 + b * 0.23, 6 + 8 * easeOut(b / 1.7), 1 + b * 0.8, V(0, 3, 6), 0.21 - b * 0.13);
-      if (b < 4) return orbit(0.16 - (b - 2) * 0.29, 4.85 - 1.12 * easeOut((b - 2) / 2), h.y - 0.35, h, -0.19 + 0.1 * (b - 2), 44);
-      if (b < 6) {
-        const whip = easeOut((b - 4) / 2);
-        return orbit(-1.42 + 1.17 * whip, 8 + 9 * whip, 7 - 6.8 * whip, V(0, 3.1, 6), -0.41 + 0.5 * whip);
+      // Start on the bow, bank out to see the paddles, then catch the shades on the fourth beat.
+      if (b < 2) return orbit(-.10 + .36 * easeOut(b / 2), 9.6 + 4 * easeOut(b / 1.7), .48 + b * 1.35, V(0, 2.35, 6), .12 - b * .08);
+      if (b < 4) {
+        const bank = easeInOut((b - 2) / 2);
+        return orbit(1.08 - .75 * bank, 21 - 8 * bank, 6.2 + 1.4 * bank, V(0, 1.5, 3.4 + bank * 2), -.19 + .24 * bank);
       }
-      if (b < 7) return orbit(0.32 - 0.26 * (b - 6), 23 + 3 * easeOut(b - 6), 0.72, V(0, 3.4, 6), 0.16 - (b - 6) * 0.16);
+      if (b < 5) return orbit(.18 - .43 * (b - 4), 5.6 - 1.63 * easeOut(b - 4), h.y - .53, h.add(V(0, -.22, 0)), .14 - .18 * (b - 4), 44);
+      if (b < 7) return orbit(-.48 + .56 * easeOut((b - 5) / 2), 11 + 4 * easeOut((b - 5) / 2), .4 + (b - 5) * .6, V(0, 2.54, 6), -.15 + .08 * (b - 5));
       if (b < 8) return orbit(0.06, 5.2 - 1.35 * (b - 7), h.y - 0.46, h, 0, 44);
       if (b < 10) return orbit(0.06 + 0.48 * (b - 8), 3.55 + 4.1 * easeOut((b - 8) / 2), h.y - 0.46 - 1.12 * (b - 8), h.add(V(0, -0.42 * (b - 8), 0)), 0.16 * (b - 8), 44);
       const u = easeOut((b - 10) / 2);
-      return orbit(-0.57 + 0.65 * u, 11 + 12 * u - 6 * easeOut(Math.max(0, b - 12) / 2), 0.5 + u, V(0, 3.14, 6), -0.24 + 0.24 * u);
+      return orbit(-0.57 + 0.65 * u, 13 + 9 * u - 6 * easeOut(Math.max(0, b - 12) / 2), 0.5 + u, V(0, 3.14, 6), -0.24 + 0.24 * u);
     }
     case "s14": if (shot.dur - local < 0.54) {
       const remain = (shot.dur - local) / 0.54;

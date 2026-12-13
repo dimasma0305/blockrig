@@ -12,6 +12,7 @@ import { createProbe, loadRapier } from "./kit/collide";
 import { usePost, POST_DEFAULTS } from "./kit/post";
 import { T, WIN_BPM, daylightAt, weatherAt } from "./story";
 import { buildCast } from "./cast/characters";
+import { regatta } from "./world/Regatta";
 import { buildWorld } from "./world/World";
 import { perform } from "./direction/performance";
 import { eyeFlare, Impact } from "./direction/Impact";
@@ -43,6 +44,8 @@ function Scene({ lib, rapier, rb, post = true }: { lib: AssetLibrary; rapier: an
   const { shot, local, p } = T.shotAt(time);
   const flare = useMemo(eyeFlare, []);
   useEffect(() => () => flare.dispose(), [flare]);
+  const boat = useMemo(() => regatta(cast), [cast]);
+  useEffect(() => () => boat.dispose(), [boat]);
   const eclipse = useMemo(() => eclipseAura({ bpm: WIN_BPM }), []);
   useEffect(() => () => eclipse.dispose(), [eclipse]);
   const finale = shot.id === "s15";
@@ -80,10 +83,11 @@ function Scene({ lib, rapier, rb, post = true }: { lib: AssetLibrary; rapier: an
   const storm = weatherAt(shot, 0).rain > 0;
   world.update(pose.state, clock, pose.focus, { weather: weatherAt(shot, p), daylight: daylightAt(shot, p), storm: storm || finale, local, camera, people: cast.all.map(q => q.rig.object) });
   const targets = shot.id === "s10" ? [pose.focus] : heads;
-  flare.update(cast.hero.rig.head, finale ? beat : -1);
-  eclipse.update(finale ? local : -1, camera, {
+  boat.update(finale ? beat : -1);
+  flare.update(cast.hero.rig.head, finale && beat >= 7 ? beat : -1);
+  eclipse.update(finale && beat >= 7 ? local : -1, camera, {
     position: cast.hero.rig.jointPosition("Neck").add(new THREE.Vector3(0, -0.44, 0)),
-    spread: memory ? 0 : smooth((beat - 3.79) / 0.85) * (0.94 + 0.06 * Math.cos((beat - 4.63) * Math.PI)),
+    spread: memory ? 0 : smooth((beat - 8.35) / 1.48) * (0.94 + 0.06 * Math.cos((beat - 4.63) * Math.PI)),
     halo: smooth((beat - 9.7) / 1.13),
     wave: smooth(shock / 0.95),
     lightning: memory ? 0 : (beat >= 4 ? 0.94 : 0.45) * Math.exp(-3.2 * (beat % 2)),
@@ -94,17 +98,19 @@ function Scene({ lib, rapier, rb, post = true }: { lib: AssetLibrary; rapier: an
     scene.environmentIntensity = 0.08;
     fx?.set({ bloom: 0.61, dof: 0, vignette: 0.33 });
   } else fx?.set({ bloom: POST_DEFAULTS.bloom, vignette: 0 });
-  lights.update(camera, targets, { night: storm || finale, rim: finale ? (fire > 0.5 ? "#ff691f" : "#37d6ff") : undefined, strength: finale ? 1.12 : shot.id === "s10" ? 0.42 : storm ? 0.72 : 0.45 });
-  const probe = useMemo(() => rapier ? createProbe(rapier, world.root) : null, [rapier, world, shot.id]);
+  lights.update(camera, targets, { night: storm || finale, rim: finale ? (beat < 7 || fire > 0.5 ? "#ff691f" : "#37d6ff") : undefined, strength: finale ? 1.12 : shot.id === "s10" ? 0.42 : storm ? 0.72 : 0.45 });
+  const racing = finale && beat < 7;
+  const probe = useMemo(() => rapier ? createProbe(rapier, racing ? boat.root : world.root) : null, [rapier, world, boat, racing, shot.id]);
   useEffect(() => () => probe?.free(), [probe]);
   if (probe) {
     // The hero deliberately floats in the eclipse. Keep camera and body checks active.
-    const people = finale ? [{ name: cast.hero.name, rig: cast.hero.rig, airborne: true }] : cast.all;
+    const people = finale && !racing ? [{ name: cast.hero.name, rig: cast.hero.rig, airborne: true }] : cast.all;
     const captions = T.captionAt(time) ? captionBand(captionTop(shot.id, time)) : undefined;
     console.log("COLLIDE " + JSON.stringify({ frame, shot: shot.id, issues: probe.check(camera, people, { captions }) }));
   }
   return (
     <>
+      <primitive object={boat.root} />
       <primitive object={eclipse.root} />
       <primitive object={flare.mesh} />
       {aura && <primitive object={aura.root} />}

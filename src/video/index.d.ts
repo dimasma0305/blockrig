@@ -161,8 +161,8 @@ export function eclipseAura(o?: { bpm?: number; seed?: number }): {
   update(seconds: number, camera: THREE.PerspectiveCamera, o?: { position?: THREE.Vector3; spread?: number; fire?: number; halo?: number; lightning?: number; wave?: number; yaw?: number; roll?: number }): void;
   dispose(): void;
 };
-/** BlockRig extra. Eight-beat R15 celebration, with root lift for a floating finish. */
-export function auraDance(o?: { bpm?: number }): import("../index.js").Clip;
+/** BlockRig extra. R15 celebration with root lift. Eight beats by default, fourteen for the Pacu Jalur routine. */
+export function auraDance(o?: { bpm?: number; style?: "pacu" }): import("../index.js").Clip;
 /** BlockRig extra. Seek a world-space halo, streamers, shockwaves and embers from an absolute time. */
 export function heroAura(o?: { color?: THREE.ColorRepresentation; accent?: THREE.ColorRepresentation; height?: number; bpm?: number; seed?: number }): {
   root: THREE.Group;

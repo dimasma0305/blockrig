@@ -5,13 +5,26 @@ import { robloxLayer } from "blockrig/roblox";
 import type { Cast, Person } from "../cast/characters";
 import type { Shot } from "../kit";
 import type { WorldState } from "../world/World";
-import { auraDance, poseAt, groundRig, FEET, type Layer, lookAt, talkBeats, placeTag, useDevice, walkAlong, V, smooth } from "blockrig/video";
+import { auraDance, poseAt, groundRig, FEET, ON_SEAT, type Layer, lookAt, talkBeats, placeTag, useDevice, walkAlong, V, smooth } from "blockrig/video";
 import * as C from "../cast/clips";
 import { clamp01, easeInOut, easeOut } from "blockrig/video";
 import { BAKERY, SCHOOL, HERO_STREET, PX, VAULT, TERMINAL, BARRIER_Z, STREET, LANES } from "../world/layout";
 import { SHOTS, WIN_BPM, wordsOf } from "../story";
 
-const win = auraDance({ bpm: WIN_BPM });
+const win = auraDance({ bpm: WIN_BPM, style: "pacu" });
+const paddle = { name: "stroke", priority: "Action", length: 1, loop: true,
+  keyframes: [0, .25, .5, .75, 1].map(t => {
+    const a = t * Math.PI * 2, reach = Math.cos(a), lift = -Math.sin(a);
+    return { t, poses: {
+      UpperTorso: { r: [-.15 - .28 * reach, .16 * reach, 0] }, Neck: { r: [.12 + .18 * reach, 0, 0] },
+      LeftUpperLeg: { r: [1.49, .15, -.14] }, RightUpperLeg: { r: [1.49, -.15, .14] },
+      LeftLowerLeg: { r: [-1.43, 0, 0] }, RightLowerLeg: { r: [-1.43, 0, 0] },
+      RightUpperArm: { r: [.71 + .52 * reach + .26 * lift, 0, .43] },
+      LeftUpperArm: { r: [.71 + .52 * reach + .26 * lift, 0, -.43] },
+      LeftLowerArm: { r: [.57 + lift * .26, 0, 0] }, RightLowerArm: { r: [.57 + lift * .26, 0, 0] },
+    }};
+  }) };
+export const strokeTime = (beat: number, i: number) => (beat * .75 + 1 - i * .018) % 1;
 const PI = Math.PI;
 const at = (id: string) => SHOTS.find((s) => s.id === id)!;
 export function place(p: Person, x: number, z: number, rotY: number) { p.rig.object.visible = true; p.rig.object.position.set(x, 0, z); p.rig.object.rotation.set(0, rotY, 0); }
@@ -119,20 +132,20 @@ export function perform(shot: Shot, local: number, p: number, time: number, cast
   }
 
   if (id === "s15") {
-    // Scrub the ascent independently of the beat. Hold the wings open before the seated landing.
     const b = local * WIN_BPM / 60;
-    const move = b < 2 ? b : b < 4 ? 2 + 2 * smooth((b - 3.5) / 0.5) : b < 8 ? 4 + (b - 4) * 0.22 : b < 10 ? 4.88 + (b - 8) * 0.56 : 6 + (b - 10) * 0.5;
-    place(hero, 0, 6, -0.26 + 0.57 * smooth((b - 3) / 3) - 0.36 * smooth((b - 7) / 3));
-    play(hero, [{ clip: C.idle }, { clip: win, timePosition: move * 60 / WIN_BPM }], local, b < 4 || (b >= 8 && b < 10) ? "determined" : "smug");
     if (b >= 7 && b < 8) {
-      // Recall the slump on “last” in the same framing as the returning stare.
       place(hero, 0, 6, 0);
       play(hero, [{ clip: C.idle }, { clip: C.slump, weight: 0.67 }], 0.52 + (b - 7) * 0.16, "sad");
       hero.rig.nudgeJoint("Neck", -0.18 - 0.11 * (b - 7), 0, 0);
     } else {
-      const chin = b < 8 ? -0.21 * smooth((b - 1.5) / 0.6) + 0.27 * smooth((b - 2.69) / 0.48)
-        : -0.16 + 0.34 * smooth((b - 8) / 0.5) - 0.13 * smooth((b - 10) / 2);
-      hero.rig.nudgeJoint("Neck", chin + 0.035 * Math.sin(b * Math.PI), -0.12 * Math.sin(b * 1.5), 0);
+      place(hero, 0, 6, b < 7 ? .14 * Math.sin(b * Math.PI) : .24 - .36 * smooth((b - 8) / 3));
+      play(hero, [{ clip: win, timePosition: local }], local, b >= 8 && b < 10 ? "determined" : "smug");
+      if (b < 7) crowd.slice(0, 9).forEach((c, i) => {
+        place(c, 0, 1.3 - i * 3.7, 0);
+        play(c, [{ clip: paddle, timePosition: strokeTime(b, i) }], local, "determined");
+        // Feet in the footwell, hips on the cross bench below the bow.
+        groundRig(c.rig, -.66, ON_SEAT);
+      });
     }
     s.heroRank = "one"; focus.set(0, 3, 6);
   }
@@ -250,7 +263,7 @@ export function perform(shot: Shot, local: number, p: number, time: number, cast
     // Let the skyline and the dome read clearly above the crowd in the plaza wides.
     if (!street && (crowd.includes(q) || id === "s08")) continue;
     if (id === "s14" && shot.dur - local < 0.54) continue;
-    if (q === hero && (id === "s10" || id === "s15")) continue; // tight over-shoulder insert
+    if (id === "s15" || (q === hero && id === "s10")) continue; // tight over-shoulder insert
     const won = q === hero && s.heroRank === "one";
     const from = q === hero && (id === "s04" || id === "s13") ? rank : -1;
     placeTag(won ? cast.winner : q.tag, q.rig, local, { from });

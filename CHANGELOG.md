@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **CTF dance.** `auraDance({ style: "pacu" })` gives the R15 winner a seven-beat standing routine and a raised-hand floating finish. The original eight-beat clip remains the default.
+
 - **CTF's wing reveal.** `eclipseAura.update` can now light the sky with `lightning`, expand a shock front with `wave` and draw a rotating solar `halo`. All three are opt-in and seekable.
 
 - **CTF victory edit.** The BlockRig extra `eclipseAura` animates an eclipse, a pair of crystal wings and orbiting debris. The CTF example times the colour and spread to its music. `createProbe` recognises deliberate flight via `airborne` and still checks for obstacles.

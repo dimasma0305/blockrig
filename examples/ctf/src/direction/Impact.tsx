@@ -68,7 +68,7 @@ export function Impact({ beat }: { beat: number }) {
   const punch = Math.exp(-age * 4.1) + (beat >= 12 ? 0.6 * Math.exp(-(beat - 12) * 5) : 0);
   const seal = beat - 11.95;
   const hot = beat >= 8;
-  const stroke = hot ? "#ff4014" : "#63dfff";
+  const stroke = hot ? "#ff4014" : "#ffcb68";
   const squash = 1 + 0.36 * Math.exp(-8 * Math.max(0, seal));
   return <AbsoluteFill>
     <svg viewBox="0 0 1080 1920" width="100%" height="100%">

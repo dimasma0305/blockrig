@@ -53,3 +53,20 @@ test("CTF: the 130 BPM guide keeps the first hit on the same word and changes th
   assert.ok(energy(38400) > 5 * energy(33600));
   assert.notDeepEqual(a.slice(60000), b.slice(60000));
 });
+
+test("CTF: the Pacu Jalur R15 dance alternates hands, opens wide and holds the lifted finish on seek", () => {
+  const rig = createRig(), clip = auraDance({ bpm: 120, style: "pacu" });
+  assert.equal(clip.length, 7);
+  function hands(beat) {
+    poseAt(rig, [{ clip }], beat / 2);
+    return ["LeftHand", "RightHand"].map(j => rig.jointPosition(j).clone());
+  }
+  const [left, right] = hands(0), [nextLeft, nextRight] = hands(1);
+  assert.ok(right.y > left.y + 1 && nextLeft.y > nextRight.y + 1);
+  const [a, b] = hands(6);
+  assert.ok(a.x - b.x > 4);
+  const raised = hands(10);
+  assert.ok(rig.rootOffset[1] > 1.8 && raised[1].y > rig.jointPosition("Neck").y);
+  assert.deepEqual(hands(0), [left, right]);
+  assert.deepEqual(hands(10), raised);
+});

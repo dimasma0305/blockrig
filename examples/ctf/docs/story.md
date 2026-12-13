@@ -206,8 +206,8 @@ size: 1080x1920
 
 ### s15 · eclipse
 
-- action: the winner unfolds obsidian wings. A flash of the old last-place rank gives way to a raised chin, a gold halo and a floating throne pose
-- camera: pull back on the drop, cut to the eyes, orbit the ascent and hold the final pose
+- action: the hero in shades dances on the bow as the crew paddles. The last-place rank flashes back before he raises one hand and unfolds gold wings above the eclipse
+- camera: skim the water, bank around the dance and catch the glint on the glasses. Match the bowed head to a raised chin and orbit the final pose
 - faces: hero=smug
 - weather: clear
 - time: night
