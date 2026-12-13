@@ -25,7 +25,7 @@ export const COMMANDS = {
   qa: ["qa.mjs", "frame QA of the rendered video: cuts inside shots, flicker, black and frozen frames, optional mix checks (out/qa.json)"],
   preview: ["preview.mjs", "a small mp4 and a gif for sharing; --to <dir> --start <s> --len <s>"],
   assets: ["fetch-assets.mjs", "download the CC0 models, skies and textures in assets/manifest.json"],
-  roblox: ["fetch-roblox.mjs", "download the Roblox items in assets/manifest.json (signed-in browser step)"],
+  roblox: ["fetch-roblox.mjs", "download Roblox items via browser, or --open-cloud <decalPack> for automatic face downloads"],
   pack: ["pack.mjs", "whole Roblox packs by id: bundle:356 rthro, user:Roblox player, asset:<id> name"],
   new: ["new-video.mjs", "start a new video from the template: blockrig new ../my-video \"Title\""],
   "setup-voice": ["setup-voice.mjs", "install the optional Python voices (Kokoro, Chatterbox) outside the project"],

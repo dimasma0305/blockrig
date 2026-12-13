@@ -27,7 +27,7 @@ npm run make      # all of it (docs, voice if none, check, stills, collide) -> o
 npm run pack -- bundle:<id> <name>   # a whole Roblox pack by id (also user:<name>, outfit:<id>, asset:<id>)
 ```
 
-[AltiWyre's Face Pack](docs/visuals.md#cast) is registered as `altiWyre`. Run `npm run roblox` to index the model, then choose decals for the cast from the local index.
+[AltiWyre's Face Pack](docs/visuals.md#cast) is registered as `altiWyre`. On Windows, run `npm run faces:setup` once to save a personal Open Cloud key and download the gallery. Run `npm run faces` to resume or update the cast after choosing expressions.
 
 With real Roblox items (dynamic heads with expressions, anime face accessories, hair, shirts, pants, and free
 Toolbox maps for the house and bedroom), signed in to Roblox in the browser pane: `npm run roblox` (see the assets

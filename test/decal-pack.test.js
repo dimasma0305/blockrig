@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { fetchRoblox } from "../src/roblox/fetch.js";
+import { fetchRoblox, robloxCli } from "../src/roblox/fetch.js";
 import { loadRobloxCast } from "../src/roblox/index.js";
 import { writeRbxm } from "./helpers/rbxm-writer.js";
 
@@ -19,6 +19,100 @@ function project(t) {
   const run = () => fetchRoblox({ assets, log: () => {} });
   return { root, folder, select, run };
 }
+
+function cloudProject(t) {
+  const { root, folder, select } = project(t);
+  const old = process.env.ROBLOX_API_KEY;
+  process.env.ROBLOX_API_KEY = "fake-local-test-key";
+  t.after(() => {
+    if (old === undefined) delete process.env.ROBLOX_API_KEY;
+    else process.env.ROBLOX_API_KEY = old;
+  });
+  const logs = [], assets = path.join(root, "assets");
+  const run = (base = "faces") => robloxCli(["--open-cloud", base], { assets, log: msg => logs.push(msg) });
+  return { folder, select, run, logs, cast: path.join(assets, "roblox", "cast.json") };
+}
+
+test("Open Cloud Asset Delivery downloads unique Decal textures, resumes and keeps the key off the CDN", async t => {
+  const { folder, select, run, logs, cast } = cloudProject(t);
+  const decal = id => ({ className: "Decal", props: { Name: [1, "<script>bad()</script>"], Texture: [1, "rbxassetid://" + id] } });
+  const model = writeRbxm([decal(41), decal(42), decal(41)]);
+  const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=", "base64");
+  const calls = [];
+  let denied = true;
+  t.mock.method(globalThis, "fetch", async (url, opts) => {
+    calls.push([url, opts.headers, opts.redirect]);
+    const id = Number(new URL(url).pathname.split("/").pop());
+    if (url.startsWith("https://apis.roblox.com/")) {
+      if (id === 42 && denied) return new Response("private", { status: 403 });
+      return Response.json({ location: `https://sc2.rbxcdn.com/${id}?token=signed-test-link` });
+    }
+    return new Response(id === 555 ? model : png);
+  });
+  const other = { kind: "hair", mesh: "roblox/other/mesh" };
+  fs.writeFileSync(cast, JSON.stringify({ other, "faces/99": {} }));
+  select("faces/41");
+  await assert.rejects(run(), /1 unavailable/);
+  const api = id => [`https://apis.roblox.com/asset-delivery-api/v1/assetId/${id}`, { "x-api-key": "fake-local-test-key" }, "error"];
+  const cdn = id => [`https://sc2.rbxcdn.com/${id}?token=signed-test-link`, undefined, "error"];
+  assert.deepEqual(calls, [api(555), cdn(555), api(41), cdn(41), api(42)]);
+  assert.deepEqual(JSON.parse(fs.readFileSync(cast)), { other, "faces/41": { kind: "decal", image: "roblox/faces/img-41" } });
+  denied = false;
+  calls.length = 0;
+  select("faces/42");
+  await run();
+  assert.deepEqual(calls, [api(42), cdn(42)]);
+  assert.deepEqual(JSON.parse(fs.readFileSync(cast)), { other, "faces/42": { kind: "decal", image: "roblox/faces/img-42" } });
+  delete process.env.ROBLOX_API_KEY;
+  await run();
+  assert.equal(calls.length, 2);
+  const html = fs.readFileSync(path.join(folder, "gallery.html"), "utf8");
+  assert.match(html, /&lt;script&gt;bad/);
+  assert.match(html, /src="img-42"/);
+  assert.equal(fs.existsSync(path.join(folder, "..", "locations.json")), false);
+  for (const f of fs.readdirSync(folder)) assert.doesNotMatch(fs.readFileSync(path.join(folder, f), "utf8"), /fake-local-test-key|signed-test-link/);
+  assert.doesNotMatch(logs.join(" "), /fake-local-test-key|signed-test-link/);
+});
+
+test("Open Cloud rejects invalid packs, auth errors and untrusted delivery locations without caching them", async t => {
+  const { folder, run } = cloudProject(t);
+  const replies = [
+    new Response("fake-local-test-key", { status: 401 }),
+    new Response("private", { status: 403 }),
+    Response.json({ location: "https://sc2.rbxcdn.com.example.org/?token=fake-local-test-key" }),
+    Response.json({ location: "http://sc2.rbxcdn.com/test" }),
+    Response.json({ location: "https://contentdelivery.roblox.com/a" }),
+    new Response("not a model"),
+  ];
+  const mock = t.mock.method(globalThis, "fetch", async () => replies.shift());
+  await assert.rejects(run("../faces"), /Usage/);
+  await assert.rejects(run("hair"), /decalPack/);
+  assert.equal(mock.mock.callCount(), 0);
+  await assert.rejects(run(), e => /401/.test(e.message) && !e.message.includes("fake-local-test-key"));
+  await assert.rejects(run(), /legacy-asset:manage/);
+  await assert.rejects(run(), /Unexpected Roblox delivery host/);
+  await assert.rejects(run(), /Unexpected Roblox delivery host/);
+  await assert.rejects(run(), /not a Roblox model/);
+  assert.deepEqual(fs.readdirSync(folder), []);
+});
+
+test("Asset Delivery retries rate limits and continues past an unavailable Decal in a Studio export", async t => {
+  const { folder, select, run, cast } = cloudProject(t);
+  const decal = id => `<Item class="Decal"><Properties><Content name="Texture"><url>rbxassetid://${id}</url></Content></Properties></Item>`;
+  fs.writeFileSync(folder + ".rbxmx", `<roblox version="4">${decal(21)}${decal(22)}</roblox>`);
+  select("faces/22");
+  const replies = [
+    Response.json({ errors: [{ code: 404 }] }),
+    new Response(null, { status: 429, headers: { "Retry-After": "1" } }),
+    Response.json({ location: "https://contentdelivery.roblox.com/22" }),
+    new Response(Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=", "base64")),
+  ];
+  const calls = [];
+  t.mock.method(globalThis, "fetch", async url => { calls.push(url.split("/").pop()); return replies.shift(); });
+  await assert.rejects(run(), /1 unavailable/);
+  assert.deepEqual(calls, ["21", "22", "22", "22"]);
+  assert.equal(JSON.parse(fs.readFileSync(cast))["faces/22"].image, "roblox/faces/img-22");
+});
 
 test("Roblox Model containing many Decals indexes every texture and only requests the chosen faces", async t => {
   const { run, folder, select } = project(t);

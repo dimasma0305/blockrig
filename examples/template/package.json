@@ -18,6 +18,8 @@
     "beats": "blockrig docs && blockrig beats",
     "assets": "blockrig assets",
     "roblox": "blockrig roblox",
+    "faces:setup": "blockrig roblox --open-cloud altiWyre --setup",
+    "faces": "blockrig roblox --open-cloud altiWyre",
     "pack": "blockrig pack",
     "studio": "blockrig docs && blockrig foley && remotion studio",
     "stills": "blockrig docs && blockrig stills",

@@ -32,7 +32,7 @@ Use [examples/template](examples/template/) as the **single source of truth** fo
 - Physics simulation, Humanoid movement and controllers, networking, game logic, UI frameworks.
 - drei light rigs, render scripts and anything look-specific stay in the video project. React / Remotion components that every video needs live in `blockrig/remotion` (and `blockrig/remotion/post`), with their runtimes as optional peer dependencies: never import them from `blockrig`, `blockrig/video`, `blockrig/voice` or `blockrig/pack`.
 - Story-specific things: a video's cast, wardrobe, world, shot direction, props and the content of its boards.
-- Any Roblox or creator asset itself (see Assets). Downloading is limited to `blockrig/pack/cache`: public bundle details, and files from links the user's own signed-in browser provides. Never read cookies or sign in for the user.
+- Any Roblox or creator asset itself (see Assets). Use the pack cache for public bundle details and links from the user's own signed-in browser. For decal packs, the user also authorizes opt-in Roblox Open Cloud Asset Delivery in `src/pack/`. Keep API keys local to the user. Never read cookies or sign in for the user.
 
 If a request is for something out of scope, say so and suggest doing it in the video project (the template's kit) instead.
 

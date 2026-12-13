@@ -32,6 +32,8 @@ faces, long layered hair, kitsune tails, big bows).
 
 ## 2. Check it downloads
 
+For a `decalPack`, use the [Open Cloud workflow](../../../docs/visuals.md#cast) when configured. Run `npm run faces` for AltiWyre's pack. If a key is needed, the user can run `npm run faces:setup` locally on Windows. Never request a key or cookies in chat. Choose an exact item from the gallery, update `assets/reactions.json`, rerun `npm run faces` and check FaceBoard. Skip the browser rounds for this pack.
+
 On an `https://assetdelivery.roblox.com` page: `fetch("/v2/assetId/<id>", { credentials: "include" })`. `locations`
 present = good. "Authentication required" means it needs the user signed in to Roblox in the browser pane: either ask
 the user to sign in there (never sign in for them), or take the next-best item that downloads.

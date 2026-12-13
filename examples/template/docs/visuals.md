@@ -56,9 +56,12 @@ Every character needs: a body shape, drawn Shirt/Pants, hair or headwear, and on
 
 **[AltiWyre's Face Pack](https://create.roblox.com/store/asset/6557969904/AltiWyres-Face-Pack)** is a Creator Store model. Its manifest key is `altiWyre`. Keep the model, index and texture images under the ignored `assets/roblox/` folder.
 
-1. Run `npm run roblox` with the signed-in browser workflow. A Studio export saved to `assets/roblox/altiWyre.rbxm` or `assets/roblox/altiWyre.rbxmx` also works as the model input.
-2. Look through `assets/roblox/altiWyre/index.json`. Each entry lists the original paths and a stable `item` value of the form `altiWyre/<textureId>`. Copy the exact value into a reaction's `item` in `assets/reactions.json`. Keep its fallback. Duplicate names can refer to different textures.
-3. Run `npm run roblox` again for the selected images, then `npm run docs`. A Studio export contains texture references, so the images still need the browser step. Check the selected face on both leads and credit AltiWyre. Do not reupload the model.
+1. In your personal [Roblox Creator Dashboard](https://create.roblox.com/dashboard/credentials?activeTab=ApiKeysTab), choose **Create API Key**. Name it BlockRig. Under **Access Permissions**, select API system `legacy-asset` and only the `manage` operation for [Asset Delivery](https://devforum.roblox.com/t/creator-action-required-new-asset-delivery-api-endpoints-for-community-tools/3574403). Set an expiration and optionally restrict your IP, then choose **Save & Generate key**.
+2. In a Windows terminal inside the video project, run `npm run faces:setup`. Paste the key into the hidden prompt and press Enter. This starts the download and stores the key encrypted for your Windows account at `%LOCALAPPDATA%\BlockRig\roblox-open-cloud.dpapi`. Run setup again to replace it. Delete that file to forget it locally or revoke the key on Roblox. Never paste a key into chat or project files.
+3. On any platform you can instead provide `ROBLOX_API_KEY` through your environment and run `npm run faces`. The environment takes precedence over the saved key. Downloads resume from the local cache. Roblox may deny individual images even when the model is accessible.
+4. Open `assets/roblox/altiWyre/gallery.html` and search by name or ID. Copy the exact `altiWyre/<textureId>` from a card into a reaction's `item` in `assets/reactions.json`. Keep its fallback. Run `npm run faces` again to register the selection, then `npm run docs`. Check the selected face on both leads and credit AltiWyre. Do not reupload the model.
+
+The browser workflow still works without a key. Run `npm run roblox`, pick items from `assets/roblox/altiWyre/index.json` and repeat for their images. Both workflows prefer a Studio export at `assets/roblox/altiWyre.rbxm` or `assets/roblox/altiWyre.rbxmx` if present.
 
 Run `npm run stills -- --comp FaceBoard 6 7 8 9 10 11 12 13 14 15 16 17` to check the starter reactions on the hero (6–11) and sister (12–17). Resolve red missing labels before using a reaction in a shot.
 

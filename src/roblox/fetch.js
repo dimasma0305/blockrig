@@ -5,7 +5,7 @@
 //   const { cast, needs, script } = await fetchRoblox({ manifest, decodeDraco });   // assets/roblox/cast.json
 //   receiveLinks();                                                                  // 127.0.0.1:8799, for the browser step
 //
-// Roblox asset delivery needs a signed-in browser, so this runs as a loop: each run downloads every file it has a link
+// The default browser workflow runs as a loop: each run downloads every file it has a link
 // for, works out what is still missing (`needs`), and returns a script to run in a signed-in browser tab on an
 // https://assetdelivery.roblox.com page. That script resolves the links and posts them to `receiveLinks` (a form post:
 // an https page can navigate to this machine where a fetch() is blocked), and the next run downloads them. Items
@@ -32,31 +32,11 @@ import { describeClothing, describeBodyParts } from "../avatar.js";
 import { animationsIn } from "../keyframes.js";
 import { parseMesh } from "../mesh.js";
 import { writeMesh } from "../writer.js";
+import { decalIndex, selectedDecals, packModel } from "./decal-pack.js";
 import { describeMap } from "../pack/map.js";
 
 const zstd = (b) => (zlib.zstdDecompressSync ? zlib.zstdDecompressSync(b) : b);
 const isImage = (b) => (b[1] === 0x50 && b[2] === 0x4e) || (b[0] === 0xff && b[1] === 0xd8);
-
-/** BlockRig extra. Preserve each Decal's place in the model, including repeated names.
- * https://create.roblox.com/docs/reference/engine/classes/Decal
- * Prefer ColorMapContent and accept Texture from older Studio exports. */
-function decalIndex(base, roots) {
-  const images = new Map();
-  function visit(node, parent) {
-    const p = node.props, label = parent + (p.Name || node.className);
-    if (node.className === "Decal") {
-      const id = [p.ColorMapContent, p.ColorMap, p.TextureContent, p.Texture].map(assetId)
-        .find(n => Number.isSafeInteger(n) && n > 0);
-      if (id) {
-        if (!images.has(id)) images.set(id, { item: `${base}/${id}`, textureId: id, paths: [] });
-        images.get(id).paths.push(label);
-      }
-    }
-    for (const child of node.children) visit(child, label + "/");
-  }
-  for (const root of roots) visit(root, "");
-  return [...images.values()];
-}
 
 /** The Roblox client's content folder (the newest install), where its default avatar files live, or null. */
 export function robloxContentDir() {
@@ -255,24 +235,19 @@ export async function fetchRoblox({ assets = "assets", dir = "roblox", manifest,
     const itemKey = `${base}/item`;
     if (it.kind === "decalPack") {
       // A user-supplied Studio export lives alongside the cache, outside the replaceable item folder.
-      const model = [file(base + ".rbxm"), file(base + ".rbxmx")].find(f => fs.existsSync(f));
+      const model = packModel(file(base));
       if (!model && !want(itemKey, it.assetId)) continue;
       const index = decalIndex(base, parseRbxm(fs.readFileSync(model ?? file(itemKey)), { zstd }));
       fs.mkdirSync(file(base), { recursive: true });
       fs.writeFileSync(file(`${base}/index.json`), JSON.stringify(index, null, 2));
-      const source = path.join(assets, "reactions.json");
-      const reactions = fs.existsSync(source) ? JSON.parse(fs.readFileSync(source, "utf8")) : {};
-      const selected = new Set(Object.values(reactions).map(r => r?.item).filter(k => typeof k === "string" && k.startsWith(base + "/")));
-      const byItem = new Map(index.map(entry => [entry.item, entry.textureId]));
-      for (const key of selected) {
-        const id = byItem.get(key);
-        if (!id) throw new Error(`${key} is absent from ${base}/index.json`);
+      const selected = selectedDecals(assets, base, index);
+      for (const { item: key, textureId: id } of selected) {
         const imageKey = `${base}/img-${id}`;
         if (!want(imageKey, id)) continue;
         if (!isImage(fs.readFileSync(file(imageKey)))) { log(`${key}: expected a decal image`); continue; }
         cast[key] = { kind: "decal", image: rel(imageKey) };
       }
-      log(`${base}: ${index.length} unique decal images, ${selected.size} selected. See ${file(base + "/index.json")}`);
+      log(`${base}: ${index.length} unique decal images, ${selected.length} selected. See ${file(base + "/index.json")}`);
       continue;
     }
     if (!want(itemKey, it.assetId, it.format)) continue;
@@ -330,8 +305,14 @@ export async function fetchRoblox({ assets = "assets", dir = "roblox", manifest,
  * The whole command line in one call, for a project's scripts/fetch-roblox.mjs:
  *   node scripts/fetch-roblox.mjs           one round (prints the browser step when something is missing)
  *   node scripts/fetch-roblox.mjs receive   the link receiver
+ *   node scripts/fetch-roblox.mjs --open-cloud altiWyre   automatic decal pack download with ROBLOX_API_KEY
  */
 export async function robloxCli(argv = process.argv.slice(2), o = {}) {
+  if (argv[0] === "--open-cloud") {
+    if (argv.length !== 2 || !argv[1] || !/^[\w-]+$/.test(argv[1])) throw new Error("Usage: blockrig roblox --open-cloud <decalPack>");
+    const { downloadFaces } = await import("./cloud-faces.js");
+    return downloadFaces(argv[1], o);
+  }
   if (argv[0] === "receive") return receiveLinks(o);
   const { needs, script } = await fetchRoblox(o);
   if (script) {

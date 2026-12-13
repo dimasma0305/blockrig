@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Automatic face downloads.** Browser download rounds made large decal packs slow to collect. The opt-in BlockRig extra `robloxCli(["--open-cloud", "altiWyre"])` uses Roblox Asset Delivery, resumes missing images and builds a searchable local gallery. The template includes `npm run faces` and a Windows `npm run faces:setup` prompt.
+
 - **Creator Store face packs.** A model containing many Decals could only be used as a map or a single image. The opt-in `decalPack` kind in `fetchRoblox` indexes texture IDs and paths from a model or Studio export. The template registers AltiWyre's pack and loads only selected reaction images.
 
 - **Comic reactions.** The starter cast reused faces for different reactions and story validation rejected catalog-specific names. `blockrig docs` now accepts project reactions mapped to Roblox face or decal IDs in `assets/reactions.json`. The template switches between accessories and classic face decals on each frame and marks missing items in FaceBoard.

@@ -3,6 +3,8 @@
 What the user asked for and what changed, newest first. Read this before changing anything, so a fix is not
 undone later. One line per item: date, what they said, what we did, where.
 
+- 2026-12-14 — Automate AltiWyre downloads with Roblox Open Cloud. Use `npm run faces` after local key setup. Keep keys, model files and images out of git.
+
 - 2026-12-14 — Add [AltiWyre's Face Pack](https://create.roblox.com/store/asset/6557969904/AltiWyres-Face-Pack) as a Roblox model. Index its decals locally and select actual texture IDs for reactions. Keep the model and images out of git.
 
 - 2026-12-13 — Use only Roblox assets for the comic reactions from the reference Short. Check the catalog IDs in assets/manifest.json and map the story names in assets/reactions.json. Use FaceBoard to flag missing files. Keep creator assets local.
