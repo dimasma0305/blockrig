@@ -59,6 +59,7 @@ export function parseAudio(md) {
   const sub = (v) => Object.fromEntries((v ?? "").split(",").map((p) => p.trim().split(/\s+/)).filter((p) => p.length === 2).map(([k, x]) => [k, Number(x)]));
   const vb = bullets(section("Voice"));
   const voice = {
+    ...(vb.duckDb !== undefined ? { duckDb: Number(vb.duckDb) } : {}),
     engine: vb.engine ?? "sapi", gapSeconds: num(vb.gap) ?? 0.12, style: vb.style, rate: vb.rate,
     chatterbox: { voice: vb.voice ?? "am_adam", pitch: num(vb.pitch) ?? 1, exaggeration: num(vb.exaggeration) ?? 0.6, cfg: num(vb.cfg) ?? 0.5, tempo: num(vb.tempo) ?? 1.12, commaPause: num(vb.commaPause) ?? 0.14, stopPause: num(vb.stopPause) ?? 0.25, panic: sub(vb.panic), shift: vb.shift === "none" ? undefined : vb.shift ? sub(vb.shift) : { pitch: 1.344, tempo: 1.232 } },
     kokoro: { voice: vb.voice ?? "am_adam", pitch: num(vb.pitch) ?? 1.35, speed: num(vb.speed) ?? 1.0 },
@@ -82,6 +83,8 @@ export function checkStory(story, o = {}) {
   const emotions = o.emotions ?? EMOTION_NAMES, lights = o.lights ?? LIGHT_PRESET_NAMES, themes = o.themes;
   const norm = (s) => s.toUpperCase().replace(/[^A-Z0-9' ]/g, " ").split(/\s+/).filter(Boolean).join(" ");
   const errors = [], warnings = [], ids = new Set();
+  const duck = story.voice?.duckDb;
+  if (duck !== undefined && (!Number.isFinite(duck) || duck < 0)) errors.push("Voice duckDb must be a non-negative number of decibels");
   let total = 0;
   for (const s of story.shots) {
     if (ids.has(s.id)) errors.push(`${s.id}: duplicate shot id`); ids.add(s.id);

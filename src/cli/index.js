@@ -17,7 +17,7 @@ export const COMMANDS = {
   check: ["check.mjs", "the voice says the right words, pace, captions (run after voice)"],
   stills: ["stills.mjs", "one still per shot and out/contact-sheet.jpg; `stills s03 s05@0.2`, SCALE=1, DEBUG=1"],
   collide: ["collide.mjs", "the staging check: cameras in walls, hidden faces, people in props or each other"],
-  render: ["render.mjs", "the video to out/<slug>.mp4, cached per shot; --only s03,s05, --fresh, --debug"],
+  render: ["render.mjs", "the video to out/<slug>.mp4, cached per shot, --hq for lossless frames and CRF 16, --only s03,s05, --fresh, --debug"],
   make: ["make.mjs", "everything up to collide and out/report.html; --render to render too"],
   qa: ["qa.mjs", "frame QA of the rendered video: cuts inside shots, flicker, black and frozen frames (out/qa.json)"],
   preview: ["preview.mjs", "a small mp4 and a gif for sharing; --to <dir> --start <s> --len <s>"],

@@ -33,7 +33,7 @@ export type VideoProps = { debug?: boolean; collide?: boolean; roblox?: boolean;
 
 function Scene({ lib, rapier, rb, post = true }: { lib: AssetLibrary; rapier: any; rb: RobloxCast | null; post?: boolean }) {
   const frame = useCurrentFrame(), time = frame / T.FPS;
-  const fx = usePost({ ...POST_DEFAULTS, grade: 0, vignette: 0 }, post);
+  const fx = usePost({ ...POST_DEFAULTS, grade: 0.32, vignette: 0 }, post);
   const { camera, gl, scene } = useThree() as any;
   const world = useMemo(() => buildWorld(gl, scene, lib), [gl, scene, lib]);
   const cast = useMemo(() => buildCast(rb), [rb]);
@@ -55,12 +55,15 @@ function Scene({ lib, rapier, rb, post = true }: { lib: AssetLibrary; rapier: an
   }, { samples: 12 });
   applyCamera(camera, { ...view, fps: T.FPS }, Math.round(clock * T.FPS));
   camera.updateMatrixWorld(true);
-  fx?.set({ dof: ["s01", "s03", "s05", "s07", "s08", "s12", "s14"].includes(shot.id) ? 0 : 1.4 });
-  fx?.focus(view.target, camera);
+  const heads = subjects().map(s => s.head);
+  const focalPoints = shot.id === "s02" ? [...heads, world.receipt.getWorldPosition(new THREE.Vector3())] : heads;
+  // Keep the text insert and the establishing shots sharp from edge to edge.
+  fx?.set({ dof: ["s01", "s05", "s07", "s08", "s11", "s12", "s14"].includes(shot.id) ? 0 : 2.2 });
+  fx?.focus(view.target, camera, focalPoints);
   // Keep the same panorama through a shot, including the clearing rain in s12.
   const storm = weatherAt(shot, 0).rain > 0;
   world.update(pose.state, clock, pose.focus, { weather: weatherAt(shot, p), daylight: daylightAt(shot, p), storm, local, camera });
-  const targets = shot.id === "s10" ? [pose.focus] : subjects().map(s => s.head);
+  const targets = shot.id === "s10" ? [pose.focus] : heads;
   lights.update(camera, targets, { night: storm, strength: shot.id === "s10" ? 0.42 : storm ? 0.72 : 0.45 });
   const probe = useMemo(() => rapier ? createProbe(rapier, world.root) : null, [rapier, world, shot.id]);
   useEffect(() => () => probe?.free(), [probe]);

@@ -9,6 +9,7 @@ import { AbsoluteFill, Sequence, spring, staticFile, useCurrentFrame, useVideoCo
 import { Audio } from "@remotion/media";
 import { rng } from "../video/motion.js";
 import { ZONES } from "../video/zones.js";
+import { speechGain } from "../voice/mix.js";
 
 export { ZONES };
 /** Where captions sit, as a fraction of the frame height. */
@@ -44,9 +45,16 @@ export function Captions({ captions, top = CAPTION_TOP, highlight = "#ffd60a", s
 // musicVolume 0.13: the music about 14 dB under the narration (12-18 dB is the guideline; 0.2 measured about 10 dB)
 export function Soundtrack({ timeline, musicVolume = 0.13, voiceVolume = 1 }) {
   const { SHOTS, MUSIC, FPS } = timeline;
+  const gain = speechGain(SHOTS, timeline.story?.voice?.duckDb);
   return h(Fragment, null,
     ...SHOTS.filter((s) => s.audio).map((s) => h(Sequence, { key: s.id, from: s.startFrame, durationInFrames: s.endFrame - s.startFrame + 30, name: `voice ${s.id}` }, h(Audio, { src: staticFile(s.audio), volume: voiceVolume }))),
-    ...MUSIC.filter((m) => m.file).map((m, i) => h(Sequence, { key: `m${i}`, from: Math.round(m.from * FPS), durationInFrames: Math.max(1, Math.round((m.to - m.from) * FPS)), name: `music ${m.theme}` }, h(Audio, { src: staticFile(m.file), ...(m.loop ? { loop: true, volume: loopFade(Math.max(1, Math.round((m.to - m.from) * FPS)), FPS, musicVolume) } : { volume: musicVolume }) }))));
+    ...MUSIC.filter((m) => m.file).map((m, i) => {
+      const from = Math.round(m.from * FPS), frames = Math.max(1, Math.round((m.to - m.from) * FPS));
+      const fade = m.loop ? loopFade(frames, FPS, musicVolume) : () => musicVolume;
+      return h(Sequence, { key: `m${i}`, from, durationInFrames: frames, name: `music ${m.theme}` },
+        h(Audio, { src: staticFile(m.file), loop: !!m.loop, loopVolumeCurveBehavior: "extend",
+          volume: (f) => fade(f) * gain((from + f) / FPS) }));
+    }));
 }
 const loopFade = (frames, fps, volume) => (f) => volume * Math.max(0, Math.min(1, f / (0.05 * fps), (frames - f) / (0.6 * fps)));
 

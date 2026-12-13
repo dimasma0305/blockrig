@@ -2,7 +2,7 @@
 
 ## Format
 
-1080×1920, 60 fps, H.264 CRF 18. Captions sit at 62% height or above the crowd in wide shots. Faces clear of the caption band and the app zones.
+1080×1920, 60 fps, H.264 CRF 18 for review and CRF 16 for the high-quality export. Keep faces clear of captions and the app zones. Hold focus on the featured heads and include the receipt in the bakery shot. Keep the screen insert sharp across the frame.
 
 ## Palette and grade
 

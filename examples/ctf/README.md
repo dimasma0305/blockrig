@@ -19,10 +19,11 @@ npm run check          # every take says its line, pace, captions
 npm run collide        # Rapier staging check: cameras in walls, hidden faces, people in props or in each other
 npm run stills         # one still per shot + out/contact-sheet.jpg
 npm run render         # out/ctf.mp4
+npm run render -- --hq # out/ctf-hq.mp4 with lossless intermediate frames
 npm run preview        # a smaller mp4 and a preview gif
 ```
 
-**Voice.** Chatterbox copies one unshifted Kokoro `am_adam` sample. Each shot gets a delivery in `docs/story.md`. The same pitch and speed settings in `docs/audio.md` apply to the finished narration. Whisper checks the words before the captions and reactions follow them.
+**Voice.** Chatterbox copies one unshifted Kokoro `am_adam` sample. Each shot gets a delivery in `docs/story.md`. The same pitch and speed settings in `docs/audio.md` apply to the finished narration. Whisper checks the words before the captions and reactions follow them. The final mix lowers the background by 4 dB during speech.
 
 **Weather and structure.** The opening crane shot descends from a rooftop scoreboard into a sunny shopping street. A storm gathers over the glass Vault. Rain stops during the reveal and the clouds clear for the victory jump.
 

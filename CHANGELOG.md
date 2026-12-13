@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- **Soft faces in CTF close-ups.** `post.focus(target, camera, heads)` refreshes the camera clip planes
+  every frame. The BlockRig extra `subjectFocus` includes the depth of all featured faces and falls back
+  to the aim point on inserts. `subjectLights` restores the original colours when a shot override ends.
+- **Music and effects masked words in the CTF reveal.** The BlockRig extra `speechGain` lowers the background
+  during measured narration, holds through short gaps and releases into silence. Set `duckDb` under Voice
+  in `docs/audio.md` to opt in. CTF and the template use 4 dB. Studio applies the same curve to music.
+- **Fine text and colour edges in the final video.** `blockrig render --hq` captures PNG frames and encodes
+  H.264 at CRF 16 with a BT.709 colour matrix. Its output and shot cache are separate from standard renders.
+
 - **Foot sliding in Everybody Plays CTF**. The BlockRig extra `walkCycle` builds an R15 walk or jog and
   seeks its `poseAt` layer by distance using `timePosition`. The crowd faces forward and the hero turns
   through the barrier gap with `walkAlong`. The template uses the same walk.

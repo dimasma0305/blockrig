@@ -81,7 +81,7 @@ export function perform(shot: Shot, local: number, p: number, time: number, cast
   }
   if (id === "s01") focus.set(0, 3, -10);
   if (id === "s02") {
-    const cust = crowd[0]; place(cust, BAKERY.x - 2.4, BAKERY.z - 1.8, PI / 2 + 0.4); play(cust, [{ clip: C.idle }], time, "happy");
+    const cust = crowd[0]; place(cust, BAKERY.x - 2.4, BAKERY.z - 2.43, PI / 2 + 0.4); play(cust, [{ clip: C.idle }], time, "happy");
     const handoff = words.find(w => w.word === "hides")?.start ?? 1;
     play(baker, [{ clip: C.idle }, { clip: C.handOver, at: handoff - 0.45, fade: 0.22, weight: 1 - smooth((local - handoff - 0.5) / 0.46) }], local, "happy");
     lookAt(cust.rig, baker.rig.jointPosition("Neck"));
@@ -183,7 +183,8 @@ export function perform(shot: Shot, local: number, p: number, time: number, cast
     play(hero, typing ? [{ clip: C.type }] : [{ clip: C.type, weight: 0.6 }, { clip: C.gasp, weight: 0.5, fade: 0.2 }], local, typing ? "determined" : "shocked");
     if (typing) {
       lookAt(hero.rig, V(TERMINAL.x, 3.25, TERMINAL.z), { weight: 0.65, body: 0 });
-      // Alternate the hands across rows and pause briefly on the last word.
+      // IKControl.Target uses world positions. Facing -Z, the left hand belongs on the -X keys.
+      // https://create.roblox.com/docs/reference/engine/classes/IKControl
       const [l, r] = hero.rig.ikControls;
       const typingTime = Math.min(local, payoff + 0.09);
       const key = (side: number) => {
@@ -192,7 +193,7 @@ export function perform(shot: Shot, local: number, p: number, time: number, cast
         return V(TERMINAL.x + side * (0.56 + 0.07 * Math.cos(beat * 2)),
           2.81 + 0.16 * up, TERMINAL.z + 0.36 + 0.12 * Math.sin(beat * 1.5));
       };
-      l.target = key(1); r.target = key(-1);
+      l.target = key(-1); r.target = key(1);
       l.enabled = r.enabled = true; hero.rig.solveIK(); groundRig(hero.rig, 0, FEET);
     }
     s.screen = 1; s.screenReveal = id === "s11" ? clamp01(local / 0.5) : 0; s.flicker = 0.3;

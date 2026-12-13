@@ -35,7 +35,7 @@ export function createTimeline(story, timings) {
     const seconds = Math.max((clip?.duration ?? est) + gap, s.minSeconds ?? 0, 0.5), n = Math.max(1, Math.round(seconds * FPS));
     const shot = { ...s, idx, faces: s.faces ?? {}, start: frames / FPS, end: (frames + n) / FPS, dur: n / FPS, startFrame: frames, endFrame: frames + n, audio: clip ? `audio/${s.id}.wav` : null,
       // a seed of the shot's own, for anything that wants a clock or randomness that is the same wherever the shot sits
-      seed: seedOf(s.id) };
+      audioDuration: clip?.duration ?? 0, seed: seedOf(s.id) };
     frames += n;
     return shot;
   });

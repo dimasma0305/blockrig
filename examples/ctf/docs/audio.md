@@ -11,6 +11,7 @@ Keep the same young narrator throughout. Let the joke at school land dryly, then
 - exaggeration: 0.6
 - cfg: 0.5
 - gap: 0.24
+- duckDb: 4
 - commaPause: 0.17
 - stopPause: 0.34
 - panic: exaggeration 1.12, cfg 0.38, gain 1.5

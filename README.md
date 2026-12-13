@@ -30,7 +30,7 @@ npm run new -- ../my-video "My Video" && cd ../my-video && npm install
 2. **Voice:** `npm run voice` voices every line offline in Node, one voice per character. Speech recognition checks each take, and the word timings set shot lengths and captions. `npm run check` checks words and pace.
 3. **Assets:** `npm run roblox` downloads the video's [Roblox items](#a-videos-roblox-items) (Roblox's default avatar, catalog clothing and hair, animations and emotes, Toolbox props and maps) through your signed-in browser; `npm run assets` adds CC0 skies and textures, `npm run pack -- bundle:356 rthro` [whole packs](#roblox-packs-by-id). All of them stay out of git.
 4. **Review:** `npm run stills` gives one frame per shot and a contact sheet. `npm run collide` runs the [staging check](#shots-and-staging) (cameras in walls, hidden faces, characters inside furniture or each other, floating or sunk).
-5. **Render:** `npm run render` writes `out/<slug>.mp4` (1080×1920, voice, music, captions) and prints a framing line for any face that is hidden, off screen or under the captions.
+5. **Render** with `npm run render` to write `out/<slug>.mp4` (1080×1920, voice, music, captions). For a final export, `npm run render -- --hq` uses lossless PNG frames and H.264 CRF 16, takes more disk space and writes a separate `out/<slug>-hq.mp4`.
 
 The npm scripts are the `blockrig` command (`npx blockrig help`), which lives in the library: videos carry no scripts of their own.
 
@@ -79,7 +79,7 @@ ESM with TypeScript types. `three` is the only required peer dependency; the Rem
 | shoot | `cameraIntent`, `planShots`, `planShot`, `shoot`, `scoreShot`, `shotIssues`, `SHOT_TYPES` | Automatic shots: a camera note becomes an intent, and the library finds the camera for the whole shot ([Shots and staging](#shots-and-staging)). |
 | frame | `checkFraming`, `rigSubject`, `frame`, `screenOf`, `ZONES`, `captionBand` | Is every face in view, turned to the camera, clear of the captions and not hidden? Places a camera so faces land at a chosen height inside the app's margins. |
 | walk, space, obstacles | `walkPath`, `walkAlong`, `walkCycle`, `keepApart`, `bodyRadius`, `solidBoxes`, `segmentHits` | Walks that go around tables and chairs, people who never stand inside each other, and the solid boxes both use. |
-| camera | `pushIn`, `orbit`, `move`, `follow`, `overShoulder`, `tracking`, `drift`, `dutch`, `lowAngle`, `topDown`, `V`, `applyCamera` | Hand-made camera recipes with seeded shake, for the shots you set yourself. |
+| camera | `pushIn`, `orbit`, `move`, `follow`, `overShoulder`, `tracking`, `drift`, `dutch`, `lowAngle`, `topDown`, `V`, `applyCamera`, `subjectFocus` | Camera recipes and seeded shake. As a BlockRig extra, `post.focus(target, camera, heads)` keeps the featured faces sharp even when the camera aims between them. |
 | motion | `rng`, `easeInOut`, `easeOut`, `smooth`, `lerp`, `clamp01` | Seeded randomness and easing. |
 | pose | `poseAt`, `groundRig`, `FEET`, `KNEEL`, `SEAT`, `ON_SEAT` | Frame-pure posing with the Animator; feet or hips on a surface. |
 | place, surfaces | `surfaces`, `placeOn`, `surfaceOf`, `restOn` | Characters rest on what is under them (raycast), sinking into beds and sofas. |
@@ -103,7 +103,7 @@ ESM with TypeScript types. `three` is the only required peer dependency; the Rem
 |---|---|---|
 | text | `spellNumbers`, `normalizeWords`, `matchScore` | Did the take say the line ("$5,000" = "five thousand dollars", homophones)? |
 | takes | `moodOf`, `emotionSettings`, `voiceOf`, `judgeTake`, `alignWords` | One voice per speaker in every mood (no pitch shifting); takes judged on words, then pitch, then length. |
-| audio | `medianPitch`, `trimToSpeech`, `addPauses`, `encodeWav` | YIN pitch, trimmed clips, real silence at commas and stops. |
+| audio, mix | `medianPitch`, `trimToSpeech`, `addPauses`, `encodeWav`, `speechGain` | Pitch, trimming, pauses and background ducking. Set `- duckDb: 4` under Voice in `docs/audio.md` to lower music, effects and ambience by 4 dB during narration (BlockRig extra). |
 | checks | `pace`, `pitchReport`, `wordTimeProblems`, `musicSections` | Pace (~160 wpm), pitch outliers, caption times, music sections. |
 
 </details>

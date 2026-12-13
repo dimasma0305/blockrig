@@ -23,10 +23,12 @@ export type StoryShot = {
 };
 export type StoryFile = {
   title: string; slug: string; fps: number; width: number; height: number;
-  voice?: { gapSeconds?: number; [k: string]: unknown }; music?: { theme: string; fromShot: string }[]; shots: StoryShot[]; cast?: CastRow[];
+  voice?: { gapSeconds?: number; duckDb?: number; [k: string]: unknown }; music?: { theme: string; fromShot: string }[]; shots: StoryShot[]; cast?: CastRow[];
 };
 export type Timings = { clips: Record<string, { duration: number; words: Word[] }>; music: { file: string | null; from: number; to: number; theme: string; loop?: boolean }[]; total: number };
 export type Shot = StoryShot & {
+  /** Measured seconds of narration, excluding the hold after a line. */
+  audioDuration?: number;
   idx: number; faces: Record<string, string>; start: number; end: number; dur: number; startFrame: number; endFrame: number; audio: string | null;
   /** 0..999 from the shot id: for clocks and randomness that stay the same wherever the shot sits */
   seed: number;
@@ -72,6 +74,8 @@ export function drift(c: Cam, t: number, o?: { amount?: number; roll?: number; s
 /** The Cam rolled by angle radians. */
 export function dutch(c: Cam, angle?: number): Cam;
 export function applyCamera(cam: THREE.PerspectiveCamera, c: Cam, frame: number): void;
+/** BlockRig extra. World-space distances in studs for the post renderer. */
+export function subjectFocus(camera: THREE.Camera, target: THREE.Vector3, subjects?: THREE.Vector3[]): { focusDistance: number; focusRange: number };
 /** A smooth camera-shake offset at t seconds (value noise, ~1.5 / 4 / 9 Hz), up to `amount` studs. */
 export function shakeOffset(t: number, amount: number, seed?: number, out?: THREE.Vector3): THREE.Vector3;
 /** guardCamera for a whole shot: one detour for the shot and a smooth correction (no flip between frames). `sample(q)` poses the scene at q and returns its Cam and guard options. */

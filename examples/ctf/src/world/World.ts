@@ -163,7 +163,7 @@ export function buildWorld(renderer: THREE.WebGLRenderer, scene: THREE.Scene, li
     g.fillStyle = "#101d36"; g.fillRect(0, 0, 512, 640);
     ["RECEIPT #0x2A", "--------------", "1x sourdough   3.50", "1x croissant   2.10", "--------------", "TOTAL          5.60", "", "flag{fr3sh_br3ad}"].forEach((l, i) => neonText(g, l, 26, 62 + i * 71, 38, l.startsWith("flag") ? "#39ff88" : "#ffffff", "left"));
   });
-  const receipt = holo(bakery, receiptTex, 1.5, 1.9, "#39ff88", -1.74, 3.55, 1.44, -Math.PI / 2 + 0.5);
+  const receipt = holo(bakery, receiptTex, 1.5, 1.9, "#39ff88", -1.74, 3.55, 0.8, -Math.PI / 2 + 0.5);
 
   // ---- school: building, a glitching sign, the SQL hologram ----
   const school = new THREE.Group(); school.position.set(SCHOOL.x, 0, SCHOOL.z); school.userData.label = "school"; street.add(school);
@@ -388,5 +388,5 @@ export function buildWorld(renderer: THREE.WebGLRenderer, scene: THREE.Scene, li
     flag.visible = s.vaultOpen > 0.2; flag.position.y = 4 + s.vaultOpen * 3; flag.scale.setScalar(0.4 + s.vaultOpen);
     const key = `${s.screen}:${s.screenReveal}`; if (key !== screenState) { screenState = key; drawScreen(s.screen, s.screenReveal); }
   }
-  return { root, update, screen, plan };
+  return { root, update, screen, receipt, plan };
 }

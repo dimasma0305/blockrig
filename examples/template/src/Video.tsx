@@ -47,9 +47,8 @@ function Scene({ lib, rb, rapier, post = true }: { lib: AssetLibrary; rb: Roblox
     const named = Object.keys((shot as any).faces ?? {}).map((id) => (cast as any)[id === "me" ? "hero" : id]).filter((c: any) => c?.rig.object.visible);
     return { cam: cameraFor(shot, q, q * shot.dur, cast, world), opts: { solids: [world.root], people: people.map((c: any) => c.rig.object), faces: named.map((c: any) => rigSubject(c.rig)) } };
   });
-  applyCamera(camera, view, Math.round(clock * T.FPS));
+  applyCamera(camera, { ...view, fps: T.FPS }, Math.round(clock * T.FPS));
   camera.updateMatrixWorld(true);
-  fx?.focus(view.target, camera); // depth of field sharp on what the shot looks at
   const light = (shot as any).light as string | undefined; // docs/story.md "- light: golden": a lighting preset for this shot
   world.update({ location: shot.location ?? "street", weather: weatherAt(shot, p), daylight: daylightAt(shot, p), time: clock, local, camera, cloudAt: state.cloudAt, ownLight: !!(light && LIGHT_PRESETS[light]) });
   // warm haze in the air, thicker indoors (the cinematic look; the weather's own thicker fog wins). For sunlight
@@ -64,6 +63,8 @@ function Scene({ lib, rb, rapier, post = true }: { lib: AssetLibrary; rb: Roblox
     const named = Object.keys((shot as any).faces ?? {}).map((id) => (cast as any)[id === "me" ? "hero" : id]).filter((c: any) => c?.rig.object.visible);
     const who = named.length ? named : ((cast as any).all ?? []).filter((c: any) => c.rig.object.visible && c.rig.object.getWorldPosition(new THREE.Vector3()).distanceTo(camPos) < 30);
     const heads = who.map((c: any) => c.rig.jointPosition("Neck", new THREE.Vector3()).add(new THREE.Vector3(0, 0.9, 0)));
+    // Only the featured cast sets focus. Bystanders can still receive light in a prop insert.
+    fx?.focus(view.target, camera, named.length ? heads : []);
     const night = (shot as any).time === "night" || light === "night";
     lights.update(camera, heads, { night });
   }

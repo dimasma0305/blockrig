@@ -56,6 +56,28 @@ export const drift = (c, t, { amount = 0.12, roll = 0.012, seed = 0 } = {}) => {
 /** Dutch angle: the same Cam rolled (radians; ~0.15 uneasy, ~0.3 something is very wrong). */
 export const dutch = (c, angle = 0.15) => ({ ...c, roll: (c.roll ?? 0) + angle });
 
+/**
+ * BlockRig extra. Choose DepthOfFieldEffect.FocusDistance in studs from the nearest and farthest
+ * featured points. With no subjects, focus on the camera's aim point (e.g. a screen insert).
+ * https://create.roblox.com/docs/reference/engine/classes/DepthOfFieldEffect
+ * The post renderer has a smooth blur ramp instead of Roblox's hard InFocusRadius. Keep both
+ * extremes within its first sixth (under 8% blur) and leave room for the depth of a head.
+ * @param {THREE.Camera} camera
+ * @param {THREE.Vector3} target
+ * @param {THREE.Vector3[]} [subjects] world positions, typically the featured heads
+ */
+export function subjectFocus(camera, target, subjects = []) {
+  const origin = camera.getWorldPosition(new THREE.Vector3());
+  let near = Infinity, far = 0;
+  for (const point of subjects.length ? subjects : [target]) {
+    const d = origin.distanceTo(point);
+    near = Math.min(near, d);
+    far = Math.max(far, d);
+  }
+  const focusDistance = (near + far) / 2;
+  return { focusDistance, focusRange: Math.max(2.5, focusDistance * 0.35, (far - near) * 3) };
+}
+
 const tmp = new THREE.Vector3();
 /**
  * A camera shake offset at time t (s): smooth value noise per axis, three octaves (about 1.5, 4 and 9 Hz, the larger

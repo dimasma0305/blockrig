@@ -10,6 +10,7 @@ line (one voice sample), the hook `flat` (calm, normal speed), every word clear 
 
 - engine: chatterbox-js
 - voice: am_adam
+- duckDb: 4
 - pitch: 1
 - exaggeration: 0.6
 - cfg: 0.5

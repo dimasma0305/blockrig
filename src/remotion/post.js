@@ -22,6 +22,7 @@ import { useCurrentFrame, useVideoConfig } from "remotion";
 import * as THREE from "three";
 import { EffectComposer, RenderPass, EffectPass, BloomEffect, ToneMappingEffect, ToneMappingMode, SMAAEffect, Effect, DepthOfFieldEffect, VignetteEffect } from "postprocessing";
 import { N8AOPostPass } from "n8ao";
+import { subjectFocus } from "../video/camera.js";
 
 /** ao: occlusion strength (0 = off) and radius in studs; bloom over bloomThreshold (HDR); msaa samples (0 = SMAA);
  *  dof: depth-of-field bokeh size (0 = off); grade: the warm film grade (0 = off .. 1); vignette: its darkness (0 = off). */
@@ -84,9 +85,13 @@ export function createPost(gl, scene, camera, w, h, opts = POST_DEFAULTS) {
       bloom.intensity = cur.bloom; bloom.luminanceMaterial.threshold = cur.bloomThreshold;
       dofPass.enabled = cur.dof > 0; dof.bokehScale = cur.dof; grade.uniforms.get("amount").value = cur.grade; vignette.darkness = cur.vignette;
     },
-    /** Focus the depth of field on a point (what the camera looks at); the sharp band grows with the distance. */
-    focus(target, cam = camera) {
-      const d = cam.position.distanceTo(target); dof.cocMaterial.focusDistance = d; dof.cocMaterial.focusRange = Math.max(2.5, d * 0.35);
+    /** BlockRig extra. Focus on featured subjects or, for inserts, on the camera's aim point. */
+    focus(target, cam = camera, subjects = []) {
+      // applyCamera can change the clip planes after the pass was built. Stale near/far
+      // values reconstruct the wrong depth even when the focus distance itself is right.
+      const coc = dof.cocMaterial;
+      coc.copyCameraSettings(cam);
+      Object.assign(coc, subjectFocus(cam, target, subjects));
     },
     /** `seconds`: the video time. N8AO seeds its noise from performance.now(); it gets the video time instead. */
     render(seconds = 0) {

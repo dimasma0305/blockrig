@@ -156,7 +156,7 @@ export function buildCast(rb: RobloxCast | null = null): Cast {
     }));
   }
   // the hero's hands find the terminal keyboard by IK (enabled in the typing shots)
-  for (const [root, hand] of [["LeftUpperArm", "LeftHand"], ["RightUpperArm", "RightHand"]]) hero.rig.addIKControl({ type: "Position", chainRoot: root, endEffector: hand, target: new THREE.Vector3(), enabled: false, pole: () => hero.rig.object.localToWorld(new THREE.Vector3(root.startsWith("Left") ? 3 : -3, -2, -1)) });
+  for (const [root, hand] of [["LeftUpperArm", "LeftHand"], ["RightUpperArm", "RightHand"]]) hero.rig.addIKControl({ type: "Position", chainRoot: root, endEffector: hand, target: new THREE.Vector3(), enabled: false, pole: () => hero.rig.object.localToWorld(new THREE.Vector3(root.startsWith("Left") ? 2.1 : -2.1, 1.6, -2.8)) });
   // everyone in the street gets a laptop for the last shot (view-source, green screens)
   [...crowd, baker, ...kids].forEach((c, i) => {
     c.laptop = laptop(["WORLD FINAL", "VAULT OPEN", "RANK   #1"], ["#2a2d34", "#3b2f4a", "#24343b"][i % 3]);

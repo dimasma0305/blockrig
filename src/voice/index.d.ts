@@ -37,6 +37,8 @@ export function alignWords(text: string, chunks: { text?: string; timestamp: [nu
 export function estimateWords(text: string, phrases: { start: number; end: number; text?: string }[] | undefined, duration: number): Word[];
 
 // ---- checks
+/** BlockRig extra. Music, ambience and effects gain at a time in seconds. */
+export function speechGain(shots: readonly { start: number; audioDuration?: number }[], duckDb?: number): (seconds: number) => number;
 export function pace(shots: { narration?: string; minSeconds?: number }[], total: number, o?: { target?: number; fast?: number; slow?: number }): { words: number; seconds: number; silent: number; wpm: number; problem?: string };
 export function pitchReport(clips: { id: string; pitch: number; mood?: string; speaker?: string }[], voices?: Record<string, unknown>): { medians: Record<string, number>; outliers: { id: string; voice: string; pitch: number; median: number; off: number }[]; problems: string[]; notes: string[] };
 export function wordTimeProblems(id: string, clip: { duration: number; words?: Word[] } | undefined): string[];

@@ -27,7 +27,7 @@ export function cameraFor(shot: Shot, p: number, local: number, cast: Cast, scre
       const h = hero.rig.object.position.clone().setY(0);
       return follow(h, V(0.8, 13, 6), V(0, 1, -0.45), 53);
     }
-    case "s10": return { pos: mix(V(PX - 5.4, 5.3, TERMINAL.z - 1.85), V(PX - 4.6, 4.7, TERMINAL.z - 1.25), e), target: V(PX, 3.35, TERMINAL.z + 0.75), fov: 54, shake: 0 };
+    case "s10": return { pos: mix(V(PX - 5.2, 6.1, TERMINAL.z - 1.85), V(PX - 3.9, 7.4, TERMINAL.z + 0.32), e), target: V(PX, 3.43, TERMINAL.z + 0.62), fov: 54, shake: 0 };
     case "s11": return screenShot(screen, { p, push: 0.12, pitch: 0, fill: 0.95, fov: 32 });
     case "s12": return { pos: mix(V(PX + 5, 3.5, TERMINAL.z + 9), V(PX + 16, 14, TERMINAL.z + 34), o), target: V(PX, 7, VAULT.z + 6), fov: 52, shake: impactShake(local, 0.08, { amount: 0.18 }) };
     case "s13": {

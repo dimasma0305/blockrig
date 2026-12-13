@@ -26,6 +26,7 @@ export function subjectLights(scene, { keyColour = "#fff1e0", rimColour = "#8fd8
   const mk = (c) => { const l = new THREE.SpotLight(c, 0, 0, 0.6, 0.85, 0); l.castShadow = false; l.userData.shared = true; l.userData.noCollide = true; scene.add(l, l.target); return l; };
   const key = mk(keyColour), rim = mk(rimColour), fill = mk("#b8c6ff");
   const group = { key, rim, fill };
+  const baseKey = key.color.clone(), baseRim = rim.color.clone();
   return {
     ...group,
     /**
@@ -36,6 +37,8 @@ export function subjectLights(scene, { keyColour = "#fff1e0", rimColour = "#8fd8
      */
     update(camera, heads, { night = false, strength = 1, rim: rimC, key: keyC, side = 1 } = {}) {
       const on = heads.filter(Boolean);
+      key.color.set(keyC ?? baseKey);
+      rim.color.set(rimC ?? baseRim);
       for (const l of [key, rim, fill]) l.intensity = 0;
       if (!on.length || strength <= 0) return;
       const c = on.reduce((a, p) => a.add(p), new THREE.Vector3()).multiplyScalar(1 / on.length);
@@ -52,7 +55,6 @@ export function subjectLights(scene, { keyColour = "#fff1e0", rimColour = "#8fd8
       place(key, toCam.clone().applyAxisAngle(UP, 0.6 * side), 0.45, S.key);
       place(fill, toCam.clone().applyAxisAngle(UP, -0.9 * side), 0.1, S.fill);
       place(rim, toCam.clone().negate().applyAxisAngle(UP, 0.5 * side), 0.7, S.rim);
-      if (rimC) rim.color.set(rimC); if (keyC) key.color.set(keyC);
     },
     dispose() { for (const l of [key, rim, fill]) { l.removeFromParent(); l.target.removeFromParent(); l.dispose?.(); } },
   };
