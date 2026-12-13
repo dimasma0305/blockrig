@@ -8,6 +8,23 @@ import * as THREE from "three";
 import { buildRobloxMap } from "./robloxMap.js";
 
 /**
+ * BlockRig extra. Build one metres-to-studs converter from a standing adult for an entire set.
+ * Use the unposed neck and bare head so hats, emotes and child actors do not resize the scenery.
+ * This is an art direction scale. Roblox's physical units stay unchanged.
+ * https://create.roblox.com/docs/physics/units
+ * https://create.roblox.com/docs/reference/engine/classes/Humanoid#AutomaticScalingEnabled
+ * @param {number | import("../index.js").Rig} adult Bare height in studs or a reference rig.
+ * @param {number} [metres] Real height represented by this adult.
+ */
+export function humanScale(adult, metres = 1.75) {
+  const height = typeof adult === "number" ? adult :
+    (adult.body.neck.pos[1] - adult.body.floor + adult.headBounds().max.y * adult.body.headScale) * adult.object.scale.y;
+  if (![height, metres].every(x => Number.isFinite(x) && x > 0)) throw new RangeError("Expected positive adult height and metres");
+  const studs = height / metres;
+  return length => length * studs;
+}
+
+/**
  * A Creator Store model as a prop: its base on y = 0, centred on x / z, scaled to a `height`, `width` (x), `depth` (z)
  * or `longest` side. The fit scale sits on an inner group, so the prop itself can still be scaled per shot.
  * @param {{ data: any, meshes?: object, images?: object, unions?: object }} item a loaded map item (loadRobloxCast(...).maps[name])

@@ -44,6 +44,10 @@ All downloads: `src/world/assets.ts` (names → files), `assets/manifest.json` (
 
 Use Poly Haven's Kloofendal sky on the street and Overcast Soil for the storm at the Vault. The clouds light the buildings and reflect in the glass. Rain and lightning peak during the attack. The light warms through s12 as the rain stops. Cut back to blue sky for the victory. Keep the crown of each street and plaza tree lit by the sun with layered foliage and cascaded shadows.
 
+## Scale
+
+Use one standing adult without accessories as the reference for the whole street. The standard 5.1-stud avatar represents 1.75 m. Allow 3 m per shop floor and a 2.2 m door. The bakery counter comes up to the waist. Size the traffic furniture by height and cars by width. Reserve the measured footprint of each car.
+
 ## Victory
 
-Start the halo on 'one' in s13. Let the crowd and the final line take s14. In s15, return to the street at night for two bars. Orbit the folded arms as the cyan flames and gold sparks rise, keeping the face clear. End on +∞ AURA.
+Start the halo on 'one' in s13. Let the crowd and the final line take s14. In s15, return to the street at night for two bars. Move from folded arms to a Pacu Jalur arm roll, then settle into a relaxed floating sit. Use an original R15 clip because the cast has no matching emote. Orbit the winner as the cyan flames and gold sparks rise, keeping the face clear. End on +∞ AURA.

@@ -20,7 +20,7 @@ export const SR = 48000;
 // memory / memory-faded: a worn 1930s ballroom record far away (blockrig/src/cli/music-memory.mjs)
 // goofy-piano / sneaky-piano: bouncy brainrot-style piano (blockrig/src/cli/music-piano.mjs)
 /** The mood names docs/audio.md can use. */
-export const THEME_NAMES = [...SCORE_THEMES.flatMap((t) => [t, `${t}-hook`, `${t}-bed`]), "phonk", "memory", "memory-faded", "goofy-piano", "sneaky-piano", "brainrot", "story", "bedroom", "casio", "quirky-arp", "quirky-arp-dream"];
+export const THEME_NAMES = [...SCORE_THEMES.flatMap((t) => [t, `${t}-hook`, `${t}-bed`]), "phonk", "phonk-130", "memory", "memory-faded", "goofy-piano", "sneaky-piano", "brainrot", "story", "bedroom", "casio", "quirky-arp", "quirky-arp-dream"];
 /** "happy-hook" -> { theme: "happy", mix: "hook" }; null when it isn't a scored theme. */
 export function scored(name) {
   const m = /^(.*?)(?:-(hook|bed))?$/.exec(name);
@@ -41,7 +41,7 @@ export function repeatLoop([L, R], seconds, { fadeIn = 0.05, fadeOut = 0.6 } = {
 
 /** A theme's track for `seconds`: a Float32Array (mono) or [left, right] (the scored themes: their loop, repeated), 48 kHz. */
 export function compose(theme, seconds, seed = 1) {
-  if (theme === "phonk") return phonk(seconds, seed);
+  if (theme === "phonk" || theme === "phonk-130") return phonk(seconds, seed, theme === "phonk" ? 150 : 130);
   if (scored(theme)) return repeatLoop(loopOf(theme, seed), seconds);
   if (theme === "memory" || theme === "memory-faded") return memory(seconds, seed, theme === "memory-faded");
   if (theme === "quirky-arp-dream") return quirkyArpDream(seconds, seed); // the same, on soft piano and dream synths (blockrig/src/cli/music-arp.mjs)

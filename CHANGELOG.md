@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Music swaps for a finished short.** `blockrig render --track s13 none` removes a guide section while retaining dialogue and effects. A local file in place of `none` and an optional `--offset` in seconds produce a separate mix. The original `phonk-130` guide starts its drop at 0.8 s.
+
+- **CTF scale and victory pose.** The BlockRig extra `humanScale` sizes scenery from a standing adult without hats or pose changes. The new `auraDance` R15 clip rolls the arms and floats into a seated pose over eight beats.
+
 - **Flat trees in CTF wide shots.** `createCascades` brings the template's camera-following shadows to
   `blockrig/video` with first-frame support for new materials. `treeCanopy` adds seeded foliage that casts
   and receives shadows in a single instanced mesh per tree. Both are BlockRig extras.

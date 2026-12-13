@@ -5,12 +5,13 @@ import { robloxLayer } from "blockrig/roblox";
 import type { Cast, Person } from "../cast/characters";
 import type { Shot } from "../kit";
 import type { WorldState } from "../world/World";
-import { poseAt, groundRig, FEET, type Layer, lookAt, talkBeats, placeTag, useDevice, walkAlong, V, smooth } from "blockrig/video";
+import { auraDance, poseAt, groundRig, FEET, type Layer, lookAt, talkBeats, placeTag, useDevice, walkAlong, V, smooth } from "blockrig/video";
 import * as C from "../cast/clips";
 import { clamp01, easeInOut, easeOut } from "blockrig/video";
 import { BAKERY, SCHOOL, HERO_STREET, PX, VAULT, TERMINAL, BARRIER_Z, STREET, LANES } from "../world/layout";
-import { SHOTS, wordsOf } from "../story";
+import { SHOTS, WIN_BPM, wordsOf } from "../story";
 
+const win = auraDance({ bpm: WIN_BPM });
 const PI = Math.PI;
 const at = (id: string) => SHOTS.find((s) => s.id === id)!;
 export function place(p: Person, x: number, z: number, rotY: number) { p.rig.object.visible = true; p.rig.object.position.set(x, 0, z); p.rig.object.rotation.set(0, rotY, 0); }
@@ -26,7 +27,7 @@ export function act(p: Person, layers: Layer[], t: number, expr?: string, animat
   const x = Math.abs(p.rig.object.position.x);
   const pavement = x > STREET.roadHalf && x < STREET.buildingsAt;
   groundRig(p.rig, pavement ? 0.245 : 0, FEET, {
-    preserveLift: layers.some(l => l.clip === C.celebrate || l.clip === C.jog.clip || l.clip === C.cheer),
+    preserveLift: layers.some(l => l.clip === win || l.clip === C.celebrate || l.clip === C.jog.clip || l.clip === C.cheer),
   });
 }
 // Keep both bends inside the open strip beside the barrier. Approach the typing mark facing the terminal.
@@ -118,12 +119,9 @@ export function perform(shot: Shot, local: number, p: number, time: number, cast
   }
 
   if (id === "s15") {
-    // Let the arms settle before looking back into the moving lens.
-    const beat = local * 2.5, breath = Math.sin(beat * PI);
-    place(hero, 0, 6, -0.16 + 0.32 * smooth(p));
-    play(hero, [{ clip: C.idle }, { clip: C.armsCrossed, at: -0.3 }], local, "smug");
-    hero.rig.nudgeJoint("UpperTorso", 0.035 * breath, -0.11, -0.05);
-    hero.rig.nudgeJoint("Neck", -0.16 + 0.13 * smooth(p * 2) + 0.035 * breath, 0.18 - 0.26 * smooth(p), 0.08);
+    const turn = smooth((p - 0.45) / 0.25);
+    place(hero, 0, 6, -0.19 + 0.52 * turn);
+    play(hero, [{ clip: C.idle }, { clip: win, fade: 0.12 }], local, "smug");
     s.heroRank = "one"; focus.set(0, 3, 6);
   }
   if (!street) {
@@ -191,7 +189,7 @@ export function perform(shot: Shot, local: number, p: number, time: number, cast
     const typing = id === "s10";
     play(hero, typing ? [{ clip: C.type }] : [{ clip: C.type, weight: 0.6 }, { clip: C.gasp, weight: 0.5, fade: 0.2 }], local, typing ? "determined" : "shocked");
     if (typing) {
-      lookAt(hero.rig, V(TERMINAL.x, 3.25, TERMINAL.z), { weight: 0.65, body: 0 });
+      lookAt(hero.rig, V(TERMINAL.x, 3.54, TERMINAL.z), { weight: 0.65, body: 0 });
       // IKControl.Target uses world positions. Facing -Z, the left hand belongs on the -X keys.
       // https://create.roblox.com/docs/reference/engine/classes/IKControl
       const [l, r] = hero.rig.ikControls;
@@ -200,7 +198,7 @@ export function perform(shot: Shot, local: number, p: number, time: number, cast
         const beat = typingTime * 3.7 + (side === 1 ? 0 : 0.5);
         const up = Math.sin(Math.PI * beat) ** 2;
         return V(TERMINAL.x + side * (0.56 + 0.07 * Math.cos(beat * 2)),
-          2.81 + 0.16 * up, TERMINAL.z + 0.36 + 0.12 * Math.sin(beat * 1.5));
+          3.05 + 0.16 * up, TERMINAL.z + 0.36 + 0.12 * Math.sin(beat * 1.5));
       };
       l.target = key(-1); r.target = key(1);
       l.enabled = r.enabled = true; hero.rig.solveIK(); groundRig(hero.rig, 0, FEET);

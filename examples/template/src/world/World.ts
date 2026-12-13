@@ -9,7 +9,7 @@ import { HOUSES } from "./assets";
 import { buildRobloxMap } from "blockrig/video";
 import { createCascades, type Cascades } from "../kit/cascades";
 import { Plan, rect, circle } from "blockrig/video";
-import { restOn, treeCanopy } from "blockrig/video";
+import { restOn, treeCanopy, humanScale } from "blockrig/video";
 import type { RobloxCast } from "../cast/roblox";
 
 // With the Roblox items (the default once downloaded): a free Toolbox room replaces the Kenney bedroom. Numbers are in the map's own studs (read
@@ -24,7 +24,7 @@ const ROBLOX_ROOM = { map: "mapBedroomA", floor: new THREE.Vector3(80.7, 1.25, 1
 
 export const LOCATIONS = { street: new THREE.Vector3(0, 0, 0), bedroom: new THREE.Vector3(600, 0, 0) };
 const CITY = 15;     // Kenney city kits: 1 unit = 15 studs (a road tile is 15 studs wide)
-const CAR = 3.5;     // car kit: a sedan is ~9 studs long
+const metres = humanScale(5.1); // one standard adult, even when the hero is a child
 const FURN = 5.5;    // furniture kit: a bed is ~9.5 studs long, a desk ~2 studs high
 const WALL = 7;      // furniture kit walls: 7 studs wide, 9 high
 
@@ -118,16 +118,19 @@ export function buildWorld(gl: THREE.WebGLRenderer, scene: THREE.Scene, lib: Lib
     }
     if (r() < 0.6 && plan.place(`planter${side}${i}`, rect(s * (setback - 2), z + 5, 2.6, 2.6))) street.add(at(lib.model("planter", { scale: CITY * 0.7 }), s * (setback - 2), 0.2, z + 5, facing));
     // a parked car at the kerb, clear of the crossing and the other cars
-    const cz = z + 9, carShape = rect(s * (roadHalf - 2.6), cz, 4.4, 9.5);
-    if (r() < 0.4 && plan.place(`car${side}${i}`, carShape, { except: ["road"], color: "#e67e22" }))
-      street.add(at(lib.model(["sedan", "suv", "taxi"][Math.floor(r() * 3)], { scale: CAR }), s * (roadHalf - 2.6), 0.02, cz, r() < 0.5 ? 0 : Math.PI));
+    if (r() < 0.4) {
+      const car = lib.model(["sedan", "suv", "taxi"][Math.floor(r() * 3)], { width: metres(1.76) });
+      const size = car.userData.size, cx = s * (roadHalf - size.x / 2 - 0.32), cz = z + 9;
+      if (plan.place(`car${side}${i}`, rect(cx, cz, size.x, size.z), { except: ["road"], color: "#e67e22" }))
+        street.add(at(car, cx, 0.02, cz, r() < 0.5 ? 0 : Math.PI));
+    }
   }
   // street lights and the stop sign stand on the sidewalk
   for (let z = -length / 2 + 10; z < length / 2; z += 30) for (const s of [-1, 1]) {
     const lz = z + (s > 0 ? 15 : 0), lx = s * (roadHalf + 0.6);
-    if (plan.place(`light${s > 0 ? "R" : "L"}${lz}`, circle(lx, lz, 0.6, 8), { except: [`sidewalk${s > 0 ? "R" : "L"}`], color: "#f1c40f" })) street.add(at(lib.model("streetLight", { scale: CITY }), lx, 0.35, lz, s > 0 ? Math.PI : 0));
+    if (plan.place(`light${s > 0 ? "R" : "L"}${lz}`, circle(lx, lz, 0.6, 8), { except: [`sidewalk${s > 0 ? "R" : "L"}`], color: "#f1c40f" })) street.add(at(lib.model("streetLight", { height: metres(5.4) }), lx, 0.35, lz, s > 0 ? Math.PI : 0));
   }
-  if (plan.place("stopSign", circle(roadHalf + 1.2, 4, 0.6, 8), { except: ["sidewalkR"] })) street.add(at(lib.model("stopSign", { scale: CITY }), roadHalf + 1.2, 0.35, 4, Math.PI));
+  if (plan.place("stopSign", circle(roadHalf + 1.2, 4, 0.6, 8), { except: ["sidewalkR"] })) street.add(at(lib.model("stopSign", { height: metres(2.5) }), roadHalf + 1.2, 0.35, 4, Math.PI));
   if (!heroHouse) throw new Error("the hero's lot has no house: see the plan (PlanLab)");
 
   // clouds drifting high up, and birds gliding in loops

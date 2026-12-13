@@ -1,11 +1,13 @@
-// Original 150 BPM phonk cue. No samples. A two-beat pickup, then four bars of syncopated bass,
+// Original phonk cue. No samples. A short pickup, then four bars of syncopated bass,
 // metallic call and response and a half-time clap. The second phrase opens up over the hero pose.
 import { rng } from "../video/motion.js";
 
-const rate = 48000, tau = Math.PI * 2, step = 60 / 150 / 4;
+const rate = 48000, tau = Math.PI * 2;
 const hz = note => 440 * 2 ** ((note - 69) / 12);
 
-export function phonk(seconds, seed = 1) {
+export function phonk(seconds, seed = 1, bpm = 150) {
+  // Keep the first hit aligned to the word even when changing the dance tempo.
+  const step = 60 / bpm / 4, drop = 0.8 / step;
   const n = Math.ceil(rate * seconds), left = new Float32Array(n), right = new Float32Array(n), rand = rng(seed);
   function hit(when, duration, pan, sample) {
     const start = Math.round(when * step * rate), frames = Math.round(duration * rate);
@@ -42,11 +44,11 @@ export function phonk(seconds, seed = 1) {
     });
   }
   // Filter-like opening sweep and the pitched pickup. Leave the last sixteenth empty.
-  bell(0, 77, 0.18, -0.2); bell(3, 76, 0.16, 0.2); bell(6, 72, 0.22, 0);
+  bell(0, 77, 0.18, -0.2); bell(drop * 3 / 8, 76, 0.16, 0.2); bell(drop * 0.75, 72, 0.22, 0);
   hit(0, 0.70, 0, t => (rand() - 0.5) * t * t * 0.32 + Math.sin(tau * (72 * t + 94 * t * t)) * 0.07);
   const hook = [[0, 65], [3, 72], [5, 68], [7, 65], [10, 64], [12, 65], [14, 60]];
-  for (let bar = 0; (8 + 16 * bar) * step < seconds; bar++) {
-    const at = 8 + bar * 16, root = [29, 25, 32, 24][bar % 4];
+  for (let bar = 0; (drop + 16 * bar) * step < seconds; bar++) {
+    const at = drop + bar * 16, root = [29, 25, 32, 24][bar % 4];
     for (const [k, len, pitch] of [[0, 5, root], [6, 2, root + 12], [9, 3, root], [12, 3, root + (bar % 2 ? 7 : 0)]])
       bass(at + k, pitch, len, k === 12 && bar % 2 === 1);
     for (const [k, note] of hook) {

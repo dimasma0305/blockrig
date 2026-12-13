@@ -14,7 +14,7 @@ export { frame, screenOf, checkFraming, rigSubject } from "./frame.js";
 export { poseAt, groundRig, FEET, KNEEL, SEAT, ON_SEAT } from "./pose.js";
 export { surfaces, placeOn } from "./place.js";
 export { screenSurface, fitToScreen } from "./screens.js";
-export { robloxProp, decalPoster } from "./props.js";
+export { humanScale, robloxProp, decalPoster } from "./props.js";
 export { shoot, planShot, planShots, scoreShot, shotIssues, cameraIntent, SHOT_TYPES } from "./shoot.js";
 export { solidBoxes, segmentHits } from "./obstacles.js";
 export { walkCycle } from "./gait.js";
@@ -35,6 +35,7 @@ export { parseStory, parseAudio, checkStory, compileStory, WEATHER_NAMES, LIGHT_
 export { CHARACTER_PRESETS, presetGroups, castPreset, parseCast, checkCast } from "./cast.js";
 export { ZONES, captionBand } from "./zones.js";
 export { drawApp, appScreen, APPS, windowFrame, FONTS as UI_FONTS, REPORT_STATUS, appDevice, holdDevice, useDevice, appScreenOn, DEVICES } from "./ui/index.js";
+export { auraDance } from "./auraDance.js";
 export { heroAura } from "./aura.js";
 export { createCascades, treeCanopy } from "./outdoors.js";
 export { subjectLights, SUBJECT_LIGHT } from "./rimlight.js";

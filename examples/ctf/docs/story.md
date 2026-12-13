@@ -201,15 +201,15 @@ size: 1080x1920
 - weather: clear
 - time: day
 - mood: funny
-- min: 2.5
+- min: 2.98333
 
 ### s15 · street
 
-- action: the winner holds a knowing smirk as electric arcs, light trails and a pulse of gold rise on the beat
+- action: the winner rolls both arms to the beat, rises into a floating sit and smirks through the electric arcs
 - camera: low orbit around the winner, punching in on the final beat
 - faces: hero=smug
 - weather: clear
 - time: night
 - mood: triumph
 - aura: 0
-- min: 3.2
+- min: 3.7

@@ -155,10 +155,12 @@ export type Lighting = {
   /** Apply a time of day (blend two with `mixDaylight`), overcast amount and lightning flash; focus = where shadows matter. */
   update(o: { time: Daylight; overcast?: number; flash?: number; focus?: THREE.Vector3 }): void;
 };
+/** BlockRig extra. Eight-beat R15 celebration, with root lift for a floating finish. */
+export function auraDance(o?: { bpm?: number }): import("../index.js").Clip;
 /** BlockRig extra. Seek a world-space halo, streamers, shockwaves and embers from an absolute time. */
 export function heroAura(o?: { color?: THREE.ColorRepresentation; accent?: THREE.ColorRepresentation; height?: number; bpm?: number; seed?: number }): {
   root: THREE.Group;
-  update(seconds: number, o?: { position?: THREE.Vector3; camera?: THREE.Camera; strength?: number }): void;
+  update(seconds: number, o?: { position?: THREE.Vector3; camera?: THREE.Camera; strength?: number; lift?: number }): void;
   dispose(): void;
 };
 export type CascadeOptions = { maxFar?: number; cascades?: number; mapSize?: number };
@@ -347,6 +349,8 @@ export function screenSurface(object: THREE.Object3D, facing: THREE.Vector3, o?:
 /** Lay a flat display (facing +Z in its own frame) on a screen surface: centred, upright, just in front, as large as fits inside `inset`. */
 export function fitToScreen<T extends THREE.Object3D>(plane: T, surface: ScreenSurface, o?: { inset?: number; lift?: number; width?: number; height?: number }): T;
 
+/** BlockRig extra. Convert metres to studs relative to one adult for the whole set. */
+export function humanScale(adult: number | import("../index.js").Rig, metres?: number): (length: number) => number;
 /** A Creator Store model (a loaded "map" item) as a prop: base on y = 0, centred, fitted to a size. */
 export function robloxProp(item: { data: any; meshes?: Record<string, any>; images?: Record<string, any>; unions?: Record<string, any> }, size?: { height?: number; width?: number; depth?: number; longest?: number }, o?: Record<string, any>): THREE.Group;
 /** A Creator Store decal hung as a poster `width` studs wide, facing +Z. */

@@ -104,7 +104,7 @@ export function heroAura({ color = "#00fbd0", accent = "#ffad24", height = 5, bp
   glow.position.set(0, 2.4, -1.3); halo.add(glow);
   return {
     root,
-    update(seconds, { position, camera, strength = 1 } = {}) {
+    update(seconds, { position, camera, strength = 1, lift = 0 } = {}) {
       root.visible = seconds >= 0 && strength > 0;
       if (!root.visible) return;
       const beat = seconds * bpm / 60, pulse = Math.exp(-5 * fract(beat));
@@ -112,6 +112,8 @@ export function heroAura({ color = "#00fbd0", accent = "#ffad24", height = 5, bp
       if (position) root.position.copy(position);
       if (camera) camera.getWorldPosition(eye).sub(root.position);
       halo.rotation.y = camera ? Math.atan2(eye.x, eye.z) : 0;
+      // In a floating pose the halo follows the shoulders and the shockwaves stay on the street.
+      dial.position.y = 3.8 + lift * 5 / height;
       dial.rotation.z = 0.65 * seconds;
       dial.scale.setScalar(0.88 + 0.08 * smooth(seconds / 0.22) + 0.04 * pulse);
       cold.opacity = hot.opacity = energy;

@@ -10,13 +10,13 @@ import { ASSETS } from "./world/assets";
 import { useRobloxCast, type RobloxCast } from "./cast/roblox";
 import { createProbe, loadRapier } from "./kit/collide";
 import { usePost, POST_DEFAULTS } from "./kit/post";
-import { T, daylightAt, weatherAt } from "./story";
+import { T, WIN_BPM, daylightAt, weatherAt } from "./story";
 import { fontFamily } from "./kit/Captions";
 import { buildCast } from "./cast/characters";
 import { buildWorld } from "./world/World";
 import { perform } from "./direction/performance";
 import { cameraFor } from "./direction/camera";
-import { applyCamera, captionBand, guardShot, rigSubject, shotClock, heroAura, subjectLights } from "blockrig/video";
+import { applyCamera, captionBand, guardShot, rigSubject, shotClock, heroAura, humanScale, subjectLights } from "blockrig/video";
 
 // In wide shots the crowd fills the lower third. Use the same band for the captions and the staging check.
 const runCaption = T.CAPTIONS.filter(c => c.shot === "s09")[2];
@@ -36,9 +36,9 @@ function Scene({ lib, rapier, rb, post = true }: { lib: AssetLibrary; rapier: an
   const frame = useCurrentFrame(), time = frame / T.FPS;
   const fx = usePost({ ...POST_DEFAULTS, grade: 0.32, vignette: 0 }, post);
   const { camera, gl, scene } = useThree() as any;
-  const world = useMemo(() => buildWorld(gl, scene, lib), [gl, scene, lib]);
   const cast = useMemo(() => buildCast(rb), [rb]);
-  const aura = useMemo(() => T.SHOTS.some(s => s.aura != null) ? heroAura() : null, []);
+  const world = useMemo(() => buildWorld(gl, scene, lib, humanScale(cast.hero.rig)), [gl, scene, lib, cast]);
+  const aura = useMemo(() => T.SHOTS.some(s => s.aura != null) ? heroAura({ bpm: WIN_BPM }) : null, []);
   useEffect(() => () => aura?.dispose(), [aura]);
   const { shot, local, p } = T.shotAt(time);
   const clock = shotClock(shot, local);
@@ -60,6 +60,7 @@ function Scene({ lib, rapier, rb, post = true }: { lib: AssetLibrary; rapier: an
   camera.updateMatrixWorld(true);
   aura?.update(shot.aura == null || !cast.hero.rig.object.visible ? -1 : local - shot.aura, {
     position: cast.hero.rig.object.position, camera,
+    lift: shot.id === "s15" ? Math.max(0, cast.hero.rig.jointPosition("Neck").y - 4) : 0,
   });
   const heads = subjects().map(s => s.head);
   const focalPoints = shot.id === "s02" ? [...heads, world.receipt.getWorldPosition(new THREE.Vector3())] : heads;
@@ -112,10 +113,10 @@ function useRapier(enabled: boolean) {
 
 // The score doubles down on every second kick. Leave the face and the #1 reveal clear.
 function AuraScore({ local }: { local: number }) {
-  const beat = local / 0.4, step = Math.min(3, Math.floor(beat / 2));
+  const beat = local * WIN_BPM / 60, step = Math.min(3, Math.floor(beat / 2));
   const age = beat - step * 2, punch = Math.exp(-age * 4.5);
   const amount = ["+1,000", "+10,000", "+100,000", "+∞"][step];
-  return <div style={{ position: "absolute", top: "68%", width: "100%", textAlign: "center", fontFamily,
+  return <div style={{ position: "absolute", top: "74%", width: "100%", textAlign: "center", fontFamily,
     transform: `rotate(-5deg) skewX(-7deg) scale(${1 + 0.19 * punch})`, fontWeight: 800, whiteSpace: "nowrap",
     color: "#fff", fontSize: step === 3 ? 142 : 92, lineHeight: 1, letterSpacing: "-0.045em",
     WebkitTextStroke: "15px #081621", paintOrder: "stroke fill",

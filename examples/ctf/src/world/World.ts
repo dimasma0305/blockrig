@@ -4,7 +4,7 @@ import * as THREE from "three";
 import { domeMaterial, hologramMaterial, glyphAtlas, beam, burst, glow, searchlight, tick } from "./vfx";
 import { STREET, LANES, BAKERY, SCHOOL, HERO_STREET, PX, VAULT, TERMINAL, BARRIER_Z } from "./layout";
 import { CSM } from "three/examples/jsm/csm/CSM.js";
-import { createCascades, treeCanopy, Plan, rect, circle, rng } from "blockrig/video";
+import { createCascades, treeCanopy, humanScale, Plan, rect, circle, rng } from "blockrig/video";
 import { applyLook, createLighting, createWeather, LOOK, type Daylight, type Weather, type AssetLibrary } from "../kit";
 import { SHOPS, SKYSCRAPERS } from "./assets";
 
@@ -32,7 +32,7 @@ function holo(parent: THREE.Object3D, tex: THREE.Texture, w: number, h: number, 
   const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), hologramMaterial(tex, colour)); m.position.set(x, y, z); m.rotation.y = ry; parent.add(m); return m;
 }
 
-export function buildWorld(renderer: THREE.WebGLRenderer, scene: THREE.Scene, lib: AssetLibrary) {
+export function buildWorld(renderer: THREE.WebGLRenderer, scene: THREE.Scene, lib: AssetLibrary, m = humanScale(5.1)) {
   const root = new THREE.Group(), r = rng(7), atlas = glyphAtlas();
   applyLook(renderer);
   const lighting = createLighting({ sky: false, shadowSize: 32, shadowMap: 2048 });
@@ -78,7 +78,7 @@ export function buildWorld(renderer: THREE.WebGLRenderer, scene: THREE.Scene, li
   // Keep the street open to the sky. Set taller buildings back behind the shops.
   for (const side of [-1, 1]) for (let z = 26, i = 0; z > -147; i++) {
     const name = SHOPS[Math.floor(r() * SHOPS.length)];
-    const b = lib.model(name, { scale: 12 + r() * 2, shadows: true }), size = b.userData.size as THREE.Vector3;
+    const b = lib.model(name, { scale: m(3) / 0.4, shadows: true }), size = b.userData.size as THREE.Vector3;
     const along = size.x, deep = size.z, zc = z - along / 2;
     let x = side * (STREET.buildingsAt + deep / 2 + r() * 1.5);
     if (!plan.place(`building${side > 0 ? "R" : "L"}${i}`, rect(x, zc, deep, along))) {
@@ -115,30 +115,33 @@ export function buildWorld(renderer: THREE.WebGLRenderer, scene: THREE.Scene, li
   }
   // Street lamps and roadside furniture
   for (const s of [-1, 1]) for (let z = s < 0 ? 14 : 20; z > -120; z -= 26) {
-    if (s < 0 && Math.abs(z - SCHOOL.z) < 12) continue;
+    if (Math.abs(z - (s < 0 ? SCHOOL.z : BAKERY.z)) < 12) continue;
     if (!plan.place(`light${s > 0 ? "R" : "L"}${z}`, circle(s * (STREET.roadHalf + 0.53), z, 0.35, 8), { except: [`sidewalk${s > 0 ? "R" : "L"}`], color: "#f1c40f" })) continue;
-    const l = lib.model("streetLight", { height: 8.5, shadows: false }); l.position.set(s * (STREET.roadHalf + 0.53), 0.25, z); l.rotation.y = s < 0 ? -Math.PI / 2 : Math.PI / 2; street.add(l);
+    const l = lib.model("streetLight", { height: m(4.1), shadows: true }); l.position.set(s * (STREET.roadHalf + 0.53), 0.25, z); l.rotation.y = s < 0 ? -Math.PI / 2 : Math.PI / 2; street.add(l);
   }
   // street props (Kenney City Kit Roads: dumpsters, cones, traffic lights, signs) on the sidewalks, wherever they fit
   // (never on a stage); parked cars (Kenney Car Kit) further down, clear of each other
-  const props = ["dumpster", "cone", "trafficLight", "signStreet", "barrier"];
+  const heights = { dumpster: 1.15, cone: 0.62, trafficLight: 3.6, signStreet: 2.7, barrier: 1 };
+  const props = Object.keys(heights) as (keyof typeof heights)[];
   for (let z = 24, k = 0; z > -130; z -= 7 + r() * 5, k++) for (const s of [-1, 1]) {
     if (r() < 0.35) continue;
     // its real footprint (the model's measured size, turned to face the street), just beyond the outer lane
-    const name = props[Math.floor(r() * props.length)], f = lib.model(name, { scale: 10, shadows: false }), sz = f.userData.size as THREE.Vector3;
+    const name = props[Math.floor(r() * props.length)], f = lib.model(name, { height: m(heights[name]), shadows: true }), sz = f.userData.size as THREE.Vector3;
     const px = s * (LANES.outer + LANES.width / 2 + 0.3 + sz.z / 2);
     if (!plan.place(`${name}${s > 0 ? "R" : "L"}${k}`, rect(px, z, sz.z, sz.x), { except: [`sidewalk${s > 0 ? "R" : "L"}`], color: "#e67e22" })) continue;
     f.position.set(px, 0.25, z); f.rotation.y = s > 0 ? -Math.PI / 2 : Math.PI / 2; street.add(f);
   }
   for (let z = -45; z > -130; z -= 26) for (const s of [-1, 1]) {
-    const cx = s * (STREET.roadHalf - 2.6), cz = z + s * 6;
-    if (!plan.place(`car${s > 0 ? "R" : "L"}${z}`, rect(cx, cz, 4.4, 9.5), { except: ["road"], color: "#e67e22" })) continue;
-    const c = lib.model(["sedan", "taxi", "police", "suv"][Math.floor(r() * 4)], { scale: 3.5 }); c.position.set(cx, 0, cz); c.rotation.y = s > 0 ? Math.PI : 0; street.add(c);
+    const car = lib.model(["sedan", "taxi", "police", "suv"][Math.floor(r() * 4)], { width: m(1.76) });
+    const size = car.userData.size as THREE.Vector3;
+    const cx = s * (STREET.roadHalf - size.x / 2 - 0.32), cz = z + s * 6;
+    if (!plan.place(`car${s > 0 ? "R" : "L"}${z}`, rect(cx, cz, size.x, size.z), { except: ["road"], color: "#e67e22" })) continue;
+    car.position.set(cx, 0.025, cz); car.rotation.y = s > 0 ? Math.PI : 0; street.add(car);
   }
 
   // ---- bakery: storefront, awning, counter with bread, a receipt hologram ----
   const bakery = new THREE.Group(); bakery.position.set(BAKERY.x, 0, BAKERY.z); bakery.userData.label = "bakery"; street.add(bakery);
-  plan.place("bakery counter", rect(BAKERY.x - 0.4, BAKERY.z, 1.1, 5.6), { force: true, except: ["stage-bakery", "sidewalkR", "laneR-outer"], color: "#9b59b6" }); // juts onto the sidewalk: walkers step out there
+  plan.place("bakery counter", rect(BAKERY.x - 0.4, BAKERY.z, 1.36, 5.9), { force: true, except: ["stage-bakery", "sidewalkR", "laneR-outer"], color: "#9b59b6" }); // juts onto the sidewalk: walkers step out there
   const ivory = std("#fff1ce"), terracotta = std("#d9483c"), oak = std("#9f512a");
   const windowPane = std("#42637a", { roughness: 0.18, metalness: 0.18 });
   boxAt(bakery, 5.1, 9, 9, 4.65, 4.5, 0, std("#e9a95c"));
@@ -151,13 +154,14 @@ export function buildWorld(renderer: THREE.WebGLRenderer, scene: THREE.Scene, li
     boxAt(bakery, 3.5, 0.12, 0.82, 0.5, 7.06, z, stripe).rotation.z = 0.23;
     boxAt(bakery, 0.12, 0.42, 0.82, -1.2, 6.49, z, stripe);
   }
-  boxAt(bakery, 1.1, 1.6, 5.6, -0.4, 1.05, 0, oak);
-  boxAt(bakery, 1.36, 0.18, 5.9, -0.4, 1.94, 0, ivory);
+  const counter = m(0.92), top = 0.245 + counter;
+  boxAt(bakery, 1.1, counter - 0.18, 5.6, -0.4, 0.245 + (counter - 0.18) / 2, 0, oak);
+  boxAt(bakery, 1.36, 0.18, 5.9, -0.4, top - 0.09, 0, ivory);
   for (let i = -2; i <= 2; i++) {
     const loaf = new THREE.Mesh(new THREE.CapsuleGeometry(0.21, 0.5, 4, 8), std("#d98a3a"));
     loaf.rotation.z = Math.PI / 2;
     loaf.rotation.y = 0.25 * i;
-    loaf.position.set(-0.4, 2.21, i);
+    loaf.position.set(-0.4, top + 0.21, i);
     bakery.add(loaf);
     for (const x of [-0.18, 0, 0.18]) boxAt(loaf, 0.2, 0.055, 0.08, 0, x, 0.18, ivory).rotation.y = 0.35;
   }
@@ -170,31 +174,33 @@ export function buildWorld(renderer: THREE.WebGLRenderer, scene: THREE.Scene, li
     g.fillStyle = "#101d36"; g.fillRect(0, 0, 512, 640);
     ["RECEIPT #0x2A", "--------------", "1x sourdough   3.50", "1x croissant   2.10", "--------------", "TOTAL          5.60", "", "flag{fr3sh_br3ad}"].forEach((l, i) => neonText(g, l, 26, 62 + i * 71, 38, l.startsWith("flag") ? "#39ff88" : "#ffffff", "left"));
   });
-  const receipt = holo(bakery, receiptTex, 1.5, 1.9, "#39ff88", -1.74, 3.55, 0.8, -Math.PI / 2 + 0.5);
+  const receipt = holo(bakery, receiptTex, 1.12, 1.4, "#39ff88", -1.64, top + 0.91, 0.82, -Math.PI / 2 + 0.5);
 
   // ---- school: building, a glitching sign, the SQL hologram ----
   const school = new THREE.Group(); school.position.set(SCHOOL.x, 0, SCHOOL.z); school.userData.label = "school"; street.add(school);
   const brick = std("#c55940"), navy = std("#1e3850");
-  boxAt(school, 8, 11, 16, -6, 5.5, 0, brick);
-  for (const y of [0.55, 5, 10.85]) boxAt(school, 8.45, 0.42, 16.5, -6, y, 0, ivory);
-  for (const z of [-7.6, -3.1, 3.1, 7.6]) boxAt(school, 0.4, 10.4, 0.4, -2, 5.6, z, ivory);
-  for (const z of [-5.3, 5.3]) for (const y of [2.9, 7.55]) {
+  const door = m(2.2), floor = m(3);
+  school.position.y = 0.245;
+  boxAt(school, 8, floor * 2, 16, -6, floor, 0, brick);
+  for (const y of [0.55, floor, 2 * floor - 0.15]) boxAt(school, 8.45, 0.42, 16.5, -6, y, 0, ivory);
+  for (const z of [-7.6, -3.1, 3.1, 7.6]) boxAt(school, 0.4, 2 * floor, 0.4, -2, floor, z, ivory);
+  for (const z of [-5.3, 5.3]) for (const y of [floor / 2, 1.5 * floor]) {
     boxAt(school, 0.22, 3.2, 3.6, -1.87, y, z, ivory);
     boxAt(school, 0.16, 2.8, 3.2, -1.72, y, z, windowPane);
     boxAt(school, 0.15, 2.95, 0.12, -1.6, y, z, ivory);
     boxAt(school, 0.15, 0.12, 3.35, -1.6, y + 0.55, z, ivory);
     boxAt(school, 0.6, 0.15, 3.85, -1.7, y - 1.6, z, ivory);
   }
-  boxAt(school, 0.35, 5.5, 5.6, -1.8, 2.75, 0, navy);
+  boxAt(school, 0.35, door, 5.6, -1.8, door / 2, 0, navy);
   for (const side of [-1, 1]) {
-    boxAt(school, 0.18, 3.7, 2.4, -1.56, 3.2, 1.34 * side, windowPane);
-    boxAt(school, 0.15, 1, 0.14, -1.38, 2.6, 0.36 * side, ivory);
+    boxAt(school, 0.18, door - 1.3, 2.4, -1.56, door / 2 + 0.28, 1.34 * side, windowPane);
+    boxAt(school, 0.15, 1, 0.14, -1.38, m(1.05), 0.36 * side, ivory);
   }
-  boxAt(school, 2.4, 0.32, 6.45, -0.8, 5.53, 0, navy);
+  boxAt(school, 2.4, 0.32, 6.45, -0.8, door + 0.16, 0, navy);
   const schoolTex = canvasTex(1024, 256, (g) => neonText(g, "SCHOOL", 512, 138, 180, "#fff5cc"));
-  const schoolSign = holo(school, schoolTex, 6, 1.5, "#7bffcb", -1.6, 9.27, 0, Math.PI / 2);
+  const schoolSign = holo(school, schoolTex, 6, 1.5, "#7bffcb", -1.6, door + 1.62, 0, Math.PI / 2);
   const sqlTex = canvasTex(1024, 256, (g) => neonText(g, "' OR 1=1--", 512, 128, 140, "#ff2e88"));
-  const sql = holo(school, sqlTex, 4.4, 1.1, "#ff2e88", 2.4, 5.8, 0, Math.PI / 2);
+  const sql = holo(school, sqlTex, 4.4, 1.1, "#ff2e88", 2.4, 5.73, 0, Math.PI / 2);
 
   // ---- rooftop scoreboard ----
   const boardTex = canvasTex(1024, 640, () => {});
@@ -264,7 +270,7 @@ export function buildWorld(renderer: THREE.WebGLRenderer, scene: THREE.Scene, li
   tiles.rotation.x = -Math.PI / 2; tiles.position.set(0, 0.02, VAULT.z + 10); tiles.receiveShadow = true; plaza.add(tiles);
   const stripe = canvasTex(256, 64, (g) => { for (let i = -64; i < 256; i += 32) { g.fillStyle = "#ffd60a"; g.beginPath(); g.moveTo(i, 64); g.lineTo(i + 16, 64); g.lineTo(i + 48, 0); g.lineTo(i + 32, 0); g.fill(); } });
   stripe.wrapS = THREE.RepeatWrapping; stripe.repeat.set(4, 1);
-  for (let x = -26; x <= 26; x += 6.5) { if (Math.abs(x) < 3) continue; boxAt(plaza, 6, 1.1, 0.35, x, 0.8, BARRIER_Z, new THREE.MeshStandardMaterial({ map: stripe, color: "#ffffff", roughness: 0.6 })); boxAt(plaza, 0.2, 0.8, 0.2, x - 2.6, 0.4, BARRIER_Z, std("#333")); boxAt(plaza, 0.2, 0.8, 0.2, x + 2.6, 0.4, BARRIER_Z, std("#333")); }
+  for (let x = -26; x <= 26; x += 6.5) { if (Math.abs(x) < 3) continue; boxAt(plaza, 6, 1.1, 0.35, x, m(0.92) - 0.55, BARRIER_Z, new THREE.MeshStandardMaterial({ map: stripe, color: "#ffffff", roughness: 0.6 })); boxAt(plaza, 0.2, m(0.8), 0.2, x - 2.6, m(0.4), BARRIER_Z, std("#333")); boxAt(plaza, 0.2, m(0.8), 0.2, x + 2.6, m(0.4), BARRIER_Z, std("#333")); }
   const lights: THREE.Mesh[] = [];
   for (const [x, z] of [[-40, -10], [40, -10], [-30, 30], [30, 30]]) { const s = searchlight(); s.position.set(x, 0.5, z); plaza.add(s); lights.push(s); }
   // The Vault has a stepped crown, a glass curtain wall and a two-part door facing +Z.
@@ -273,7 +279,7 @@ export function buildWorld(renderer: THREE.WebGLRenderer, scene: THREE.Scene, li
   const glass = std("#183454", { roughness: 0.14, metalness: 0.32 });
   const trim = std("#bbc7cb"), teal = neon("#23e4cd");
   boxAt(vault, 12, 44, 12, 0, 22, 0, glass);
-  for (let y = 9; y <= 44; y += 3.5) {
+  for (let y = 9; y <= 44; y += m(3)) {
     boxAt(vault, 12.5, 0.8, 12.5, 0, y, 0, steel);
     boxAt(vault, 12.6, 0.12, 12.6, 0, y + 0.38, 0, trim);
   }
@@ -306,12 +312,12 @@ export function buildWorld(renderer: THREE.WebGLRenderer, scene: THREE.Scene, li
 
   // the public terminal at the vault door
   const term = new THREE.Group(); term.position.set(TERMINAL.x - PX, 0, TERMINAL.z); term.userData.label = "terminal"; plaza.add(term);
-  boxAt(term, 1.6, 2.4, 1.0, 0, 1.2, 0, std("#1b1f2c", { roughness: 0.3, metalness: 0.7 }));
-  boxAt(term, 1.7, 0.08, 1.1, 0, 2.44, 0.1, std("#2a3044", { metalness: 0.6 }));
+  boxAt(term, 1.95, 2.64, 1.0, 0, 1.32, 0, std("#1b1f2c", { roughness: 0.3, metalness: 0.7 }));
+  boxAt(term, 2.14, 0.08, 1.1, 0, 2.68, 0.1, std("#2a3044", { metalness: 0.6 }));
   const keycap = std("#1e3043", { emissive: "#2d8796", emissiveIntensity: 0.25 });
-  const keyboard = new THREE.InstancedMesh(new THREE.BoxGeometry(0.115, 0.055, 0.11), keycap, 44);
+  const keyboard = new THREE.InstancedMesh(new THREE.BoxGeometry(0.145, 0.055, 0.11), keycap, 44);
   for (let i = 0; i < keyboard.count; i++) {
-    keyboard.setMatrixAt(i, new THREE.Matrix4().makeTranslation((i % 11 - 5) * 0.14, 2.51, 0.1 + Math.floor(i / 11) * 0.14));
+    keyboard.setMatrixAt(i, new THREE.Matrix4().makeTranslation((i % 11 - 5) * 0.17, 2.75, 0.1 + Math.floor(i / 11) * 0.14));
   }
   term.add(keyboard);
   const screenTex = canvasTex(1024, 640, () => {});
@@ -324,18 +330,18 @@ export function buildWorld(renderer: THREE.WebGLRenderer, scene: THREE.Scene, li
     if (reveal > 0) { g.strokeStyle = `rgba(57,255,136,${Math.min(1, reveal * 2)})`; g.lineWidth = 5; g.strokeRect(14, 90 + 8 * 48 - 28, 996, 56); }
   });
   drawScreen(0, 0); let screenState = "0:0";
-  const lid = boxAt(term, 1.63, 1.08, 0.08, 0, 3.14, -0.15, std("#202b3f", { metalness: 0.42 }));
+  const lid = boxAt(term, 2.14, 1.39, 0.08, 0, 3.53, -0.15, std("#202b3f", { metalness: 0.42 }));
   lid.rotation.x = -0.25;
-  const screen = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.94), new THREE.MeshBasicMaterial({ map: screenTex, toneMapped: false }));
-  screen.position.set(0, 3.15, -0.1); screen.rotation.x = -0.25; term.add(screen);
-  const screenGlow = glow("#19e3c4", 3.5, 0.35); screenGlow.position.set(0, 3.1, 0.2); term.add(screenGlow);
+  const screen = new THREE.Mesh(new THREE.PlaneGeometry(2, 1.25), new THREE.MeshBasicMaterial({ map: screenTex, toneMapped: false }));
+  screen.position.set(0, 3.54, -0.1); screen.rotation.x = -0.25; term.add(screen);
+  const screenGlow = glow("#19e3c4", 3.5, 0.35); screenGlow.position.set(0, 3.54, 0.2); term.add(screenGlow);
 
   // the plaza in the plan too (its own area, far off on +X): the terminal's stage must stay outside the dome
   plan.area("plaza", circle(PX, VAULT.z + 10, 80, 40), "#58a55c");
   plan.zone("dome", circle(PX, VAULT.z, VAULT.radius, 48), "#19e3c4");
   plan.place("vault", rect(PX, VAULT.z, 12, 12), { force: true, except: ["dome"], color: "#9b59b6" });
   plan.zone("stage-terminal", circle(TERMINAL.x, TERMINAL.z + 3, 3, 16), "#f2c94c");
-  plan.place("terminal", rect(TERMINAL.x, TERMINAL.z, 1.6, 1.0), { except: ["stage-terminal"], color: "#9b59b6" });
+  plan.place("terminal", rect(TERMINAL.x, TERMINAL.z + 0.08, 2.14, 1.15), { except: ["stage-terminal"], color: "#9b59b6" });
 
   // ---- drones, beams and bursts (moving: not colliders for npm run collide) ----
   const droneGeo = new THREE.BoxGeometry(0.9, 0.25, 0.9), droneMat = std("#1a1a22", { metalness: 0.7, roughness: 0.3 });

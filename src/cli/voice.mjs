@@ -107,7 +107,7 @@ timings.music = sections.map((m) => {
     const bar = loopSeconds(sc.theme) / 8, k = Math.round(m.from / bar) % 8, off = Math.round(k * bar * SR) % loop[0].length;
     loop = loop.map((x) => { const y = new Float32Array(x.length); y.set(x.subarray(off)); y.set(x.subarray(0, off), x.length - off); return y; });
   }
-  const drop = m.theme === "phonk";
+  const drop = m.theme === "phonk" || m.theme === "phonk-130";
   writeWav(file, loop ?? compose(m.theme, m.to - m.from + (drop ? 0 : 1.5), m.index + 1));
   return { theme: m.theme, file: file.replace(/^assets\//, ""), from: m.from, to: m.to, ...(loop ? { loop: true } : {}), ...(drop ? { gain: 2.2 } : {}) };
 });

@@ -1,5 +1,7 @@
 # Visuals: the look bible
 
+Size street props relative to a standing adult. Keep the same scale when the camera cuts to a child.
+
 What the video looks like. The code follows this file; when the look changes, change it here first.
 
 ## Format

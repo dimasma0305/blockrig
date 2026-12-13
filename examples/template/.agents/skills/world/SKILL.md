@@ -42,6 +42,8 @@ sits in the hero's spot pushes him into flower beds: anchor the lot edge, not th
 bug bounty reports, the camera...), `holdDevice(device, rig)` holds it up at a hand, and `appScreenOn(model, spec, facing)`
 puts an app on a downloaded model's own display. Every spec is in examples/screens.html.
 
+Calibrate once per set with `const m = humanScale(adultRig)` from `blockrig/video`. Pass `{ height: m(0.95) }` for a waist-high counter. Use the fitted model's `userData.size` for its plan footprint and keep adult scale in shots of children.
+
 Measure an unknown model first: `npx blockrig asset-sizes assets/kenney/<kit>/<model>.glb` (size, animations).
 Keep cameras on the inside of fences and hedges, or leave the hero's own lot open.
 

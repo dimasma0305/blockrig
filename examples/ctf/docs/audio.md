@@ -22,9 +22,9 @@ Keep the same young narrator throughout. Let the joke at school land dryly, then
 - s04: none
 - s05: suspense
 - s11: none
-- s13: phonk
+- s13: phonk-130
 
-Drop the town music for the last-place confession. Let the storm carry the silent close-up and the surprised reveal. The 150 bpm phonk cue drops on “one” and keeps playing through the last line. Leave the final two bars to the music.
+Drop the town music for the last-place confession. Let the storm carry the silent close-up and the surprised reveal. The 130 BPM guide cue drops on “one” and keeps playing through the last line. Leave the final two bars to the music. For the Pacu Jalur edit, align the downbeat of Melly Mike's *Young Black & Rich* with the start of the orbit in s15. Keep the recording outside git.
 
 ## Sound effects
 

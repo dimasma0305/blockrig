@@ -15,12 +15,13 @@ npm run roblox         # R15 avatar, clothing, hair, facial accessories and anim
 npm run assets         # Kenney kits and Poly Haven skies and textures (CC0) listed in assets/manifest.json
 # voice: plain Node, no Python (chatterbox-js; first run downloads ~1.6 GB of models)
 npm run voice          # narration from docs/story.md + docs/audio.md, timings, music
-npx blockrig music phonk 7.2 --seed 5  # preview the victory cue in out/music-phonk.wav
+npx blockrig music phonk-130 8.18333 --seed 5  # preview the victory cue in out/music-phonk-130.wav
 npm run check          # every take says its line, pace, captions
 npm run collide        # Rapier staging check: cameras in walls, hidden faces, people in props or in each other
 npm run stills         # one still per shot + out/contact-sheet.jpg
 npm run render         # out/ctf.mp4
 npm run render -- --hq # out/ctf-hq.mp4 with lossless intermediate frames
+npm run render -- --hq --track s13 none  # keep the voice and effects for adding the song in an editor
 npm run preview        # a smaller mp4 and a preview gif
 ```
 
@@ -55,6 +56,8 @@ The world, built in this project:
   - a view-source terminal.
 
 For agents: [`AGENTS.md`](AGENTS.md) points to the template's rules and skills ([`../template/AGENTS.md`](../template/AGENTS.md), [`../template/.agents/skills/`](../template/.agents/skills/): one per stage), kept in one place for every video, plus this video's own notes.
+
+For a local recording, run `npm run render -- --hq --track s13 song.wav --offset 0` with a file you can use. Set the offset in seconds to start the excerpt 0.8 seconds before a strong downbeat. The 130 BPM guide pairs the rank reveal with that downbeat and starts the dance eight beats later. The recording stays local and this export writes `out/ctf-hq-track.mp4`.
 
 ## Credits and licences
 
