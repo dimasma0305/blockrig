@@ -5,6 +5,7 @@ import { actingBeat, seedOf, footfallTrack, poseAt, groundRig, FEET, ON_SEAT, ty
 import type { Shot } from "../kit";
 import { T, SHOTS } from "../story";
 import * as C from "../cast/clips";
+import { showExpression } from "../cast/reactions.js";
 import type { Cast, Person } from "../cast/characters";
 import { LOCATIONS, type World } from "../world/World";
 
@@ -17,10 +18,7 @@ export function place(p: Person, x: number, z: number, rotY: number, y = 0) { p.
 /** Pose a person from clip layers at local time t, set the face, and stand them on the ground (or seat them). */
 export function act(p: Person, layers: Layer[], t: number, face: string | undefined, ground = 0, contacts = FEET, beat: Parameters<typeof actingBeat>[2] = {}) {
   poseAt(p.rig, layers, t);
-  if (p.faceSets) { // Roblox face accessories: show the set for this emotion
-    const show = new Set(p.faceSets[face ?? "neutral"] ?? p.faceSets.neutral ?? []);
-    for (const set of Object.values(p.faceSets)) for (const o of set) o.visible = show.has(o);
-  } else if (p.face?.images?.[face ?? ""]) { p.face.set(face!); p.rig.updateFace(); } // a classic face Decal with that image
+  showExpression(p, face);
   const gait = layers.find(l => l.clip === C.steps.clip);
   for (const update of p.loose ?? []) update(beat.clock ?? t, {
     cycles: gait && (gait.timePosition ?? 0) / gait.clip.length,

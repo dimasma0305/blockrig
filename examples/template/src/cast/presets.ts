@@ -10,7 +10,7 @@ import * as THREE from "three";
 import { createFace } from "blockrig";
 import { castPreset, CHARACTER_PRESETS, type CastRow, type CharacterPreset, type PresetPart } from "blockrig/video";
 import { defaultAvatar } from "blockrig/roblox";
-import { person, faceSets, skinFor, type Person, type RobloxLook } from "./characters";
+import { person, faceSets, reactionDecals, skinFor, type Person, type RobloxLook } from "./characters";
 import { hoodie, tee, jeans, shorts, cargo, crop, jacket, polo, cardigan, onesie, suit, skirt, slacks, tights, onesiePants, teamJacket, uniformShirt } from "./wardrobe";
 import { hair, glasses, headphones, baseballCap, foxEars, foxTail, cape, mask, bow, pacifier, cane, AT, type HairStyle } from "./props";
 import * as C from "./clips";
@@ -77,7 +77,7 @@ export function presetPerson(row: CastRow | string, rb: RobloxCast | null = null
     const faces = r.faces === false ? undefined : { ...faceSets(rb, who), ...Object.fromEntries(Object.entries(r.faces ?? {}).map(([k, v]) => [k, v.map((n) => rb.faces[n]).filter(Boolean) as RobloxHair[]])) };
     // a face painted on a skin plate is worn on that skin; else the preset's own skin
     const plate = faces ? skinFor(faces, who) : undefined, platePainted = faces?.neutral?.some((f) => f.plate);
-    roblox = { avatar: defaultAvatar(rb), hair: r.hair ? rb.hair[r.hair] : undefined, shirt: r.shirt ? rb.clothing[r.shirt] : undefined, pants: r.pants ? rb.clothing[r.pants] : undefined, faces, skin: platePainted ? plate : p.skin };
+    roblox = { avatar: defaultAvatar(rb), hair: r.hair ? rb.hair[r.hair] : undefined, shirt: r.shirt ? rb.clothing[r.shirt] : undefined, pants: r.pants ? rb.clothing[r.pants] : undefined, faces, decals: faces ? reactionDecals(rb) : undefined, skin: platePainted ? plate : p.skin };
   }
   const hairObj = p.hair ? hair(p.hair.style as HairStyle, p.hair.colour, { tie: p.hair.tie, seed: p.name.length }) : undefined;
   const q = person(p.id, {

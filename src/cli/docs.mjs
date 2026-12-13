@@ -6,12 +6,26 @@
 // presets and music themes must exist.
 import fs from "node:fs";
 import path from "node:path";
+import { FACS_EXPRESSIONS } from "blockrig";
 import { compileStory } from "blockrig/video";
 import { THEME_NAMES } from "./music.mjs";
 import { SFX, SFX_NAMES, parseSfx } from "./sfx.mjs";
 
 const read = (f) => (fs.existsSync(f) ? fs.readFileSync(f, "utf8") : "");
-const { story: compiled, errors, warnings, words } = compileStory(read("docs/story.md"), read("docs/audio.md"), { themes: THEME_NAMES, visuals: read("docs/visuals.md") }); // visuals.md: cast rows that name a character preset
+// Catalog faces have project-specific names. Dynamic heads keep the built-in FaceControls presets.
+const reactions = JSON.parse(read("assets/reactions.json") || "{}");
+const expressions = [...Object.keys(FACS_EXPRESSIONS), ...Object.keys(reactions)];
+const { story: compiled, errors, warnings, words } = compileStory(read("docs/story.md"), read("docs/audio.md"), {
+  themes: THEME_NAMES, visuals: read("docs/visuals.md"), expressions,
+});
+if (Object.keys(reactions).length) {
+  const items = JSON.parse(read("assets/manifest.json") || "{}").roblox ?? {};
+  for (const [name, reaction] of Object.entries(reactions)) {
+    const item = items[reaction?.item];
+    if (!["face", "decal"].includes(item?.kind) || !Number.isSafeInteger(item.assetId) || item.assetId <= 0)
+      errors.push(`assets/reactions.json: "${name}" needs a Roblox face or decal asset in assets/manifest.json`);
+  }
+}
 
 // sound effects (blockrig/src/cli/sfx.mjs): every cue and ambience names an effect that exists
 for (const s of compiled.shots) for (const c of parseSfx(s.sfx)) if (c.bad || !SFX[c.name]) errors.push(`${s.id}: sfx "${c.name}" is not a sound effect (${SFX_NAMES.join(", ")})`);

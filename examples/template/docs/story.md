@@ -23,7 +23,7 @@ How to write a shot (blockrig/src/cli/docs.mjs compiles this file into src/gener
 - action: who does what (one clear action, from clips in src/cast/clips.ts)
 - camera: where it is, how tight, at most one move
   (match the meaning: "Rank... last." is sad, not panic; without it, "!" lines are panic)
-- faces: hero=shock, sister=angry   (BlockRig expressions: neutral happy grin laugh smug wink determined angry furious roar shocked scared sad hurt sleepy embarrassed dazed)
+- faces: hero=gasp, sister=deadpan   (see assets/reactions.json for Roblox reactions and these built-in names: neutral happy grin laugh smug wink determined angry furious roar shocked scared sad hurt sleepy embarrassed dazed)
 - weather: clear | overcast | fog | drizzle | rain | storm | snow | blizzard   (add "lightning 0.3" for a strike at 0.3 s)
 - time: day | golden | dusk | night | storm
 - mood: a word for the music and colour (calm, tense, panic, relief, funny)

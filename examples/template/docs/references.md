@@ -21,14 +21,25 @@ Look references (2026-11-27):
 
 Use [This Is Wild by JakessWorld](https://www.youtube.com/shorts/I_GV7PBFtCU) for comic reactions. Keep the established casting and lighting references above. The times below are points to inspect, not effect durations.
 
-| Time | What to watch | How to direct our cast |
-|---|---|---|
-| 0:03 and 0:06 | A tight, toothy grin with arched brows gives way to a narrow-eyed smile. | Give the two smiles different intentions. Check the brows and mouth at phone size. |
-| 0:23 | A wide-open mouth next to a half-lidded stare. | Let the listener underplay the speaker. Keep both faces readable in the same shot. |
-| 0:40 and 0:49 | Round eyes with tiny pupils, then a sideways look with a stretched smile. | Change the eyes and head angle as the thought changes. |
-| 1:15 and 1:27 | A crooked frown and side-eye, then a different character with wide eyes and an open mouth. | Save the largest eye and mouth shapes for a surprise. Hold long enough to read it on mute. |
+These are **Roblox catalog alternatives** for the expressions in the Short. Compare the eyes and mouth on the actual cast before choosing a face. Repeated moments share one entry. The [reaction list](../assets/reactions.json) maps each story name to a key in [the Roblox manifest](../assets/manifest.json).
 
-Pick comparable expressions from our own cast. The starter accessories approximate these acting choices. They do not include the creator's faces. Compare `neutral`, `shocked`, `determined` and `grin` side by side with `npm run stills -- --comp FaceBoard 0 3`.
+| Time | What to watch | Try in a shot |
+|---|---|---|
+| 0:01, 0:14, 1:02, 2:13 | A narrow gaze above a row of teeth | `toothy` for the teeth or `smirk` for the squint |
+| 0:03, 0:30, 0:40, 0:53, 1:22 | Arched brows and round eyes above a small grin | `widegrin` |
+| 0:05, 0:17, 0:59, 1:07 | Doubt turns into a strained squint | `doubtful`, then `grimace` |
+| 0:06, 0:09, 0:37, 0:49, 1:52, 2:10 | A stretched smile wraps around the eyes | `stretch` |
+| 0:12 | Sweat, tiny eyes and a flat mouth | `nervous` |
+| 0:19 to 0:23 | A plotting grin opposite a half-lidded listener, then a compressed cheek | `plotting`, `deadpan`, `puffed` |
+| 0:21, 0:27, 0:55, 1:13 | A tilted smirk, a glance sideways, a small knowing smile | `suspicious`, `sidelong`, `knowing` |
+| 0:25, 0:51, 1:09, 1:27 | Wide eyes and a sudden open mouth | `gasp` or `goofy` |
+| 0:35, 0:45, 1:43 | A vacant stare, then mismatched eyes | `stare`, `stunned` or `twitch` |
+| 0:42 | Crooked frown with a sideways glance | `sideeye` |
+| 0:47, 1:05, 1:37, 2:15 | A broad scheming grin or a confident half-smile | `plotting` or `swagger` |
+| 1:04, 1:55, 2:04 | One eye closes as the cheek tightens | `puffed` |
+| 1:20, 1:31, 1:40, 1:46, 2:01 | A huge open mouth or an angry outburst | `scream`, `shout` or `yell` |
+
+The extra `sob` is a tearful alternative for a follow-up beat. See the [FaceBoard frame guide](visuals.md#cast) to check for missing downloads and shared expressions.
 
 What the numbers say (2026-11-27): narrators talk fast inside a sentence (200-330 wpm) and leave a 0.35-0.65 s beat
 between sentences; matter-of-fact lines are flat (2-3 st) and the fastest; hooks and reactions are lively; excited

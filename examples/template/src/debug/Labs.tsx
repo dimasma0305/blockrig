@@ -14,6 +14,7 @@ import { ThreeCanvas } from "@remotion/three";
 import { useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { applyLook, LOOK, TEXTURES, texture, WEATHER, TIMES, createLighting, createWeather, applyFog, applyWetness, suburbanStreet, Materials, applyCamera, V } from "../kit";
+import reactionIndex from "../../assets/reactions.json";
 import { buildCast } from "../cast/characters";
 import { presetPerson, presetPet } from "../cast/presets";
 import { rankTag } from "../cast/props";
@@ -52,14 +53,23 @@ const faceRows = [
   ["happy", "smug", "embarrassed", "sad"],
   ["angry", "furious", "sleepy", "dazed"],
 ];
+const reactionNames = Object.keys(reactionIndex);
+const reactions = Array.from({ length: Math.ceil(reactionNames.length / 4) }, (_, i) => reactionNames.slice(i * 4, i * 4 + 4));
+export const FACE_BOARD_FRAMES = 2 * (faceRows.length + reactions.length);
 type Lead = ReturnType<typeof buildCast>["hero"];
 
-function faceNote(lead: Lead, name: string) {
+function faceNote(lead: Lead, name: string, rb: RobloxCast) {
   if (lead.dynamic) return "FaceControls";
+  if (lead.face?.images?.[name]) return "Roblox decal";
   const sets = lead.faceSets ?? {};
   const items = sets[name];
-  if (!items?.length) return lead.face?.images?.[name] ? "Decal" : "Missing face";
-  const same = Object.keys(sets).filter(other => other !== name &&
+  if (!items?.length) return "Missing face";
+  const reaction = reactionIndex[name as keyof typeof reactionIndex];
+  if (reaction && !rb.faces[reaction.item]) {
+    const fallback = sets[reaction.fallback]?.length ? reaction.fallback : "neutral";
+    return "Missing · using " + fallback;
+  }
+  const same = Object.keys(sets).filter(other => other !== name && !(other in reactionIndex) &&
     sets[other].length === items.length && items.every(o => sets[other].includes(o)));
   return same.length ? "Also " + same.join(", ") : items.length > 1 ? "Layered" : "Accessory";
 }
@@ -82,19 +92,22 @@ function Portraits({ leads, names }: { leads: Lead[]; names: string[] }) {
 
 export const FaceBoard: React.FC<{ roblox?: boolean }> = ({ roblox }) => {
   const frame = useCurrentFrame(), rb = useRobloxCast(!!roblox);
-  const who = frame < faceRows.length ? "hero" : "sister";
-  const names = faceRows[frame % faceRows.length];
+  const extra = frame - 2 * faceRows.length;
+  const rows = extra < 0 ? faceRows : reactions;
+  const index = extra < 0 ? frame : extra;
+  const who = index < rows.length ? "hero" : "sister";
+  const names = rows[index % rows.length];
   const casts = useMemo(() => rb ? Array.from({ length: 4 }, () => buildCast(rb)) : [], [rb]);
   if (!rb) return <AbsoluteFill style={{ background: "#172439", color: "#fff", font: "40px Arial", alignItems: "center", justifyContent: "center" }}>
     {rb === null ? "FaceBoard needs the Roblox cast. Run npm run roblox and enable Roblox items." : "Loading faces"}
   </AbsoluteFill>;
-  const leads = casts.map(c => c[who]);
+  const leads = casts.slice(0, names.length).map(c => c[who]);
   return <AbsoluteFill style={{ color: "white", fontFamily: "Arial" }}>
     <Canvas><Portraits leads={leads} names={names} /></Canvas>
     <div style={{ position: "absolute", top: 22, left: 36, fontSize: 26, fontWeight: 700, letterSpacing: 4 }}>{who.toUpperCase()}</div>
     <div style={{ position: "absolute", bottom: 0, width: "100%", display: "flex", background: "#101c2e" }}>
       {names.map(name => {
-        const note = faceNote(leads[0], name);
+        const note = faceNote(leads[0], name, rb);
         return <div key={name} style={{ width: "25%", textAlign: "center", padding: "17px 0 20px" }}>
           <div style={{ fontSize: 40, fontWeight: 700 }}>{name}</div>
           <div style={{ fontSize: 25, marginTop: 5, color: note.startsWith("Missing") ? "#ff9981" : "#9de1dc" }}>{note}</div>
@@ -152,7 +165,12 @@ function PresetScene({ rb, lib, only, faces = true }: { rb: RobloxCast | null; l
   chars.forEach(({ pet, c, tag }, i) => {
     const col = i % cols, row = Math.floor(i / cols), x = (col - (cols - 1) / 2) * dx, y = (rows - 1 - row) * dy + 1.2; // every row on a shelf, the bottom one too
     if (pet) { c.object.position.set(x, y, 0); c.object.rotation.set(0, 0.7, 0); lib.pose(c.object, c.clip, t); }
-    else { place(c, x, 0, 0.2 + Math.max(0, t - 1) * 1.2, y); act(c, [{ clip: c.pose }], t, c.preset.face ?? "neutral", y); if (!faces) for (const set of Object.values(c.faceSets ?? {}) as THREE.Object3D[][]) for (const o of set) o.visible = false; } // a turn after 1 s shows backs: capes, tails
+    else { place(c, x, 0, 0.2 + Math.max(0, t - 1) * 1.2, y); act(c, [{ clip: c.pose }], t, c.preset.face ?? "neutral", y);
+      if (!faces) {
+        if (c.decal) c.decal.visible = false;
+        for (const set of Object.values(c.faceSets ?? {}) as THREE.Object3D[][]) for (const o of set) o.visible = false;
+      }
+    }
     tag.position.set(x, y - 0.3, 2.15); // on the shelf's front edge
   });
   const midY = ((rows - 1) * dy) / 2 + 2.6;

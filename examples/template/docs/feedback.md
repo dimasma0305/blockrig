@@ -3,6 +3,8 @@
 What the user asked for and what changed, newest first. Read this before changing anything, so a fix is not
 undone later. One line per item: date, what they said, what we did, where.
 
+- 2026-12-13 — Use only Roblox assets for the comic reactions from the reference Short. Check the catalog IDs in assets/manifest.json and map the story names in assets/reactions.json. Use FaceBoard to flag missing files. Keep creator assets local.
+
 - 2026-12-13 — Use https://www.youtube.com/shorts/I_GV7PBFtCU as the template reference for facial acting. Compare the actual face sets on FaceBoard and time reactions to the story.
 
 - 2026-12-13 — Improve character acting, cameras, rendering, environments, sound, editing and quality checks through shared BlockRig tools. Keep downloaded assets local and compare changes against CTF Street Walk.

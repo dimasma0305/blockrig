@@ -1,0 +1,13 @@
+// A Roblox face accessory and the Head.face Decal are mutually exclusive on each frame.
+// https://create.roblox.com/docs/reference/engine/classes/Decal
+/** @param {import("./characters").Person} p @param {string | undefined} face */
+export function showExpression(p, face) {
+  const name = face ?? "neutral";
+  const hasDecal = !!p.face?.images?.[name];
+  if (p.decal) p.decal.visible = hasDecal;
+  if (hasDecal) { p.face.set(name); p.rig.updateFace(); }
+  if (p.faceSets) {
+    const show = new Set(hasDecal ? [] : p.faceSets[name] ?? p.faceSets.neutral ?? []);
+    for (const set of Object.values(p.faceSets)) for (const o of set) o.visible = show.has(o);
+  }
+}

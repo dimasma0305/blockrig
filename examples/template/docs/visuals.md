@@ -52,6 +52,10 @@ Every character needs: a body shape, drawn Shirt/Pants, hair or headwear, and on
 | sister | `sisterHair` | `sisterShirt`, `sisterPants` | girl |
 | neighbours 0–3 | `n0Hair` through `n3Hair` | matching `n0Shirt`, `n0Pants` etc. | alternating boy and girl |
 
+**Comic reactions.** [The reaction list](../assets/reactions.json) maps story names to Roblox accessories or Creator Store decals in [the manifest](../assets/manifest.json). Use `- faces: hero=gasp, sister=deadpan` in a shot. A decal replaces the visible accessories for that expression. A missing item uses the listed Roblox fallback, then neutral. A dynamic head uses its own FaceControls vocabulary. Keep the downloaded files in the ignored Roblox folder.
+
+Run `npm run stills -- --comp FaceBoard 6 7 8 9 10 11 12 13 14 15 16 17` to check the reactions on the hero (6–11) and sister (12–17). Resolve red missing labels before using a reaction in a shot.
+
 Run `npm run stills -- --comp FaceBoard 0 1 2 3 4 5` with the downloaded cast. Compare the same head at the same scale across four expressions per frame. Frames 0–2 show the hero and 3–5 the sister. A shared face can work for related moods. For a visible change, choose two distinct sets or give the second beat a different pose. Keep the two leads' fringes above their eyes. Raise the starter hair slightly and turn off its cast shadow so both eyes stay visible. Use the open smile for the hero's grin. On the starter faces, lower the blush sticker onto the cheeks. Keep the sister's anger mark for the strongest reaction. In the denial close-up, move from `embarrassed` to `grin` as he says “not”.
 
 ## Locations

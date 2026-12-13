@@ -22,10 +22,11 @@ import { ALL } from "../cast/clips";
 import { act, place } from "../direction/performance";
 import { useRobloxCast, type RobloxCast } from "../cast/roblox";
 import { usePacks, type Packs } from "../cast/packs";
+import reactions from "../../assets/reactions.json";
 
 export type SandboxProps = { who: string; clip: string; face: string; hair: string; spin: number; time: string; light: string; soft: boolean; post: boolean; ao: number; bloom: number; roblox: boolean };
 export const SANDBOX_DEFAULTS: SandboxProps = { who: "hero", clip: "all", face: "cycle", hair: "own", spin: 0.5, time: "day", light: "golden", soft: true, post: true, ao: POST_DEFAULTS.ao, bloom: POST_DEFAULTS.bloom, roblox: true };
-const FACES = ["neutral", "happy", "laugh", "smug", "determined", "angry", "furious", "shocked", "scared", "sad", "embarrassed", "sleepy", "dazed"];
+const FACES = ["neutral", "happy", "laugh", "smug", "determined", "angry", "furious", "shocked", "scared", "sad", "embarrassed", "sleepy", "dazed", ...Object.keys(reactions)];
 const ALL_HAIR = [...HAIR.boy, ...HAIR.girl];
 export const CLIP_SECONDS = 2.5;
 

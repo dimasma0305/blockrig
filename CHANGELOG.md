@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Comic reactions.** The starter cast reused faces for different reactions and story validation rejected catalog-specific names. `blockrig docs` now accepts project reactions mapped to Roblox face or decal IDs in `assets/reactions.json`. The template switches between accessories and classic face decals on each frame and marks missing items in FaceBoard.
+
 - **CTF scene changes.** Flashes had separate hand-timed halves and the switch out of the dream needed a blink. BlockRig extras `transitionAt` and `ShotTransition` centre a flare, blink, dip or wipe on the incoming shot. Durations fit neighbouring shots and follow narration edits. The template uses a flare on the storm cut.
 
 - **Three r128 teardown.** `heroAura` and `subjectLights` could throw when removing the effect, lights and their targets. Detach each object through its parent on all supported versions.

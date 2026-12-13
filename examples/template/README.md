@@ -20,7 +20,8 @@ npm run collide   # Rapier staging check: cameras in walls, hidden faces, charac
 npm run studio    # preview; Debug folder: Sandbox (one character, orbit with the mouse), Shot, Lineup, FaceBoard, PoseLab, MaterialBoard, WeatherLab, MapLab, PlanLab
 npm run fast-gpu  # once per Windows laptop with two GPUs: render on the fast one (about 4x faster)
 npm run stills    # out/contact-sheet.jpg
-npm run stills -- --comp FaceBoard 0 1 2 3 4 5  # compare hero and sister expressions after voice and roblox
+npm run stills -- --comp FaceBoard 0 1 2 3 4 5  # compare starter expressions after voice and roblox
+npm run stills -- --comp FaceBoard 6 7 8 9 10 11 12 13 14 15 16 17  # Roblox comic reactions
 npm run render    # out/<slug>.mp4
 npm run make      # all of it (docs, voice if none, check, stills, collide) -> out/report.html; -- --render to render too
 npm run pack -- bundle:<id> <name>   # a whole Roblox pack by id (also user:<name>, outfit:<id>, asset:<id>)

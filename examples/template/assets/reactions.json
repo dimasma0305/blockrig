@@ -1,0 +1,98 @@
+{
+  "toothy": {
+    "item": "funGrin",
+    "fallback": "grin"
+  },
+  "smirk": {
+    "item": "funSmirk",
+    "fallback": "smug"
+  },
+  "deadpan": {
+    "item": "funDeadpan",
+    "fallback": "neutral"
+  },
+  "gasp": {
+    "item": "funGasp",
+    "fallback": "shocked"
+  },
+  "stunned": {
+    "item": "funShock",
+    "fallback": "shocked"
+  },
+  "nervous": {
+    "item": "funNervous",
+    "fallback": "embarrassed"
+  },
+  "goofy": {
+    "item": "funGoofy",
+    "fallback": "dazed"
+  },
+  "sob": {
+    "item": "funSob",
+    "fallback": "sad"
+  },
+  "widegrin": {
+    "item": "rxWidegrin",
+    "fallback": "grin"
+  },
+  "doubtful": {
+    "item": "rxDoubtful",
+    "fallback": "neutral"
+  },
+  "stretch": {
+    "item": "rxStretch",
+    "fallback": "smug"
+  },
+  "grimace": {
+    "item": "rxGrimace",
+    "fallback": "angry"
+  },
+  "plotting": {
+    "item": "rxPlotting",
+    "fallback": "grin"
+  },
+  "puffed": {
+    "item": "rxPuffed",
+    "fallback": "furious"
+  },
+  "sidelong": {
+    "item": "rxSidelong",
+    "fallback": "smug"
+  },
+  "sideeye": {
+    "item": "rxSideeye",
+    "fallback": "determined"
+  },
+  "twitch": {
+    "item": "rxTwitch",
+    "fallback": "shocked"
+  },
+  "knowing": {
+    "item": "rxKnowing",
+    "fallback": "happy"
+  },
+  "swagger": {
+    "item": "rxSwagger",
+    "fallback": "smug"
+  },
+  "scream": {
+    "item": "rxScream",
+    "fallback": "scared"
+  },
+  "shout": {
+    "item": "rxShout",
+    "fallback": "furious"
+  },
+  "stare": {
+    "item": "rxStare",
+    "fallback": "neutral"
+  },
+  "suspicious": {
+    "item": "rxSuspicious",
+    "fallback": "determined"
+  },
+  "yell": {
+    "item": "rxFurious",
+    "fallback": "angry"
+  }
+}
