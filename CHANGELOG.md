@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Exported sound.** Opt in with `docs/mix-check.json` for loudness, decoded sample peaks, true peak and music sync in `blockrig qa`. A missing audio stream, silence, overload or measured beat drift fails the standalone check. Weak matches need review.
+
 - **CTF split “actual” and the hero reacted late to “last”.** `whisperWords` reads the JS model's trailing word boundaries. `addPauses` uses sustained breaths and `trimToSpeech` bounds word cues. `directSpeech` and `blockrig direct` produce separate takes with word emphasis, corrected onsets and relocated silence. The timeline and renderer use the same copies. Cached JS takes retain their fades and timestamps.
 
 - **Vault shield timing.** CTF beams changed direction independently of their ripples and the last volley had no contacts. `strikeTrack` ties each arrival to its beam, local light and `shockAt` wave. `particleBurst` adds world-sized GPU trails, `forkedBolt` lights the strike point and `shardFall` leaves fragments on the floor.

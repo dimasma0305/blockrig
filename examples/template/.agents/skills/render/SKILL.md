@@ -20,7 +20,8 @@ description: Render the final video and its share copies - npm run render (out/<
    Every ffmpeg call has `-nostdin` and a 10-minute limit, so a stuck step fails the render instead of holding it for hours.
 3. `npx blockrig render --debug` → `out/<slug>-debug.mp4` with the overlay burned in, for reviewing framing with the user (never for posting).
 4. `npm run preview -- --to <dir> [--start s --len s]` → a 720p MP4 and a short GIF (GitHub shows GIFs inline, not MP4s from a repo).
-5. Pull a frame sheet from the MP4 and look at it (review skill), and scan it for black frames:
+5. Verify the current video with `npx blockrig qa out/<slug>.mp4`. Read `out/qa.json` and check that the project frame count and rate match. With `docs/mix-check.json` enabled, review the decoded mix levels and music cue offsets. Recheck uncertain matches by ear. The standalone QA command fails for hard errors even when the render command saved the MP4.
+6. Pull a frame sheet from the MP4 and look at it (review skill), and scan it for black frames:
    `ffmpeg -i out/<slug>.mp4 -vf "fps=2,scale=64:-1,signalstats,metadata=print:key=lavfi.signalstats.YAVG:file=out/yavg.txt" -f null -`
    then list times with YAVG under ~15 that are not night shots. Then send the MP4 to the user.
 

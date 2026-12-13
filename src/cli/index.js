@@ -21,7 +21,7 @@ export const COMMANDS = {
   collide: ["collide.mjs", "the staging check: cameras in walls, hidden faces, people in props or each other"],
   render: ["render.mjs", "the video to out/<slug>.mp4, cached per shot, --hq for lossless frames and CRF 16, --only s03,s05, --fresh, --debug"],
   make: ["make.mjs", "everything up to collide and out/report.html; --render to render too"],
-  qa: ["qa.mjs", "frame QA of the rendered video: cuts inside shots, flicker, black and frozen frames (out/qa.json)"],
+  qa: ["qa.mjs", "frame QA of the rendered video: cuts inside shots, flicker, black and frozen frames, optional mix checks (out/qa.json)"],
   preview: ["preview.mjs", "a small mp4 and a gif for sharing; --to <dir> --start <s> --len <s>"],
   assets: ["fetch-assets.mjs", "download the CC0 models, skies and textures in assets/manifest.json"],
   roblox: ["fetch-roblox.mjs", "download the Roblox items in assets/manifest.json (signed-in browser step)"],

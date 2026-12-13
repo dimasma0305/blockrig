@@ -12,6 +12,7 @@
 //   blockrig qa                 out/<slug>.mp4
 //   blockrig qa out/other.mp4
 import fs from "node:fs";
+import { qaAudio } from "./audio-qa.mjs";
 import { exposureReport, exposureSample } from "./exposure.mjs";
 import { spawn, execFileSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
@@ -85,12 +86,42 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const cutOk = (sec) => /\bcut\b/.test(story.shots.find((s) => s.id === shotAt(sec).id)?.qa ?? "");
   console.log(`qa: ${file}...`);
   const r = await qaVideo(file, { starts: T.SHOTS.map((s) => s.start), cutOk });
+  if(r.fps!==T.FPS || r.frames!==T.TOTAL_FRAMES){
+    r.timelineMismatch={expectedFrames:T.TOTAL_FRAMES,expectedFps:T.FPS};
+    console.error("Timeline mismatch. Expected "+T.TOTAL_FRAMES+" frames at "+T.FPS+" fps, found "+r.frames+" at "+r.fps+". Check the export and project timing before interpreting shot warnings.");
+  }
+  const settings="docs/mix-check.json";
+  let audioErrors=0;
+  if(fs.existsSync(settings)){
+    const options=JSON.parse(fs.readFileSync(settings,"utf8"));
+    if(process.argv.includes("--alternate-track")) options.beats={};
+    try {
+      r.audio=qaAudio(file,T,options);
+    } catch(error) {
+      r.audio={error:error.message};
+      console.error(error.message);
+      audioErrors++;
+    }
+    if(!r.audio.error){
+      const a=r.audio;
+      console.log("  audio "+a.lufs+" LUFS, "+a.peakDbTP+" dBTP, "+a.peakDbFS+" dBFS, "+a.sync.length+" music cues");
+      for(const issue of a.warnings){
+        console.log("  audio "+issue);
+        if(["silent","overload","clipping-risk"].includes(issue)) audioErrors++;
+      }
+      for(const cue of a.sync){
+        if(cue.state==="ok") continue;
+        console.log("  "+cue.id+" +"+cue.time+"s music "+cue.state+(cue.offsetMs==null?"":" "+cue.offsetMs+" ms"));
+        if(cue.state==="drift") audioErrors++;
+      }
+    }
+  }
   const tc = (f) => { const s = f / r.fps; return `${Math.floor(s / 60)}:${(s % 60).toFixed(2).padStart(5, "0")}`; };
   for (const p of r.problems) console.log(`  ${p.kind.padEnd(7)} ${tc(p.frame)}  ${shotAt(p.frame / r.fps).id}${p.frames ? `  ${p.frames} frames` : ""}${p.value != null ? `  (change ${p.value})` : ""}`);
   for (const p of r.exposure.warnings) console.log("  review " + p.kind + " at " + tc(p.frame) + " in " + shotAt(p.frame/r.fps).id);
   const bad = r.problems.filter((p) => p.kind !== "frozen");
-  console.log(r.problems.length || r.exposure.warnings.length ? `${bad.length} problem(s), ${r.problems.length - bad.length + r.exposure.warnings.length} note(s) in ${r.frames} frames` : `clean: ${r.frames} frames, no cuts inside shots, no flicker, no black frames`);
+  console.log(r.problems.length || r.exposure.warnings.length ? `${bad.length} problem(s), ${r.problems.length - bad.length + r.exposure.warnings.length} note(s) in ${r.frames} frames` : `picture clean: ${r.frames} frames, no cuts inside shots, no flicker, no black frames`);
   r.exposure.shots = r.exposure.shots.map(s => ({...s,id:shotAt((s.start+.5)/r.fps).id}));
   fs.writeFileSync("out/qa.json", JSON.stringify({ file, ...r, problems: r.problems.map((p) => ({ ...p, time: tc(p.frame), shot: shotAt(p.frame / r.fps).id })) }, null, 1));
-  process.exit(bad.length ? 1 : 0);
+  process.exit(bad.length || audioErrors || r.timelineMismatch ? 1 : 0);
 }

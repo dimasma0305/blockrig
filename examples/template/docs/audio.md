@@ -50,6 +50,10 @@ arpeggio order and top line are our own).
 
 Themes are synthesized in code (blockrig/src/cli/music.mjs; `npx blockrig music` lists them, `npx blockrig music <theme>` plays one into out/). Scored themes (blockrig/src/cli/music-score.mjs), each a written 8-bar earworm hook in a sound familiar from viral Roblox shorts, a seamless loop that repeats under its section: happy, comedy, mystery, suspense, action, cyber, triumph, sad, chill, heartfelt; `<theme>-hook` brings the tune forward (no narration), `<theme>-bed` drops it (underscore only). Two song families, each one tune in mood variants (use one to keep one song through a video): town (slowed dreamcore synths: town, town-tense, town-sad, town-happy, town-funny, town-hype, town-memory) and lullaby (a 3/4 waltz: lullaby, lullaby-sad, lullaby-dream, lullaby-memory). Hand-written tracks: memory, memory-faded (blockrig/src/cli/music-memory.mjs), goofy-piano, sneaky-piano (blockrig/src/cli/music-piano.mjs), brainrot (blockrig/src/cli/music-brainrot.mjs), story (blockrig/src/cli/music-story.mjs), bedroom (blockrig/src/cli/music-bedroom.mjs), casio (blockrig/src/cli/music-casio.mjs), quirky-arp-dream (the default: the quirky-arp loop on soft piano and dream synths, no drums) and quirky-arp (the same on staccato piano, a detuned synth and a lo-fi beat) (blockrig/src/cli/music-arp.mjs). Mixed at 0.13, about 14 dB under the voice. No chart songs; the user adds trending sounds in the app.
 
+## Export review
+
+Run `npx blockrig qa out/rain-knows.mp4`. The optional `docs/mix-check.json` enables audio review. Use `{}` for levels or add `beats` keyed by shot with cue times in seconds from the cut. Check `audio` in `out/qa.json`. Positive offsets mean late music. Review weak matches by ear. Overrides with `--track` skip cue comparisons during rendering.
+
 ## Sound effects (planned)
 
 | Shot | Effect |

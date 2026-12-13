@@ -235,7 +235,7 @@ const probe = execFileSync("ffprobe", ["-v", "error", "-show_entries", "format=d
 console.log(probe.trim());
 if (!/codec_type=audio/.test(probe)) console.log("warning: no audio stream (run npm run voice)");
 // ---- frame QA of what was just made (blockrig qa): cuts inside shots, flicker, black and frozen frames
-if (!debug) { try { execFileSync(process.execPath, [fileURLToPath(new URL("./qa.mjs", import.meta.url)), out], { stdio: "inherit" }); } catch { console.log("qa found problems: see above and out/qa.json"); } }
+if (!debug) { try { execFileSync(process.execPath, [fileURLToPath(new URL("./qa.mjs", import.meta.url)), out, ...(edit ? ["--alternate-track"] : [])], { stdio: "inherit" }); } catch { console.log("qa found problems: see above and out/qa.json"); } }
 if (roblox) console.log("Uses Roblox items (allowed in videos, monetized too). Keep assets/roblox out of git.");
 console.log(`\ntimes: ${times.join(" · ")} · total ${((Date.now() - T0) / 1000).toFixed(0)} s`);
 console.log(`${out}\nNext: pull a frame sheet from the MP4 (see the render skill) and look at it.`);

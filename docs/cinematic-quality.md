@@ -212,8 +212,21 @@ The full HQ pass rebuilt all 2,290 frames in 208 seconds of rendering at 11 fps.
 - [x] Detect freezes and exposure changes in the video.
 - [x] Detect scale errors, missing materials, unlit meshes and missing shadow flags on tagged static models.
 - [ ] Detect weather tracking and excessive shake.
-- [ ] Check repetitive framing, captions over faces, clipping, loudness and beat drift.
+- [ ] Check repetitive framing and captions over faces.
+- [x] Measure loudness, sample and true peak overload risk, and drift at designated music cues in the encoded mix.
 - [ ] Benchmark render costs, compare at matching timestamps, inspect picture and listen to the final audio. Record tests, staging, render and limitations per phase.
+
+### Audio review
+
+Enable audio QA with `docs/mix-check.json`. The template uses `{}` to check levels. CTF also lists the eleven s15 contact times. Run `npx blockrig qa out/ctf-delivery.mp4` in the CTF project. The render command saves the video even when it reports problems. Use standalone QA for a failing exit code. The report compares the number and rate of encoded frames with the story to catch an older export.
+
+The meter reads input loudness and true peak from FFmpeg loudnorm and the decoded sample peak from astats. Review mixes below −21 or above −12 LUFS and peaks above −1 dBTP. These are suggested editing thresholds. Reaching full scale, silence and missing audio fail the check. Metering can flag overload risk but cannot reconstruct damage already in a quiet source recording.
+
+At each cue, compare a short waveform window in the local music bed and the final mix. Search within ±120 ms on an 8 kHz mono downmix. A confident offset over one frame fails. Repetitive or masked signals can be ambiguous. Review those by ear. The test measures whether the chosen music reached the encoded picture on time. Separate beat detection and rig checks establish where contacts belong. Track overrides skip this comparison during rendering.
+
+The delivery export measured −16.51 LUFS, −3.22 dBTP and −3.22 dBFS. All eleven waveform matches were at 0 ms offset. A deliberately delayed AAC copy measured +47 ms at every cue. See `out/ctf-delivery-qa.json` and `out/delivery-delay-test.json`. A generated integration fixture also checks a late track, levels alone and a mismatched timeline. All 381 library tests passed.
+
+An old template export had 979 frames against the current 862-frame timeline. The new draft measured −16.99 LUFS and −3.08 dBTP. Frame QA correctly found four abrupt changes around two lightning strikes and three changes during the weather transition. In the latter, most geometry was missing on frames 648–650 and 652. Preserved this test case as `examples/template/out/rain-knows-missing.mp4` and `rain-knows-missing-qa.json`.
 
 ### Exposure review
 
