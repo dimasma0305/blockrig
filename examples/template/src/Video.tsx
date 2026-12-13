@@ -82,7 +82,7 @@ function Scene({ lib, rb, rapier, post = true, quality }: { lib: AssetLibrary; r
     strength: .42 * wet, ripple: wet, seconds: clock,
   }), -1);
   const light = (shot as any).light as string | undefined; // docs/story.md "- light: golden": a lighting preset for this shot
-  world.update({ location: shot.location ?? "street", weather: weatherAt(shot, p), daylight: daylightAt(shot, p), time: clock, local, camera, cloudAt: state.cloudAt, ownLight: !!(light && LIGHT_PRESETS[light]) });
+  world.update({ traffic: shot.id === "s01" ? local : -1, location: shot.location ?? "street", weather: weatherAt(shot, p), daylight: daylightAt(shot, p), time: clock, local, camera, cloudAt: state.cloudAt, ownLight: !!(light && LIGHT_PRESETS[light]) });
   // warm haze in the air, thicker indoors (the cinematic look; the weather's own thicker fog wins). For sunlight
   // through windows in a room, add blockrig's sunbeam(from, to) to that place in src/world.
   applyHaze(scene, light === "indoor" ? HAZE.indoor : light === "night" ? HAZE.dim : HAZE.outdoor);

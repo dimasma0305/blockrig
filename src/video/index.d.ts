@@ -291,6 +291,17 @@ export function swallowingUnions(parts: MapPart[]): MapPart[];
 export function trimUnion(u: MapPart, parts: MapPart[]): MapPart | null;
 
 // ---- staging check
+/** BlockRig extra. Shift a walker's entire straight route clear of occupied intervals, in studs. */
+export function laneStart(preferred: number, travel: number, occupied: readonly (readonly [number, number])[]): number;
+/** BlockRig extra. Road runs along Z. Position at the centre of its top surface. */
+export function streetTrim(opts?: {
+  width?: number; length?: number; rise?: number; crossing?: number; paint?: boolean; seed?: number;
+}): { root: THREE.Group; dispose(): void };
+/** BlockRig extra. Absolute seconds on a level path. Wheel pivots must rotate around local X. */
+export function vehiclePass(model: THREE.Object3D, opts: {
+  start: THREE.Vector3; end: THREE.Vector3; speed: number; at?: number; radius?: number;
+  wheels?: readonly THREE.Object3D[] | ((part: THREE.Object3D) => boolean);
+}): (seconds: number) => void;
 /** BlockRig extra. Box geometry with an inward radius in studs. */
 export function beveledBox(width: number, height: number, depth: number, radius: number): THREE.BoxGeometry;
 /** BlockRig extra. A slatted blind facing +Z with absolute openness 0..1. */

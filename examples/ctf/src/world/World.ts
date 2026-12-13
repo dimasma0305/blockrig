@@ -5,7 +5,7 @@ import * as THREE from "three";
 import { domeMaterial, hologramMaterial, glyphAtlas, beam, burst, glow, tick } from "./vfx";
 import { STREET, LANES, BAKERY, SCHOOL, HERO_STREET, PX, VAULT, TERMINAL, KEYBOARD, BARRIER_Z } from "./layout";
 import { CSM } from "three/examples/jsm/csm/CSM.js";
-import { createCascades, lightShaft, beveledBox, keyBank, windowBlinds, tileRelief, auditAssets, exposureMultiplier, wetSurface, treeCanopy, humanScale, Plan, rect, circle, rng } from "blockrig/video";
+import { createCascades, lightShaft, beveledBox, keyBank, windowBlinds, streetTrim, vehiclePass, tileRelief, auditAssets, exposureMultiplier, wetSurface, treeCanopy, humanScale, Plan, rect, circle, rng } from "blockrig/video";
 import { applyLook, createLighting, createWeather, LOOK, type Daylight, type Weather, type AssetLibrary } from "../kit";
 import { SHOPS, SKYSCRAPERS } from "./assets";
 
@@ -59,10 +59,10 @@ export function buildWorld(renderer: THREE.WebGLRenderer, scene: THREE.Scene, li
   const roadMesh = new THREE.Mesh(new THREE.BoxGeometry(STREET.roadHalf * 2, 0.04, 260), asphalt); roadMesh.position.set(0, 0.005, -60); roadMesh.receiveShadow = true; street.add(roadMesh);
   for (const s of [-1, 1]) {
     boxAt(street, STREET.buildingsAt - STREET.roadHalf, 0.25, 260, s * (STREET.roadHalf + STREET.buildingsAt) / 2, 0.12, -60, slabs).userData.label = "sidewalk";
-    boxAt(street, 0.28, 0.29, 260, s * STREET.roadHalf, 0.14, -60, std("#cec9bc"));
   }
-  for (let z = 30; z > -190; z -= 6) boxAt(street, 0.25, 0.03, 2.6, 0, 0.02, z, std("#ffd166"), false);
-  for (const s of [-1, 1]) boxAt(street, 0.12, 0.04, 260, s * (STREET.roadHalf - 0.3), 0.03, -60, std("#fffdf1"), false);
+  const edges = streetTrim({ width: STREET.roadHalf * 2, length: 260, rise: .256, crossing: SCHOOL.z + 60, seed: 35 });
+  edges.root.position.set(0,.025,-60);
+  street.add(edges.root);
 
   // ---- the 2D plan (Plan from blockrig/video) before anything is placed: road and sidewalks, and a stage in front of
   // the bakery and in front of the school and the hero's spot (where the s01-s06 cameras stand and people act).
@@ -139,9 +139,19 @@ export function buildWorld(renderer: THREE.WebGLRenderer, scene: THREE.Scene, li
     const car = lib.model(["sedan", "taxi", "police", "suv"][Math.floor(r() * 4)], { width: m(1.76) });
     const size = car.userData.size as THREE.Vector3;
     const cx = s * (STREET.roadHalf - size.x / 2 - 0.32), cz = z + s * 6;
+    if (s > 0) continue; // leave a full lane for the taxi
     if (!plan.place(`car${s > 0 ? "R" : "L"}${z}`, rect(cx, cz, size.x, size.z), { except: ["road"], color: "#e67e22" })) continue;
     car.position.set(cx, 0.025, cz); car.rotation.y = s > 0 ? Math.PI : 0; street.add(car);
   }
+
+  const taxi = lib.model("taxi", { width: m(1.76) });
+  taxi.userData.noCollide = true; // moving, clear of the acting area before the street fills
+  street.add(taxi);
+  const lane = STREET.roadHalf/2;
+  const drive = vehiclePass(taxi, {
+    start: new THREE.Vector3(lane,.025,5), end: new THREE.Vector3(lane,.025,-148),
+    wheels: part => /^wheel-(front|back)-(left|right)$/.test(part.name), speed: 12.4,
+  });
 
   // ---- bakery: storefront, awning, counter with bread, a receipt hologram ----
   const bakery = new THREE.Group(); bakery.position.set(BAKERY.x, 0, BAKERY.z); bakery.userData.label = "bakery"; street.add(bakery);
@@ -253,14 +263,24 @@ export function buildWorld(renderer: THREE.WebGLRenderer, scene: THREE.Scene, li
     g.fillStyle = "#101d36"; g.fillRect(0, 0, 1024, 640);
     neonText(g, "WORLD CTF SCOREBOARD", 512, 60, 52, "#ffd60a");
     const rows = heroRank === "one" ? [["#1", "you", "1337"], ["#2", "0xDEAD", "1336"], ["#3", "r00tkit", "1200"], ["#4", "nullbyte", "1150"]] : [["#1", "0xDEAD", "1336"], ["#2", "r00tkit", "1200"], ["#3", "nullbyte", "1150"], ["...", "", ""], ["#8,000,000,000", "you", "0"]];
-    rows.forEach(([a, b, c], i) => { const col = b === "you" ? (heroRank === "one" ? "#39ff88" : "#ff4d5e") : "#e6f1ff"; neonText(g, a, 60, 150 + i * 100, 44, col, "left"); neonText(g, b, 520, 150 + i * 100, 44, col); neonText(g, c, 960, 150 + i * 100, 44, col, "right"); });
+    g.fillStyle = "#385270"; g.fillRect(36, 104, 952, 3);
+    rows.forEach(([a, b, c], i) => {
+      const you = b === "you", won = heroRank === "one", y = 162 + i * 101;
+      const col = you ? (won ? "#60ffac" : "#ff8591") : "#e6f1ff";
+      g.fillStyle = you ? (won ? "#123f3f" : "#4e1e37") : i % 2 ? "#182a46" : "#122139";
+      g.fillRect(36, y-44, 952, 89);
+      if (you) { g.fillStyle = col; g.fillRect(36, y-44, 11, 89); }
+      neonText(g, a, 66, y, 48, col, "left");
+      neonText(g, b, 553, y, you ? 55 : 48, col);
+      neonText(g, c, 947, y, 48, col, "right");
+    });
   });
   drawBoard("last"); let boardState = "last";
   const frame = std("#354359");
   const display = new THREE.Mesh(new THREE.PlaneGeometry(56, 35), new THREE.MeshBasicMaterial({ map: boardTex, fog: false, toneMapped: false }));
   display.position.set(0, 45, -166);
   street.add(display);
-  boxAt(street, 58, 37, 1.2, 0, 45, -166.7, frame);
+  boxAt(street, 58, 37, 1.2, 0, 45, -166.7, frame, true, .34);
   for (const x of [-19, 0, 19]) {
     boxAt(street, 1.1, 6, 1.2, x, 24, -167, frame);
     const office = lib.model("building-j", { width: 18.9, shadows: false });
@@ -421,7 +441,8 @@ export function buildWorld(renderer: THREE.WebGLRenderer, scene: THREE.Scene, li
   const weather = createWeather({ area: 72, drops: 22500, splashes: 9200, ground: tiles.position.y });
   weather.root.userData.noCollide = true; root.add(weather.root);
 
-  function update(s: WorldState, time: number, focus: THREE.Vector3, env: { weather: Weather; daylight: Daylight; storm: boolean; local: number; camera: THREE.Camera; people: THREE.Object3D[] }) {
+  function update(s: WorldState, time: number, focus: THREE.Vector3, env: { weather: Weather; daylight: Daylight; storm: boolean; local: number; traffic?: number; camera: THREE.Camera; people: THREE.Object3D[] }) {
+    drive(env.traffic ?? -1);
     tick(root, time);
     windows.forEach((blind, i) => blind.set(.45 + .32 * Math.sin(1.55 * time + i * 1.73)));
     const { storm, daylight } = env;

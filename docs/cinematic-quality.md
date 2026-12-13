@@ -97,7 +97,7 @@ All 338 tests passed twice including snapshot regeneration. The isolated r128 su
 - [x] Human-relative measurements and validation of tagged static assets.
 - [x] Architectural and interior detail, edge bevels and material variation.
 - [x] Close-up devices, fabric detail and animated windows.
-- [ ] Curbs, drains, street markings, signs, pedestrians and traffic.
+- [x] Curbs, drains, street markings, signs, pedestrians and traffic.
 - [ ] Wind in grass, trees and individual leaves, moving clouds, airborne dust and aerial perspective.
 - [ ] Shelter, character and prop impacts, wet glass, puddles and reflections. Retest world-space precipitation and local clouds.
 
@@ -114,6 +114,14 @@ The bakery now has a recessed work area with Kenney cabinets and fittings, a lig
 Checked a 61-frame CTF preview, moved the hinge clear of the number row and added fabric detail. The story, types and 382 staging samples passed. The template passed type checking, 144 samples and s01 through s04 still review. Also inspected the Kenney bedroom with Roblox items off, where the project intentionally omits faces. All 346 library tests passed twice including snapshot regeneration, plus 30 targeted tests on Three r128.
 
 The 2,290-frame cinematic HQ capture took 293.9 seconds with concurrent checks. `examples/ctf/out/ctf-detail.mp4` and `ctf-detail-comparison.mp4` against the material cut both retain the rain cut audio packet hashes. Reviewed `detail-review.jpg` and matched crops in `closeup-detail.jpg`. See 3.48 s for cabinetry, 5.27 s for window slats and 21.23 s for key contact. `ctf-detail-qa.json` reported no issues. The lighter school windows increased median shot luma by 18 code values with 0.42% peak white coverage.
+
+### The street in motion
+
+The CTF street has individual curb stones, inset metal grilles, road markings and a crossing by the school. The template keeps its existing painted Kenney road and crossing and uses the edge detail. A taxi drives down the open lane with its wheel rotation measured from the fitted tires. Both taxis use local time during the opening. A first preview using the environment clock put the car past its destination before the first frame. The taxi is staged separately from the static colliders and needs a reserved lane. The travel helper handles one straight, level pass.
+
+The rooftop display distinguishes the player with a red or green row. Pedestrians shift their entire route to avoid occupied parts of the sidewalk. This replaces a visibility toggle that could make a walker disappear as they passed the counter. The route check assumes constant direction, fixed obstacles and sufficient room outside each excluded interval. Verify clearance with the staging check when changing the set.
+
+The 36-frame first preview and revised 61-frame preview led to the timing fix and lower paint brightness. Reviewed the template taxi at frames 30, 120 and 160. All 350 tests passed twice and 34 targeted tests passed on r128. Template types, CTF types and story checks and both staging samples (144 and 382 frames) passed. The 2,290-frame cinematic HQ capture took 263.5 seconds alongside checks. See `examples/ctf/out/ctf-street.mp4`, `ctf-street-comparison.mp4` versus the detail cut and `street-changes.jpg` for the taxi at 1.50 s, the crossing at 5.43 s and an unobstructed smirk at 35.20 s. Both audio streams match the original rain cut packet for packet. `ctf-street-qa.json` reports no warnings. The largest median luma change was +10 on the school shot.
 
 ## 4. Effects, sound and editing
 

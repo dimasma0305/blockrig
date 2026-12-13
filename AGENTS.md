@@ -105,6 +105,7 @@ Keep this table current. **Parity** means it behaves like Roblox. **Approximatio
 | BasePart.CastShadow, Lighting.EnvironmentDiffuseScale / EnvironmentSpecularScale, Atmosphere, SpotLight | `contactShadows`, `createLighting().update({bounce})`, `localReflection` and `lightShaft` approximate additional light transport. | Extra |
 | `Lighting.ExposureCompensation` | `exposureMultiplier()` converts stops to linear light | Parity for multiplier and range |
 | `Model:GetBoundingBox()`, `BasePart.CastShadow` | `auditAssets()` checks static models in their local axes, using art direction ranges in metres | **Extra**. Bounds use visible geometry and include instances |
+| Street detail and motion | `streetTrim()`, `vehiclePass()`, `laneStart()` | **Extra**. Visual geometry and absolute-time staging in studs |
 | Set dressing and devices | `beveledBox()`, `keyBank()`, `windowBlinds()`, detailed laptop and `fabricFinish()` | **Extra**. No changes to Part geometry, default devices or Roblox clothing |
 | Surface detail and grading | `tileRelief()`, `wetSurface()`, cascade `transmission` and post `splitTone` | **Extra**. Procedural normal and roughness maps, direct sun wrap and a two-colour grade |
 | Story video helpers: timeline, staging check, surfaces, cameras, lighting looks, boards | `blockrig/video` | **Extra** |

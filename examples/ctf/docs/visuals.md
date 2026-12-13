@@ -4,6 +4,8 @@ Keep the facets on the trees and the blocky faces. Let sunlight through the gree
 
 Use Poly Haven denim normal and roughness maps on cloth in close-ups. Keep the original shirts and pants as the colour layer. Leave heads, hands and shoes smooth.
 
+Keep the rooftop standings readable as the camera descends. Give the player row a red band at last place and green for first. Plan uninterrupted pedestrian paths past the shops for the duration of each shot. On the approach, let a Kenney taxi travel away in the right lane past the school crossing. Park only on the left. Keep the road clear for Street Walk. Use fitted curb stones and inset grilles along the asphalt. The road kit lacks individual drain and curb parts for the existing street width. Size this BlockRig trim to the sidewalk step.
+
 ## Format
 
 1080×1920, 60 fps, H.264 CRF 18 for review and CRF 16 for the high-quality export. Keep faces clear of captions and the app zones. Hold focus on the featured heads and include the receipt in the bakery shot. Track beside the terminal at hand height, then pull focus from the near key to the screen as the final tap lands. Keep the following screen insert sharp across the frame.

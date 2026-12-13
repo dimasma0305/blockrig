@@ -6,7 +6,7 @@ import type { Cast, Person } from "../cast/characters";
 import type { Shot } from "../kit";
 import type { WorldState } from "../world/World";
 import { finalePerformance } from "./Finale";
-import { createKeyTrack, reachHand, actingBeat, seedOf, poseAt, groundRig, FEET, type Layer, lookAt, talkBeats, placeTag, useDevice, walkAlong, V, smooth } from "blockrig/video";
+import { laneStart, createKeyTrack, reachHand, actingBeat, seedOf, poseAt, groundRig, FEET, type Layer, lookAt, talkBeats, placeTag, useDevice, walkAlong, V, smooth } from "blockrig/video";
 import * as C from "../cast/clips";
 import { clamp01, easeInOut, easeOut, speedRamp, travelProgress } from "blockrig/video";
 import { BAKERY, SCHOOL, HERO_STREET, PX, VAULT, TERMINAL, KEYBOARD, BARRIER_Z, STREET, LANES } from "../world/layout";
@@ -53,7 +53,7 @@ export const approachProgress = (p: number) => travelProgress(speedRamp(p, [{at:
 export const HITS = [0.15, 0.32, 0.5, 0.7, 0.9, 1.1, 1.3, 1.5, 1.7, 1.9].map((t, i) => ({ t, p: domePoint(-0.7 + (i % 5) * 0.35, 0.35 + (i % 3) * 0.18) }));
 
 export function perform(shot: Shot, local: number, p: number, time: number, cast: Cast): { state: WorldState; focus: THREE.Vector3 } {
-  const s = emptyState(), { hero, baker, kids, pros, crowd, all } = cast, walkers = new Set<Person>();
+  const s = emptyState(), { hero, baker, kids, pros, crowd, all } = cast;
   for (const q of all) { q.rig.object.visible = false; q.tag.visible = false; if (q.laptop) q.laptop.visible = false; }
   cast.winner.visible = false;
   const id = shot.id, street = ["s01", "s02", "s03", "s04", "s14", "s15"].includes(id);
@@ -78,7 +78,12 @@ export function perform(shot: Shot, local: number, p: number, time: number, cast
       const dir = i % 2 ? 1 : -1, side = i % 4 < 2 ? 1 : -1, speed = 3.2 + (i % 4) * 0.25;
       // Keep walkers on the far pavement for the whole close-up. Nobody disappears mid-step.
       if (id === "s03" || (id === "s02" && side > 0) || (id === "s04" && side < 0)) return;
-      const z = ((((time * speed * dir + i * 9.3) % 84) + 84) % 84) - 60;
+      const preferred = ((((shot.seed * speed * dir + i * 9.3) % 84) + 84) % 84) - 60;
+      // Shift the entire path before walking. A per-frame visibility check made people pop out.
+      const occupied: [number, number][] = side < 0
+        ? [[SCHOOL.z - 4.42, SCHOOL.z + 4.42], [HERO_STREET.z - 2.68, HERO_STREET.z + 2.68]]
+        : dir > 0 ? [[BAKERY.z - 4.3, BAKERY.z + 4.3]] : [];
+      const z = laneStart(preferred, speed * dir * shot.dur, occupied) + local * speed * dir;
       place(c, side * (dir > 0 ? LANES.outer : LANES.inner), z, dir > 0 ? 0 : PI);
       const distance = time * speed + i * 1.17;
       play(c, [C.steps.layer(c.rig, distance)], time);
@@ -86,7 +91,6 @@ export function perform(shot: Shot, local: number, p: number, time: number, cast
       // Look at the shop window, then turn back into the direction of travel.
       const shop = side > 0 ? BAKERY : SCHOOL;
       lookAt(c.rig, V(shop.x, 5, shop.z), { weight: 0.55 * smooth(1 - Math.abs(z - shop.z) / 9), body: 0.12 });
-      walkers.add(c);
     });
     place(baker, BAKERY.x + 0.9, BAKERY.z, -PI / 2); play(baker, [{ clip: C.idle, at: -0.4 }], time, "happy");
     kids.forEach((k, i) => { place(k, SCHOOL.x + 2.2, SCHOOL.z - 1.75 + i * 3.5, PI / 2 + (i ? -0.3 : 0.3)); play(k, [{ clip: C.idle, at: -i }], time, "grin"); });
@@ -263,18 +267,6 @@ export function perform(shot: Shot, local: number, p: number, time: number, cast
     focus.set(PX, 5, VAULT.z + 10);
   }
   for (const q of all) if (q.rig.object.visible) q.rig.updateFace(0);
-  // a walker who would walk through someone standing still (the kids, the hero, the baker's customer) steps out of
-  // the shot instead
-  if (street && id !== "s14" && id !== "s15") {
-    if (id === "s02") walkers.delete(crowd[0]); // the baker's customer stands at the counter
-    const still = all.filter((q) => q.rig.object.visible && !walkers.has(q));
-    for (const c of walkers) {
-      if (!c.rig.object.visible) continue;
-      const a = c.rig.object.position;
-      if (a.x > BAKERY.x - 2 && Math.abs(a.z - BAKERY.z) < 4) { c.rig.object.visible = false; continue; } // the bakery counter
-      if (still.some((q) => q !== c && Math.hypot(q.rig.object.position.x - a.x, q.rig.object.position.z - a.z) < 2.4)) c.rig.object.visible = false;
-    }
-  }
   for (const q of all) {
     if (!q.rig.object.visible) continue;
     // Let the skyline and the dome read clearly above the crowd in the plaza wides.

@@ -10,6 +10,8 @@ Fit slatted blinds to the window in the Kenney bedroom and add a working keyboar
 
 Use Poly Haven denim normal and roughness maps on cloth in close-ups. Keep the original shirts and pants as the colour layer. Leave heads, hands and shoes smooth.
 
+Retain the Kenney Road Kit crossing. A Kenney taxi drives along the open lane beyond the dog and walkers. Use fitted curb stones and inset grilles along the asphalt. The road kit lacks individual drain and curb parts for the existing street width. Size this BlockRig trim to the sidewalk step.
+
 ## Format
 
 - 1080×1920, 60 fps, H.264 CRF 18. Captions at 62% of the height (debug overlay shows the band).
