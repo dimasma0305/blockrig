@@ -22,7 +22,7 @@ import { useCurrentFrame, useVideoConfig } from "remotion";
 import * as THREE from "three";
 import { EffectComposer, RenderPass, EffectPass, BloomEffect, ToneMappingEffect, ToneMappingMode, SMAAEffect, Effect, DepthOfFieldEffect, VignetteEffect } from "postprocessing";
 import { N8AOPostPass } from "n8ao";
-import { subjectFocus } from "../video/camera.js";
+import { rackFocus, subjectFocus } from "../video/camera.js";
 
 /** ao: occlusion strength (0 = off) and radius in studs; bloom over bloomThreshold (HDR); msaa samples (0 = SMAA);
  *  dof: depth-of-field bokeh size (0 = off); grade: the warm film grade (0 = off .. 1); vignette: its darkness (0 = off). */
@@ -86,12 +86,13 @@ export function createPost(gl, scene, camera, w, h, opts = POST_DEFAULTS) {
       dofPass.enabled = cur.dof > 0; dof.bokehScale = cur.dof; grade.uniforms.get("amount").value = cur.grade; vignette.darkness = cur.vignette;
     },
     /** BlockRig extra. Focus on featured subjects or, for inserts, on the camera's aim point. */
-    focus(target, cam = camera, subjects = []) {
+    focus(target, cam = camera, subjects = [], pull) {
       // applyCamera can change the clip planes after the pass was built. Stale near/far
       // values reconstruct the wrong depth even when the focus distance itself is right.
       const coc = dof.cocMaterial;
       coc.copyCameraSettings(cam);
-      Object.assign(coc, subjectFocus(cam, target, subjects));
+      Object.assign(coc, pull ? rackFocus(cam, pull.from, target, pull.progress, pull.range)
+        : subjectFocus(cam, target, subjects));
     },
     /** `seconds`: the video time. N8AO seeds its noise from performance.now(); it gets the video time instead. */
     render(seconds = 0) {

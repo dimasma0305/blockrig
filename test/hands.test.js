@@ -38,3 +38,18 @@ test("CTF: a key moves with the typing hand and the supplied finger Bone returns
   assert.ok(sample(2).target.y > 3);
   assert.throws(() => createKeyTrack([], key), RangeError);
 });
+
+test("CTF close-up: a tilted hand touches the key with its front edge and clears the display", () => {
+  const rig = createRig();
+  rig.object.rotation.y = Math.PI;
+  const contact = new THREE.Vector3(0, -.15, -.49);
+  const marker = rig.weld(new THREE.Group(), "LeftHand", { c0: [...contact.toArray(), 1,0,0, 0,1,0, 0,0,1] });
+  const target = new THREE.Vector3(-.68, 2.76, -1.24);
+  const orientation = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0), -.46);
+  const error = reachHand(rig, "Left", target, { orientation, contact });
+  assert.ok(error < 1e-5);
+  assert.ok(marker.getWorldPosition(new THREE.Vector3()).distanceTo(target) < 1e-5);
+  const box = new THREE.Box3().setFromObject(rig.parts.LeftHand);
+  assert.ok(box.min.z > -1.5 && box.min.y >= 2.759);
+  rig.dispose();
+});

@@ -69,7 +69,11 @@ function Scene({ lib, rb, rapier, post = true }: { lib: AssetLibrary; rb: Roblox
     const who = named.length ? named : ((cast as any).all ?? []).filter((c: any) => c.rig.object.visible && c.rig.object.getWorldPosition(new THREE.Vector3()).distanceTo(camPos) < 30);
     const heads = who.map((c: any) => c.rig.jointPosition("Neck", new THREE.Vector3()).add(new THREE.Vector3(0, 0.9, 0)));
     // Only the featured cast sets focus. Bystanders can still receive light in a prop insert.
-    fx?.focus(view.target, camera, named.length ? heads : []);
+    if (shot.id === "s02" && shot.location === "bedroom") {
+      fx?.focus(cast.hero.rig.jointPosition("Neck"), camera, [], {
+        from: cast.sister.rig.jointPosition("Neck"), progress: (p - .34) / .34, range: 2.1,
+      });
+    } else fx?.focus(view.target, camera, named.length ? heads : []);
     const night = (shot as any).time === "night" || light === "night";
     lights.update(camera, heads, { night });
   }

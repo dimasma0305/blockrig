@@ -4,7 +4,7 @@ import * as THREE from "three";
 import { WIN_BPM } from "../story";
 import type { Cast } from "../cast/characters";
 import type { Shot } from "../kit";
-import { easeInOut, easeOut, lerp, V, frame, follow, screenShot, impactShake, type Cam } from "blockrig/video";
+import { orbitPath, easeInOut, easeOut, lerp, V, frame, follow, screenShot, impactShake, type Cam } from "blockrig/video";
 import { BAKERY, SCHOOL, HERO_STREET, PX, VAULT, TERMINAL } from "../world/layout";
 
 const mix = (a: THREE.Vector3, b: THREE.Vector3, t: number) => a.clone().lerp(b, t);
@@ -29,7 +29,11 @@ export function cameraFor(shot: Shot, p: number, local: number, cast: Cast, scre
       const h = hero.rig.object.position.clone().setY(0);
       return follow(h, V(0.8, 13, 6), V(0, 1, -0.45), 53);
     }
-    case "s10": return { pos: mix(V(PX - 5.5, 6.6, TERMINAL.z + 2.4), V(PX - 4.2, 7.55, TERMINAL.z + 2.85), e), target: V(PX, 3.69, TERMINAL.z + 0.75), fov: 54, shake: 0 };
+    case "s10": return orbitPath(V(PX, 0, TERMINAL.z + .25), [
+      { t: 0, angle: -1.46, radius: 4.2, height: 3.7, aim: 2.76, fov: 42, roll: -.04 },
+      { t: .57, angle: -1.47, radius: 4.07, height: 4.53, aim: 2.84, fov: 43, roll: -.018 },
+      { t: 1, angle: -1.33, radius: 3.7, height: 5.84, aim: 3.12, fov: 43, roll: 0 },
+    ], p);
     case "s11": return screenShot(screen, { p, push: 0.12, pitch: 0, fill: 0.95, fov: 32 });
     case "s12": return { pos: mix(V(PX + 5, 3.5, TERMINAL.z + 9), V(PX + 16, 14, TERMINAL.z + 34), o), target: V(PX, 7, VAULT.z + 6), fov: 52, shake: impactShake(local, 0.08, { amount: 0.18 }) };
     case "s13": {

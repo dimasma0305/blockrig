@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **CTF terminal insert.** `rackFocus` and the optional fourth argument to `post.focus` transfer focus between two subjects independently of camera aim. The template uses the same pull on the bedroom reaction. The close-up exposed block hands covering the keys, so `reachHand` now accepts a contact point on the hand.
+
 - **CTF typing.** `createKeyTrack` times each hand and keycap to the same presses and can curl a supplied finger chain. `reachHand` uses the R15 grip point to position a flat hand on a prop and reports unreachable targets.
 
 - **CTF spectators reacted together.** `actingBeat` times breathing, a preparatory movement and settling to a cue. Dynamic eyes lead the head turn. `followThrough` adds delayed motion to hair, accessories and loose clothing from a fixed attachment pivot.

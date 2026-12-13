@@ -9,7 +9,7 @@ import { applyLook, createLighting, createWeather, LOOK, type Daylight, type Wea
 import { SHOPS, SKYSCRAPERS } from "./assets";
 
 export type WorldState = {
-  keys: { key: number; depth: number }[];
+  keys: { key: number; depth: number; target: THREE.Vector3 }[];
   receipt: number; sql: number; schoolGlitch: number;
   attackTime: number; hits: { p: THREE.Vector3; t: number }[]; alarm: number; flicker: number; shatter: number;
   beams: { from: THREE.Vector3; to: THREE.Vector3; on: number; rainbow?: boolean; colour: string }[];

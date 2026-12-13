@@ -6,16 +6,19 @@ import { solveLimb } from "./limb.js";
 /**
  * BlockRig extra. After posing, place the named hand's GripAttachment at target.
  * orientation is the hand part's world quaternion, defaulting to the stage.
+ * contact overrides the grip with a point in the hand part's local space.
  * Returns remaining contact error in studs, including out-of-reach targets.
  * https://create.roblox.com/docs/reference/engine/classes/IKControl
  */
-export function reachHand(rig, side, target, { orientation, pole } = {}) {
+export function reachHand(rig, side, target, { orientation, pole, contact } = {}) {
   const hand = side + "Hand", grip = rig.bodyAttachments[side + "GripAttachment"];
   if (rig.rigType !== "R15" || !grip || grip.part !== hand) throw new Error("Expected an R15 hand and grip");
   const bind = rig.body.bind.find(b => b.name === hand);
   const facing = rig.stage.getWorldQuaternion(new THREE.Quaternion());
   const q = orientation ?? facing;
-  const attached = new THREE.Vector3().fromArray(grip.pos).sub(new THREE.Vector3().fromArray(bind.pos));
+  const point = contact ? contact.clone().add(new THREE.Vector3().fromArray(rig.partCFrame(hand).pos))
+    : new THREE.Vector3().fromArray(grip.pos);
+  const attached = point.sub(new THREE.Vector3().fromArray(bind.pos));
   attached.multiplyScalar(rig.object.scale.y).applyQuaternion(q);
   const wrist = target.clone().sub(attached);
   const arm = rig.bones[side + "UpperArm"], elbow = rig.bones[side + "LowerArm"], end = rig.bones[hand];

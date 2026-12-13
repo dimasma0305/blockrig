@@ -2,7 +2,7 @@
 
 ## Format
 
-1080×1920, 60 fps, H.264 CRF 18 for review and CRF 16 for the high-quality export. Keep faces clear of captions and the app zones. Hold focus on the featured heads and include the receipt in the bakery shot. Keep the screen insert sharp across the frame.
+1080×1920, 60 fps, H.264 CRF 18 for review and CRF 16 for the high-quality export. Keep faces clear of captions and the app zones. Hold focus on the featured heads and include the receipt in the bakery shot. Track beside the terminal at hand height, then pull focus from the near key to the screen as the final tap lands. Keep the following screen insert sharp across the frame.
 
 ## Palette and grade
 
@@ -10,7 +10,7 @@ The street has blue skies, warm sun, painted shopfronts and leafy trees. Keep te
 
 ## Motion
 
-Use the Roblox R15 avatar with catalog hair, outfits and facial reactions. Keep the team jackets, chef whites and school uniforms for their roles. Layer imported gestures over a relaxed idle. Let each child celebrate on a different beat. The hero draws a breath before the rank, then folds on the last-place reveal. Give each onlooker a different delay and turn toward the opening vault before celebrating. Let the hair and backpacks settle after footsteps and accents. Use the shared R15 walk cycle for pedestrians and the approach to the terminal. The route follows the barrier gap. Animate from distance so the feet slow down with the character. Hold each foot on its own contact through turns. Shift the hips over the supporting leg and soften the shoulders on the slow Street Walk. Have each hand land on a real key, depress it and lift away. Let the final tap land on the spoken word source. Use a soft key and rim on the featured characters.
+Use the Roblox R15 avatar with catalog hair, outfits and facial reactions. Keep the team jackets, chef whites and school uniforms for their roles. Layer imported gestures over a relaxed idle. Let each child celebrate on a different beat. The hero draws a breath before the rank, then folds on the last-place reveal. Give each onlooker a different delay and turn toward the opening vault before celebrating. Let the hair and backpacks settle after footsteps and accents. Use the shared R15 walk cycle for pedestrians and the approach to the terminal. The route follows the barrier gap. Animate from distance so the feet slow down with the character. Hold each foot on its own contact through turns. Shift the hips over the supporting leg and soften the shoulders on the slow Street Walk. Have the front edge of each tilted hand land on a real key, depress it and lift away. Let the final tap land on the spoken word source. Use a soft key and rim on the featured characters.
 
 ## Cast
 

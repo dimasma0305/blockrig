@@ -76,7 +76,12 @@ function Scene({ lib, rapier, rb, post = true }: { lib: AssetLibrary; rapier: an
   const focalPoints = shot.id === "s02" ? [...heads, world.receipt.getWorldPosition(new THREE.Vector3())] : heads;
   // Keep the text insert and the establishing shots sharp from edge to edge.
   fx?.set({ dof: ["s01", "s05", "s07", "s08", "s11", "s12", "s14"].includes(shot.id) ? 0 : 2.2 });
-  fx?.focus(view.target, camera, focalPoints);
+  if (shot.id === "s10") {
+    const key = pose.state.keys[0]?.target ?? pose.focus;
+    fx?.focus(world.screen.getWorldPosition(new THREE.Vector3()), camera, [], {
+      from: key, progress: (p - .62) / .23, range: 1.05,
+    });
+  } else fx?.focus(view.target, camera, focalPoints);
   // Keep the same panorama through a shot, including the clearing rain in s12.
   const storm = weatherAt(shot, 0).rain > 0;
   world.update(pose.state, clock, pose.focus, { weather: weatherAt(shot, p), daylight: daylightAt(shot, p), storm: storm || moon || flying, local, camera, people: cast.all.map(q => q.rig.object) });

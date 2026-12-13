@@ -2,7 +2,7 @@
 // through the shot. Aim a little BELOW a head when a name tag floats above it, or the caption covers the face.
 // BlockRig extra (Roblox's Camera is game-driven; these are film framings).
 import * as THREE from "three";
-import { easeInOut, rng } from "./motion.js";
+import { easeInOut, rng, smooth } from "./motion.js";
 
 export const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const mix = (a, b, t) => a.clone().lerp(b, t);
@@ -117,6 +117,21 @@ export function subjectFocus(camera, target, subjects = []) {
   }
   const focusDistance = (near + far) / 2;
   return { focusDistance, focusRange: Math.max(2.5, focusDistance * 0.35, (far - near) * 3) };
+}
+
+/**
+ * BlockRig extra. Pull focus between two world points, independently of the aim.
+ * https://create.roblox.com/docs/reference/engine/classes/DepthOfFieldEffect
+ * Roblox does not specify lens travel. Ease in inverse distance so that a long
+ * pull spends time at the near subject. The renderer uses a blur ramp in studs.
+ */
+export function rackFocus(camera, from, to, progress, range = 1.5) {
+  if (!(range > 0 && Number.isFinite(range) && Number.isFinite(progress))) throw new RangeError("Invalid focus pull");
+  const origin = camera.getWorldPosition(new THREE.Vector3());
+  const a = Math.max(.001, origin.distanceTo(from)), b = Math.max(.001, origin.distanceTo(to));
+  const p = smooth(progress);
+  const focusDistance = p === 0 ? a : p === 1 ? b : 1 / ((1 - p) / a + p / b);
+  return { focusDistance, focusRange: range };
 }
 
 const tmp = new THREE.Vector3();

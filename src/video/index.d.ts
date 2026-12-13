@@ -90,6 +90,8 @@ export function dutch(c: Cam, angle?: number): Cam;
 export function applyCamera(cam: THREE.PerspectiveCamera, c: Cam, frame: number): void;
 /** BlockRig extra. World-space distances in studs for the post renderer. */
 export function subjectFocus(camera: THREE.Camera, target: THREE.Vector3, subjects?: THREE.Vector3[]): { focusDistance: number; focusRange: number };
+/** BlockRig extra. Ease between world points over progress 0..1, with blur range in studs. */
+export function rackFocus(camera: THREE.Camera, from: THREE.Vector3, to: THREE.Vector3, progress: number, range?: number): ReturnType<typeof subjectFocus>;
 /** A smooth camera-shake offset at t seconds (value noise, ~1.5 / 4 / 9 Hz), up to `amount` studs. */
 export function shakeOffset(t: number, amount: number, seed?: number, out?: THREE.Vector3): THREE.Vector3;
 /** guardCamera for a whole shot: one detour for the shot and a smooth correction (no flip between frames). `sample(q)` poses the scene at q and returns its Cam and guard options. */
@@ -503,7 +505,7 @@ export function followThrough(item: THREE.Object3D, o?: { pivot?: THREE.Vector3;
   (seconds: number, motion?: { cycles?: number; wind?: number; cue?: number; weight?: number }) => void;
 /** BlockRig extra. Set a grip point after posing. Returns residual error in studs. */
 export function reachHand(rig: import("../index.js").Rig, side: "Left" | "Right", target: THREE.Vector3,
-  o?: { orientation?: THREE.Quaternion; pole?: THREE.Vector3 }): number;
+  o?: { orientation?: THREE.Quaternion; pole?: THREE.Vector3; contact?: THREE.Vector3 }): number;
 /** BlockRig extra. One timed sequence per hand, sampled in seconds. */
 export function createKeyTrack(presses: { at: number; key: number }[], keyPosition: (key: number) => THREE.Vector3,
   o?: { travel?: number; lift?: number; finger?: THREE.Bone[]; curl?: number }):

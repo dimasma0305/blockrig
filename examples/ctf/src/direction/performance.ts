@@ -38,7 +38,7 @@ const approach = [V(PX + 9, 0, BARRIER_Z + 3), V(PX + 8.2, 0, BARRIER_Z + 0.9),
 const keyPosition = (key: number) => V(TERMINAL.x + KEYBOARD.x(key), KEYBOARD.top, TERMINAL.z + KEYBOARD.z(key));
 const lastPress = wordsOf("s10").find(w => /^source/i.test(w.word))?.start ?? 1.82;
 const handTracks = (["Left", "Right"] as const).map((side, i) => {
-  const keys = i ? [30, 42, 31, 41, 43, 31] : [34, 24, 35, 23, 34, 24];
+  const keys = i ? [19, 31, 20, 30, 32, 20] : [23, 13, 24, 12, 23, 13];
   const times = i ? [.06, .22, .39, .69, .84, 1] : [0, .15, .32, .59, .76, .91];
   return { side, sample: createKeyTrack(keys.map((key, j) => ({ key, at: times[j] * lastPress })), keyPosition) };
 });
@@ -234,8 +234,13 @@ export function perform(shot: Shot, local: number, p: number, time: number, cast
       hero.rig.nudgeJoint("UpperTorso", -.15);
       for (const { side, sample } of handTracks) {
         const { target, key, depth } = sample(local);
-        reachHand(hero.rig, side, target);
-        s.keys.push({ key, depth });
+        // The forward edge touches the key first. A flat one-stud hand covers the whole keyboard.
+        const pitch = -.46 + .12 * smooth((target.y - KEYBOARD.top) / .15);
+        reachHand(hero.rig, side, target, {
+          orientation: new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), pitch),
+          contact: V(0, -.15, -.49),
+        });
+        s.keys.push({ key, depth, target });
       }
     }
     s.screen = 1; s.screenReveal = id === "s11" ? clamp01(local / 0.5) : 0; s.flicker = 0.3;

@@ -13,7 +13,7 @@ What the video looks like. The code follows this file; when the look changes, ch
 ## Palette and grade
 
 - Bright, saturated Roblox colours by day; cool blue-grey in storms; warm orange at golden hour.
-- Tone mapping: AgX, exposure from the time of day. CSS vignette 0.45. No post-processing pass.
+- Use the ACES post pass. In the bedroom, pull focus from the sister to the hero as he reacts.
 - One accent colour per character, repeated in clothes, hair and props.
 
 ## Cast

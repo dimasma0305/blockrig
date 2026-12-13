@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import * as THREE from "three";
-import { subjectFocus, subjectLights, compileStory, createTimeline } from "blockrig/video";
+import { rackFocus, subjectFocus, subjectLights, compileStory, createTimeline } from "blockrig/video";
 import { speechGain } from "blockrig/voice";
 import { frameFormat } from "../src/cli/frame-format.mjs";
 
@@ -67,4 +67,18 @@ test("CTF: --hq takes lossless frames through to the final encode and keeps stan
   assert.equal(high.frameIndex("frame-00123.png"), 123);
   assert.equal(high.frameIndex("frame-00123.jpeg"), undefined);
   assert.equal(standard.frameIndex("frame-00123.jpg"), 123);
+});
+
+test("CTF terminal: DepthOfFieldEffect.FocusDistance racks in inverse distance independently of camera aim", () => {
+  const camera = new THREE.PerspectiveCamera();
+  const near = new THREE.Vector3(0, 0, -2), far = new THREE.Vector3(0, 0, -6);
+  assert.deepEqual(rackFocus(camera, near, far, 1.1, .85), { focusDistance: 6, focusRange: .85 });
+  const middle = rackFocus(camera, near, far, .5);
+  assert.ok(Math.abs(middle.focusDistance - 3) < 1e-6);
+  assert.equal(rackFocus(camera, near, far, -.2).focusDistance, 2);
+  camera.lookAt(1, 0, -4);
+  assert.deepEqual(rackFocus(camera, near, far, .5), middle);
+  camera.position.z = 1;
+  assert.equal(rackFocus(camera, near, far, 0).focusDistance, 3);
+  assert.throws(() => rackFocus(camera, near, far, .5, 0), RangeError);
 });

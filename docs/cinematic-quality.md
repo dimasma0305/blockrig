@@ -28,11 +28,20 @@ The local full render is `examples/ctf/out/ctf-performance.mp4`. Compare it with
 
 ## 2. Camera and rendering
 
-- [ ] Continuous paths, subject framing, lens selection, parallax, rack focus, handheld motion and physical impact shake.
+- [x] Focus pulls between subjects with independent camera motion.
+- [ ] Continuous paths, subject framing, lens selection, parallax, handheld motion and physical impact shake.
 - [ ] Camera clearance, whip pans, match cuts and timed speed ramps.
 - [ ] Bounce approximation, contact shadows, occlusion, screen and local reflections, atmosphere and volumetric light.
 - [ ] PBR surfaces, skin and foliage transmission approximation, exposure and grading.
 - [ ] Draft, high, cinematic and ultra settings, GPU timings and renderer limits.
+
+### Terminal insert
+
+The side angle exposed the front of the hand touching the display. Use the local front edge of the tilted hand as the contact and a three-key orbit to keep the keyboard above the captions. The lens transfers focus from the near hand to the display during the last tap. The template applies the same feature between the sister and the hero in the bedroom.
+
+The 24-frame preview and 382-frame CTF staging check passed, as did the template's 144-frame check. The additional contact marker check covered all 139 typing frames with the catalog avatar. See test/hands.test.js and test/quality.test.js for the generated rig and focus tests.
+
+The 1080p60 render in `examples/ctf/out/ctf-focus.mp4` changed only frames 1240 to 1378 of the performance cut. Frame and audio packet comparisons confirmed the other shots and the soundtrack remained intact. The full render scan found no black frames, flicker or unexpected cuts. See `examples/ctf/out/ctf-focus-comparison.mp4` at 21.28 seconds for the side-by-side with the original rain cut.
 
 ## 3. World and scale
 
