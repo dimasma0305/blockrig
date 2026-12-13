@@ -48,7 +48,7 @@ export function shotClock(shot: Shot, local: number): number;
 export function speakersOf<T extends SpeakerTag>(timeline: Timeline, roster: Record<string, T>): Record<string, T>;
 
 // ---- camera
-export type Cam = { pos: THREE.Vector3; target: THREE.Vector3; fov: number; shake: number; roll?: number };
+export type Cam = { pos: THREE.Vector3; target: THREE.Vector3; fov: number; shake: number; roll?: number; fps?: number; shakeSeed?: number };
 export function V(x: number, y: number, z: number): THREE.Vector3;
 export function move(from: [THREE.Vector3, THREE.Vector3], to: [THREE.Vector3, THREE.Vector3], p: number, fov?: number, shake?: number): Cam;
 export function pushIn(subject: THREE.Vector3, dir: THREE.Vector3, far: number, near: number, p: number, fov?: number, lift?: number): Cam;
@@ -116,10 +116,10 @@ export function frame(faces: THREE.Vector3[], o?: FrameOpts): Cam & { distance: 
 export function screenOf(points: THREE.Vector3[], pos: THREE.Vector3, forward: THREE.Vector3, fov: number, aspect: number): { x: number; y: number; z: number }[];
 
 // ---- pose
-export type Layer = { clip: any; at?: number; fade?: number; weight?: number; speed?: number };
+export type Layer = { clip: any; timePosition?: number; at?: number; fade?: number; weight?: number; speed?: number };
 export type Contacts = [string, number][];
 export function poseAt(rig: any, layers: Layer[], t: number): void;
-export function groundRig(rig: any, ground: number, contacts: Contacts): void;
+export function groundRig(rig: any, ground: number, contacts: Contacts, options?: { preserveLift?: boolean }): void;
 export const FEET: Contacts;
 export const KNEEL: Contacts;
 export const SEAT: Contacts;
@@ -362,6 +362,12 @@ export function segmentHits(boxes: SolidBox[], a: THREE.Vector3, b: THREE.Vector
 /** A walking path from `from` to `to` around tables, chairs and walls (A* on a floor grid, straightened). */
 export function walkPath(from: THREE.Vector3, to: THREE.Vector3, o?: { obstacles?: THREE.Object3D[]; boxes?: SolidBox[]; radius?: number; cell?: number; margin?: number; low?: number; high?: number; ignore?: THREE.Object3D[] }): THREE.Vector3[];
 /** Where along a path a walker is at t (0..1): its position and heading (rotation.y for a rig facing +Z), turning smoothly. */
+/** BlockRig extra. Reuse one R15 cycle and pass the distance traveled in world studs to layer. */
+export function walkCycle(options?: { jog?: boolean }): {
+  clip: import("../index.js").Clip;
+  stride(rig: import("../index.js").Rig): number;
+  layer(rig: import("../index.js").Rig, distance: number): Layer;
+};
 export function walkAlong(path: THREE.Vector3[], t: number, o?: { ahead?: number }): { pos: THREE.Vector3; heading: number; length: number };
 /** Plan every shot's camera up front (once, before frames render), so every render tab gets the same cameras. */
 export function planShots(shots: { id: string; intent: ShotIntent | null; sceneAt: (p: number) => ShotScene; keys?: number[] }[], o?: { keys?: number[]; aspect?: number }): Map<string, ReturnType<typeof planShot>>;

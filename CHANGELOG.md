@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- **Foot sliding in Everybody Plays CTF**. The BlockRig extra `walkCycle` builds an R15 walk or jog and
+  seeks its `poseAt` layer by distance using `timePosition`. The crowd faces forward and the hero turns
+  through the barrier gap with `walkAlong`. The template uses the same walk.
+- **Victory jumps stayed on the floor**. The new `rig.rootOffset` getter isolates animated translation from
+  HipHeight. The BlockRig extra `groundRig(..., { preserveLift: true })` keeps positive lift during flight
+  while the staging check still measures the actual ground.
+- Restored `examples/ctf` with the shared CLI, cast loader, timeline, camera and lighting helpers, staging
+  check, devices, rank tags and Remotion components. Reactions follow the recorded narration. The dome
+  now draws impact ripples at the beam endpoints, and the terminal highlight follows the requested frame.
+
 - **Key and rim lights on the people in the shot** (`subjectLights`, new): a soft key light from beside the camera
   on the faces, a weak fill on the other side and a coloured rim light behind that outlines heads and shoulders
   against the background. The lights follow the camera and the subjects every frame, cast no shadows and use

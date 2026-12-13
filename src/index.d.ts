@@ -58,6 +58,7 @@ export interface Rig {
   setJointQuat(name: string, q: THREE.Quaternion): boolean;
   setJoint(name: string, x?: number, y?: number, z?: number): boolean;
   nudgeJoint(name: string, x?: number, y?: number, z?: number): boolean;
+  readonly rootOffset: [number, number, number];
   setRootOffset(x?: number, y?: number, z?: number): void;
   setJointOffset(name: string, x?: number, y?: number, z?: number): boolean;
   resetPose(): void;

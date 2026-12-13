@@ -17,6 +17,7 @@ export { screenSurface, fitToScreen } from "./screens.js";
 export { robloxProp, decalPoster } from "./props.js";
 export { shoot, planShot, planShots, scoreShot, shotIssues, cameraIntent, SHOT_TYPES } from "./shoot.js";
 export { solidBoxes, segmentHits } from "./obstacles.js";
+export { walkCycle } from "./gait.js";
 export { walkPath, walkAlong } from "./walk.js";
 export { keepApart, bodyRadius } from "./space.js";
 export { surfaceOf, restOn } from "./surfaces.js";

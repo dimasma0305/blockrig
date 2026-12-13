@@ -1,6 +1,7 @@
 // Story clips as BlockRig keyframe clips (original). Axes are the character's own: arms/legs +X swing forward,
 // knee bend = -X, elbow bend = +X, RightUpperArm +Z / LeftUpperArm -Z out to the side, torso -X leans forward,
 // Neck +X looks up. Add a clip here for every new action a shot needs, and check it in the PoseLab composition.
+import { walkCycle } from "blockrig/video";
 import { clips as base } from "blockrig";
 
 const k = (t: number, poses: Record<string, any>, ease = "Cubic", dir = "InOut") => {
@@ -15,17 +16,8 @@ export const idle = base.idle;
 export const run = base.run;
 export const victory = base.victory;
 
-export const walk = {
-  name: "walk", priority: "Movement", loop: true, length: 0.9,
-  keyframes: [0, 0.25, 0.5, 0.75, 1].map((t, i) => {
-    const s = [1, 0, -1, 0, 1][i], up = [0, 0.12, 0, 0.12, 0][i];
-    return k(t * 0.9, {
-      LeftUpperLeg: [0.55 * s, 0, 0], RightUpperLeg: [-0.55 * s, 0, 0], LeftLowerLeg: [s < 0 ? -0.6 : -0.15, 0, 0], RightLowerLeg: [s > 0 ? -0.6 : -0.15, 0, 0],
-      LeftUpperArm: [-0.45 * s, 0, -0.08], RightUpperArm: [0.45 * s, 0, 0.08], LeftLowerArm: [0.35, 0, 0], RightLowerArm: [0.35, 0, 0],
-      UpperTorso: [-0.04, 0.08 * s, 0], HumanoidRootPart: { p: [0, up, 0] },
-    }, "Linear");
-  }),
-};
+export const steps = walkCycle();
+export const walk = steps.clip;
 // weight shifting, a glance about; for crowds (offset each person's start time)
 export const crowdIdle = loop("crowdIdle", 3.2, [
   [0, { UpperTorso: [0, 0.06, 0], Neck: [0.05, 0.25, 0], LeftUpperArm: [0.05, 0, -0.1], RightUpperArm: [0.05, 0, 0.1], HumanoidRootPart: { p: [0, 0, 0] } }],
@@ -64,7 +56,7 @@ export const celebrate = {
   keyframes: [
     k(0, { LeftUpperLeg: [0.5, 0, 0], RightUpperLeg: [0.5, 0, 0], LeftLowerLeg: [-1.0, 0, 0], RightLowerLeg: [-1.0, 0, 0], UpperTorso: [-0.25, 0, 0], LeftUpperArm: [-0.3, 0, -0.2], RightUpperArm: [-0.3, 0, 0.2], HumanoidRootPart: { p: [0, -0.5, 0] } }, "Cubic", "Out"),
     k(0.4, { LeftUpperLeg: [0.3, 0, -0.1], RightUpperLeg: [-0.4, 0, 0.1], LeftLowerLeg: [-0.9, 0, 0], RightLowerLeg: [-0.3, 0, 0], UpperTorso: [0.15, 0, 0], LeftUpperArm: [2.8, 0, -0.4], RightUpperArm: [2.9, 0, 0.3], Neck: [0.35, 0, 0], HumanoidRootPart: { p: [0, 1.6, 0] } }, "Cubic", "In"),
-    k(0.9, { UpperTorso: [0.1, 0, 0], LeftUpperArm: [2.7, 0, -0.4], RightUpperArm: [2.7, 0, 0.4], Neck: [0.25, 0, 0], HumanoidRootPart: { p: [0, 0, 0] } }, "Bounce", "Out"),
+    k(0.9, { LeftUpperLeg: [0, 0, 0], RightUpperLeg: [0, 0, 0], LeftLowerLeg: [0, 0, 0], RightLowerLeg: [0, 0, 0], UpperTorso: [0.1, 0, 0], LeftUpperArm: [2.7, 0, -0.4], RightUpperArm: [2.7, 0, 0.4], Neck: [0.25, 0, 0], HumanoidRootPart: { p: [0, 0, 0] } }, "Bounce", "Out"),
   ],
 };
 

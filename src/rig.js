@@ -584,6 +584,8 @@ export function createRig(o = {}) {
     setJoint(name, x = 0, y = 0, z = 0) { return rig.setJointQuat(name, tq.setFromEuler(te.set(x, y, z, "YXZ"))); },
     /** Add a rotation on top of the joint's current pose. */
     nudgeJoint(name, x = 0, y = 0, z = 0) { name = alias(name); const b = joint(name); if (!b) return false; tq.setFromEuler(te.set(x, y, z, "YXZ")); b.quaternion.multiply(delta(name, tq)); return true; },
+    /** BlockRig extra. Animated root translation in studs, independent of Humanoid.HipHeight. */
+    get rootOffset() { return lastRoot.slice(); },
     /** Move the whole body (HumanoidRootPart) in character space, studs. */
     setRootOffset(x = 0, y = 0, z = 0) { rootBone.position.set(rootBind.x + x, rootBind.y + y + hipAdjust, rootBind.z + z); lastRoot = [x, y, z]; },
     resetPose() { list.forEach((b, i) => { b.quaternion.copy(bindLocalQ[i]); b.position.copy(bindLocalP[i]); }); neck.quaternion.copy(neckBindQ); neck.position.copy(neckBindP); rig.setRootOffset(0, 0, 0); },

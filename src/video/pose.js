@@ -7,7 +7,9 @@ import { Animator } from "../animator.js";
 const state = new WeakMap();
 
 /**
- * Pose `rig` at local time `t` (seconds) from layers `{ clip, at?, fade?, weight?, speed? }`. Higher-priority clips
+ * BlockRig extra. A layer may supply timePosition in clip seconds instead of advancing with the clock.
+ * https://create.roblox.com/docs/reference/engine/classes/AnimationTrack#TimePosition
+ * Pose `rig` at local time `t` (seconds) from layers `{ clip, at?, fade?, weight?, speed?, timePosition? }`. Higher-priority clips
  * override lower ones (AnimationPriority). A non-looped clip holds its last pose, just short of the end, where
  * Roblox would stop the track.
  */
@@ -23,7 +25,8 @@ export function poseAt(rig, layers, t) {
     let tr = s.tracks.get(L.clip);
     if (!tr) { tr = s.an.loadAnimation(L.clip); s.tracks.set(L.clip, tr); }
     if (!tr.isPlaying) tr.play(0, w, 0); else tr.adjustWeight(w, 0);
-    tr.timePosition = tr.length <= 0 ? 0 : tr.looped ? lt % tr.length : Math.min(lt, tr.length - 1e-4);
+    const seek = L.timePosition ?? lt;
+    tr.timePosition = tr.length <= 0 ? 0 : tr.looped ? seek % tr.length : Math.min(seek, tr.length - 1e-4);
     used.add(tr);
   }
   for (const tr of s.an.getPlayingAnimationTracks()) if (!used.has(tr)) tr.stop(0);
@@ -32,16 +35,18 @@ export function poseAt(rig, layers, t) {
 
 const v = new THREE.Vector3();
 /**
+ * BlockRig extra. With preserveLift, keep positive HumanoidRootPart translation above the contact surface.
  * Drop or raise the whole rig so its lowest contact sits on y = ground. `contacts` are joint names with the distance
  * from the joint down to the surface (a foot joint is 0.3 studs above the sole). Records where the character rests
  * in `rig.object.userData.contact` (`seated` when the hips rest on something), which the staging check reads.
  */
-export function groundRig(rig, ground, contacts) {
+export function groundRig(rig, ground, contacts, { preserveLift = false } = {}) {
   rig.object.updateMatrixWorld(true);
   const s = rig.object.scale.y;
   let lowest = Infinity;
   for (const [j, d] of contacts) { rig.jointPosition(j, v); lowest = Math.min(lowest, v.y - d * s); }
-  rig.object.position.y += ground - lowest;
+  const lift = preserveLift ? Math.max(0, rig.rootOffset[1]) * s : 0;
+  rig.object.position.y += ground + lift - lowest;
   rig.object.updateMatrixWorld(true);
   let cx = 0, cz = 0; for (const [j] of contacts) { rig.jointPosition(j, v); cx += v.x / contacts.length; cz += v.z / contacts.length; }
   rig.object.userData.contact = { ground, x: cx, z: cz, seated: contacts.some(([j]) => j === "LowerTorso") };

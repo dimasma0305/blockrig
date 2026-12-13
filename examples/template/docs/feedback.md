@@ -3,6 +3,8 @@
 What the user asked for and what changed, newest first. Read this before changing anything, so a fix is not
 undone later. One line per item: date, what they said, what we did, where.
 
+- 2026-12-13 — Refine the animation starting with Everybody Plays CTF. Use the current BlockRig video tools and match footsteps to distance traveled.
+
 ## Carried over from earlier videos (defaults for every new video)
 
 - The narration must not feel rushed: aim for ~160 wpm overall (measured on a reference short), with short gaps. 305 wpm was "too fast". → audio.md pace, `tempo`, `gap`.

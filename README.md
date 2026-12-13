@@ -54,7 +54,7 @@ The npm scripts are the `blockrig` command (`npx blockrig help`), which lives in
 </td>
 </tr></table>
 
-Both are made from [`examples/template`](examples/template/README.md), the starting point for a new video, and use the library.
+**[Everybody Plays CTF](examples/ctf/README.md)** matches footsteps to distance and reactions to spoken words. Start your own video from [`examples/template`](examples/template/README.md).
 
 ## Modules
 
@@ -78,7 +78,7 @@ ESM with TypeScript types. `three` is the only required peer dependency; the Rem
 | timeline | `createTimeline`, `speakersOf`, `seedOf`, `shotClock` | Shots (whole frames) and captions from the story and the measured voice. `shotClock` gives a shot its own clock, so a moved shot renders the same. |
 | shoot | `cameraIntent`, `planShots`, `planShot`, `shoot`, `scoreShot`, `shotIssues`, `SHOT_TYPES` | Automatic shots: a camera note becomes an intent, and the library finds the camera for the whole shot ([Shots and staging](#shots-and-staging)). |
 | frame | `checkFraming`, `rigSubject`, `frame`, `screenOf`, `ZONES`, `captionBand` | Is every face in view, turned to the camera, clear of the captions and not hidden? Places a camera so faces land at a chosen height inside the app's margins. |
-| walk, space, obstacles | `walkPath`, `walkAlong`, `keepApart`, `bodyRadius`, `solidBoxes`, `segmentHits` | Walks that go around tables and chairs, people who never stand inside each other, and the solid boxes both use. |
+| walk, space, obstacles | `walkPath`, `walkAlong`, `walkCycle`, `keepApart`, `bodyRadius`, `solidBoxes`, `segmentHits` | Walks that go around tables and chairs, people who never stand inside each other, and the solid boxes both use. |
 | camera | `pushIn`, `orbit`, `move`, `follow`, `overShoulder`, `tracking`, `drift`, `dutch`, `lowAngle`, `topDown`, `V`, `applyCamera` | Hand-made camera recipes with seeded shake, for the shots you set yourself. |
 | motion | `rng`, `easeInOut`, `easeOut`, `smooth`, `lerp`, `clamp01` | Seeded randomness and easing. |
 | pose | `poseAt`, `groundRig`, `FEET`, `KNEEL`, `SEAT`, `ON_SEAT` | Frame-pure posing with the Animator; feet or hips on a surface. |
@@ -113,15 +113,16 @@ React components, post-processing, the template's own look (houses, weather, tex
 One frame of a video:
 
 ```js
-import { createTimeline, poseAt, groundRig, FEET, applyCamera, walkPath, walkAlong, keepApart, createProbe, loadRapier } from "blockrig/video";
+import { createTimeline, poseAt, groundRig, FEET, applyCamera, walkPath, walkAlong, walkCycle, keepApart, createProbe, loadRapier } from "blockrig/video";
 
 const T = createTimeline(story, timings);                  // story.json + the voice's timings.json
 const { shot, local, p } = T.shotAt(frame / T.FPS);
 const path = walkPath(door, seat, { obstacles: [world.root] });            // around the tables, once per shot
-const { pos, heading } = walkAlong(path, p);
+const cycle = walkCycle();                                 // create once, or use walkCycle({ jog: true })
+const { pos, heading, length } = walkAlong(path, p);
 hero.object.position.copy(pos); hero.object.rotation.y = heading;
-poseAt(hero, [{ clip: clips.walk }], local);
-groundRig(hero, 0, FEET);
+poseAt(hero, [cycle.layer(hero, length * p)], local);
+groundRig(hero, 0, FEET, { preserveLift: true });
 keepApart([hero, friend]);                                  // nobody stands inside anybody
 applyCamera(camera, plans.get(shot.id)(p), frame);          // the automatic shot (below)
 const probe = createProbe(await loadRapier(() => import("@dimforge/rapier3d-compat")), world.root);
@@ -145,7 +146,7 @@ applyCamera(camera, plans.get(shot.id)(p), frame);
 checkFraming(camera, subjects, { occluders: [world.root] });   // [] or "xor: hidden", "hero: under the captions", ...
 ```
 
-**Movement.** `walkPath(from, to, { obstacles })` finds a walk around the furniture on a floor grid (a rug doesn't block, a table does), and `walkAlong(path, t)` gives the position and heading at any moment. `keepApart(rigs)` pushes people who would overlap (walking side by side, standing in a group) apart; seated people keep their chairs.
+**Movement.** `walkPath` finds a route around furniture and `walkAlong` gives position and heading. The BlockRig extra `walkCycle` turns distance in studs into an R15 walk or jog layer. Pass `preserveLift: true` to `groundRig` to keep jumps and airborne steps. `keepApart` separates overlapping people.
 
 **Before you render**, `npm run collide` (`createProbe`) puts the cast and set into Rapier and reports cameras inside walls, hidden faces, characters inside furniture or each other, and feet floating or sunk, with the frames where each happens.
 
@@ -363,7 +364,7 @@ const salute = { name: "salute", priority: "Action", length: 1.2, markers: [{ t:
 | `rig.setBodyPart` · `setHead` · `setBodyColors` · `setClothing` | Swap parts, the head, colours and classic clothing. |
 | `rig.addLayeredClothing(mesh, { map?, wrap?, hideCovered? })` · `rig.addAccessory(mesh, { attachment, map? })` | Skinned garments (fitted by cages) and rigid accessories. |
 | `rig.weld` · `attachTo` · `equipTool` · `unequipTool` · `partCFrame` | Props: welds, attachments, tools. |
-| `rig.setPose` · `setJoint` · `setJointQuat` · `nudgeJoint` · `setJointOffset` · `resetPose` | Poses in character axes (radians, studs). |
+| `rig.setPose` · `setRootOffset` · `rootOffset` · `setJoint` · `setJointQuat` · `nudgeJoint` · `setJointOffset` · `resetPose` | Poses in character axes (radians, studs). |
 | `rig.hipHeight` · `addIKControl` · `faceControls` · `applyFaceControls` · `setExpression` · `clone` · `dispose` | Humanoid, IK, faces, lifecycle. |
 | `createFace({ images, expression })` · `facsExpression(name)` | Face Decal; FACS presets. |
 | `new Animator(rig)` | `.play(clip, { fade, weight, speed })` · `.loadAnimation` · `.stop` · `.update(dt)` · `.onMarker` |

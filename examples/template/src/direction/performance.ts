@@ -18,7 +18,7 @@ export function act(p: Person, layers: Layer[], t: number, face: string | undefi
     for (const set of Object.values(p.faceSets)) for (const o of set) o.visible = show.has(o);
   } else if (p.dynamic) { Object.assign(p.rig.faceControls, facsExpression(face ?? "neutral")); p.rig.applyFaceControls(); } // Roblox dynamic head
   else if (p.face?.images?.[face ?? ""]) { p.face.set(face!); p.rig.updateFace(); } // a classic face Decal with that image
-  groundRig(p.rig, ground, contacts);
+  groundRig(p.rig, ground, contacts, { preserveLift: layers.some(l => l.clip === C.celebrate || l.clip === C.cheer) });
 }
 const faceOf = (shot: Shot, who: string, fallback = "neutral") => shot.faces?.[who] ?? fallback;
 /** Face a point on the ground: the rotation to give rig.object.rotation.y (rigs face +Z). */
@@ -36,8 +36,8 @@ export function perform(shot: Shot, local: number, p: number, cast: Cast, world:
 
   switch (shot.id) {
     case "s01": { // hero walks down the sunny sidewalk with the dog; neighbours chat
-      const z = lawn.z - 40 + local * 6.5;
-      place(hero, sidewalkX, z, 0); act(hero, [{ clip: C.walk }], local, faceOf(shot, "hero"), world.sidewalkY);
+      const distance = local * 6.5, z = lawn.z - 40 + distance;
+      place(hero, sidewalkX, z, 0); act(hero, [C.steps.layer(hero.rig, distance)], local, faceOf(shot, "hero"), world.sidewalkY);
       world.dog.visible = true; world.dog.position.set(sidewalkX + 2.2, world.sidewalkY, z + 1.5); world.dog.rotation.y = 0; world.lib.pose(world.dog, "Walk", local);
       neighbours.forEach((n, i) => { const s = neighbourSpots[i]; place(n, s.x, s.z + 14, i % 2 ? -PI / 2 : PI / 2); act(n, [{ clip: C.crowdIdle, at: -i * 0.7 }], local, "happy", world.sidewalkY); });
       break;
