@@ -3,7 +3,7 @@
 import * as THREE from "three";
 import { actingBeat, seedOf, footfallTrack, poseAt, groundRig, FEET, ON_SEAT, type Layer } from "blockrig/video";
 import type { Shot } from "../kit";
-import { SHOTS } from "../story";
+import { T, SHOTS } from "../story";
 import * as C from "../cast/clips";
 import type { Cast, Person } from "../cast/characters";
 import { LOCATIONS, type World } from "../world/World";
@@ -60,9 +60,13 @@ export function perform(shot: Shot, local: number, p: number, cast: Cast, world:
       // the sister stands between the bed and the wide camera, so both kids share the frame in any room
       const toCam = world.bedView.from.clone().sub(seat).setY(0).normalize(), st = seat.clone().addScaledVector(toCam, 3.6).add(new THREE.Vector3(toCam.z, 0, -toCam.x).multiplyScalar(-1.3));
       place(sister, st.x, st.z, facing(st, seat));
-      act(hero, [{ clip: C.sit }, ...(shot.id === "s03" ? [{ clip: C.shrug, fade: 0.15 }] : [])],
-        local, faceOf(shot, "hero"), world.bedSpot.top, ON_SEAT, {
-          clock, cue: .27, reaction: .45, target: st.clone().setY(4), attention: .4,
+      // Keep the guilty look until the spoken denial, even after retiming the voice.
+      const denial = shot.id === "s03" ? T.CAPTIONS.find(c => c.shot === shot.id && /\bnot\b/i.test(c.text)) : undefined;
+      const cue = denial ? denial.start - shot.start : .27;
+      const waiting = denial && local < cue;
+      act(hero, [{ clip: C.sit }, ...(shot.id === "s03" ? [{ clip: C.shrug, at: Math.max(0, cue - .15), fade: 0.15 }] : [])],
+        local, waiting ? "embarrassed" : faceOf(shot, "hero"), world.bedSpot.top, ON_SEAT, {
+          clock, cue, reaction: .45, target: st.clone().setY(4), attention: .4,
         });
       act(sister, [{ clip: C.armsCrossed }], local, faceOf(shot, "sister", "angry"), 0, FEET, {
         clock, cue: .18, reaction: -.35, target: hero.rig.jointPosition("Neck"),

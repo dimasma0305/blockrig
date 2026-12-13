@@ -36,6 +36,7 @@ export function person(name: string, o: {
     const loose: ReturnType<typeof followThrough>[] = [];
     if (rb.hair) {
       const h = rb.hair, item = rig.addAccessory(h.mesh, { attachment: h.attachment, map: h.map, scale: h.scale, offset: h.offset });
+      item.castShadow = false;
       loose.push(followThrough(item, { seed: o.seed, pivot: new THREE.Vector3().fromArray(h.attachment.cframe.pos), amount: .65 }));
     } else if (o.hair) {
       rig.attachTo(o.hair, "HairAttachment");
@@ -82,11 +83,16 @@ export function faceSets(rb: RobloxCast | null, who: "boy" | "girl"): Record<str
   const F = (...names: string[]) => names.map((n) => rb?.faces[n]).filter(Boolean) as RobloxHair[];
   // one face (or a face plus an overlay, like a blush) per emotion; a missing item falls back to the next name
   const or = (...names: string[]) => { const f = names.map((n) => rb?.faces[n]).find(Boolean); return f ? [f] : []; };
-  const boyFaces = (): Record<string, RobloxHair[]> => ({ neutral: F("faceAnime"), happy: F("faceFang"), grin: F("faceFang"), laugh: or("faceLaugh", "faceFang"), smug: F("faceFang"), wink: F("faceFang"),
-    embarrassed: [...F("faceAnime"), ...F("faceBlush")], determined: F("faceRanker"), angry: F("faceRanker"), furious: [...F("faceRanker"), ...F("faceAngerVein")], shocked: F("facePotato"), scared: F("facePotato"),
+  // On the starter heads this sticker otherwise sits above the eyes.
+  const blush = F("faceBlush").map(item => {
+    const [x, y, z] = item.offset ?? [0, 0, 0];
+    return { ...item, offset: [x, y - .27, z] };
+  });
+  const boyFaces = (): Record<string, RobloxHair[]> => ({ neutral: F("faceAnime"), happy: F("faceFang"), grin: or("faceLaugh", "faceFang"), laugh: or("faceLaugh", "faceFang"), smug: F("faceFang"), wink: F("faceFang"),
+    embarrassed: [...F("faceAnime"), ...blush], determined: F("faceRanker"), angry: F("faceRanker"), furious: [...F("faceRanker"), ...F("faceAngerVein")], shocked: F("facePotato"), scared: F("facePotato"),
     sad: F("faceCrying"), hurt: F("faceCrying"), sleepy: or("faceSleepy", "faceAnime"), dazed: or("faceDizzy", "facePotato") });
   const girlFaces = (): Record<string, RobloxHair[]> => ({ neutral: F("faceSparkle"), happy: F("faceSmile"), grin: F("faceSmile"), laugh: or("faceLaugh", "faceSmile"), smug: F("faceHearts"), wink: F("faceHearts"),
-    embarrassed: [...F("faceHearts"), ...F("faceBlush")], determined: F("faceSharpEyes"), angry: F("faceSharpEyes", "faceAngerVein"), furious: F("faceSharpEyes", "faceAngerVein"), shocked: F("faceChibi"), scared: F("faceChibi"),
+    embarrassed: [...F("faceHearts"), ...blush], determined: F("faceSharpEyes"), angry: F("faceSharpEyes"), furious: F("faceSharpEyes", "faceAngerVein"), shocked: F("faceChibi"), scared: F("faceChibi"),
     sad: F("faceCrying"), hurt: F("faceCrying"), sleepy: or("faceSleepy", "faceSparkle"), dazed: or("faceDizzy", "faceChibi") });
   return who === "boy" ? boyFaces() : girlFaces();
 }
@@ -99,7 +105,11 @@ export function buildCast(rb: RobloxCast | null = null): Cast {
   const avatar = defaultAvatar(rb);
   const look = (who: "boy" | "girl", hair: string, shirt: string, pants: string, body?: string): RobloxLook | undefined =>
     rb ? (() => { const faces = faceSets(rb, who);
-      return { avatar, body: body ? rb.bodies[body] : undefined, hair: rb.hair[hair], shirt: rb.clothing[shirt], pants: rb.clothing[pants], faces, skin: skinFor(faces, who) }; })() : undefined;
+      // These two starter catalog hairstyles otherwise cover the eyes on close-ups.
+      const item = rb.hair[hair], lift = hair === "sisterHair" ? .14 : hair === "heroHair" ? .09 : 0;
+      const [x, y, z] = item?.offset ?? [0, 0, 0];
+      const fitted = item && lift ? { ...item, offset: [x, y + lift, z] } : item;
+      return { avatar, body: body ? rb.bodies[body] : undefined, hair: fitted, shirt: rb.clothing[shirt], pants: rb.clothing[pants], faces, skin: skinFor(faces, who) }; })() : undefined;
   // kids: the same avatar at Roblox's smallest body scales (BodyHeightScale 0.9, BodyWidthScale 0.75)
   const kid = { shape: "classic", scale: { height: 0.9, width: 0.75, depth: 0.75 } };
   const hero = person("hero", { ...kid, skin: "#f1c27d", shirt: hoodie("#1fa392", "#ffffff", "{ }"), pants: jeans("#2f4f7f", "#f2f2f2", "#19e3c4"), hair: hair("messy", "#5a3a22", { seed: 4 }), expression: "happy", seed: 2, roblox: look("boy", "heroHair", "heroShirt", "heroPants") });

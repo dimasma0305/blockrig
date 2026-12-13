@@ -30,6 +30,7 @@ video is worth more than questions up front.
 ## The standard (what users asked for again and again; keep it unless told otherwise)
 
 Reference shorts in docs/references.md: https://www.youtube.com/shorts/Xd_yEnAdiGo (faces, hair, bodies),
+https://www.youtube.com/shorts/I_GV7PBFtCU (facial acting and reaction shots),
 https://www.youtube.com/shorts/wVjP5B-94MM (shade, texture, light, sky). Open them and compare stills side by side.
 When the user shares a new reference or says something looks off, look at several frames of it first (pause, zoom
 into a character, render our `Lineup` or the same shot) and list the differences before changing anything. Copy its
@@ -40,7 +41,7 @@ format and feel, never its story, characters or scenes.
   first: Roblox allows them in videos). Code-built pieces are a fallback, with the reason in `docs/visuals.md`.
 - **Characters** (`look` skill): whole Roblox avatars from packs by id (`rigFromPack`), moving with a Roblox animation
   pack (`packs.rthro.clip("walk")`), or classic blocky bodies, very pale slightly pink skin, big fluffy hair with bangs that
-  never hides the eyes, 2D anime faces that change with every line, layered detailed outfits, an accent each; evenly
+  never hides the eyes, expressive faces that change on story beats, layered detailed outfits, an accent each; evenly
   lit (`avatarAmbient`). Girl and boy leads that look like they belong in a popular Roblox story channel.
 - **Light and sky** (`world` skill, "The look"): warm low afternoon sun, long crisp shadows, little flat fill, deep
   blue sky with big cumulus, saturated contrast (`applyLook`), clear days crisp to the horizon. Low cameras show the sky.

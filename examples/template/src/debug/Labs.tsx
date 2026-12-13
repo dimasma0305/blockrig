@@ -1,4 +1,5 @@
 // Debug compositions (open them in `npm run studio`, or render a still: npm run stills -- --comp Lineup):
+//   FaceBoard     close-ups of the leads in four expressions at a time, with shared or missing sets flagged
 //   Lineup        the whole cast side by side, turning, with names: check clothes, hair, faces, scale
 //   PresetLineup  every character preset (blockrig/video CHARACTER_PRESETS) in its default face and pose, with names
 //   PoseLab       the hero playing every clip in src/cast/clips.ts, 1.5 s each, with the clip's name
@@ -43,6 +44,65 @@ function useStage(background = "#2a3140") {
     return lighting;
   }, [gl, scene]);
 }
+
+// ---------------------------------------------------------------- FaceBoard
+// Same cast, lights and pose in every column so only the expression changes.
+const faceRows = [
+  ["neutral", "shocked", "determined", "grin"],
+  ["happy", "smug", "embarrassed", "sad"],
+  ["angry", "furious", "sleepy", "dazed"],
+];
+type Lead = ReturnType<typeof buildCast>["hero"];
+
+function faceNote(lead: Lead, name: string) {
+  if (lead.dynamic) return "FaceControls";
+  const sets = lead.faceSets ?? {};
+  const items = sets[name];
+  if (!items?.length) return lead.face?.images?.[name] ? "Decal" : "Missing face";
+  const same = Object.keys(sets).filter(other => other !== name &&
+    sets[other].length === items.length && items.every(o => sets[other].includes(o)));
+  return same.length ? "Also " + same.join(", ") : items.length > 1 ? "Layered" : "Accessory";
+}
+
+function Portraits({ leads, names }: { leads: Lead[]; names: string[] }) {
+  useStage("#263349");
+  const { camera } = useThree();
+  const spacing = 3.25;
+  leads.forEach((lead, i) => {
+    const x = (i - 1.5) * spacing;
+    place(lead, x, 0, Math.atan2(-x, 30));
+    act(lead, [], 0, names[i]);
+  });
+  const y = leads[0].rig.jointPosition("Neck").y + .45;
+  applyCamera(camera as THREE.PerspectiveCamera, {
+    pos: V(0, y, 30), target: V(0, y, 0), fov: 8, shake: 0,
+  }, 0);
+  return <>{leads.map((lead, i) => <primitive key={i} object={lead.rig.object} />)}</>;
+}
+
+export const FaceBoard: React.FC<{ roblox?: boolean }> = ({ roblox }) => {
+  const frame = useCurrentFrame(), rb = useRobloxCast(!!roblox);
+  const who = frame < faceRows.length ? "hero" : "sister";
+  const names = faceRows[frame % faceRows.length];
+  const casts = useMemo(() => rb ? Array.from({ length: 4 }, () => buildCast(rb)) : [], [rb]);
+  if (!rb) return <AbsoluteFill style={{ background: "#172439", color: "#fff", font: "40px Arial", alignItems: "center", justifyContent: "center" }}>
+    {rb === null ? "FaceBoard needs the Roblox cast. Run npm run roblox and enable Roblox items." : "Loading faces"}
+  </AbsoluteFill>;
+  const leads = casts.map(c => c[who]);
+  return <AbsoluteFill style={{ color: "white", fontFamily: "Arial" }}>
+    <Canvas><Portraits leads={leads} names={names} /></Canvas>
+    <div style={{ position: "absolute", top: 22, left: 36, fontSize: 26, fontWeight: 700, letterSpacing: 4 }}>{who.toUpperCase()}</div>
+    <div style={{ position: "absolute", bottom: 0, width: "100%", display: "flex", background: "#101c2e" }}>
+      {names.map(name => {
+        const note = faceNote(leads[0], name);
+        return <div key={name} style={{ width: "25%", textAlign: "center", padding: "17px 0 20px" }}>
+          <div style={{ fontSize: 40, fontWeight: 700 }}>{name}</div>
+          <div style={{ fontSize: 25, marginTop: 5, color: note.startsWith("Missing") ? "#ff9981" : "#9de1dc" }}>{note}</div>
+        </div>;
+      })}
+    </div>
+  </AbsoluteFill>;
+};
 
 // ---------------------------------------------------------------- Lineup
 function LineupScene({ rb }: { rb: RobloxCast | null }) {

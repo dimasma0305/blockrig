@@ -17,6 +17,19 @@ Look references (2026-11-27):
 | https://www.youtube.com/shorts/Xd_yEnAdiGo | faces, hair, bodies: classic blocky bodies, very pale skin, fluffy anime hair with bangs, 2D anime faces that change every line, layered outfits, evenly lit characters, close chest-up framing |
 | https://www.youtube.com/shorts/wVjP5B-94MM | shade, texture, light, sky: warm low sun with long crisp shadows, deep blue sky with big cumulus, saturated contrast, real stone/brick/concrete grain, low cameras that show the sky |
 
+### Facial acting
+
+Use [This Is Wild by JakessWorld](https://www.youtube.com/shorts/I_GV7PBFtCU) for comic reactions. Keep the established casting and lighting references above. The times below are points to inspect, not effect durations.
+
+| Time | What to watch | How to direct our cast |
+|---|---|---|
+| 0:03 and 0:06 | A tight, toothy grin with arched brows gives way to a narrow-eyed smile. | Give the two smiles different intentions. Check the brows and mouth at phone size. |
+| 0:23 | A wide-open mouth next to a half-lidded stare. | Let the listener underplay the speaker. Keep both faces readable in the same shot. |
+| 0:40 and 0:49 | Round eyes with tiny pupils, then a sideways look with a stretched smile. | Change the eyes and head angle as the thought changes. |
+| 1:15 and 1:27 | A crooked frown and side-eye, then a different character with wide eyes and an open mouth. | Save the largest eye and mouth shapes for a surprise. Hold long enough to read it on mute. |
+
+Pick comparable expressions from our own cast. The starter accessories approximate these acting choices. They do not include the creator's faces. Compare `neutral`, `shocked`, `determined` and `grin` side by side with `npm run stills -- --comp FaceBoard 0 3`.
+
 What the numbers say (2026-11-27): narrators talk fast inside a sentence (200-330 wpm) and leave a 0.35-0.65 s beat
 between sentences; matter-of-fact lines are flat (2-3 st) and the fastest; hooks and reactions are lively; excited
 lines jump 30-50% above the narrator's median pitch; the narrator sits around 195-230 Hz (ours: ~145 Hz).

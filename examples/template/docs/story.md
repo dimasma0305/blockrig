@@ -62,7 +62,7 @@ How to write a shot (blockrig/src/cli/docs.mjs compiles this file into src/gener
 > I said... not me!
 
 - captions: I SAID... | NOT *ME!*
-- action: hero shrugs too hard
+- action: the hero looks embarrassed through the pause, then forces a grin and shrugs on the denial
 - emotion: panic
 - camera: close-up on the hero, quick push in
 - faces: hero=grin

@@ -46,7 +46,8 @@ nothing is wrong. The steps below are what it runs, one by one.
 
    Things that move (clouds, birds, the dog, weather) carry `userData.noCollide`; a Roblox map collides with
    one solid box per part, like in Roblox.
-4. Debug compositions when relevant: `--comp Lineup`, `PoseLab`, `MaterialBoard`, `WeatherLab`, `MapLab` (several frames: `--comp MapLab 480 510 540 570`), and `PlanLab 0 1` for the layout.
+4. For face changes compare `npm run stills -- --comp FaceBoard 0 1 2 3 4 5` with the [acting references](../../../docs/references.md#facial-acting). Then inspect the story on either side of the swap, e.g. `npm run stills -- s03@0.2 s03@0.7`. A missing face or two identical expressions can be hard to spot in a wide lineup.
+5. Debug compositions when relevant: `--comp Lineup`, `PoseLab`, `MaterialBoard`, `WeatherLab`, `MapLab` (several frames: `--comp MapLab 480 510 540 570`), and `PlanLab 0 1` for the layout.
 
 ## After rendering
 

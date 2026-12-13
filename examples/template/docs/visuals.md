@@ -44,16 +44,15 @@ accent. "–": built by hand in src/cast/characters.ts. See every preset: `npm r
 
 Every character needs: a body shape, drawn Shirt/Pants, hair or headwear, and one prop or accent. A plain block body looks unfinished.
 
-**Roblox version** (the default render when downloaded; Roblox allows it in videos): free catalog items, listed in `assets/manifest.json`.
+**Starter cast.** These are keys in `assets/manifest.json` under `roblox`. The default cast uses face accessories on blocky avatars. Dynamic heads are a separate option. See [facial acting](references.md#facial-acting) for the reference frames.
 
-| Id | Head (expressions via FaceControls) | Hair | Shirt | Pants |
-|---|---|---|---|---|
-| hero | Man Face (bundle 949) | Brown Charmer Hair | Teal Shirt | Black Jeans with Sneakers |
-| sister | Woman Face (bundle 948) | Belle Of Belfast Long Red Hair | Pastel Starburst Top with Gray Jacket | Jean Shorts with White Shoes |
-| neighbours | Man / Woman Face | Brown Hair, Pal Hair, Blonde Spiked Hair, Straight Blonde Hair | Blue Plaid, I <3 Pizza, Green Jersey, ROBLOX Jacket | Black Jeans, Dark Green Jeans, Ripped Skater Pants, Jean Shorts |
+| Role | Hair | Shirt and pants | Face set in `src/cast/characters.ts` |
+|---|---|---|---|
+| hero | `heroHair` | `heroShirt`, `heroPants` | boy |
+| sister | `sisterHair` | `sisterShirt`, `sisterPants` | girl |
+| neighbours 0–3 | `n0Hair` through `n3Hair` | matching `n0Shirt`, `n0Pants` etc. | alternating boy and girl |
 
-Hair, faces and clothes are listed in `assets/manifest.json` under `roblox` (anime face accessories per expression,
-dynamic heads for FaceControls). The table shows the roles; the manifest has the current ids.
+Run `npm run stills -- --comp FaceBoard 0 1 2 3 4 5` with the downloaded cast. Compare the same head at the same scale across four expressions per frame. Frames 0–2 show the hero and 3–5 the sister. A shared face can work for related moods. For a visible change, choose two distinct sets or give the second beat a different pose. Keep the two leads' fringes above their eyes. Raise the starter hair slightly and turn off its cast shadow so both eyes stay visible. Use the open smile for the hero's grin. On the starter faces, lower the blush sticker onto the cheeks. Keep the sister's anger mark for the strongest reaction. In the denial close-up, move from `embarrassed` to `grin` as he says “not”.
 
 ## Locations
 

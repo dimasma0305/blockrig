@@ -21,6 +21,13 @@ new ones) point here from their own short AGENTS.md, so improve them here and ev
 | `blockrig` (BlockRig `src/cli`, run as `npx blockrig <command>` or the npm scripts) | docs compiler, voice, setup, asset fetchers, stills, render, preview, checks, new video: one copy for every video | improve in BlockRig |
 | `.agents/skills/` | how to do each stage well | read the one for the stage you are in |
 
+## What a finished shot needs
+
+- **Story and performance.** In `docs/story.md`, name the action, who reacts and what changes on the key word or event. Use [the facial acting reference](https://www.youtube.com/shorts/I_GV7PBFtCU) for comic timing. A startled speaker can play against a deadpan listener. See [reference moments](docs/references.md#facial-acting).
+- **Asset choices.** Start with the [starter cast](docs/visuals.md#cast) and `assets/manifest.json`. Record the actual hair, outfit, face, setting and hero prop keys for each new scene. Check the loaded assets at the intended camera distance. Keep catalog files local.
+- **Face check.** With speech timings and the Roblox cast available, run `npm run stills -- --comp FaceBoard 0 1 2 3 4 5`. Compare eyes, brows and mouth. Resolve missing assets and check shared expressions before relying on a face change for a joke. Use the `look` skill for swaps, gaze and pose.
+- **Shot check.** Watch the setup and payoff together on mute at phone size. Keep the eyes clear of hair, props and captions. Then listen with the mix and check that the face, gesture and camera land on the intended word.
+
 ## Stages (skills in `.agents/skills/`)
 
 | # | Stage | Skill | Output |
@@ -42,7 +49,7 @@ npm run voice            # narration clips, word timings, music
 ~/.venvs/chatterbox/Scripts/python node_modules/blockrig/src/cli/voice/analyze_ref.py out/ref/*.m4a   # then: ... --ours
 npm run check            # voice says the right words, pace, captions, types
 npm run collide          # Rapier: cameras in walls, hidden faces, characters in props / floating / sunk / stiff on soft seats (-- --no-roblox for the all-original cut)
-npm run studio           # live preview; Debug folder: Sandbox (one character: orbit, try faces, hair, clips, light, effects), Shot, Lineup, PoseLab, MaterialBoard, WeatherLab, MapLab, PlanLab
+npm run studio           # live preview; Debug folder: Sandbox (one character: orbit, try faces, hair, clips, light, effects), Shot, Lineup, FaceBoard, PoseLab, MaterialBoard, WeatherLab, MapLab, PlanLab
 npm run fast-gpu         # once per Windows laptop with two GPUs: renders on the fast GPU (ask the user first)
 npm run stills           # one still per shot -> out/contact-sheet.jpg (DEBUG=1 for the overlay)
 npm run render           # out/<slug>.mp4
@@ -63,7 +70,7 @@ npm run preview          # small MP4 + GIF for sharing
 10. **You cannot hear audio.** Use `npm run check` (speech recognition of every take), measure pace, and ask the user to listen.
 11. **Plan, place, check.** Lay every location out on a 2D plan first (`Plan` from blockrig/video: zones, lots, a stage for each shot, footprints that may not overlap; `world` skill), put characters on surfaces by how those behave (`restOn`: a bed gives way, a floor does not; `materials` skill), and run `npm run collide` before rendering (cameras in walls, hidden faces, characters in props, floating, sunk or stiff; `review` skill).
 12. **The quality bar is the standard for every video.** Match the user's reference shorts (docs/references.md:
-    faces, hair and bodies like Xd_yEnAdiGo; light, sky and surfaces like wVjP5B-94MM) and pass the `viral-short`
+    casting like Xd_yEnAdiGo, facial acting like I_GV7PBFtCU, light and surfaces like wVjP5B-94MM) and pass the `viral-short`
     skill's quality bar before every full render. When the user points at a new reference, measure or look at it
     (voice: `analyze_ref.py`; look: stills side by side), write what to take into docs/references.md and the skill it
     belongs to, so the next video starts from it.

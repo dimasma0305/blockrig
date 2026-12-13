@@ -79,7 +79,11 @@ body under it automatically (HSR), so nothing pokes through.
 
 Roblox faces only, with Roblox behaviour: a dynamic head (FaceControls: `facsExpression(name)`), face accessories
 (`faceSets`, one set per emotion), or a classic face Decal (`createFace({ images })`: swapping its image is instant).
-No drawn or animated faces. Per shot `faces:` in docs/story.md, applied by `act()` in performance.ts.
+Use `faces:` in docs/story.md for the main pose and `act()` in performance.ts for the performance. Keep the expression on the head as the camera moves.
+
+For [JakessWorld's reference](https://www.youtube.com/shorts/I_GV7PBFtCU), compare the two reactions at 0:23 and the side-eye at 1:15. Aim for contrasting eye openings, brow angles and mouth shapes. Try a restrained listener opposite a shocked speaker. Keep a calm expression through the setup and change it on the reveal. Let a head turn or shoulder drop carry the follow-through. Use a close-up when the mouth or glance makes the joke.
+
+Run `npm run stills -- --comp FaceBoard 0 1 2 3 4 5`. Check the actual rendered combinations before assigning roles. The starter maps several names to the same items. If two beats read alike, change the set or the acting. An overlay such as blush needs a base face. Use the existing accessory, decal or dynamic head path, and keep any additional licensed assets in the project's manifest and local cache.
 
 ## Real Roblox items
 
@@ -105,8 +109,8 @@ pose is needed. Small things carried low (a bucket, a lantern, a sack) are welde
 Characters, from https://www.youtube.com/shorts/Xd_yEnAdiGo:
 - classic blocky bodies, very pale slightly pink skin (girls `#fcf3f0`, boys `#f0cdb0`), detailed layered outfits;
 - big fluffy anime hair with bangs and volume, never hiding the eyes;
-- 2D anime faces (big highlighted eyes, small mouth, blush) that change every line; shocked = blank white eyes and
-  an open mouth. Roblox face accessories per emotion (`faceSets`), or a dynamic head; without the Roblox items there is no face.
+- 2D anime faces with clear expressions. Change on a thought or reaction. For comic exaggeration, follow the acting notes under Faces above.
+  Use Roblox face accessories per emotion (`faceSets`) or a dynamic head. The starter needs Roblox items to show faces.
   Roblox-accurate: face textures are drawn untouched; many paint a face plate in the skin tone they were made for
   (catalog items come in "White" / "Light" versions), so the character's skin is set to that plate colour (measured
   on load, `plate`), as a player wears the face that matches their skin. Most anime "faces" are whole head

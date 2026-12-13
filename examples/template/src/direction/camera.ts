@@ -30,7 +30,7 @@ function shotCamera(shot: Shot, p: number, local: number, cast: Cast, world: Wor
       ], local);
     }
     case "s02": { const { from, to } = world.bedView; return move([from, to], [from.clone().lerp(to, 0.15).add(V(0, -0.6, 0)), to.clone().add(V(0, 0.2, 0))], p, 56); } // both kids and the bed (the room sets the view)
-    case "s03": { const r = hero.rig.object.rotation.y - 0.8; return orbitPath(head(hero.rig).add(V(0, -1.1, 0)), [
+    case "s03": { const r = hero.rig.object.rotation.y - 0.4; return orbitPath(head(hero.rig).add(V(0, -1.1, 0)), [
       { t: 0, angle: r, radius: 10, height: 1.1, fov: 40 },
       { t: .5, angle: r + .05, radius: 8.75, height: 1, fov: 40 },
       { t: 1, angle: r + .09, radius: 7.5, height: .9, fov: 40 },
