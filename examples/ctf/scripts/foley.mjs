@@ -1,6 +1,6 @@
 // Shot-local seconds and camera-relative stereo placement for Everybody Plays CTF.
 import {stepTimes,walkAlong} from "blockrig/video";
-import {approach,approachProgress,arrivals,contacts,handCues,stepDelay,formation,jumpStart,flight} from "../src/direction/cues.js";
+import {enterAt,approach,approachProgress,arrivals,contacts,handCues,stepDelay,formation,jumpStart,flight} from "../src/direction/cues.js";
 
 export default function foley(T,timings){
   const events=[],quiet=[];
@@ -58,5 +58,6 @@ export default function foley(T,timings){
   if(shot("s15").location==="street") contacts.forEach((t,i)=>{
     cue("s15",t,"step",(i===0||i===6) ? .173 : .106,{material:"Asphalt",space:"street",pan:i%2?-.14:.14,distance:4,send:.135});
   });
+  cue("s20",enterAt(words("s20")),"key",.26,{space:"room",pan:.14});
   return {events,quiet};
 }

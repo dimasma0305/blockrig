@@ -3,6 +3,8 @@ import { V, speedRamp, travelProgress } from "blockrig/video";
 
 // Seconds from the bedroom cut. The clock ticks on whole seconds from the first ring.
 export const wake = {ring:.22, eyes:.36, sit:.51, turn:1.04, phone:1.55, reaction:2.95, flop:3.39, land:3.86};
+/** @param {{start:number}[]} words */
+export const enterAt = words => words[5]?.start ?? .72;
 export const WIN_BPM = 110.5;
 const period = 60/WIN_BPM;
 // Times in the continuing instrumental phrase, measured from the first step.

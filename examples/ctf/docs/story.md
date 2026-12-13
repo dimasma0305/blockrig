@@ -9,7 +9,7 @@ size: 1080x1920
 
 - **Hook:** In this world, everybody plays CTF (capture-the-flag hacking contests), even the bakery and schoolkids.
 - **Plot:** The hero is ranked last. At the World Final the pros throw zero-days, rainbow tables and a botnet at the Vault and fail. The hero views the page source: the flag is in a comment. Rank one.
-- **Twist:** his phone wakes him up. Even the competition was a dream. It has not started yet.
+- **Twist:** his phone wakes him up. Even the competition was a dream. It has not started yet. He signs up anyway. This time last place is a starting point.
 - **Weather arc:** sunny street → storm during the attack (lightning on the hits and on "Nothing worked!") → the sky clears when the flag is found.
 
 <!-- Shot format: see examples/template/docs/story.md. Edit this file, then npm run docs. -->
@@ -226,7 +226,10 @@ size: 1080x1920
 - min: 6.5
 
 ### s17 · mansion
+> I even bought my mom a mansion.
 
+- captions: I EVEN BOUGHT | MY *MOM* | A *MANSION*.
+- emotion: happy
 - action: stage light gives way to moonlight over his palm-lined estate. His car is parked by the illuminated pool and his gold number one crest hangs above the doors
 - camera: glide over the pool into the light of the upper floor
 - weather: clear
@@ -241,3 +244,38 @@ size: 1080x1920
 - time: day
 - qa: cut
 - min: 4.25
+
+### s19 · bedroom
+> Wait. I still have an hour.
+
+- captions: *WAIT*. | I STILL HAVE | AN *HOUR*.
+- action: the tears stop as he remembers the timer. He pushes himself upright and looks towards his desk
+- camera: hold on the pillow after the landing, widen as he turns
+- faces: hero=determined
+- emotion: shocked
+- weather: clear
+- time: day
+- min: 2.15
+
+### s20 · desk
+> So I signed up for real.
+
+- captions: SO I *SIGNED UP* | FOR *REAL*.
+- action: at a small desk the hero presses a key on his laptop. His real entry is confirmed
+- camera: his point of view over the keyboard as the screen changes
+- emotion: serious
+- sfx: ding@0.92s x0.34
+- weather: clear
+- time: day
+- min: 2.05
+
+### s21 · desk
+> Last place. For now.
+
+- captions: *LAST PLACE*. | FOR *NOW*.
+- action: the same last-place number from the street appears above the laptop. This time he straightens his shoulders and smiles
+- camera: return to his face over the screen and push in on the smile
+- emotion: smug
+- weather: clear
+- time: day
+- min: 2.15

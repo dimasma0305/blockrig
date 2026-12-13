@@ -2,6 +2,8 @@
 
 What the user asked for and what changed, newest first.
 
+- 2026-12-13 — Add narration and scenes after the dream. Give the last-place joke a second meaning and use reusable BlockRig transitions between locations.
+
 - 2026-12-13 — Make the entire competition, win and celebrity life a dream. Wake him in his ordinary bedroom before the contest starts.
 
 - 2026-12-13 — Expand the cheering street audience, have fans film the jump on their phones and catch it in camera flashes. Carry the celebration into a stadium concert, show his mansion and end with him falling asleep.

@@ -31,6 +31,7 @@ Use `npm run beats -- s15` to separate the initial impact from the repeating bas
 - s05: suspense
 - s11: none
 - s13: phonk-130
+- s19: quirky-arp-dream
 
 Drop the town music for the last-place confession. Let the storm carry the silent close-up and the surprised reveal. Use the [INSVNIA extended edit](https://www.youtube.com/watch?v=Y2_gApid9L4) of Mustafa Saboori's *Aura Farming*. Ease the buildup in under the closing line and align the bass drop at 17.30 seconds in the recording with the first stride. Fourteen beats at 110.5 BPM carry the walk. The first foot hits with the edit. Pick up the repeated bass at 0.665 s and 2.865 s into the take, with passing steps on the subdivisions between. Keep the sixth step on the extra return hit at 4.344 s. Let the next two clear bass notes guide the pullback. Plant the last step at 7.195 s. Continue the same recording through another fourteen beats, with a rising crowd, a breath before the leap, a low hit on the catch and a final lift. Leave a heartbeat of quiet before the drop. Thin out the track as the winner lowers his head and restore it with a low impact and a ringing overtone on beat eight. The source and mix stay out of git. The synthesized guide is a fallback when the source is missing.
 
@@ -55,3 +56,5 @@ Follow the pros and the approach across wet concrete, with a long tail in the pl
 ## Encore and wake-up call
 
 Keep the same instrumental phrase through the street jump. Layer cheers and camera shutters around the flight. Continue the selected recording from 32.50 seconds at the arena cut, with the crowd singing back. Let the concert ring out into a quieter original music-box phrase, then interrupt it with the phone alarm. Use paired chirps with a vibration under them, a duvet swish as he sits up, a countdown tick and a muffled pillow landing. Preserve the spoken takes.
+
+Let him sound proud about buying a home for his mother. Leave the alarm, countdown and fall back onto the pillow free of speech. Turn the surprised intake on “Wait” into resolve. Put a key tap under the real entry and bring back the opening musical idea for the final look. Leave a pause before “For now”.

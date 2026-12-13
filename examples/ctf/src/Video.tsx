@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { AbsoluteFill, useCurrentFrame, useVideoConfig, delayRender, continueRender, cancelRender } from "remotion";
 import {audience,filmFans,liveFeed,phoneCut} from "./world/Fans";
+import {ShotTransition} from "blockrig/remotion";
 import {AfterShow} from "./direction/AfterShow";
 import {encore} from "./direction/cues.js";
 import {angles} from "./direction/CrowdSurf";
@@ -35,9 +36,11 @@ import { applyCamera, guardShot, rigSubject, shotClock, heroAura, eclipseAura, s
 const runCaptions = T.CAPTIONS.filter(c => c.shot === "s09");
 const ending = T.CAPTIONS.filter(c => c.shot === "s14");
 function captionTop(id: string, time: number) {
+  if (id === "s19" || id === "s21") return .746;
   if (id === "s10" || id === "s13") return 0.74; // clear the hands at the terminal and the crouch before the jump
   // As he passes the barrier the professionals enter from the top. Change bands only between phrases.
   if (id === "s09") return time >= runCaptions[1]?.start && time < runCaptions[2]?.start ? .628 : .085;
+  if (id === "s20") return .13;
   if (id === "s14" && time >= ending[2]?.start) return 0.1;
   return ["s05", "s07", "s08", "s12"].includes(id) ? 0.14 : CAPTION_TOP;
 }
@@ -251,14 +254,9 @@ export const Video: React.FC<VideoProps> = ({ debug, collide, roblox, post, qual
   const time = useCurrentFrame() / fps, { shot, local } = T.shotAt(time);
   const beat = shot.id === "s15" ? local * WIN_BPM / 60 : -1;
   const layout = useCaptionLayout(T, captionFont, { top:shot.id==="s12" && local>=insertAt(shot) ? .677 : captionTop(shot.id,time),
-    size: shot.id==="s09" ? 83 : undefined, holdHighlight:["s04","s12","s13"].includes(shot.id) });
+    size: shot.id==="s09" ? 83 : undefined, holdHighlight:["s04","s12","s13","s21"].includes(shot.id) });
   const ink = beat >= 8 && beat < 8.06 && shot.location !== "street";
-  const after=["s16","s17","s18"].includes(shot.id);
-  // Match a fan flash into the stage light and carry the warm light inside.
-  const dissolve=shot.id==="s15" ? .58*smooth((local-15.05)/.15)
-    :shot.id==="s16" ? .58*(1-smooth(local/.22))+.71*smooth((local-6.16)/.34)
-    :shot.id==="s17" ? .71*(1-smooth(local/.42))+.42*smooth((local-2.97)/.28)
-    :shot.id==="s18" ? .42*(1-smooth(local/.26)):0;
+  const after=["s16","s17","s18","s19","s20","s21"].includes(shot.id);
   const iris = shot.id === "s14" ? smooth((local - shot.dur + 0.49) / 0.48) : 0;
   const lib = useAssetLibrary(ASSETS); // downloaded models and textures, loaded before the canvas mounts
   const rapier = useRapier(!!collide);
@@ -269,14 +267,19 @@ export const Video: React.FC<VideoProps> = ({ debug, collide, roblox, post, qual
       {layout !== undefined && lib && rapier !== undefined && rb !== undefined && <ThreeCanvas key={quality ?? "high"} width={width} height={height} shadows dpr={1}
         gl={{ antialias: post === false, outputColorSpace: THREE.SRGBColorSpace, preserveDrawingBuffer: true }}
         camera={{ fov: 50, near: 0.05, far: 1200, position: [0, 10, 30] }}>
-        {after ? <AfterShow quality={quality} lib={lib} rapier={rapier} rb={rb} post={post !== false}/>
+        {after ? <AfterShow captionBoxes={layout?.boxes} quality={quality} lib={lib} rapier={rapier} rb={rb} post={post !== false}/>
           : <Scene captionBoxes={layout?.boxes} quality={quality} lib={lib} rapier={rapier} rb={rb} post={post !== false} />}
       </ThreeCanvas>}
       </AbsoluteFill>
       {iris > 0 && <AbsoluteFill>
         {[true, false].map(top => <div key={String(top)} style={{ position: "absolute", width: "100%", height: iris * (top ? 403 : 885), background: "#03020c", ...(top ? { top: 0 } : { bottom: 0 }) }} />)}
       </AbsoluteFill>}
-      {dissolve>0 && <AbsoluteFill style={{background:"radial-gradient(ellipse at 51% 39%, #fffdec 12%, #ffddb9 45%, #a894ef 98%)",opacity:dissolve}}/>}
+      <ShotTransition timeline={T} cues={[
+        {to:"s16",kind:"flare",colour:"#b2e6ff",before:.15,after:.22,strength:.66},
+        {to:"s17",kind:"flare",colour:"#ffd793",before:.32,after:.35,strength:.75},
+        {to:"s18",kind:"blink",before:.17,after:.21,colour:"#141126"},
+        {to:"s20",kind:"wipe",before:.14,after:.16,colour:"#102f44"},
+      ]} />
       <Lightning />
       {shot.id === "s11" && <Scanlines alpha={0.025} />}
       <Vignette strength={0.26} />

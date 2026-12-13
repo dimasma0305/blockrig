@@ -11,5 +11,9 @@
   "s10": {"sha256": "d30b3b33b589d45b1c34b5d95166c991a09b92c2d30a44f89df15f0056995d75", "starts": [0.02, 0.158, 0.884, 1.285, 1.49], "emphasis": {"I": -1, "viewed": -1, "the": -1.2, "page": 0.3, "source": 1.55}, "moves": [{"from": 1.1, "to": 0.788, "duration": 0.215}]},
   "s12": {"sha256": "24ac7e0b095cdc751bbb4e7c0133221b6e2506326868ba05a2a006ebeb1fde06", "starts": [0.022, 0.124, 0.411, 0.54, 0.616, 0.715], "emphasis": {"the": -0.55, "flag": 0.7, "comment": 1.15}},
   "s13": {"sha256": "512d1ef62493935a6de29fe564fcf3726afbe783107280967fd7cc36ca5640ce", "starts": [0.005, 0.16, 0.29, 0.41], "emphasis": {"now": -0.65, "rank": 0.3, "one": 1.8}},
-  "s14": {"sha256": "f98a08ec6dff08f1715ee1ab71c59d438d2bc143c4b3e3779c23fd5bee5162bc", "starts": [0.012, 0.09, 0.406, 0.59, 0.71, 1.335, 1.559, 1.67, 1.97], "emphasis": {"And": -0.8, "everybody": 0.6, "source": 1.2, "first": 1.4}}
+  "s14": {"sha256": "f98a08ec6dff08f1715ee1ab71c59d438d2bc143c4b3e3779c23fd5bee5162bc", "starts": [0.012, 0.09, 0.406, 0.59, 0.71, 1.335, 1.559, 1.67, 1.97], "emphasis": {"And": -0.8, "everybody": 0.6, "source": 1.2, "first": 1.4}},
+  "s17": {"emphasis":{"mom":1.1,"mansion":0.8}},
+  "s19": {"emphasis":{"Wait":1.1,"still":0.8,"hour":1.2}},
+  "s20": {"emphasis":{"signed":0.5,"real":1.5}},
+  "s21": {"emphasis":{"last":-1.3,"place":-1,"now":1.65}}
 }

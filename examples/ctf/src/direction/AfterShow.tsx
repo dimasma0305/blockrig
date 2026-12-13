@@ -2,11 +2,12 @@ import * as THREE from "three";
 import {useEffect,useMemo} from "react";
 import {useThree,useFrame} from "@react-three/fiber";
 import {useCurrentFrame} from "remotion";
-import {V,applyLook,applyCamera,smooth,orbitPath,motionSample,groundRig,FEET,restOn,renderQuality,
+import {V,applyLook,applyCamera,smooth,orbitPath,placeTag,reachHand,motionSample,groundRig,FEET,restOn,renderQuality,
   type RenderQuality, type Cam} from "blockrig/video";
 import {createProbe} from "../kit/collide";
 import {usePost,POST_DEFAULTS} from "../kit/post";
-import {T} from "../story";
+import {T,wordsOf} from "../story";
+import {entryDesk,deskHeight} from "../world/EntryDesk";
 import {act,place} from "./performance";
 import {idle} from "../cast/clips";
 import {buildCast,type Cast} from "../cast/characters";
@@ -14,7 +15,7 @@ import type {RobloxCast} from "../cast/roblox";
 import type {AssetLibrary} from "../kit";
 import {liveFeed,filmFans} from "../world/Fans";
 import {stadium} from "../world/Stadium";
-import {wake as W} from "./cues.js";
+import {wake as W,enterAt} from "./cues.js";
 import {estate,bedroom,phoneAt} from "../world/Estate";
 import {finish,lit} from "../world/ShowPieces";
 
@@ -78,15 +79,17 @@ function sing(cast:Cast,t:number,microphone:THREE.Group){
   });
 }
 
-function wakeUp(cast:Cast,t:number,eyes:THREE.Group){
+function wakeUp(cast:Cast,t:number,eyes:THREE.Group,retry=false){
   const {hero}=cast,rig=hero.rig;
   place(hero,0,0,0);
-  const sitting=smooth((t-W.sit)/.41)*(1-smooth((t-W.flop)/(W.land-W.flop)));
-  const jolt=Math.exp(-(((t-.88)/.125)**2));
-  const glance=smooth((t-W.turn)/.35)*(1-smooth((t-W.reaction)/.31));
-  const flop=Math.sin(Math.PI*smooth((t-W.flop)/.52));
+  const rise=smooth((t-.22)/.72);
+  const sitting=retry?rise:smooth((t-W.sit)/.41)*(1-smooth((t-W.flop)/(W.land-W.flop)));
+  const jolt=retry?0:Math.exp(-(((t-.88)/.125)**2));
+  const glance=retry?smooth((t-.88)/.4)*(1-smooth((t-1.42)/.39)):smooth((t-W.turn)/.35)*(1-smooth((t-W.reaction)/.31));
+  const flop=retry?0:Math.sin(Math.PI*smooth((t-W.flop)/.52));
   const sink=Math.exp(-(((t-W.land)/.064)**2));
-  act(hero,[{clip:idle}],t,t<1.39?"shocked":t<3.19?"neutral":"sad");
+  const thought=t<.12?"sad":t<.73?"shocked":t<1.55?"determined":"smug";
+  act(hero,[{clip:idle}],t,retry?thought:t<1.39?"shocked":t<3.19?"neutral":"sad");
   rig.setJoint("UpperTorso",.042*Math.sin(t*3.74)-.17*jolt-.23*glance,.36*glance);
   rig.setJoint("Neck",-.12-.24*glance+.13*jolt,.17*(1-sitting)+.82*glance,.08-.22*flop);
   for(const [i,side] of ["Left","Right"].entries()){
@@ -101,7 +104,7 @@ function wakeUp(cast:Cast,t:number,eyes:THREE.Group){
   rig.object.position.add(V(0,support+.72-.065*sitting-.072*sink,.13).sub(rig.jointPosition("LowerTorso")));
   rig.object.userData.contact={ground:support,seated:true,x:0,z:.13};
   rig.object.updateMatrixWorld(true);
-  eyes.visible=t<W.eyes;
+  eyes.visible=!retry && t<W.eyes;
   if(eyes.visible&&hero.faceSets)for(const set of Object.values(hero.faceSets))for(const o of set)o.visible=false;
 }
 
@@ -129,6 +132,48 @@ function morningCam(t:number):Cam{
   ],t);
 }
 
+function retryCam(t:number):Cam{
+  const rise=smooth((t-.22)/.72);
+  return orbitPath(V(0,0,-2.54+2*rise),[
+    {t:0,angle:-.08,radius:2.14,height:8.71,aim:2.48,fov:46,roll:.016},
+    {t:1,angle:.46,radius:7.8,height:5.93,aim:4.14,fov:49,roll:-.047},
+    {t:2.15,angle:.05,radius:5.73,height:4.53,aim:4.51,fov:47,roll:0},
+  ],t);
+}
+
+const enter=enterAt(wordsOf("s20")), resolve=wordsOf("s21")[3]?.start ?? 1.1;
+function register(cast:Cast,t:number,last:boolean):Cam{
+  const {hero}=cast,rig=hero.rig;
+  const lift=last?smooth((t-resolve+.16)/.43):0;
+  place(hero,0,0,Math.PI);
+  act(hero,[{clip:idle}],t,last?(t<resolve?"neutral":"smug"):"determined");
+  rig.setJoint("UpperTorso",-.125+.16*lift,.055*lift);
+  rig.setJoint("Neck",-.17+.31*lift+.035*Math.sin(t*4),.08-.23*lift,.07*lift);
+  groundRig(rig,0,FEET);
+  for(const side of ["Left","Right"] as const){
+    const press=last?0:Math.exp(-(((t-enter)/.092)**2));
+    const right=side==="Right";
+    const target=V(right ? .76:-.74,deskHeight+.177+(right ? .24*(1-press):.06),-1.83);
+    reachHand(rig,side,target,{
+      orientation:new THREE.Quaternion().setFromAxisAngle(V(1,0,0),-.39),
+      contact:V(0,-.15,-.49),
+    });
+  }
+  if(last){
+    placeTag(hero.tag,rig,Math.min(t,resolve+.23-t),{from:.03,lift:.83});
+    return orbitPath(V(0,0,0),[
+      {t:0,angle:2.78,radius:8.82,height:6.73,aim:4.88,fov:50,roll:-.04},
+      {t:resolve,angle:3.09,radius:8.41,height:6.52,aim:4.87,fov:51,roll:.014},
+      {t:2.15,angle:3.31,radius:5.78,height:5.98,aim:4.92,fov:47,roll:0},
+    ],t);
+  }
+  return orbitPath(V(0,0,-2.57),[
+    {t:0,angle:.12,radius:2.73,height:5.09,aim:3.23,fov:77,roll:.034},
+    {t:enter,angle:.04,radius:2.47,height:4.85,aim:3.21,fov:78,roll:0},
+    {t:2.05,angle:-.052,radius:2.13,height:4.15,aim:3.32,fov:82,roll:-.023},
+  ],t);
+}
+
 function stageCam(t:number):Cam{
   const centre=V(0,0,5.8);
   if(t<1.92)return orbitPath(centre,[
@@ -149,11 +194,12 @@ function stageCam(t:number):Cam{
   ],t);
 }
 
-type Props={lib:AssetLibrary;rb:RobloxCast|null;rapier:any;quality?:RenderQuality;post:boolean};
-export function AfterShow({lib,rb,rapier,quality,post}:Props){
+type Props={captionBoxes?:import("blockrig/video").CaptionBox[];lib:AssetLibrary;rb:RobloxCast|null;rapier:any;quality?:RenderQuality;post:boolean};
+export function AfterShow({captionBoxes,lib,rb,rapier,quality,post}:Props){
   const frame=useCurrentFrame();
   const {shot,local:t}=T.shotAt(frame/T.FPS);
-  const live=shot.id==="s16",home=shot.id==="s17",room=shot.id==="s18";
+  const live=shot.id==="s16",home=shot.id==="s17",room=shot.location==="bedroom";
+  const desk=shot.location==="desk",retry=shot.id==="s19",last=shot.id==="s21";
   const {scene,gl,camera}=useThree() as any;
   // Keep the Remotion canvas through the match cut. Scene owns its cascades,
   // while these sets share one lighting setup per shot.
@@ -164,7 +210,7 @@ export function AfterShow({lib,rb,rapier,quality,post}:Props){
   const feed=useMemo(()=>liveFeed(hero),[hero]);
   const phones=useMemo(()=>filmFans(cast.crowd,feed.screen),[cast,feed]);
   const eyes=useMemo(sleepingFace,[]),microphone=useMemo(mic,[]);
-  const set=useMemo(()=>live?stadium(lib,feed.screen):home?estate(lib):bedroom(lib),[live,home,lib,feed]);
+  const set=useMemo(()=>live?stadium(lib,feed.screen):home?estate(lib):desk?entryDesk(lib):bedroom(lib),[live,home,desk,lib,feed]);
   useEffect(()=>()=>set.dispose(),[set]);
   useEffect(()=>()=>{phones.dispose();feed.dispose();},[phones,feed]);
   const fx=usePost({...POST_DEFAULTS,...renderQuality(quality).post,grade:.24},post);
@@ -177,14 +223,22 @@ export function AfterShow({lib,rb,rapier,quality,post}:Props){
   eyes.visible=false;
   if(hero.headset)hero.headset.visible=!room;
   if(live)sing(cast,t,microphone);
-  if(room)wakeUp(cast,t,eyes);
+  hero.tag.visible=false;
+  // First-person insert. Keep the hands and restore the head on every other frame.
+  const showBody=shot.id!=="s20";
+  hero.rig.head.visible=showBody;
+  for(const part of [hero.rig.parts.UpperTorso,hero.rig.parts.LowerTorso]){
+    if(part)part.visible=showBody;
+    if(part?.userData.outline)part.userData.outline.visible=showBody;
+  }
+  if(room)wakeUp(cast,t,eyes,retry);
   const view=live?stageCam(t):home?orbitPath(V(0,0,0),[
     {t:0,angle:.18,radius:86,height:19.5,aim:9.4,fov:66,roll:.024},
     {t:1.79,angle:.035,radius:47,height:7.3,aim:7.7,fov:61,roll:0},
     {t:3.25,angle:-.12,radius:22,height:12,aim:12.6,fov:49,roll:-.02},
-  ],t):morningCam(t);
+  ],t):desk?register(cast,t,last):retry?retryCam(t):morningCam(t);
   applyCamera(camera,{...view,fps:T.FPS},frame);camera.updateMatrixWorld(true);
-  set.update(t);
+  set.update(desk?(last?t+T.byId("s20").dur:t)-enter:retry?t+T.byId("s18").dur:t);
   const face=hero.rig.jointPosition("Neck");
   phones.update(live?t:-1,face,true);
   useFrame(()=>{
@@ -195,15 +249,16 @@ export function AfterShow({lib,rb,rapier,quality,post}:Props){
   const probe=useMemo(()=>rapier?createProbe(rapier,set.root):null,[rapier,set]);
   useEffect(()=>()=>probe?.free(),[probe]);
   if(probe){
-    const angle=live?(t<1.92?"mic":t<3.58?"audience":"lights"):home?shot.id:t<W.phone?"alarm":t<W.reaction?"reminder":"flop";
+    const angle=live?(t<1.92?"mic":t<3.58?"audience":"lights"):home||retry||desk?shot.id:t<W.phone?"alarm":t<W.reaction?"reminder":"flop";
     const motion=motionSample(camera,cast.all,{angle});
-    console.log("COLLIDE "+JSON.stringify({frame,shot:shot.id,motion,issues:probe.check(camera,cast.all)}));
+    console.log("COLLIDE "+JSON.stringify({frame,shot:shot.id,motion,issues:probe.check(camera,cast.all,{captionBoxes})}));
   }
   return <>
     <primitive object={set.root}/>
     <primitive object={phones.root}/>
     <primitive object={feed.fill}/>
     <primitive object={microphone}/>
+    <primitive object={hero.tag}/>
     {cast.all.map(p=><primitive key={p.name} object={p.rig.object}/>)}
   </>;
 }
