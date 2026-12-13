@@ -10,7 +10,7 @@ import { HOUSES } from "./assets";
 import { buildRobloxMap } from "blockrig/video";
 import { createCascades, type Cascades } from "../kit/cascades";
 import { Plan, rect, circle } from "blockrig/video";
-import { restOn, exposureMultiplier, wetSurface, treeCanopy, humanScale } from "blockrig/video";
+import { restOn, auditAssets, exposureMultiplier, wetSurface, treeCanopy, humanScale } from "blockrig/video";
 import type { RobloxCast } from "../cast/roblox";
 
 // With the Roblox items (the default once downloaded): a free Toolbox room replaces the Kenney bedroom. Numbers are in the map's own studs (read
@@ -197,8 +197,19 @@ export function buildWorld(gl: THREE.WebGLRenderer, scene: THREE.Scene, lib: Lib
 
   scene.add(root);
   const focus = new THREE.Vector3(), skyFor = (d: Daylight) => (d.stars > 0.6 ? "night" : d.sunIntensity < 1.2 ? "storm" : d.sunDir[1] < 0.5 ? "golden" : "day");
+  // Inspect static geometry once during staging, before the first shot hides unused locations.
+  function audit() {
+    const car = { width: [1.55, 2.1], height: [1.05, 2.4], depth: [2.8, 5.9], lit: true, shadows: true } as const;
+    const tree = { height: [2, 7], lit: true, shadows: true } as const;
+    return auditAssets(root, metres, {
+      treeLarge: tree, treeSmall: tree, sedan: car, taxi: car, suv: car,
+      streetLight: { height: [3.6, 6], lit: true, shadows: true },
+      stopSign: { height: [2, 3.2], lit: true, shadows: true },
+      road: { lit: true }, roadCrossing: { lit: true },
+    });
+  }
   return {
-    root, lib, lawn, heroHouse: heroHouse!, houses, bedSpot, bedView, roomBox, plan, roadHalf, sidewalkHalf, dog, sidewalkY: 0.35,
+    root, audit, lib, lawn, heroHouse: heroHouse!, houses, bedSpot, bedView, roomBox, plan, roadHalf, sidewalkHalf, dog, sidewalkY: 0.35,
     update(o: { location: string; weather: Weather; daylight: Daylight; time: number; local: number; camera: THREE.Camera; cloudAt?: THREE.Vector3 | null; ownLight?: boolean }) {
       const inside = o.location === "bedroom";
       focus.copy((LOCATIONS as any)[o.location] ?? LOCATIONS.street);

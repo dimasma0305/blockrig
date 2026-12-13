@@ -94,10 +94,17 @@ All 338 tests passed twice including snapshot regeneration. The isolated r128 su
 
 ## 3. World and scale
 
-- [ ] Human-relative measurements and validation, architectural and interior detail, edge bevels, material variation.
+- [x] Human-relative measurements and validation of tagged static assets.
+- [ ] Architectural and interior detail, edge bevels, material variation.
 - [ ] Close-up devices and clothes, curbs, drains, street markings, animated windows, signs, pedestrians and traffic.
 - [ ] Wind in grass, trees and individual leaves, moving clouds, airborne dust and aerial perspective.
 - [ ] Shelter, character and prop impacts, wet glass, puddles and reflections. Retest world-space precipitation and local clouds.
+
+### Measuring the set
+
+`auditAssets` uses the existing `humanScale` reference. It measures the full model along its own axes so a turned car keeps its width. It includes inherited scale, child transforms and each instance of repeated geometry. CTF checks parked vehicles, lights, cones, trees, the counter base, key bank and paving. The template checks cars, trees, lights, signs and road surfaces. Project-specific metre ranges allow for stylized proportions. On the first staging frame `npm run collide` includes issues in `out/collide.json`.
+
+The audit covers tagged visible geometry when the set is built. It cannot verify the shape of shader displacement or skinned bodies, detect an absent model with no tag, or judge shadows in the rendered image. `test/audit-assets.test.js` covers a rotated, then stretched car, a missing trunk material, unlit and shadowless foliage and an instanced keyboard. All 341 tests and 22 targeted r128 tests passed. Both projects passed type checking, CTF passed story and voice checks, and the template rendered its opening still. Both staging checks passed with the audit active (144 template and 382 CTF samples). This is a diagnostic change and leaves the material cut unchanged.
 
 ## 4. Effects, sound and editing
 
@@ -113,7 +120,8 @@ Listening notes from the baseline (integrated loudness -16.9 LUFS, true peak -3.
 
 - [ ] Detect foot slide, floating, hand misses, extreme joints, body and camera intersections.
 - [x] Detect freezes and exposure changes in the video.
-- [ ] Detect weather tracking, scale errors, missing shading and shadows and excessive shake.
+- [x] Detect scale errors, missing materials, unlit meshes and missing shadow flags on tagged static models.
+- [ ] Detect weather tracking and excessive shake.
 - [ ] Check repetitive framing, captions over faces, clipping, loudness and beat drift.
 - [ ] Benchmark render costs, compare at matching timestamps, inspect picture and listen to the final audio. Record tests, staging, render and limitations per phase.
 

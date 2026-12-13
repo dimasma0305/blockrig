@@ -5,7 +5,7 @@ import * as THREE from "three";
 import { domeMaterial, hologramMaterial, glyphAtlas, beam, burst, glow, tick } from "./vfx";
 import { STREET, LANES, BAKERY, SCHOOL, HERO_STREET, PX, VAULT, TERMINAL, KEYBOARD, BARRIER_Z } from "./layout";
 import { CSM } from "three/examples/jsm/csm/CSM.js";
-import { createCascades, lightShaft, tileRelief, exposureMultiplier, wetSurface, treeCanopy, humanScale, Plan, rect, circle, rng } from "blockrig/video";
+import { createCascades, lightShaft, tileRelief, auditAssets, exposureMultiplier, wetSurface, treeCanopy, humanScale, Plan, rect, circle, rng } from "blockrig/video";
 import { applyLook, createLighting, createWeather, LOOK, type Daylight, type Weather, type AssetLibrary } from "../kit";
 import { SHOPS, SKYSCRAPERS } from "./assets";
 
@@ -159,7 +159,7 @@ export function buildWorld(renderer: THREE.WebGLRenderer, scene: THREE.Scene, li
     boxAt(bakery, 0.12, 0.42, 0.82, -1.2, 6.49, z, stripe);
   }
   const counter = m(0.92), top = 0.245 + counter;
-  boxAt(bakery, 1.1, counter - 0.18, 5.6, -0.4, 0.245 + (counter - 0.18) / 2, 0, oak);
+  boxAt(bakery, 1.1, counter - 0.18, 5.6, -0.4, 0.245 + (counter - 0.18) / 2, 0, oak).userData.asset = "counter";
   boxAt(bakery, 1.36, 0.18, 5.9, -0.4, top - 0.09, 0, ivory);
   for (let i = -2; i <= 2; i++) {
     const loaf = new THREE.Mesh(new THREE.CapsuleGeometry(0.21, 0.5, 4, 8), std("#d98a3a"));
@@ -272,6 +272,7 @@ export function buildWorld(renderer: THREE.WebGLRenderer, scene: THREE.Scene, li
   tileTex.wrapS = tileTex.wrapT = THREE.RepeatWrapping; tileTex.repeat.set(8, 8);
   const tiles = new THREE.Mesh(new THREE.CircleGeometry(80, 64), new THREE.MeshStandardMaterial({ color: "#ffffff", map: tileTex,
     ...tileRelief({ tiles: 8, repeat: 8 }), roughness: .81, metalness: .035 }));
+  tiles.userData.asset = "paving";
   const wetTiles = wetSurface(tiles.material, { roughness: .38, darken: .14, reflection: 1.45 });
   tiles.rotation.x = -Math.PI / 2; tiles.position.set(0, 0.02, VAULT.z + 10); tiles.receiveShadow = true; plaza.add(tiles);
   const stripe = canvasTex(256, 64, (g) => { for (let i = -64; i < 256; i += 32) { g.fillStyle = "#ffd60a"; g.beginPath(); g.moveTo(i, 64); g.lineTo(i + 16, 64); g.lineTo(i + 48, 0); g.lineTo(i + 32, 0); g.fill(); } });
@@ -338,6 +339,7 @@ export function buildWorld(renderer: THREE.WebGLRenderer, scene: THREE.Scene, li
     keyboard.instanceMatrix.needsUpdate = true;
   }
   pressKeys([]);
+  keyboard.userData.asset = "kioskKeys";
   term.add(keyboard);
   const screenTex = canvasTex(1024, 640, () => {});
   const SRC = ["<html>", "<head>", "  <title>VAULT // login</title>", "</head>", "<body>", "  <form action=\"/auth\">", "    <input name=\"pw\" type=\"password\">", "  </form>", "  <!-- flag{it_was_in_the_source} -->", "</body>", "</html>"];
@@ -430,5 +432,18 @@ export function buildWorld(renderer: THREE.WebGLRenderer, scene: THREE.Scene, li
     pressKeys(s.keys);
     const key = `${s.screen}:${s.screenReveal}`; if (key !== screenState) { screenState = key; drawScreen(s.screen, s.screenReveal); }
   }
-  return { root, update, screen, receipt, plan, barriers };
+  // Inspect static geometry once during staging, before the first shot hides unused locations.
+  function audit() {
+    const car = { width: [1.55, 2.1], height: [1.05, 2.4], depth: [2.8, 5.9], lit: true, shadows: true } as const;
+    const tree = { height: [2, 7], lit: true, shadows: true } as const;
+    return auditAssets(root, m, {
+      treeLarge: tree, treeSmall: tree, sedan: car, taxi: car, suv: car,
+      streetLight: { height: [3.6, 6], lit: true, shadows: true },
+      police: car, cone: { height: [.4, .96], lit: true, shadows: true },
+      counter: { height: [.78, 1.04], lit: true, shadows: true },
+      kioskKeys: { width: [.45, .8], depth: [.12, .28], lit: true },
+      paving: { lit: true },
+    });
+  }
+  return { root, update, screen, receipt, plan, barriers, audit };
 }

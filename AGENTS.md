@@ -104,6 +104,7 @@ Keep this table current. **Parity** means it behaves like Roblox. **Approximatio
 | Lighting.GlobalShadows and DepthOfFieldEffect | `renderQuality` adjusts shadow maps, occlusion sampling and depth-of-field resolution for a render. | Extra |
 | BasePart.CastShadow, Lighting.EnvironmentDiffuseScale / EnvironmentSpecularScale, Atmosphere, SpotLight | `contactShadows`, `createLighting().update({bounce})`, `localReflection` and `lightShaft` approximate additional light transport. | Extra |
 | `Lighting.ExposureCompensation` | `exposureMultiplier()` converts stops to linear light | Parity for multiplier and range |
+| `Model:GetBoundingBox()`, `BasePart.CastShadow` | `auditAssets()` checks static models in their local axes, using art direction ranges in metres | **Extra**. Bounds use visible geometry and include instances |
 | Surface detail and grading | `tileRelief()`, `wetSurface()`, cascade `transmission` and post `splitTone` | **Extra**. Procedural normal and roughness maps, direct sun wrap and a two-colour grade |
 | Story video helpers: timeline, staging check, surfaces, cameras, lighting looks, boards | `blockrig/video` | **Extra** |
 | `DepthOfFieldEffect.FocusDistance` | `subjectFocus`, `rackFocus` and `post.focus` select camera distance in studs | **Extra**. The post renderer uses a smooth falloff in place of a hard `InFocusRadius`. |

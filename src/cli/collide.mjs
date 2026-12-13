@@ -42,6 +42,10 @@ for (const r of [...frames.values()].sort((a, b) => a.frame - b.frame)) for (con
 }
 const fps = composition.fps, sec = (f) => (f / fps).toFixed(2);
 const say = {
+  "asset-scale": g => g.who + " " + g.what + (g.amount == null ? "" : " (measured " + g.amount + " m)"),
+  "asset-empty": g => g.who + " has " + g.what,
+  "asset-shadow": g => g.who + " " + g.what,
+  "asset-material": g => g.who + " " + g.what,
   "camera-inside": (g) => `camera is inside ${g.what}`,
   hidden: (g) => `${g.who}'s face is hidden by ${g.what}`,
   inside: (g) => `${g.who} is inside ${g.what}`,

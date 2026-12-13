@@ -36,6 +36,7 @@ function Scene({ lib, rb, rapier, post = true, quality }: { lib: AssetLibrary; r
     ...budget.shadows,
     transmission: { skin: cast.all.flatMap(({ rig }) => [rig.parts.Head, rig.parts.LeftHand, rig.parts.RightHand].filter(Boolean)) },
   }); }, [gl, scene, lib, rb, cast, budget]);
+  const assetIssues = useMemo(() => rapier ? world.audit() : [], [world, rapier]);
   const contacts = useMemo(() => contactShadows(cast.all.map(q => q.rig)), [cast]);
   useEffect(() => () => contacts.dispose(), [contacts]);
   const wetFloor = useMemo(() => {
@@ -102,7 +103,7 @@ function Scene({ lib, rb, rapier, post = true, quality }: { lib: AssetLibrary; r
   const probe = useMemo(() => { lastProbe.current?.free?.(); lastProbe.current = rapier ? createProbe(rapier, world.root) : null; return lastProbe.current; }, [rapier, world, shot.id]);
   // while a caption is on screen, a watched face inside its band is a problem too ("caption-over-face")
   const captionBand: [number, number] | undefined = T.captionAt(time) ? [CAPTION_TOP - 0.03, CAPTION_TOP + 0.07] : undefined;
-  if (probe) console.log("COLLIDE " + JSON.stringify({ frame, shot: shot.id, issues: probe.check(camera, cast.all, { captions: captionBand }) }));
+  if (probe) console.log("COLLIDE " + JSON.stringify({ frame, shot: shot.id, issues: probe.check(camera, cast.all, { captions: captionBand }).concat(frame === 0 ? assetIssues : []) }));
   return (
     <>
       <primitive object={contacts.root} />

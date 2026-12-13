@@ -46,6 +46,7 @@ function Scene({ lib, rapier, rb, post = true, quality }: { lib: AssetLibrary; r
     ...budget.shadows,
     transmission: { skin: cast.all.flatMap(({ rig }) => [rig.parts.Head, rig.parts.LeftHand, rig.parts.RightHand].filter(Boolean)) },
   }), [gl, scene, lib, cast, budget]);
+  const assetIssues = useMemo(() => rapier ? world.audit() : [], [world, rapier]);
   const contacts = useMemo(() => contactShadows(cast.all.map(q => q.rig)), [cast]);
   useEffect(() => () => contacts.dispose(), [contacts]);
   const wetFloor = useMemo(() => {
@@ -143,7 +144,7 @@ function Scene({ lib, rapier, rb, post = true, quality }: { lib: AssetLibrary; r
   if (probe) {
     const people = flying ? [{name: cast.hero.name, rig: cast.hero.rig, airborne: true}] : cast.all;
     const captions = T.captionAt(time) ? captionBand(captionTop(shot.id, time)) : undefined;
-    console.log("COLLIDE " + JSON.stringify({ frame, shot: shot.id, issues: probe.check(camera, people, { captions }) }));
+    console.log("COLLIDE " + JSON.stringify({ frame, shot: shot.id, issues: probe.check(camera, people, { captions }).concat(frame === 0 ? assetIssues : []) }));
   }
   return (
     <>

@@ -287,7 +287,13 @@ export function swallowingUnions(parts: MapPart[]): MapPart[];
 export function trimUnion(u: MapPart, parts: MapPart[]): MapPart | null;
 
 // ---- staging check
-export type Issue = { kind: "camera-inside" | "hidden" | "inside" | "floating" | "sunk" | "stiff" | "overlap" | "caption-over-face"; who: string; what: string; amount?: number };
+export type AssetRule = {
+  width?: readonly [number, number]; height?: readonly [number, number]; depth?: readonly [number, number];
+  lit?: boolean; shadows?: boolean;
+};
+/** BlockRig extra. Scan visible static models tagged with userData.asset against metre ranges. */
+export function auditAssets(root: THREE.Object3D, metres: (length: number) => number, rules: Record<string, AssetRule>): Issue[];
+export type Issue = { kind: "asset-empty" | "asset-scale" | "asset-material" | "asset-shadow" | "camera-inside" | "hidden" | "inside" | "floating" | "sunk" | "stiff" | "overlap" | "caption-over-face"; who: string; what: string; amount?: number };
 /** Mark deliberate flight with airborne. This skips only the floating warning. */
 export type Probed = { name: string; airborne?: boolean; rig: { object: THREE.Object3D; jointPosition(n: string, t?: THREE.Vector3): THREE.Vector3 } };
 export interface Probe {
