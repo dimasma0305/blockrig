@@ -575,5 +575,7 @@ export function buildWorld(renderer: THREE.WebGLRenderer, scene: THREE.Scene, li
       paving: { lit: true },
     });
   }
-  return { root, skies, update, screen, receipt, plan, barriers, audit };
+  return { root, skies, update, screen, receipt, plan, barriers, audit,
+    dispose() { cascades?.dispose(); skies.dispose(); }
+  };
 }

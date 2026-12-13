@@ -16,7 +16,8 @@ if (!cue || !dance) process.exit(0);
 
 // An instrumental extension has no new voice takes. Keep the final cue
 // aligned with the compiled shot length even when using the existing takes.
-if (dance === SHOTS.at(-1) && cue === timings.music.at(-1)) {
+const arena=SHOTS.find(s=>s.id==="s16"), home=SHOTS.find(s=>s.id==="s17");
+if (cue === timings.music.at(-1)) {
   cue.to = TOTAL;
   timings.total = TOTAL;
 }
@@ -24,10 +25,13 @@ const rate = 48000, solo = dance.start - cue.from;
 const frames = Math.round(rate * (cue.to - cue.from)), drop = Math.round(solo * rate);
 const offset = 17.30 - solo;
 if (offset < 0) throw new Error("The buildup is longer than the selected recording");
+const musicEnd = (home?.start ?? TOTAL) - cue.from;
+const quiet = musicEnd-solo;
+const stage = (arena?.start ?? TOTAL)-dance.start;
 const raw = execFileSync("ffmpeg", ["-nostdin", "-v", "error", "-ss", String(offset), "-i", source,
-  "-t", String(cue.to - cue.from + 0.05), "-ac", "2", "-ar", String(rate), "-f", "f32le", "pipe:1"], { maxBuffer: 16e6 });
+  "-t", String(musicEnd+.05), "-ac", "2", "-ar", String(rate), "-f", "f32le", "pipe:1"], { maxBuffer: 16e6 });
 const input = new Float32Array(raw.buffer, raw.byteOffset, raw.length / 4);
-if (input.length < frames * 2) throw new Error("The clip does not cover the full dance");
+if (input.length < Math.round(musicEnd*rate)*2) throw new Error("The clip does not cover the full dance");
 const output = new Float32Array(frames * 2);
 const ramp = t => Math.min(1, Math.max(0, t));
 const beat = 60 / 110.5, tau = Math.PI * 2;
@@ -49,7 +53,7 @@ function chime(t, side) {
 const fans = rng(339);
 const stands = new Float32Array(output.length);
 if (dance.location==="street" && dance.dur > encore.start) {
-  for (const beat of [encore.ear,encore.open,encore.leap,encore.catch,encore.fist]) {
+  for (const beat of [encore.ear,encore.open,encore.leap,encore.catch,encore.fist,stage,stage+1.31,stage+3.55,stage+4.93]) {
     for(let n=0;n<54;n++){
       const start=drop+Math.round(rate*(beat+fans()*.48));
       const len=Math.round(rate*(.36+1.35*fans()));
@@ -64,6 +68,39 @@ if (dance.location==="street" && dance.dur > encore.start) {
       }
     }
   }
+}
+// Short shutter pairs in the front rows, then a distant bed of applause.
+const claps=rng(775);
+function noise(at,level,pan,decay){
+  const start=drop+Math.round(at*rate);
+  let previous=0;
+  for(let n=0;n<decay*rate*6 && start+n<frames;n++){
+    const noise=2*claps()-1;
+    const x=(noise-.6*previous)*level*Math.exp(-n/(decay*rate))*ramp(n/32);
+    previous=noise;
+    stands[2*(start+n)]+=x*(1-pan);
+    stands[2*(start+n)+1]+=x*pan;
+  }
+}
+for(const t of [8.37,9.5,10.15,11.14,11.34,11.56,11.91,12.23,12.59,12.82,13.04,14.36]){
+  const pan=claps();
+  noise(t,.25,pan,.009); noise(t+.055,.14,pan,.015);
+}
+for(let i=0;i<790;i++){
+  const t=8.4+(quiet-8.4)*claps();
+  noise(t,.047*ramp((t-8.4)/1.4)*ramp((quiet-t)/1.14),claps(),.023);
+}
+const notes=[[0,554.37],[.52,415.3],[1.08,329.63],[1.57,277.18],[2.62,207.65],[3.27,329.63],[4.18,277.18],[5.4,138.59]];
+function night(t,side){
+  if(t<0)return 0;
+  let y=0;
+  for(const [at,hz] of notes){
+    const u=t-at-.023*side;
+    if(u<0)continue;
+    const a=tau*u*(hz+side*.32);
+    y+=.164*ramp(u/.018)*Math.exp(-1.58*u)*(Math.sin(a)+.21*Math.sin(a*2.008)+.44*Math.sin(a*.5));
+  }
+  return y;
 }
 let peak = 0;
 for (let i = 0; i < frames; i++) {
@@ -85,8 +122,13 @@ for (let i = 0; i < frames; i++) {
     const cheers = stands[j] + .33*thump(t-encore.leap) + .36*thump(t-encore.catch)
       + .07*chime(t-encore.fist,side);
     const whoosh = .65*Math.exp(-7*Math.abs(t-encore.leap-.09)) + .42*Math.exp(-10*Math.abs(t-encore.catch));
-    const fx = heart + impact + ring + cheers + (air+whoosh)*(wind[side] - rumble[side]);
-    output[j] = (level * (1-.79*pause) * input[j] + fx) * ramp((frames - 1 - i) / (.24 * rate));
+    const rest=t-quiet, arenaTime=t-stage;
+    const swell=.38*Math.exp(-7*Math.abs(arenaTime))+.3*Math.exp(-4*Math.abs(rest+.16));
+    const roar=.22*ramp((t-8.4)/1.6)*ramp((.75-rest)/1.1)*(1+.82*Math.exp(-2*Math.abs(t-encore.catch)));
+    const tail=rest<0 ? 0 : .076+.17*Math.exp(-(((rest-5.24)/.59)**2));
+    const fx = heart + impact + ring + cheers + (air+whoosh+swell)*(wind[side] - rumble[side])
+      + (roar+tail)*rumble[side]+.39*thump(arenaTime)+.21*thump(arenaTime-3.62)+night(rest,side);
+    output[j] = (level * (1-.79*pause) * (input[j]??0) * ramp(-rest/.8) + fx) * ramp((frames - 1 - i) / (.64 * rate));
     peak = Math.max(peak, Math.abs(output[j]));
   }
 }

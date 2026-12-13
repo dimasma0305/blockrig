@@ -1,3 +1,4 @@
+import {devicePosition,phoneCut} from "../world/Fans";
 import * as THREE from "three";
 import {groundRig, FEET, reachHand, V, smooth, orbitPath, impactShake, type Layer, type HandCheck} from "blockrig/video";
 import type {Cast, Person} from "../cast/characters";
@@ -9,7 +10,7 @@ const pulse=(t:number,at:number,span:number)=>Math.exp(-(((t-at)/span)**2));
 const arms=["Left","Right"] as const;
 type Play=(p:Person,layers:Layer[],time:number,face:string)=>void;
 type Place=(p:Person,x:number,z:number,yaw:number)=>void;
-export const angles=[E.start,E.wide,E.overhead];
+export const angles=[E.start,E.wide,10.69,E.overhead];
 
 // The crowd folds in from the old street lanes. Leave a clear channel down
 // the middle until the winner is above their shoulders.
@@ -86,7 +87,9 @@ export function surf(cast:Cast,t:number,z0:number,place:Place,play:Play,checks:H
       row<6?4.42+(1-converge)*1.29:row<8?(row===6?1.58:2.04):8.67-1.46*converge);
     const fz=centre+slot;
     const yaw=supporting?-side*Math.PI/2:Math.atan2(-x,z-fz);
-    place(person,x,fz,yaw);
+    const filming=i===10 && phoneCut(t);
+    if(filming)place(person,-1.98,z0+4.33,Math.PI-.12);
+    else place(person,x,fz,yaw);
     const walk=(supporting?1.61:row<6?1.29:row<8?0:1.46)*converge+.72*carry;
     play(person,[{clip:idle},steps.layer(r,walk)],t,t<E.ear+delay?"shocked":i%3?"grin":"laugh");
     const crouch=supporting ? .28*press : .09*up*(1+bounce);
@@ -102,6 +105,10 @@ export function surf(cast:Cast,t:number,z0:number,place:Place,play:Play,checks:H
       const raise=up*(waveArm ? .34+.49*cheer : 1);
       r.setJoint(hand+"UpperArm",.25+raise*(1.68+.82*cheer),.04*sign,sign*(.13+.39*up));
       r.setJoint(hand+"LowerArm",.21+.39*cheer,0,sign*.09);
+    }
+    if(!supporting && i<12){
+      r.setJoint("RightUpperArm",2.46+.14*bounce,0,.18);
+      r.setJoint("RightLowerArm",.41);
     }
     groundRig(r,Math.abs(x)>6 ? .245 : .025,FEET);
     if(supporting && t>11.25){
@@ -145,6 +152,10 @@ const lift=[
 ];
 export function surfCamera(cast:Cast,t:number){
   const hip=cast.hero.rig.jointPosition("LowerTorso");
+  if(phoneCut(t)){
+    const target=devicePosition(cast.crowd[10]);
+    return {pos:target.clone().add(V(.28,.62,2.57-.48*(t-E.wide))),target,fov:48,roll:-.06,shake:0};
+  }
   const view=orbitPath(V(0,0,hip.z-1.16*ease(t,12.86,15.14)),t<E.wide?close:t<E.overhead?leap:lift,t);
   const hit=t<E.catch?E.leap:E.catch;
   view.shake=impactShake(t,hit,{amount:.063,decay:.25});

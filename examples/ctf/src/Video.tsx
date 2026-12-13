@@ -2,6 +2,8 @@
 // glitch cuts, scanlines and a vignette; captions; narration and music; the debug overlay when { debug: true }.
 import { useEffect, useMemo, useState } from "react";
 import { AbsoluteFill, useCurrentFrame, useVideoConfig, delayRender, continueRender, cancelRender } from "remotion";
+import {audience,filmFans,liveFeed,phoneCut} from "./world/Fans";
+import {AfterShow} from "./direction/AfterShow";
 import {encore} from "./direction/cues.js";
 import {angles} from "./direction/CrowdSurf";
 import {particleBurst,V} from "blockrig/video";
@@ -62,7 +64,7 @@ function Scene({ lib, captionBoxes, rapier, rb, post = true, quality }: { captio
     transmission: { skin: cast.all.flatMap(({ rig }) => [rig.parts.Head, rig.parts.LeftHand, rig.parts.RightHand].filter(Boolean)) },
   }), [gl, scene, lib, cast, budget]);
   const assetIssues = useMemo(() => rapier ? world.audit() : [], [world, rapier]);
-  useEffect(() => () => world.skies.dispose(), [world]);
+  useEffect(() => () => world.dispose(), [world]);
   const contacts = useMemo(() => contactShadows(cast.all.map(q => q.rig)), [cast]);
   useEffect(() => () => contacts.dispose(), [contacts]);
   const wetFloor = useMemo(() => {
@@ -80,6 +82,10 @@ function Scene({ lib, captionBoxes, rapier, rb, post = true, quality }: { captio
   const finale = shot.id === "s15";
   const walk = finale && shot.location === "street";
   const surfing=walk && local>=encore.start;
+  const field=useMemo(()=>audience(false),[]);
+  const feed=useMemo(()=>liveFeed(cast.hero),[cast]);
+  const phones=useMemo(()=>filmFans(cast.crowd.slice(4,12),feed.screen),[cast,feed]);
+  useEffect(()=>()=>{phones.dispose();feed.dispose();},[phones,feed]);
   const paper=useMemo(()=>[-1,1].map(side=>particleBurst({count:170,speed:7.4,life:3.2,size:.126,seed:927+side,
     colors:["#ffb43c","#74fbed","#ffe08a","#fffadd"],spread:.58,up:7,
     acceleration:V(0,-10.4,0),delay:.66})),[]);
@@ -117,6 +123,11 @@ function Scene({ lib, captionBoxes, rapier, rb, post = true, quality }: { captio
   echo.update(local, walk ? .36*echoHit(local) : 0, t => {
     pose = perform(shot, t, t/shot.dur, shotClock(shot,t), cast);
   });
+  field.update(surfing?local:-1,pose.confettiZ);
+  phones.update(surfing?local:-1,pose.focus.clone().add(V(0,.68,0)));
+  useFrame(()=>{
+    if(surfing)feed.render(gl,scene,pose.focus.clone().add(V(0,.9,0)),false);
+  },-2);
   paper.forEach((burst,i)=>{
     burst.root.position.set(i?3.95:-3.95,3.8,pose.confettiZ);
     burst.update(surfing ? local-encore.catch+.22-.1*i : -1);
@@ -137,7 +148,7 @@ function Scene({ lib, captionBoxes, rapier, rb, post = true, quality }: { captio
     fx?.focus(world.screen.getWorldPosition(new THREE.Vector3()), camera, [], {
       from: key, progress: (p - .62) / .23, range: 1.05,
     });
-  } else fx?.focus(view.target, camera, focalPoints);
+  } else fx?.focus(view.target, camera, surfing && phoneCut(local) ? [] : focalPoints);
   // Keep the same panorama through a shot, including the clearing rain in s12.
   const storm = weatherAt(shot, 0).rain > 0;
   fx?.set({ splitTone: storm ? .64 : .28 });
@@ -201,6 +212,9 @@ function Scene({ lib, captionBoxes, rapier, rb, post = true, quality }: { captio
     <>
       {water && <primitive object={water.root} />}
       {eclipse && <primitive object={eclipse.root} />}
+      <primitive object={feed.fill} />
+      <primitive object={phones.root} />
+      <primitive object={field.root} />
       {paper.map(burst=><primitive key={burst.root.uuid} object={burst.root} />)}
       <primitive object={echo.root} />
       <primitive object={flare.mesh} />
@@ -239,6 +253,13 @@ export const Video: React.FC<VideoProps> = ({ debug, collide, roblox, post, qual
   const layout = useCaptionLayout(T, captionFont, { top:shot.id==="s12" && local>=insertAt(shot) ? .677 : captionTop(shot.id,time),
     size: shot.id==="s09" ? 83 : undefined, holdHighlight:["s04","s12","s13"].includes(shot.id) });
   const ink = beat >= 8 && beat < 8.06 && shot.location !== "street";
+  const after=["s16","s17","s18"].includes(shot.id);
+  const lightOut=shot.id==="s18" ? .69*smooth((local-3.49)/.71):0;
+  // Match a fan flash into the stage light and carry the warm light inside.
+  const dissolve=shot.id==="s15" ? .58*smooth((local-15.05)/.15)
+    :shot.id==="s16" ? .58*(1-smooth(local/.22))+.71*smooth((local-6.16)/.34)
+    :shot.id==="s17" ? .71*(1-smooth(local/.42))+.42*smooth((local-2.97)/.28)
+    :shot.id==="s18" ? .42*(1-smooth(local/.26)):0;
   const iris = shot.id === "s14" ? smooth((local - shot.dur + 0.49) / 0.48) : 0;
   const lib = useAssetLibrary(ASSETS); // downloaded models and textures, loaded before the canvas mounts
   const rapier = useRapier(!!collide);
@@ -249,12 +270,15 @@ export const Video: React.FC<VideoProps> = ({ debug, collide, roblox, post, qual
       {layout !== undefined && lib && rapier !== undefined && rb !== undefined && <ThreeCanvas key={quality ?? "high"} width={width} height={height} shadows dpr={1}
         gl={{ antialias: post === false, outputColorSpace: THREE.SRGBColorSpace, preserveDrawingBuffer: true }}
         camera={{ fov: 50, near: 0.05, far: 1200, position: [0, 10, 30] }}>
-        <Scene captionBoxes={layout?.boxes} quality={quality} lib={lib} rapier={rapier} rb={rb} post={post !== false} />
+        {after ? <AfterShow quality={quality} lib={lib} rapier={rapier} rb={rb} post={post !== false}/>
+          : <Scene captionBoxes={layout?.boxes} quality={quality} lib={lib} rapier={rapier} rb={rb} post={post !== false} />}
       </ThreeCanvas>}
       </AbsoluteFill>
       {iris > 0 && <AbsoluteFill>
         {[true, false].map(top => <div key={String(top)} style={{ position: "absolute", width: "100%", height: iris * (top ? 403 : 885), background: "#03020c", ...(top ? { top: 0 } : { bottom: 0 }) }} />)}
       </AbsoluteFill>}
+      {dissolve>0 && <AbsoluteFill style={{background:"radial-gradient(ellipse at 51% 39%, #fffdec 12%, #ffddb9 45%, #a894ef 98%)",opacity:dissolve}}/>}
+      {lightOut>0 && <AbsoluteFill style={{background:"#07102a",opacity:lightOut}}/>}
       <Lightning />
       {shot.id === "s11" && <Scanlines alpha={0.025} />}
       <Vignette strength={0.26} />

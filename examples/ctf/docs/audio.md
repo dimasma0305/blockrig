@@ -51,3 +51,7 @@ Follow the pros and the approach across wet concrete, with a long tail in the pl
 - s10: none
 - s14: city
 - s15: none
+
+## Encore and lights out
+
+Keep the same instrumental phrase through the street jump. Layer cheers and camera shutters around the flight. Continue the selected recording from 32.50 seconds at the arena cut, with the crowd singing back. Let the concert ring out into a quieter original music-box phrase, night air and the last soft breath in the suite. Preserve the spoken takes.

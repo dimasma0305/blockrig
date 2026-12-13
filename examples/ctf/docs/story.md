@@ -206,7 +206,7 @@ size: 1080x1920
 
 ### s15 · street
 
-- action: the winner strides slowly through two rows of spectators who turn in sequence. He dips his chin in the hush, lifts it with a smirk on the bass hit and plants the last step. He cups an ear, opens his arms to the fans, crouches and jumps backwards. The fans catch him and lift him above the street as he raises a fist
+- action: the winner strides slowly through two rows of spectators who turn in sequence. He dips his chin in the hush, lifts it with a smirk on the bass hit and plants the last step. He cups an ear, opens his arms to the fans, crouches and jumps backwards. A crowd films the jump on their phones. Camera flashes go off as the fans catch him and lift him above the street as he raises a fist
 - camera: track backwards in one low shot, ease in for the glance, drop low on the returning bass and settle on the planted pose. Cut close for the challenge, pull wide for takeoff and sweep overhead for the crowd surf
 - faces: hero=smug
 - weather: clear
@@ -214,3 +214,29 @@ size: 1080x1920
 - mood: triumph
 - qa: cut
 - min: 15.2
+
+### s16 · arena
+
+- action: the raised fist carries into a sold-out night concert. He brings the mic to his mouth and throws an arm to the thousands of fans. The crowd answers with a sea of lights
+- camera: match the fist, swing out behind him over the runway, then come back to the front on the big hit
+- weather: clear
+- time: night
+- mood: triumph
+- qa: cut
+- min: 6.5
+
+### s17 · mansion
+
+- action: stage light gives way to moonlight over his palm-lined estate. His car is parked by the illuminated pool and his gold number one crest hangs above the doors
+- camera: glide over the pool into the light of the upper floor
+- weather: clear
+- time: night
+- min: 3.25
+
+### s18 · suite
+
+- action: the champion leans back against the pillow, closes his eyes and sleeps as the light fades beside his trophy
+- camera: push in from the foot of the bed, settle over his sleeping face and dim to moonlight
+- weather: clear
+- time: night
+- min: 4.25

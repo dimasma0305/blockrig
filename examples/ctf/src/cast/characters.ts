@@ -10,7 +10,7 @@ import { hair, baseballCap, chefHat, headphones, visor, glasses, outlined, AT, t
 import { followThrough, avatarAmbient, rng, nameTag, appDevice } from "blockrig/video";
 import type { RobloxCast, RobloxHair } from "./roblox";
 
-export type Person = { loose?: ReturnType<typeof followThrough>[]; rig: any; tag: THREE.Sprite; laptop?: THREE.Object3D; name: string; faceSets?: Record<string, THREE.Object3D[]> };
+export type Person = { headset?: THREE.Object3D; loose?: ReturnType<typeof followThrough>[]; rig: any; tag: THREE.Sprite; laptop?: THREE.Object3D; name: string; faceSets?: Record<string, THREE.Object3D[]> };
 type Rb = { avatar?: RobloxBody | null; outfit?: string; hair?: RobloxHair; headset?: RobloxHair; clothing: RobloxCast["clothing"]; faces?: Record<string, RobloxHair[]>; skin?: string };
 export type Cast = { winner: THREE.Sprite; hero: Person; baker: Person; kids: Person[]; pros: Person[]; crowd: Person[]; all: Person[]; animations: RobloxCast["animations"] };
 
@@ -59,15 +59,15 @@ function person(name: string, o: {
       return made.get(f)!;
     })]));
   }
-  if (rb?.headset) wear(rb.headset, 0x39eccd);
-  else if (o.hat) rig.attachTo(o.hat, "HatAttachment");
+  const headset=rb?.headset ? wear(rb.headset,0x39eccd) : undefined;
+  if(!headset && o.hat)rig.attachTo(o.hat,"HatAttachment");
   if (o.face) rig.attachTo(o.face, "FaceFrontAttachment", AT([0, -0.1, 0]));
   if (o.neck) rig.attachTo(o.neck, "HairAttachment");
   if (o.back) rig.attachTo(o.back, "BodyBackAttachment", AT([0, 0, -0.32]));
   if (o.back) loose.push(followThrough(o.back, { seed: o.seed, pivot: new THREE.Vector3(0, 0, -.32), amount: .8 }));
   avatarAmbient(rig.object);
   const tag = nameTag(o.rank, { color: o.rankColour ?? "#00e5ff", height: name === "hero" ? 0.54 : 0.42 })!;
-  return { rig, tag, name, faceSets, loose };
+  return { rig, tag, name, faceSets, loose, headset: headset ?? (name==="hero" ? o.hat : undefined) };
 }
 function backpack(colour: string) {
   const g = new THREE.Group(), m = new THREE.MeshStandardMaterial({ color: colour, roughness: 0.75 });

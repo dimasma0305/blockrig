@@ -2,6 +2,8 @@
 
 What the user asked for and what changed, newest first.
 
+- 2026-12-13 — Expand the cheering street audience, have fans film the jump on their phones and catch it in camera flashes. Carry the celebration into a stadium concert, show his mansion and end with him falling asleep.
+
 - 2026-12-13 — Keep the slow Street Walk, then give the winner a second style of celebration. Let him work the crowd like a superstar, jump back into their hands and ride above them.
 
 - 2026-12-13 — Improve character acting, cameras, rendering, environments, sound, editing and quality checks through shared BlockRig tools. Keep downloaded assets local and compare changes against CTF Street Walk.

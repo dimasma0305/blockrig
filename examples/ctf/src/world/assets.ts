@@ -9,6 +9,9 @@ export const SKYSCRAPERS = ["building-skyscraper-a", "building-skyscraper-b", "b
 export const ASSETS: AssetList = {
   skies: { day: "hdri/day.hdr", storm: "hdri/storm.hdr" },
   models: {
+    palm:"kenney/nature-kit/tree_palmDetailedTall.glb",
+    sport:"kenney/car-kit/sedan-sports.glb",
+    ...Object.fromEntries(["speaker","lampRoundTable","cabinetBedDrawer","pillowLong","rugRounded","plantSmall2","bookcaseOpen"].map(n=>[n,"kenney/furniture-kit/"+n+".glb"])),
     cabinet: "kenney/furniture-kit/kitchenCabinetUpperDouble.glb",
     coffee: "kenney/furniture-kit/kitchenCoffeeMachine.glb",
     herb: "kenney/furniture-kit/plantSmall1.glb", books: "kenney/furniture-kit/books.glb",
