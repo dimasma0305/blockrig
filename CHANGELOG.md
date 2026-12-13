@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **CTF camera motion.** `orbitPath` interpolates timed camera angles, height, aim, distance, roll and field of view around a moving subject. A turn can sweep through a beat without stopping at each key or cutting through the subject.
+
 - **CTF dance.** `auraDance({ style: "pacu" })` gives the R15 winner a seven-beat standing routine and a raised-hand floating finish. The original eight-beat clip remains the default.
 
 - **CTF's wing reveal.** `eclipseAura.update` can now light the sky with `lightning`, expand a shock front with `wave` and draw a rotating solar `halo`. All three are opt-in and seekable.

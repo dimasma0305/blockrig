@@ -4,7 +4,7 @@
 // so Remotion can render frames in any order and in parallel tabs.
 export { rng, clamp01, smooth, easeInOut, easeOut, lerp } from "./motion.js";
 export { createTimeline, speakersOf, seedOf, shotClock } from "./timeline.js";
-export { V, move, pushIn, orbit, follow, lowAngle, topDown, overShoulder, tracking, drift, dutch, applyCamera, shakeOffset, subjectFocus } from "./camera.js";
+export { V, move, pushIn, orbit, orbitPath, follow, lowAngle, topDown, overShoulder, tracking, drift, dutch, applyCamera, shakeOffset, subjectFocus } from "./camera.js";
 export { guardCamera, guardShot } from "./guard.js";
 export { shotChoice, withChoices, resolveChoices } from "./choice.js";
 export { screenShot, screenRect } from "./screenshot.js";

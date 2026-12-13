@@ -21,6 +21,47 @@ export const orbit = (center, radius, a0, a1, height, p, fov = 50) => {
   const a = a0 + (a1 - a0) * easeInOut(p);
   return { pos: V(center.x + Math.sin(a) * radius, center.y + height, center.z + Math.cos(a) * radius), target: center.clone(), fov, shake: 0 };
 };
+/**
+ * BlockRig extra. Sample a continuous polar camera move about a moving subject.
+ * Keys use increasing t (beats or seconds), unwrapped angle from +Z, radius, height and aim
+ * relative to center.y in studs, roll in radians and vertical fov in degrees. Hold both ends.
+ * https://create.roblox.com/docs/reference/engine/classes/Camera#FieldOfView
+ */
+export function orbitPath(center, keys, time) {
+  if (!keys.length || !Number.isFinite(time)) throw new RangeError("Expected camera keys and a finite time");
+  let i = 0;
+  for (let k = 0; k < keys.length; k++) {
+    const {t, angle, radius, height = 0, aim = 0, roll = 0, fov = 50} = keys[k];
+    if (![t, angle, radius, height, aim, roll, fov].every(Number.isFinite) ||
+        radius <= 0 || fov <= 0 || fov >= 180 || (k && t <= keys[k-1].t))
+      throw new RangeError("Expected increasing camera times, a positive radius and a valid lens");
+    if (t <= time) i = k;
+  }
+  const a = keys[i], b = keys[i+1];
+  const dt = b ? b.t - a.t : 1;
+  const u = Math.max(0, (time - a.t) / dt);
+  // Monotone cubic Hermite. Extrema settle to rest and a constant radius stays constant,
+  // even through a half-turn where a Cartesian blend would pass through the actor.
+  function sample(field, fallback = 0) {
+    const value = k => keys[k][field] ?? fallback;
+    if (!b || !u) return value(i);
+    function speed(k) {
+      if (!k || k === keys.length - 1) return 0;
+      const l = (value(k) - value(k-1)) / (keys[k].t - keys[k-1].t);
+      const r = (value(k+1) - value(k)) / (keys[k+1].t - keys[k].t);
+      return l * r > 0 ? 2 * l * r / (l + r) : 0;
+    }
+    return value(i) + (value(i+1) - value(i)) * u*u*(3-2*u)
+      + dt*u*(1-u)*((1-u)*speed(i) - u*speed(i+1));
+  }
+  const angle = sample("angle"), radius = sample("radius");
+  return {
+    pos: center.clone().add(V(Math.sin(angle)*radius, sample("height"), Math.cos(angle)*radius)),
+    target: center.clone().add(V(0, sample("aim"), 0)),
+    fov: sample("fov", 50), roll: sample("roll"), shake: 0,
+  };
+}
+
 /** Follow a moving subject from a fixed offset (chase cam), looking slightly ahead. */
 export const follow = (subject, offset, ahead = V(0, 1.5, 0), fov = 52) => ({ pos: subject.clone().add(offset), target: subject.clone().add(ahead), fov, shake: 0 });
 /** Low hero angle: the camera near the ground looking up at a subject. */

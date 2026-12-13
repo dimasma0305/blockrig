@@ -3,6 +3,7 @@
 What the user asked for and what changed, newest first. Read this before changing anything, so a fix is not
 undone later. One line per item: date, what they said, what we did, where.
 
+- 2026-12-13 — CTF's camera reset every beat. Use orbitPath to ease the lens and camera around a moving subject in a single take.
 - 2026-12-13 — Refine the animation starting with Everybody Plays CTF. Use the current BlockRig video tools and match footsteps to distance traveled.
 
 ## Carried over from earlier videos (defaults for every new video)

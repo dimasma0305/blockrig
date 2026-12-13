@@ -204,10 +204,10 @@ size: 1080x1920
 - mood: funny
 - min: 2.98333
 
-### s15 · eclipse
+### s15 · moon
 
-- action: the hero in shades dances on the bow as the crew paddles. The last-place rank flashes back before he raises one hand and unfolds gold wings above the eclipse
-- camera: skim the water, bank around the dance and catch the glint on the glasses. Match the bowed head to a raised chin and orbit the final pose
+- action: the winner walks in slow motion, drops his chin, then folds his arms and looks up at the bass hit
+- camera: track from ankle height, rise around the shoulder, push in to his eyes and pull back for the low angle
 - faces: hero=smug
 - weather: clear
 - time: night

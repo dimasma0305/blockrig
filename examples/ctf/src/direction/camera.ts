@@ -1,3 +1,4 @@
+import { finaleCamera } from "./Finale";
 // One camera recipe per shot (position, look-at, lens, shake), eased over the shot. Targets follow the cast.
 import * as THREE from "three";
 import { WIN_BPM } from "../story";
@@ -35,27 +36,7 @@ export function cameraFor(shot: Shot, p: number, local: number, cast: Cast, scre
       const h = hero.rig.object.position.clone().setY(4.7);
       return { pos: h.clone().add(V(0.72, 0.16, lerp(6.1, 5.85, e))), target: h.clone().add(V(0, 0.5, 0)), fov: 79, shake: 0 };
     }
-    case "s15": {
-      const b = local * WIN_BPM / 60, beat = b % 1;
-      const hit = Math.exp(-beat * 7) * Math.sin(beat * 13);
-      const orbit = (a: number, distance: number, y: number, aim: THREE.Vector3, roll: number, fov = 52) => {
-        const radius = distance * (1 - 0.08 * hit);
-        return { pos: V(radius * Math.sin(a), y, 6 + radius * Math.cos(a)), target: aim, fov, roll, shake: 0.04 * Math.exp(-beat * 9) };
-      };
-      const h = head(hero.rig);
-      // Start on the bow, bank out to see the paddles, then catch the shades on the fourth beat.
-      if (b < 2) return orbit(-.10 + .36 * easeOut(b / 2), 9.6 + 4 * easeOut(b / 1.7), .48 + b * 1.35, V(0, 2.35, 6), .12 - b * .08);
-      if (b < 4) {
-        const bank = easeInOut((b - 2) / 2);
-        return orbit(1.08 - .75 * bank, 21 - 8 * bank, 6.2 + 1.4 * bank, V(0, 1.5, 3.4 + bank * 2), -.19 + .24 * bank);
-      }
-      if (b < 5) return orbit(.18 - .43 * (b - 4), 5.6 - 1.63 * easeOut(b - 4), h.y - .53, h.add(V(0, -.22, 0)), .14 - .18 * (b - 4), 44);
-      if (b < 7) return orbit(-.48 + .56 * easeOut((b - 5) / 2), 11 + 4 * easeOut((b - 5) / 2), .4 + (b - 5) * .6, V(0, 2.54, 6), -.15 + .08 * (b - 5));
-      if (b < 8) return orbit(0.06, 5.2 - 1.35 * (b - 7), h.y - 0.46, h, 0, 44);
-      if (b < 10) return orbit(0.06 + 0.48 * (b - 8), 3.55 + 4.1 * easeOut((b - 8) / 2), h.y - 0.46 - 1.12 * (b - 8), h.add(V(0, -0.42 * (b - 8), 0)), 0.16 * (b - 8), 44);
-      const u = easeOut((b - 10) / 2);
-      return orbit(-0.57 + 0.65 * u, 13 + 9 * u - 6 * easeOut(Math.max(0, b - 12) / 2), 0.5 + u, V(0, 3.14, 6), -0.24 + 0.24 * u);
-    }
+    case "s15": return finaleCamera(cast, shot.location ?? 'moon', local * WIN_BPM / 60);
     case "s14": if (shot.dur - local < 0.54) {
       const remain = (shot.dur - local) / 0.54;
       const h = head(hero.rig);

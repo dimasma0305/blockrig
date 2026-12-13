@@ -2,6 +2,8 @@
 
 What the user asked for and what changed, newest first.
 
+- 2026-12-13 — Compare three edits of the same 14 beats. Lead with a slow confident walk, try a continuous street tracking shot and a hovering pose, and deliver the alternate cuts together.
+- 2026-12-13 — Make the aura farming feel effortless through the performance, angles and motion. Keep the hero large in frame and carry camera momentum through the reveal.
 - 2026-12-13 — Let the winner actually dance. Give him shades, a sweeping hand routine on a racing boat, a crew paddling behind him and a raised-hand finish. Keep the linked track.
 - 2026-12-13 — Give the victory more emotional weight. Cut the music for a heartbeat, recall the last-place number, then match the bowed head to a confident stare and reveal the golden halo.
 - 2026-12-13 — Replace the Pacu Jalur cue and street dance with a full AMV transformation. Cut on the bass, move into an eclipse, and let the winner unfurl wings and float. Use the user's INSVNIA reference, Mustafa Saboori's Aura Farming.

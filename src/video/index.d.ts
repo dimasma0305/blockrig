@@ -55,6 +55,8 @@ export type Cam = { pos: THREE.Vector3; target: THREE.Vector3; fov: number; shak
 export function V(x: number, y: number, z: number): THREE.Vector3;
 export function move(from: [THREE.Vector3, THREE.Vector3], to: [THREE.Vector3, THREE.Vector3], p: number, fov?: number, shake?: number): Cam;
 export function pushIn(subject: THREE.Vector3, dir: THREE.Vector3, far: number, near: number, p: number, fov?: number, lift?: number): Cam;
+/** BlockRig extra. Sample a continuous camera move. Angles are radians, height and aim are Y offsets in studs. */
+export function orbitPath(center: THREE.Vector3, keys: readonly { t: number; angle: number; radius: number; height?: number; aim?: number; fov?: number; roll?: number }[], time: number): Cam;
 export function orbit(center: THREE.Vector3, radius: number, a0: number, a1: number, height: number, p: number, fov?: number): Cam;
 export function follow(subject: THREE.Vector3, offset: THREE.Vector3, ahead?: THREE.Vector3, fov?: number): Cam;
 export function lowAngle(subject: THREE.Vector3, dir: THREE.Vector3, dist?: number, fov?: number): Cam;

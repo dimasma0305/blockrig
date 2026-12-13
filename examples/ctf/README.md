@@ -64,6 +64,7 @@ For the AMV ending the local source is `out/amv/insvnia.webm`, starting at zero 
 ## Credits and licences
 
 - **Code, story, characters, synthesized music, shaders:** original, MIT like the rest of BlockRig.
+- **Ending variants**. Set the location on s15 in `docs/story.md` to `moon`, `street` or `eclipse`. Use `npm run render -- --hq --only s15` after a full HQ render. For the street use `time: day`.
 - **Local victory edit** uses Mustafa Saboori's *Aura Farming* (INSVNIA extended edit). The recording is excluded from the MIT licence and the repository.
 - **Voice:** generated with Chatterbox (Resemble AI, MIT; its output carries an inaudible watermark) from a Kokoro voice (Apache 2.0).
 - **Roblox items** are listed in `assets/manifest.json`. Downloaded avatar parts, accessories, outfits and animations stay local.

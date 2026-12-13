@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import * as THREE from "three";
 import { createRig, clips, cframeToMatrix } from "../src/index.js";
 import {
-  rng, easeInOut, smooth, createTimeline, speakersOf, V, pushIn, orbit, applyCamera, poseAt, groundRig, FEET, ON_SEAT,
+  rng, easeInOut, smooth, createTimeline, speakersOf, V, pushIn, orbit, orbitPath, applyCamera, poseAt, groundRig, FEET, ON_SEAT,
   surfaceOf, restOn, daylight, mixDaylight, TIMES, createLighting, avatarAmbient, buildRobloxMap, partGeometry, facePlane, materialLook,
   createProbe, loadRapier, panel, coverFit, pic, banner, poster, standee, videoCard, setCanvasFactory, loadImages,
 } from "../src/video/index.js";
@@ -78,6 +78,27 @@ test("video: captions pop in on their first spoken word and carry the speaker", 
 });
 
 // ---- camera
+test("CTF: orbitPath carries momentum through a camera key, holds the radius and follows a moving hero", () => {
+  const keys = [
+    {t: 0, angle: 0, radius: 5, fov: 40}, {t: 1, angle: Math.PI, radius: 3, aim: 2},
+    {t: 3, angle: Math.PI * 2, radius: 3, height: 2, roll: .2},
+  ];
+  const hero = V(1, 2, 3), at = t => orbitPath(hero, keys, t);
+  const mid = at(1), eps = 1e-5;
+  close(mid.pos.z, 0); close(mid.target.y, 4);
+  const speed = (a,b) => (at(b).pos.x - at(a).pos.x) / eps;
+  assert.ok(speed(1,1+eps) < -1);
+  close(speed(1-eps,1), speed(1,1+eps), .001);
+  for (let t = 1; t < 3; t += .05) {
+    const {pos} = at(t);
+    close(Math.hypot(pos.x - hero.x, pos.z - hero.z), 3);
+  }
+  assert.ok(at(2).pos.x < hero.x);
+  assert.deepEqual(at(-1), at(0)); assert.deepEqual(at(4), at(3));
+  assert.deepEqual(at(1), mid);
+  assert.throws(() => orbitPath(hero, [keys[1],keys[0]], 0), RangeError);
+  assert.throws(() => orbitPath(hero, [], 0), RangeError);
+});
 test("video: camera recipes start and end where they say, and shake is seeded by frame", () => {
   const s = V(0, 2, 0), d = V(0, 0, 1);
   const a = pushIn(s, d, 10, 4, 0), b = pushIn(s, d, 10, 4, 1);

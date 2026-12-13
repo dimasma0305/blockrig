@@ -5,26 +5,13 @@ import { robloxLayer } from "blockrig/roblox";
 import type { Cast, Person } from "../cast/characters";
 import type { Shot } from "../kit";
 import type { WorldState } from "../world/World";
-import { auraDance, poseAt, groundRig, FEET, ON_SEAT, type Layer, lookAt, talkBeats, placeTag, useDevice, walkAlong, V, smooth } from "blockrig/video";
+import { finalePerformance } from "./Finale";
+import { poseAt, groundRig, FEET, type Layer, lookAt, talkBeats, placeTag, useDevice, walkAlong, V, smooth } from "blockrig/video";
 import * as C from "../cast/clips";
 import { clamp01, easeInOut, easeOut } from "blockrig/video";
 import { BAKERY, SCHOOL, HERO_STREET, PX, VAULT, TERMINAL, BARRIER_Z, STREET, LANES } from "../world/layout";
 import { SHOTS, WIN_BPM, wordsOf } from "../story";
 
-const win = auraDance({ bpm: WIN_BPM, style: "pacu" });
-const paddle = { name: "stroke", priority: "Action", length: 1, loop: true,
-  keyframes: [0, .25, .5, .75, 1].map(t => {
-    const a = t * Math.PI * 2, reach = Math.cos(a), lift = -Math.sin(a);
-    return { t, poses: {
-      UpperTorso: { r: [-.15 - .28 * reach, .16 * reach, 0] }, Neck: { r: [.12 + .18 * reach, 0, 0] },
-      LeftUpperLeg: { r: [1.49, .15, -.14] }, RightUpperLeg: { r: [1.49, -.15, .14] },
-      LeftLowerLeg: { r: [-1.43, 0, 0] }, RightLowerLeg: { r: [-1.43, 0, 0] },
-      RightUpperArm: { r: [.71 + .52 * reach + .26 * lift, 0, .43] },
-      LeftUpperArm: { r: [.71 + .52 * reach + .26 * lift, 0, -.43] },
-      LeftLowerArm: { r: [.57 + lift * .26, 0, 0] }, RightLowerArm: { r: [.57 + lift * .26, 0, 0] },
-    }};
-  }) };
-export const strokeTime = (beat: number, i: number) => (beat * .75 + 1 - i * .018) % 1;
 const PI = Math.PI;
 const at = (id: string) => SHOTS.find((s) => s.id === id)!;
 export function place(p: Person, x: number, z: number, rotY: number) { p.rig.object.visible = true; p.rig.object.position.set(x, 0, z); p.rig.object.rotation.set(0, rotY, 0); }
@@ -40,7 +27,7 @@ export function act(p: Person, layers: Layer[], t: number, expr?: string, animat
   const x = Math.abs(p.rig.object.position.x);
   const pavement = x > STREET.roadHalf && x < STREET.buildingsAt;
   groundRig(p.rig, pavement ? 0.245 : 0, FEET, {
-    preserveLift: layers.some(l => l.clip === win || l.clip === C.celebrate || l.clip === C.jog.clip || l.clip === C.cheer),
+    preserveLift: layers.some(l => l.clip === C.celebrate || l.clip === C.jog.clip || l.clip === C.cheer),
   });
 }
 // Keep both bends inside the open strip beside the barrier. Approach the typing mark facing the terminal.
@@ -132,22 +119,22 @@ export function perform(shot: Shot, local: number, p: number, time: number, cast
   }
 
   if (id === "s15") {
-    const b = local * WIN_BPM / 60;
-    if (b >= 7 && b < 8) {
-      place(hero, 0, 6, 0);
-      play(hero, [{ clip: C.idle }, { clip: C.slump, weight: 0.67 }], 0.52 + (b - 7) * 0.16, "sad");
-      hero.rig.nudgeJoint("Neck", -0.18 - 0.11 * (b - 7), 0, 0);
-    } else {
-      place(hero, 0, 6, b < 7 ? .14 * Math.sin(b * Math.PI) : .24 - .36 * smooth((b - 8) / 3));
-      play(hero, [{ clip: win, timePosition: local }], local, b >= 8 && b < 10 ? "determined" : "smug");
-      if (b < 7) crowd.slice(0, 9).forEach((c, i) => {
-        place(c, 0, 1.3 - i * 3.7, 0);
-        play(c, [{ clip: paddle, timePosition: strokeTime(b, i) }], local, "determined");
-        // Feet in the footwell, hips on the cross bench below the bow.
-        groundRig(c.rig, -.66, ON_SEAT);
-      });
-    }
-    s.heroRank = "one"; focus.set(0, 3, 6);
+    const b = local * WIN_BPM / 60, streetWalk = shot.location === "street";
+    const take = finalePerformance(cast, shot.location ?? 'moon', b);
+    const z = take.distance + (streetWalk ? 6 : 0);
+    place(hero, 0, z, 0);
+    play(hero, take.layers, local, streetWalk && b > 8.05 ? "smug" : "determined");
+    take.finish();
+    groundRig(hero.rig, 0, FEET);
+    if (take.float) hero.rig.object.position.y += take.float * (2.65 + .13 * Math.sin(b*1.7));
+    hero.rig.object.updateMatrixWorld(true);
+    if (streetWalk) crowd.forEach((c, i) => {
+      const side = i % 2 ? 1 : -1, row = Math.floor(i/2), at = -2 + row*4.7;
+      place(c, side*4.6, at, -side*1.26);
+      play(c, [{clip:C.idle, at: -i*.17}], local, "shocked");
+      lookAt(c.rig, V(0,4.3,z), {weight:.75});
+    });
+    s.heroRank = "one"; focus.set(0, 3, z);
   }
   if (!street) {
     // the plaza: the crowd behind the barrier, the pros in front, the hero among the crowd until s09

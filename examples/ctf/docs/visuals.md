@@ -50,4 +50,8 @@ Use one standing adult without accessories as the reference for the whole street
 
 ## Victory
 
-Start the halo on 'one' in s13. Leave room for the closing line, then close in on the hero. Follow the racing boat across a red sunset for seven beats. Put the hero on the bow at z=6 and the existing cast in single file on the centreline behind him, 3.7 studs apart. The project packs have no matching longboat or dark lenses. Shape the original hull around those seats, fit the shades to the existing headset, and drive the wake and reflections with a time-based shader. Save the wings and lightning for the second drop. On beat seven recall the bowed, last-place player in monochrome. Slice through the number and match the face to the victor on beat eight. Pull back to reveal a solar halo and hold the floating pose. The halo, shock front and lightning are drawn by the eclipse shader to follow the changing radius. The moving plasma, fractured feathers and orbiting fragments are original shaders and geometry so their motion follows the beat and the camera.
+Keep the halo on 'one' in s13 and the pause at the end of s14. In s15 let the pose read without a rank tag or title. Match three camera and performance variants to the same 14 beats.
+
+- Moon. Start at x=0, z=0. Walk along +Z across a shallow reflective surface between the pillars, with the red moon behind the winner. Rework the original river shader to trace ripples from the footfalls. Wind catches a long red scarf, made from two animated meshes so its trailing edge follows the turn.
+- Street. Put two lines of the existing cast outside the central lane at x=±4.6. Track backwards with the winner in one take. Keep the daylight, the street buildings and the watching crowd visible.
+- Eclipse. Use the original eclipse and crystal wings. Circle the winner as he rises, with a cool rim light on his silhouette. Hold the arms folded through the reveal.
