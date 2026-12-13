@@ -108,6 +108,7 @@ Keep this table current. **Parity** means it behaves like Roblox. **Approximatio
 | `Model:GetBoundingBox()`, `BasePart.CastShadow` | `auditAssets()` checks static models in their local axes, using art direction ranges in metres | **Extra**. Bounds use visible geometry and include instances |
 | `Beam`, `ParticleEmitter`, `Trail`, `PointLight` | `lightningAt()`, `strikeTrack()`, `shockAt()`, `particleBurst()`, `forkedBolt()`, `shardFall()` | **Extra**. Seekable path fractions, projected waves, GPU streaks, forked flashes and animated debris |
 | Stylized impact and pose history | `poseEcho()`, `post.impact()` | **Extra**. Re-sample rigid poses for depth-tested echoes and add a time-driven lens accent |
+| Two-sided film transitions | `transitionAt`, `ShotTransition` | **Extra**. Shot-relative overlays leave narration and the frame count unchanged. |
 | Musical foot plants | `footfallTrack()`, `accentTrack()` | **Extra**. Move by half a gait cycle between successive contact times |
 | `AudioFader.Volume` and offline voice editing | `directSpeech()`, `whisperWords()` | **Extra**. Timed level envelopes, fixed-duration pause edits and word boundaries for the JS voice model |
 | `AudioAnalyzer.PeakLevel` and offline metering | `blockrig qa` | **Extra**. Opt-in mix levels, peak risk and music cue drift in an encoded video. |

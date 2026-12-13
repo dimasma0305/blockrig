@@ -53,6 +53,14 @@ export interface Timeline {
   MUSIC: Timings["music"];
   FOLEY?: Foley;
 }
+export type TransitionCue = {
+  /** Incoming shot id. Durations in seconds, default .14 before and .22 after the cut. */
+  to: string; kind: "flare" | "dip" | "blink" | "wipe";
+  before?: number; after?: number; strength?: number; colour?: string;
+};
+/** BlockRig extra. Progress passes .5 at the cut. Amount peaks there. */
+export function transitionAt(timeline: Pick<Timeline, "FPS" | "SHOTS">, frame: number, cues: readonly TransitionCue[]):
+  { kind: TransitionCue["kind"]; colour?: string; amount: number; progress: number } | null;
 export function createTimeline(story: StoryFile, timings?: Timings | null, options?: {captionWords?:boolean}): Timeline;
 export function seedOf(str: string): number;
 /** Seconds into the shot plus its seed: animation that looks the same wherever the shot sits. */

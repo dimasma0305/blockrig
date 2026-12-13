@@ -10,6 +10,7 @@ export { auditWeather } from "./audit-weather.js";
 export { motionSample, reviewMotion } from "./motion-review.js";
 export { captionLayout } from "./caption-layout.js";
 export { createTimeline, speakersOf, seedOf, shotClock } from "./timeline.js";
+export { transitionAt } from "./transitions.js";
 export { V, move, pushIn, orbit, orbitPath, cameraPath, matchCut, cameraKick, whipPan, follow, lowAngle, topDown, overShoulder, tracking, drift, dutch, applyCamera, shakeOffset, subjectFocus, rackFocus } from "./camera.js";
 export { guardCamera, guardShot } from "./guard.js";
 export { shotChoice, withChoices, resolveChoices } from "./choice.js";

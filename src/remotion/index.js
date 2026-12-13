@@ -7,6 +7,8 @@
 import { createElement as h, Fragment, useState, useEffect } from "react";
 import { AbsoluteFill, Sequence, spring, staticFile, useCurrentFrame, useVideoConfig, delayRender, continueRender, cancelRender } from "remotion";
 import { Audio } from "@remotion/media";
+import { transitionStyle } from "./transition.js";
+import { transitionAt } from "../video/transitions.js";
 import { rng } from "../video/motion.js";
 import { captionLayout } from "../video/caption-layout.js";
 import { ZONES } from "../video/zones.js";
@@ -120,6 +122,13 @@ export function GlitchCut({ timeline, shots, colours = ["255,46,136", "25,227,19
   return h(AbsoluteFill, { style: { pointerEvents: "none", mixBlendMode: "screen" } },
     ...Array.from({ length: 7 }, (_, i) => h("div", { key: i, style: { position: "absolute", left: 0, right: 0, top: `${r() * 100}%`, height: `${2 + r() * 7}%`, transform: `translateX(${(r() - 0.5) * 30}%)`, background: `rgba(${colours[i % 2]},${0.55 * fade})` } })),
     h(AbsoluteFill, { style: { background: `rgba(255,255,255,${0.35 * fade * (k < 2 ? 1 : 0)})` } }));
+}
+
+/** BlockRig extra. One deterministic two-sided overlay, drawn beneath captions. */
+export function ShotTransition({ timeline, cues }) {
+  const sample = transitionAt(timeline, useCurrentFrame(), cues);
+  if (!sample) return null;
+  return h(AbsoluteFill, { style: transitionStyle(sample) });
 }
 
 /** A short white flash at the start of the listed shots (a punchy cut). */

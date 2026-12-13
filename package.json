@@ -1,6 +1,6 @@
 {
   "name": "blockrig",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Make Roblox-style story videos fast and good in three.js: R15/R6 characters that wear real Roblox clothing and play Roblox animations, blockrig/video for Roblox maps, a staging check, layout plans, voice-timed shots and captions, cameras, lighting and drawn screens, and blockrig/voice for narration takes, pauses, pitch and pace.",
   "type": "module",
   "main": "./src/index.js",

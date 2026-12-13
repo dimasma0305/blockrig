@@ -1,4 +1,4 @@
-import type { CaptionLayout, CaptionOptions, Caption, Timeline, SpeakerTag } from "../video/index.js";
+import type { TransitionCue, CaptionLayout, CaptionOptions, Caption, Timeline, SpeakerTag } from "../video/index.js";
 
 export const ZONES: { captions: [number, number]; buttons: { x: [number, number]; y: [number, number] }; bottom: number; top: number };
 export const CAPTION_TOP: number;
@@ -10,6 +10,7 @@ export const Soundtrack: Component<{ timeline: Timeline; musicVolume?: number; v
 export const Vignette: Component<{ strength?: number }>;
 export const Scanlines: Component<{ alpha?: number }>;
 export const GlitchCut: Component<{ timeline: Timeline; shots: string[]; colours?: [string, string] }>;
+export const ShotTransition: Component<{ timeline: Timeline; cues: readonly TransitionCue[] }>;
 export const FlashCut: Component<{ timeline: Timeline; shots: string[] }>;
 /** Anime speed lines from the edges towards `focus` (fractions); strength 0..1. */
 export const SpeedLines: Component<{ strength?: number; focus?: [number, number]; count?: number; colour?: string; seed?: number }>;

@@ -8,7 +8,8 @@ import { captionFont } from "./kit/Captions";
 import { ThreeCanvas } from "@remotion/three";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
-import { applyLook, Captions, Soundtrack, Vignette, FlashCut, LightningFlash, DebugOverlay, applyCamera, shotClock, useAssetLibrary, type AssetLibrary } from "./kit";
+import { ShotTransition } from "blockrig/remotion";
+import { applyLook, Captions, Soundtrack, Vignette, LightningFlash, DebugOverlay, applyCamera, shotClock, useAssetLibrary, type AssetLibrary } from "./kit";
 import { applyHaze, HAZE, guardShot, rigSubject, heroAura, subjectLights } from "blockrig/video";
 import { ASSETS } from "./world/assets";
 import { createProbe, loadRapier } from "./kit/collide";
@@ -180,7 +181,7 @@ export const Video: React.FC<VideoProps> = ({ debug, roblox, collide, post, qual
       </ThreeCanvas>}
       <Lightning />
       <Vignette strength={0.45} />
-      <FlashCut timeline={T} shots={["s04"]} />
+      <ShotTransition timeline={T} cues={[{ to: "s04", kind: "flare", before: .06, after: .12, strength: .58 }]} />
       <Captions captions={T.CAPTIONS} layout={layout} />
       <Soundtrack timeline={T} />
       {debug ? <DebugOverlay timeline={T} /> : null}
