@@ -48,11 +48,14 @@ Every character needs: a body shape, drawn Shirt/Pants, hair or headwear, and on
 
 | Style | Wardrobe |
 |---|---|
+| `mika` | Flowy blonde hair, white fox ears, lilac sailor cardigan, berry ribbon and pleats |
 | `peach` | Pink twin tails, plaid and light denim |
 | `skater` | Tousled black hair and denim hoodie |
 | `pop` | Headphones and purple flames |
 | `midnight` | Long hair, black jacket and boots |
 | `ace` | Short hair, black shirt and chain |
+
+**Mika.** Open the `Mika` composition in Studio, or render portraits with `npm run stills -- --comp Mika 0 36 56 92`. Her `foxGirlHair`, `whiteFoxEars` and face accessories come from the Roblox manifest. Her matching school outfit is original classic clothing from `mikaUniform`. For the pout, run `npm run faces` to register AltiWyre's MS40 mouth. Without it the preview uses the embarrassed expression.
 
 Assign a style in `storyStyles` in `src/cast/characters.ts`, for example `{ sister: "peach", hero: "skater" }`. Unassigned roles keep the starter wardrobe.
 
@@ -66,7 +69,7 @@ Only for an explicitly requested alternate body, use `npm run bodies` with the f
 | sister | `sisterHair` | `sisterShirt`, `sisterPants` | girl |
 | neighbours 0–3 | `n0Hair` through `n3Hair` | matching `n0Shirt`, `n0Pants` etc. | alternating boy and girl |
 
-**Comic reactions.** [The reaction list](../assets/reactions.json) maps story names to Roblox accessories or Creator Store decals in [the manifest](../assets/manifest.json). Use `- faces: hero=gasp, sister=deadpan` in a shot. A decal replaces the visible accessories for that expression. A missing item uses the listed Roblox fallback, then neutral. A dynamic head uses its own FaceControls vocabulary. Keep the downloaded files in the ignored Roblox folder.
+**Comic reactions.** [The reaction list](../assets/reactions.json) maps story names to Roblox accessories or Creator Store decals in [the manifest](../assets/manifest.json). Use `- faces: hero=gasp, sister=deadpan` in a shot. A full-face decal replaces the visible accessories. A mouth decal may name a paired Roblox eye accessory in `eyes`, as in the `pout` reaction. A missing item uses the listed Roblox fallback, then neutral. A dynamic head uses its own FaceControls vocabulary. Keep the downloaded files in the ignored Roblox folder.
 
 **[AltiWyre's Face Pack](https://create.roblox.com/store/asset/6557969904/AltiWyres-Face-Pack)** is a Creator Store model. Its manifest key is `altiWyre`. Keep the model, index and texture images under the ignored `assets/roblox/` folder.
 
@@ -77,7 +80,7 @@ Only for an explicitly requested alternate body, use `npm run bodies` with the f
 
 The browser workflow still works without a key. Run `npm run roblox`, pick items from `assets/roblox/altiWyre/index.json` and repeat for their images. Both workflows prefer a Studio export at `assets/roblox/altiWyre.rbxm` or `assets/roblox/altiWyre.rbxmx` if present.
 
-Run `npm run stills -- --comp FaceBoard 6 7 8 9 10 11 12 13 14 15 16 17` to check the starter reactions on the hero (6–11) and sister (12–17). Resolve red missing labels before using a reaction in a shot.
+Run `npm run stills -- --comp FaceBoard 6 7 8 9 10 11 12 13 14 15 16 17 18 19` to check the starter reactions on the hero (6–12) and sister (13–19). Resolve red missing labels before using a reaction in a shot.
 
 Run `npm run stills -- --comp FaceBoard 0 1 2 3 4 5` with the downloaded cast. Compare the same head at the same scale across four expressions per frame. Frames 0–2 show the hero and 3–5 the sister. A shared face can work for related moods. For a visible change, choose two distinct sets or give the second beat a different pose. Keep the two leads' fringes above their eyes. Raise the starter hair slightly and turn off its cast shadow so both eyes stay visible. Use the open smile for the hero's grin. On the starter faces, lower the blush sticker onto the cheeks. Keep the sister's anger mark for the strongest reaction. In the denial close-up, move from `embarrassed` to `grin` as he says “not”.
 

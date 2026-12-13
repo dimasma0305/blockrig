@@ -60,7 +60,7 @@ type Lead = ReturnType<typeof buildCast>["hero"];
 
 function faceNote(lead: Lead, name: string, rb: RobloxCast) {
   if (lead.dynamic) return "FaceControls";
-  if (lead.face?.images?.[name]) return "Roblox decal";
+  if (lead.face?.images?.[name]) return lead.layeredDecals?.has(name) ? "Eyes + mouth" : "Roblox decal";
   const sets = lead.faceSets ?? {};
   const items = sets[name];
   if (!items?.length) return "Missing face";

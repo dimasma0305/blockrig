@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Mika.** The template adds a classic R15 character and a rooftop performance. The `pout` reaction pairs AltiWyre's mouth decal with a Roblox eye accessory. Full-face decals still hide other facial features when seeking between frames.
+
 - **Classic Roblox lineup.** All five template looks use the blocky R15 body. The BlockRig extra `optional: true` on body entries lets `fetchRoblox` reuse installed alternate bodies without requesting them during standard browser downloads.
 
 - **Body variety.** The template used one blocky silhouette for the cast. The opt-in BlockRig extra `robloxCli(["--open-cloud", "--bodies"])` now downloads R15 body bundles and keeps existing heads, faces and wardrobe. The template adds five selectable character styles and a BodyBoard turntable.

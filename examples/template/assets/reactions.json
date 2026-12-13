@@ -1,4 +1,9 @@
 {
+  "pout": {
+    "item": "altiWyre/133153328930281",
+    "eyes": "faceSharpEyes",
+    "fallback": "embarrassed"
+  },
   "toothy": {
     "item": "funGrin",
     "fallback": "grin"

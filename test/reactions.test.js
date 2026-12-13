@@ -13,7 +13,14 @@ const read = name => JSON.parse(fs.readFileSync(new URL(name, assets), "utf8"));
 
 test("blockrig docs accepts the template reaction names only with Roblox face or decal IDs", t => {
   const reactions = read("reactions.json"), manifest = read("manifest.json");
-  const ids = Object.values(reactions).map(({ item }) => manifest.roblox[item].assetId);
+  const ids = Object.values(reactions).map(({ item, eyes }) => {
+    const [base, texture] = item.split("/");
+    if (eyes) assert.equal(manifest.roblox[eyes].kind, "face");
+    if (!texture) return manifest.roblox[base].assetId;
+    assert.equal(manifest.roblox[base].kind, "decalPack");
+    assert.match(texture, /^[1-9]\d*$/);
+    return Number(texture);
+  });
   assert.equal(new Set(ids).size, ids.length);
   const cwd = fs.mkdtempSync(path.join(os.tmpdir(), "blockrig-reactions-"));
   t.after(() => fs.rmSync(cwd, { recursive: true, force: true }));
@@ -37,7 +44,7 @@ test("blockrig docs accepts the template reaction names only with Roblox face or
   assert.match(bad.stdout, /toothy.*Roblox face or decal/);
 });
 
-test("Roblox Head.face Decal never overlaps a face accessory after seeking backwards", () => {
+test("Roblox Head.face full-face Decal never overlaps a face accessory after seeking backwards", () => {
   const eyes = {}, sticker = {}, decal = {};
   const face = createFace({ images: { sideeye: {}, plotting: {} } });
   const lead = { face, decal, rig: { updateFace: () => face.update() },
@@ -51,4 +58,20 @@ test("Roblox Head.face Decal never overlaps a face accessory after seeking backw
   }
   showExpression(lead);
   assert.deepEqual([decal.visible, eyes.visible, sticker.visible], [false, true, false]);
+});
+
+test("Mika keeps the paired eyes only with her mouth decal, including out-of-order frames", () => {
+  const eyes = {}, blush = {}, smile = {}, decal = {};
+  const face = createFace({ images: { pout: {}, goofy: {} } });
+  const lead = { face, decal, rig: { updateFace: () => face.update() },
+    layeredDecals: new Set(["pout"]), faceSets: { pout: [eyes, blush], happy: [smile], neutral: [smile] } };
+  const sample = name => {
+    showExpression(lead, name);
+    return [decal.visible, eyes.visible, blush.visible, smile.visible];
+  };
+  assert.deepEqual(sample("pout"), [true, true, true, false]);
+  assert.deepEqual(sample("goofy"), [true, false, false, false]);
+  assert.deepEqual(sample("happy"), [false, false, false, true]);
+  assert.deepEqual(sample("pout"), [true, true, true, false]);
+  assert.equal(face.name, "pout");
 });

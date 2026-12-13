@@ -27,7 +27,9 @@ npm run make      # all of it (docs, voice if none, check, stills, collide) -> o
 npm run pack -- bundle:<id> <name>   # a whole Roblox pack by id (also user:<name>, outfit:<id>, asset:<id>)
 ```
 
-For [five character styles](docs/visuals.md#cast), use the classic Roblox body and wardrobe from `npm run roblox`, then preview with `npm run stills -- --comp BodyBoard`. Choose roles in `storyStyles` in `src/cast/characters.ts`.
+For a classic fox-eared schoolgirl, open the **Mika** composition or run `npm run stills -- --comp Mika 0 36 56 92`. Set `storyStyles` to `{ sister: "mika" }` in `src/cast/characters.ts` to cast her.
+
+For [five other character styles](docs/visuals.md#cast), use the classic Roblox body and wardrobe from `npm run roblox`, then preview with `npm run stills -- --comp BodyBoard`. Choose roles in `storyStyles` in `src/cast/characters.ts`.
 
 [AltiWyre's Face Pack](docs/visuals.md#cast) is registered as `altiWyre`. On Windows, run `npm run faces:setup` once to save a personal Open Cloud key and download the gallery. Run `npm run faces` to resume or update the cast after choosing expressions.
 

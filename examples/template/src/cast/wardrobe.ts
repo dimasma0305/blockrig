@@ -35,6 +35,77 @@ const text = (g: CanvasRenderingContext2D, s: string, x: number, y: number, size
   g.save(); g.font = font.replace("SIZE", String(size)); g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = colour; g.fillText(s, x, y); g.restore();
 };
 
+// Original matching pieces on Roblox's classic clothing layout.
+// https://create.roblox.com/docs/reference/engine/classes/Shirt#ShirtTemplate
+// https://create.roblox.com/docs/reference/engine/classes/Pants#PantsTemplate
+export function mikaUniform() {
+  const knit = "#b19ade", trim = "#493668", milk = "#fff5f3", ribbon = "#ee4773";
+  const shirt = sheet(g => {
+    for (const f of Object.values(T.Torso)) cloth(g, f, knit);
+    for (const f of SIDES) {
+      band(g, T.Torso[f], "#8972b9", .86, .95, true);
+      band(g, T.Torso[f], trim, .95, 1);
+      for (const limb of LIMBS) {
+        cloth(g, limb.U, knit);
+        const face = limb[f];
+        cloth(g, face, knit, 0, .84);
+        band(g, face, milk, .66, .84, true);
+        for (const y of [.69, .77]) band(g, face, trim, y, y + .023);
+      }
+    }
+    band(g, T.Torso.B, trim, 0, .32);
+    band(g, T.Torso.B, milk, .26, .28);
+    const [x,y,w] = T.Torso.F;
+    g.save(); g.translate(x+w/2,y);
+    function patch(fill: string, ...points: number[]) {
+      g.beginPath();
+      for (let j=0; j<points.length; j+=2) g.lineTo(points[j], points[j+1]);
+      g.closePath(); g.fillStyle=fill; g.fill();
+    }
+    seam(g,0,53,0,111,"#7864a2",2,[]);
+    for (const row of [76,94]) {
+      g.fillStyle=trim; g.beginPath(); g.arc(0,row,4,0,7); g.fill();
+      g.fillStyle="#ffdb82"; g.beginPath(); g.arc(0,row-1,2.6,0,7); g.fill();
+    }
+    patch(trim,-61,0, 61,0, 0,58);
+    patch(milk,-54,0,54,0,0,49);
+    patch(trim,-48,0,48,0,0,44);
+    patch(milk,-34,0,34,0,0,36);
+    for (let side=0; side<2; side++) {
+      g.scale(-1,1);
+      patch("#b12554",1,39,16,43,24,72,12,67,5,74);
+      patch(ribbon,2,39,14,43,19,66,11,62,7,66);
+      patch("#ad2451",0,36,30,25,33,47,29,56,0,46);
+      patch(ribbon,0,36,29,24,31,44,27,52,0,44);
+      patch("#ff9dbb",3,38,26,30,18,38);
+      patch("#ca3158",2,41,25,45,17,40);
+    }
+    patch("#ffca6e",0,29,10,40,0,51,-10,40);
+    patch("#fff6cb",0,33,6,40,0,47,-6,40);
+    g.restore();
+  });
+  const pants = sheet(g => {
+    for (const limb of LIMBS) {
+      cloth(g, limb.U, trim);
+      for (const face of SIDES) {
+        const rect = limb[face], [x,y,w,h] = rect;
+        cloth(g,rect,milk);
+        band(g,rect,"#b59ad8",.48,.51);
+        band(g,rect,"#b59ad8",.54,.55);
+        cloth(g,rect,trim,0,.44);
+        for (let i=0; i<w; i+=16) {
+          const pleat=g.createLinearGradient(x+i,y,x+i+16,y);
+          pleat.addColorStop(0,"#251e42"); pleat.addColorStop(.32,"#675186"); pleat.addColorStop(1,trim);
+          g.fillStyle=pleat; g.fillRect(x+i,y,16,h*.44);
+        }
+        band(g,rect,"#e6d1ff",.38,.395);
+      }
+    }
+    boots(g,"#3c264a",.83);
+  });
+  return { shirt, pants };
+}
+
 // ---- shirts ----
 export function hoodie(base: string, accent: string, logo = "{ }", seed = 1, back = "") {
   return sheet((g) => {
