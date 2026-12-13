@@ -2,7 +2,8 @@
 // Built once; update(state, time, focus) poses everything for one frame from the story state.
 import type { CascadeOptions } from "blockrig/video";
 import * as THREE from "three";
-import { domeMaterial, hologramMaterial, glyphAtlas, beam, burst, glow, tick } from "./vfx";
+import { vaultEffects } from "./Volley";
+import { domeMaterial, hologramMaterial, glow, tick } from "./vfx";
 import { STREET, LANES, BAKERY, SCHOOL, HERO_STREET, PX, VAULT, TERMINAL, KEYBOARD, BARRIER_Z } from "./layout";
 import { CSM } from "three/examples/jsm/csm/CSM.js";
 import { createCascades, lightShaft, beveledBox, keyBank, windowBlinds, streetTrim, vehiclePass, tileRelief, auditAssets, exposureMultiplier, wetSurface, rainCover, wetGlass, treeCanopy, treeWind, grassPatch, dustMotes, humanScale, Plan, rect, circle, rng } from "blockrig/video";
@@ -12,9 +13,9 @@ import { SHOPS, SKYSCRAPERS } from "./assets";
 export type WorldState = {
   keys: { key: number; depth: number; target: THREE.Vector3 }[];
   receipt: number; sql: number; schoolGlitch: number;
-  attackTime: number; hits: { p: THREE.Vector3; t: number }[]; alarm: number; flicker: number; shatter: number;
-  beams: { from: THREE.Vector3; to: THREE.Vector3; on: number; rainbow?: boolean; colour: string }[];
-  drones: number; dronesFall: number; sparks: { at: number; age: number }[]; vaultOpen: number; confetti: number;
+  attackTime: number; alarm: number; flicker: number; shatter: number;
+  sources: THREE.Vector3[];
+  drones: number; dronesFall: number; vaultOpen: number; reveal: number;
   heroRank: "last" | "one"; screen: number; screenReveal: number; streetSource: number;
 };
 
@@ -43,7 +44,7 @@ export function buildWorld(renderer: THREE.WebGLRenderer, scene: THREE.Scene, li
       grassRoots.push(new THREE.Vector3(x + radius*Math.cos(a), y, z + radius*Math.sin(a)));
     }
   }
-  const root = new THREE.Group(), r = rng(7), atlas = glyphAtlas();
+  const root = new THREE.Group(), r = rng(7);
   applyLook(renderer);
   const lighting = createLighting({ sky: false, shadowSize: 32, shadowMap: 2048 });
   root.add(lighting.root);
@@ -441,12 +442,7 @@ export function buildWorld(renderer: THREE.WebGLRenderer, scene: THREE.Scene, li
   // ---- drones, beams and bursts (moving: not colliders for npm run collide) ----
   const droneGeo = new THREE.BoxGeometry(0.9, 0.25, 0.9), droneMat = std("#1a1a22", { metalness: 0.7, roughness: 0.3 });
   const drones = Array.from({ length: 22 }, (_, i) => { const d = new THREE.Group(); d.add(new THREE.Mesh(droneGeo, droneMat)); const eye = glow(i % 2 ? "#ff2e88" : "#ff4d5e", 1.8, 0.9); d.add(eye); d.userData.noCollide = true; plaza.add(d); d.visible = false; return d; });
-  const beams = Array.from({ length: 5 }, (_, i) => { const b = beam(i === 4 ? "#ffffff" : "#ff2e88", i === 4 ? 0.45 : 0.22); plaza.add(b); b.visible = false; return b; });
-  const sparks = Array.from({ length: 6 }, (_, i) => { const s = burst(90, { origin: new THREE.Vector3(), speed: 9, life: 0.7, size: 0.5, colours: ["#ffffff", "#ff2e88", "#ffd60a"], seed: 100 + i, gravity: -14 }); plaza.add(s); return s; });
-  const shards = burst(700, { origin: new THREE.Vector3(0, 10, VAULT.z), speed: 18, life: 2.2, size: 0.9, colours: ["#19e3c4", "#7ff5ff", "#ffffff"], seed: 7, gravity: -9, spread: 0.6, up: 6 });
-  plaza.add(shards);
-  const confetti = burst(500, { origin: new THREE.Vector3(0, 4, VAULT.z + 7), speed: 12, life: 2.6, size: 1.4, colours: ["#39ff88", "#ffd60a", "#ff2e88", "#19e3c4"], seed: 9, gravity: -6, spread: 0.5, up: 8, atlas, birthSpread: 0.4 });
-  plaza.add(confetti);
+  const volley = vaultEffects(plaza);
 
   const spillA = new THREE.PointLight("#19e3c4", 40, 30, 1.6), spillB = new THREE.PointLight("#ff2e88", 40, 30, 1.6); root.add(spillA, spillB);
   const breeze = treeWind(crowns, { seed: 55 });
@@ -508,10 +504,6 @@ export function buildWorld(renderer: THREE.WebGLRenderer, scene: THREE.Scene, li
     const bs = s.heroRank; if (bs !== boardState) { boardState = bs; drawBoard(bs); }
     // dome
     const du = (dome.material as THREE.ShaderMaterial).uniforms;
-    // Ripples use world coordinates and the same elapsed seconds as the beam impacts.
-    // Each hit is timed relative to the shot clock used by tick().
-    s.hits.slice(-8).forEach((h, i) => du.uHit.value[i].set(h.p.x, h.p.y, h.p.z, time - (s.attackTime - h.t)));
-    for (let i = s.hits.length; i < 8; i++) du.uHit.value[i].w = -99;
     du.uAlarm.value = s.alarm; du.uFlicker.value = s.flicker; du.uShatter.value = s.shatter; dome.visible = s.shatter < 0.999; domeGlow.material.opacity = 0.25 * (1 - s.shatter);
     lights.forEach(({shaft,lamp},i) => {
       const sweep = time*.43 + i*1.6;
@@ -522,14 +514,16 @@ export function buildWorld(renderer: THREE.WebGLRenderer, scene: THREE.Scene, li
     drones.forEach((d, i) => {
       d.visible = s.drones > 0;
       if (!d.visible) return;
-      const a = (i / drones.length) * Math.PI * 2 + time * 0.6, rad = 38 - 12 * s.drones, y = 26 + 6 * Math.sin(time * 2 + i) - 10 * s.drones;
+      const a = (i / drones.length) * Math.PI * 2 + s.attackTime * 0.6, rad = 38 - 12 * s.drones, y = 26 + 6 * Math.sin(s.attackTime * 2 + i) - 10 * s.drones;
       const fall = s.dronesFall, fy = Math.max(0.3, y - fall * fall * 40);
       d.position.set(Math.cos(a) * rad, fy, VAULT.z + Math.sin(a) * rad * 0.7 + 8); d.rotation.set(fall * 2 * (i % 3), a, fall * (i % 2 ? 1 : -1));
     });
-    beams.forEach((b, i) => { const sp = s.beams[i]; b.visible = !!sp && sp.on > 0; if (!sp) return; b.userData.aim(sp.from.clone().sub(plaza.position), sp.to.clone().sub(plaza.position)); const u = (b.material as THREE.ShaderMaterial).uniforms; u.uOn.value = sp.on; u.uRainbow.value = sp.rainbow ? 1 : 0; u.uColor.value.set(sp.colour); });
-    sparks.forEach((sp, i) => { const e = s.sparks[i]; if (!e) { sp.userData.at(-1); return; } const h = s.hits[Math.min(s.hits.length - 1, e.at)]; if (h) sp.position.set(h.p.x - PX, h.p.y, h.p.z); sp.userData.at(e.age); });
-    shards.userData.at(s.shatter > 0 ? s.shatter * 2.2 : -1);
-    confetti.userData.at(s.confetti);
+    const contacts = volley(s.attackTime,s.sources,drones,s.reveal).slice(-8);
+    for (let i=0; i<8; i++) {
+      const h=contacts[i];
+      if (h) du.uHit.value[i].set(h.p.x,h.p.y,h.p.z,time-h.age);
+      else du.uHit.value[i].w=-99;
+    }
     // vault door, flag, terminal screen
     doorL.position.x = -1.3 - s.vaultOpen * 2.6; doorR.position.x = 1.3 + s.vaultOpen * 2.6; doorGlow.visible = s.vaultOpen < 0.05;
     flag.visible = s.vaultOpen > 0.2; flag.position.y = 4 + s.vaultOpen * 3; flag.scale.setScalar(0.4 + s.vaultOpen);

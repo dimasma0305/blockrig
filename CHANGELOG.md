@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Vault shield timing.** CTF beams changed direction independently of their ripples and the last volley had no contacts. `strikeTrack` ties each arrival to its beam, local light and `shockAt` wave. `particleBurst` adds world-sized GPU trails, `forkedBolt` lights the strike point and `shardFall` leaves fragments on the floor.
+
 - **CTF beat accents.** `poseEcho` samples actual earlier rigid poses without retaining previous frames. `post.impact()` adds an optional pass for tapered peripheral streaks, colour separation, contrast, an expanding ripple or heat distortion.
 
 - **CTF Street Walk timing.** `footfallTrack` fits smooth travel through selected footfall times and eases into the last planted pose. `accentTrack` drives a light or gust from timed hits without summing overlapping peaks.

@@ -6,6 +6,8 @@ Let tree crowns, their outer leaves and Kenney Nature Kit grass move in one bree
 
 Keep the facets on the trees and the blocky faces. Let sunlight through the green edges of the canopy and soften the shadow edge on exposed skin. Give plaza tiles a shallow bevel, rough grout and a broken wet highlight. Let the plaza shadows run cooler than the street while keeping the face warm.
 
+Let each packet reach a specific hex before the sparks, local light and ripple start. Follow the pink laptop volleys with a rainbow streak, then the drones. The two lightning forks descend to the active cell on the thunder cues. Keep the shock rings close to the shield. On the reveal, let the shell shed tumbling teal hexes that settle on the tiles and stay through the rank change. Leave rank labels off the shield during the attack and shatter so the green flag and reactions stay clear.
+
 Use Poly Haven denim normal and roughness maps on cloth in close-ups. Keep the original shirts and pants as the colour layer. Leave heads, hands and shoes smooth.
 
 Keep the rooftop standings readable as the camera descends. Give the player row a red band at last place and green for first. Plan uninterrupted pedestrian paths past the shops for the duration of each shot. On the approach, let a Kenney taxi travel away in the right lane past the school crossing. Park only on the left. Keep the road clear for Street Walk. Use fitted curb stones and inset grilles along the asphalt. The road kit lacks individual drain and curb parts for the existing street width. Size this BlockRig trim to the sidewalk step.

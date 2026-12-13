@@ -15,7 +15,7 @@ import { SoftShadows } from "@react-three/drei";
 import { useRobloxCast, type RobloxCast } from "./cast/roblox";
 import { T, weatherAt, daylightAt } from "./story";
 import { buildCast } from "./cast/characters";
-import { fabricFinish, contactShadows, localReflection, renderQuality, type RenderQuality } from "blockrig/video";
+import { forkedBolt, particleBurst, shockAt, fabricFinish, contactShadows, localReflection, renderQuality, type RenderQuality } from "blockrig/video";
 import { buildWorld } from "./world/World";
 import { perform } from "./direction/performance";
 import { cameraFor } from "./direction/camera";
@@ -76,14 +76,23 @@ function Scene({ lib, rb, rapier, post = true, quality }: { lib: AssetLibrary; r
   aura?.update(shot.aura == null || !cast.hero.rig.object.visible ? -1 : local - shot.aura, {
     position: cast.hero.rig.object.position, camera,
   });
-  const strike = local - (weatherAt(shot,p).lightning[0] ?? Infinity);
-  if (shot.id === "s04" && strike >= 0 && strike < .44) {
-    const point = world.heroHouse.door.clone();
-    point.y += 9;
-    point.project(camera);
-    fx?.impact({time:strike, center:[.5+.5*point.x,.5+.5*point.y],
-      ring:.74*(1-strike/.44), radius:1.37*strike, fringe:.25*(1-strike/.44)});
-  } else fx?.impact();
+  const thunder = useMemo(() => {
+    const point = world.heroHouse.door.clone().add(new THREE.Vector3(-4.9, 6.15, -2.7));
+    const arc = forkedBolt(point.clone().add(new THREE.Vector3(-1.7, 16, .9)), point,
+      { seed: 42, width: .06, intensity: 36 });
+    const sparks = particleBurst({ seed: 46, speed: 5, up: 1, size: .064, trail: .05,
+      life: .34, acceleration: new THREE.Vector3(0, -24, 0), colors: ["#ceeaff", "#fff8dc"] });
+    sparks.root.position.copy(point);
+    return { point, arc, sparks };
+  }, [world]);
+  useEffect(() => () => { thunder.arc.dispose(); thunder.sparks.dispose(); }, [thunder]);
+  const strikes = weatherAt(shot,p).lightning;
+  const latest = strikes.filter(t => t <= local + 1e-9).pop();
+  const age = shot.id === "s04" && latest !== undefined ? Math.max(0, local - latest) : -1;
+  thunder.arc.update(age);
+  thunder.sparks.update(age);
+  fx?.impact(latest === strikes[0] ? shockAt(camera, thunder.point, age,
+    { strength: .74, speed: 22, life: .44 }) : undefined);
   contacts.update();
   const wet = shot.location === "street" ? weatherAt(shot, p).wet : 0;
   useFrame(() => wetFloor.update(gl, camera, cast.all.map(q => q.rig.object), {
@@ -121,6 +130,8 @@ function Scene({ lib, rb, rapier, post = true, quality }: { lib: AssetLibrary; r
   if (probe) console.log("COLLIDE " + JSON.stringify({ frame, shot: shot.id, issues: probe.check(camera, cast.all, { captions: captionBand }).concat(frame === 0 ? assetIssues : []) }));
   return (
     <>
+      <primitive object={thunder.arc.root} />
+      <primitive object={thunder.sparks.root} />
       <primitive object={contacts.root} />
       <primitive object={wetFloor.mesh} />
       {aura && <primitive object={aura.root} />}

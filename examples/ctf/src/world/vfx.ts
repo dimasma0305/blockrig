@@ -1,7 +1,6 @@
 // Shaders and effects for the neon world. Every effect is a pure function of time (uniform uTime or values set
 // from the current frame), so Remotion can render any frame on its own.
 import * as THREE from "three";
-import { rng } from "blockrig/video";
 
 // ---- the firewall dome: hex grid + fresnel rim + scan band + impact ripples + shatter dissolve ----
 export function domeMaterial(colour = "#19e3c4") {
@@ -22,15 +21,17 @@ export function domeMaterial(colour = "#19e3c4") {
         vec2 cell = hexCell(sph); float e = hexEdge(sph);
         float edge = smoothstep(0.40, 0.47, e);
         float fres = pow(1.0 - abs(dot(normalize(vNormal), vView)), 2.5);
-        float scan = smoothstep(0.08, 0.0, abs(fract(d.y * 1.5 - uTime * 0.35) - 0.5) - 0.42);
+        float scan = 1.0 - smoothstep(0.0, 0.048, abs(fract(d.y * 1.5 - uTime * 0.35) - 0.5));
         float ripple = 0.0;
         for (int i = 0; i < 8; i++) { float age = uTime - uHit[i].w; if (age < 0.0 || age > 1.2) continue;
-          float dist = distance(vWorld, uHit[i].xyz); ripple += smoothstep(0.9, 0.0, abs(dist - age * 22.0)) * (1.0 - age / 1.2) + smoothstep(3.0, 0.0, dist) * (1.0 - age / 1.2) * 2.0; }
+          float dist = distance(vWorld, uHit[i].xyz); float ring = 1.0 - smoothstep(0.05, .60, abs(dist - age * 22.0));
+          float core = (1.0 - smoothstep(.15, 2.7, dist))*exp(-age*11.);
+          ripple = max(ripple, ring * (1.0 - smoothstep(.08,.59,age)) + core * 1.8); }
         float gone = step(rnd(cell), uShatter);
         if (gone > 0.5) discard;
         float cellGlow = 0.10 + 0.25 * rnd(cell + floor(uTime * 3.0)) * uFlicker;
         vec3 col = mix(uColor, vec3(1.0, 0.15, 0.3), uAlarm);
-        float a = edge * 0.55 + fres * 0.9 + scan * 0.25 + cellGlow * 0.4 + ripple * 1.2;
+        float a = edge * 0.55 + fres * 0.9 + scan * 0.25 + cellGlow * 0.4 + ripple * .97;
         gl_FragColor = vec4(col * a, a);
       }`,
   });
@@ -72,15 +73,15 @@ export function glyphAtlas() {
 export function beam(colour: string, radius = 0.25) {
   const mat = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-    uniforms: { uTime: { value: 0 }, uColor: { value: new THREE.Color(colour) }, uOn: { value: 0 }, uRainbow: { value: 0 } },
+    uniforms: { uTime: { value: 0 }, uColor: { value: new THREE.Color(colour) }, uOn: { value: 0 }, uTail: { value: 0 }, uRainbow: { value: 0 } },
     vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
-    fragmentShader: `uniform float uTime; uniform vec3 uColor; uniform float uOn; uniform float uRainbow; varying vec2 vUv;
+    fragmentShader: `uniform float uTime; uniform vec3 uColor; uniform float uOn; uniform float uTail; uniform float uRainbow; varying vec2 vUv;
       vec3 hsv(float h){ return clamp(abs(mod(h*6.0+vec3(0,4,2),6.0)-3.0)-1.0, 0.0, 1.0); }
       void main(){
-        float along = vUv.y; float dash = smoothstep(0.35, 0.0, abs(fract(along * 14.0 - uTime * 6.0) - 0.5));
+        float along = vUv.y; float dash = 1.0 - smoothstep(0.0, 0.35, abs(fract(along * 10.0 - uTime * 6.0) - 0.5));
         float core = 1.0 - abs(vUv.x - 0.5) * 2.0;
         vec3 col = mix(uColor, hsv(fract(along * 2.0 - uTime)), uRainbow);
-        float reach = step(along, uOn);
+        float reach = step(along, uOn)*smoothstep(uTail-.02,uTail+.02,along);
         float a = (0.45 * core + dash * 0.9) * reach;
         gl_FragColor = vec4(col * a * 1.6, a);
       }`,
@@ -90,39 +91,6 @@ export function beam(colour: string, radius = 0.25) {
   const up = new THREE.Vector3(0, 1, 0);
   mesh.userData.aim = (a: THREE.Vector3, b: THREE.Vector3) => { const d = b.clone().sub(a), len = d.length(); mesh.position.copy(a); mesh.quaternion.setFromUnitVectors(up, d.normalize()); mesh.scale.set(1, len, 1); };
   return mesh;
-}
-
-// ---- bursts: shader particles from (origin, velocity, birth) attributes; position = p0 + v t + g t^2 / 2 ----
-export function burst(count: number, o: { origin: THREE.Vector3; speed: number; spread?: number; up?: number; gravity?: number; life: number; size: number; colours: string[]; seed: number; atlas?: THREE.Texture; birthSpread?: number }) {
-  const r = rng(o.seed), pos = new Float32Array(count * 3), vel = new Float32Array(count * 3), birth = new Float32Array(count), col = new Float32Array(count * 3), glyph = new Float32Array(count);
-  const c = new THREE.Color();
-  for (let i = 0; i < count; i++) {
-    const th = r() * Math.PI * 2, ph = Math.acos(1 - 2 * r()) * (o.spread ?? 1), s = o.speed * (0.4 + r() * 0.8);
-    vel.set([Math.sin(ph) * Math.cos(th) * s, Math.cos(ph) * s + (o.up ?? 0), Math.sin(ph) * Math.sin(th) * s], i * 3);
-    pos.set([o.origin.x, o.origin.y, o.origin.z], i * 3); birth[i] = r() * (o.birthSpread ?? 0.15); glyph[i] = Math.floor(r() * 256);
-    c.set(o.colours[i % o.colours.length]); c.toArray(col, i * 3);
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute("position", new THREE.BufferAttribute(pos, 3)); g.setAttribute("aVel", new THREE.BufferAttribute(vel, 3)); g.setAttribute("aBirth", new THREE.BufferAttribute(birth, 1));
-  g.setAttribute("aColor", new THREE.BufferAttribute(col, 3)); g.setAttribute("aGlyph", new THREE.BufferAttribute(glyph, 1));
-  const mat = new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-    uniforms: { uAge: { value: -1 }, uLife: { value: o.life }, uGravity: { value: o.gravity ?? -9.8 }, uSize: { value: o.size }, uAtlas: { value: o.atlas ?? null }, uGlyphs: { value: o.atlas ? 1 : 0 } },
-    vertexShader: `attribute vec3 aVel; attribute float aBirth; attribute vec3 aColor; attribute float aGlyph; uniform float uAge; uniform float uLife; uniform float uGravity; uniform float uSize;
-      varying vec3 vColor; varying float vFade; varying float vGlyph;
-      void main(){ float t = uAge - aBirth; vFade = (t < 0.0 || t > uLife) ? 0.0 : 1.0 - t / uLife; t = max(t, 0.0);
-        vec3 p = position + aVel * t + vec3(0.0, 0.5 * uGravity * t * t, 0.0); vec4 mv = modelViewMatrix * vec4(p, 1.0);
-        gl_PointSize = uSize * (300.0 / -mv.z) * (0.6 + 0.4 * vFade); gl_Position = projectionMatrix * mv; vColor = aColor; vGlyph = aGlyph; }`,
-    fragmentShader: `uniform sampler2D uAtlas; uniform float uGlyphs; varying vec3 vColor; varying float vFade; varying float vGlyph;
-      void main(){ if (vFade <= 0.0) discard; vec2 c = gl_PointCoord - 0.5; float a;
-        if (uGlyphs > 0.5) { vec2 auv = (vec2(mod(vGlyph, 16.0), floor(vGlyph / 16.0)) + vec2(gl_PointCoord.x, gl_PointCoord.y)) / 16.0; auv.y = 1.0 - auv.y; a = texture2D(uAtlas, auv).r; }
-        else a = smoothstep(0.5, 0.0, length(c));
-        gl_FragColor = vec4(vColor * a * vFade * 1.5, a * vFade); }`,
-  });
-  const pts = new THREE.Points(g, mat); pts.frustumCulled = false;
-  pts.userData.at = (age: number) => { mat.uniforms.uAge.value = age; pts.visible = age >= 0 && age <= o.life + (o.birthSpread ?? 0.15); };
-  pts.userData.at(-1);
-  return pts;
 }
 
 // ---- soft glow sprite (fake bloom around neon sources) ----

@@ -15,6 +15,7 @@ import { buildCast } from "./cast/characters";
 import { stillwater } from "./world/Stillwater";
 import { poseEcho, fabricFinish, contactShadows, localReflection, renderQuality, type RenderQuality } from "blockrig/video";
 import { PX, STREET } from "./world/layout";
+import { shieldShock } from "./world/Volley";
 import { buildWorld } from "./world/World";
 import { perform } from "./direction/performance";
 import { gust, rimHit, impact, rush, echoHit } from "./direction/Finale";
@@ -106,7 +107,7 @@ function Scene({ lib, rapier, rb, post = true, quality }: { lib: AssetLibrary; r
   const streak = walk ? rush(local) : 0;
   fx?.impact(walk ? {
     time:local, center:[.5,.57], lines:.72*streak, fringe:.6*streak, contrast:.81*impact(local),
-  } : undefined);
+  } : shot.id === "s07" ? shieldShock(camera, local) : undefined);
   aura?.update(shot.aura == null || !cast.hero.rig.object.visible ? -1 : local - shot.aura, {
     position: cast.hero.rig.object.position, camera,
   });

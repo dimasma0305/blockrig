@@ -1,4 +1,5 @@
-import { approachProgress, HITS } from "./performance";
+import { HITS } from "../world/Volley";
+import { approachProgress } from "./performance";
 import { finaleCamera } from "./Finale";
 // One camera recipe per shot (position, look-at, lens, shake), eased over the shot. Targets follow the cast.
 import * as THREE from "three";
@@ -33,7 +34,7 @@ export function cameraFor(shot: Shot, p: number, local: number, cast: Cast, scre
         {t:.56, pos:V(PX+40,10,17), target:V(PX,9,-11), span:52},
         {t:1, pos:V(PX+33,13,13), target:V(PX,10,-11), span:46},
       ],p), local, {amount:.2,roll:.012,seed:7});
-      for (const [i,hit] of HITS.entries()) view = cameraKick(view,local-hit.t,{
+      for (const [i,hit] of HITS.entries()) view = cameraKick(view,local-hit.time,{
         amount:i===2 ? 1.45 : .55, roll:(i%2 ? -1 : 1)*(i===2 ? .036 : .013), duration:.21,
       });
       return whipPan(view,"out",shot.dur-local);

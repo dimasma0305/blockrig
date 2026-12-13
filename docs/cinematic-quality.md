@@ -147,7 +147,7 @@ The cinematic HQ render took 269.8 seconds (8.5 fps). Both the full `examples/ct
 
 Listening notes from the baseline (integrated loudness -16.9 LUFS, true peak -3.2 dBTP). Keep the pause before "last", the quiet screen reveal and the heartbeat before the first stride. The current short burst of clicks misses the new two-part hand rhythm. Drive individual key sounds from the press timeline.
 
-- [ ] GPU particles, shield impact illumination, distortion and heat, shockwaves, persistent debris, trails and branching lightning.
+- [x] GPU particles, shield impact illumination, distortion and heat, shockwaves, persistent debris, trails and branching lightning.
 - [x] Detect repeating beats in the music bed and distinguish gaps from measured attacks.
 - [x] Time footsteps, bass lighting, speed changes, tracking, selective motion and wind.
 - [x] Impact frames, afterimages, speed lines and chromatic accents.
@@ -180,6 +180,20 @@ Two short contrast accents and tapered edge streaks follow the first step and th
 All 367 tests passed twice with unchanged snapshots. Seven focused tests passed on r128. Regenerated the README images and discarded unrelated IK raster noise (68 dB PSNR). Both projects passed type checks, the template opening and lightning stills, CTF story checks and 144 template and 382 CTF staging samples. The first encode failed to start FFmpeg. Repeating with its bin directory first on the process path rendered s15 in 42.1 seconds and completed in 55 seconds.
 
 `ctf-echo.mp4` retains all 1,834 preceding video packets from the rhythm cut. The full export and `ctf-echo-comparison.mp4` retain the approved rain audio packets. Listened from the heartbeat through the return. Median finale luma stayed at 58/255 and frame QA passed. See `ctf-echo-qa.json`, `echo-review.jpg` and the 456-frame side-by-side extract `echo-ending.mp4` in `examples/ctf/out`. The extract has re-encoded sound.
+
+### Vault contacts and the reveal
+
+The old beams picked a different target every 0.4 seconds while ripples ran on a separate timer that stopped at 1.9 seconds. `strikeTrack` now samples each visible segment, impact and release from one arrival time. The endpoint is shared by the shell shader, short-lived point lights, GPU sparks and occasional lens distortion. `shockAt` projects the wave in the active lens. Only four of the fifteen contacts bend the image. Two `forkedBolt` branches descend on the thunder cues. The template attaches its two flashes and sparks to a fixed point outside the house. The initial preview showed an occluded bolt so the contact was moved out in front of the eave.
+
+Sampled the compiled CTF schedule over the 193 frames of s07 using the measured story timeline. All fifteen contacts lie on the 24-stud dome. At most three active paths, seven recent hits and two simultaneous light pulses fit the allocated slots. The .5 and 1.6 second thunder cues land on frames 883 and 949. Fixed numerical roundoff that put some exact hits one frame late. Cues between frames wait at most 13.34 ms in this sequence. See `out/strike-timing.json`.
+
+`particleBurst` uses instanced world-sized quads for sparks, velocity trails and glyphs. `shardFall` leaves 162 hexagons on the tiles through the following shot. They sample authored positions on the shell and settle on a flat plane. They do not simulate collisions with the cast or match each disappearing cell one for one. The lens wave samples the image and can bend intervening objects. The spatial ripple stays on the mesh. The first preview also showed a cut-off rank tag during the attack and overlapping ranks during the reveal. Both shots now leave the geometry clear. The hero's winning tag still appears in s13.
+
+Both runs of all 372 tests passed without snapshot changes. Twelve focused tests passed on Three r128. Regenerated the screenshots and excluded unrelated IK noise (68 dB PSNR). Type checks passed. Reviewed the template opening and both strikes, the CTF debug frames and initial samples of 57 attack and 31 reveal frames. Staging passed on 144 template and 382 CTF frames. Story checks passed. The sustained bright wash on most of the dome was narrowed to a scan line. The biggest median luma change was 51 to 45 on the screen insert. The code and green outline remain visible.
+
+The cinematic HQ pass drew 1,106 frames across s05–s13 in 154.5 seconds on the RTX 4060 Laptop. Frame QA passed over the 2,290-frame export. Compared packet hashes with the echo cut. All video before and after the plaza is unchanged and the audio matches the rain baseline. See `out/ctf-strike.mp4`, `out/ctf-strike-comparison.mp4`, `out/ctf-strike-qa.json` and `out/strike-review.jpg` under CTF. Reviewed the 460-frame comparison extract `out/strike-highlights.mp4` including its audio. Re-encoding that extract leaves the full exports untouched.
+
+The attack narration still has a 251 ms inserted silence splitting “actual”. An isolated listening comparison in `out/pause-experiment.wav` moves this break between sentences while keeping the duration. Check the caption and voice alignment in the next pass.
 
 ## 5. Verification and performance
 

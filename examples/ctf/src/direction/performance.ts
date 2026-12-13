@@ -44,13 +44,10 @@ const handTracks = (["Left", "Right"] as const).map((side, i) => {
 });
 
 export function emptyState(): WorldState {
-  return { keys: [], attackTime: 0, receipt: 0, sql: 0, schoolGlitch: 0, hits: [], alarm: 0, flicker: 0, shatter: 0, beams: [], drones: 0, dronesFall: 0, sparks: [], vaultOpen: 0, confetti: -1, heroRank: "last", screen: 0, screenReveal: 0, streetSource: 0 };
+  return { keys: [], attackTime: -1, receipt: 0, sql: 0, schoolGlitch: 0, alarm: 0, flicker: 0, shatter: 0, sources: [], drones: 0, dronesFall: 0, vaultOpen: 0, reveal: -1, heroRank: "last", screen: 0, screenReveal: 0, streetSource: 0 };
 }
 
-// the attack on the dome (shot s07 onwards): hit points on the dome surface, at fixed times
-function domePoint(az: number, el: number) { return new THREE.Vector3(PX + Math.sin(az) * Math.cos(el) * VAULT.radius, Math.sin(el) * VAULT.radius, VAULT.z + Math.cos(az) * Math.cos(el) * VAULT.radius); }
 export const approachProgress = (p: number) => travelProgress(speedRamp(p, [{at:.43,width:.18,speed:.59}]));
-export const HITS = [0.15, 0.32, 0.5, 0.7, 0.9, 1.1, 1.3, 1.5, 1.7, 1.9].map((t, i) => ({ t, p: domePoint(-0.7 + (i % 5) * 0.35, 0.35 + (i % 3) * 0.18) }));
 
 export function perform(shot: Shot, local: number, p: number, time: number, cast: Cast): { state: WorldState; focus: THREE.Vector3 } {
   const s = emptyState(), { hero, baker, kids, pros, crowd, all } = cast;
@@ -205,18 +202,12 @@ export function perform(shot: Shot, local: number, p: number, time: number, cast
   if (id === "s06") { place(hero, PX + 9, BARRIER_Z + 3, PI); play(hero, [{ clip: C.idle }], time, "neutral"); focus.set(PX, 3, BARRIER_Z - 5); }
   if (id === "s07" || id === "s08") {
     const t7 = id === "s07" ? local : at("s07").dur + local, d7 = at("s07").dur;
-    // laptops fire at the dome: one beam per pro, the rainbow table from the third, then the botnet
-    pros.forEach((q, i) => {
-      if (!q.laptop) return;
-      q.rig.object.updateMatrixWorld(true);
-      const from = q.laptop.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, 0.3, 0));
-      const target = HITS[(i * 2 + Math.floor(t7 / 0.4)) % HITS.length].p;
-      const rainbow = i === 2 && t7 > d7 * 0.35;
-      s.beams.push({ from, to: target, on: id === "s08" ? Math.max(0, 1 - local * 3) : clamp01((t7 - i * 0.08) / 0.25), rainbow, colour: rainbow ? "#ffffff" : "#ff2e88" });
-    });
+    // Sources follow the screens right up to the last release.
     s.attackTime = t7;
-    s.hits = HITS.filter((h) => h.t <= t7);
-    s.sparks = s.hits.slice(-6).map((h, i) => ({ at: s.hits.indexOf(h), age: t7 - h.t })).filter((e) => e.age < 0.8);
+    s.sources = pros.map(q => {
+      q.rig.object.updateMatrixWorld(true);
+      return q.laptop!.getWorldPosition(new THREE.Vector3()).add(V(0,.3,0));
+    });
     s.drones = clamp01((t7 - d7 * 0.62) / 0.4); s.dronesFall = id === "s08" ? easeOut(clamp01(local / 0.8)) : 0;
     s.flicker = id === "s08" ? 1 : 0.5; s.alarm = id === "s07" ? 0.35 + 0.35 * Math.sin(t7 * 14) : Math.max(0, 0.5 - local);
     place(hero, PX + 9, BARRIER_Z + 3, PI); play(hero, [{ clip: C.lookUp }], time, "neutral");
@@ -257,7 +248,7 @@ export function perform(shot: Shot, local: number, p: number, time: number, cast
   }
   if (id === "s12" || id === "s13") {
     const t12 = id === "s12" ? local : at("s12").dur + local;
-    s.shatter = clamp01(t12 / 1.1); s.vaultOpen = easeInOut(clamp01((t12 - 0.3) / 0.9)); s.confetti = t12 - 0.35;
+    s.shatter = clamp01(t12 / 1.1); s.vaultOpen = easeInOut(clamp01((t12 - 0.3) / 0.9)); s.reveal = t12;
     s.screen = 1; s.screenReveal = 1;
     place(hero, TERMINAL.x - 1.5, TERMINAL.z + 2.2, PI * 0.15);
     if (id === "s12") play(hero, [{ clip: C.idle }, { clip: C.cheer, at: 0.16, fade: 0.2 }], local, "laugh");
@@ -272,7 +263,7 @@ export function perform(shot: Shot, local: number, p: number, time: number, cast
   for (const q of all) {
     if (!q.rig.object.visible) continue;
     // Let the skyline and the dome read clearly above the crowd in the plaza wides.
-    if (!street && (crowd.includes(q) || id === "s08" || id === "s09")) continue;
+    if (!street && (crowd.includes(q) || ["s07", "s08", "s09", "s12"].includes(id))) continue;
     if (id === "s14" && shot.dur - local < 0.54) continue;
     if (id === "s15" || (q === hero && id === "s10")) continue; // tight over-shoulder insert
     const won = q === hero && s.heroRank === "one";

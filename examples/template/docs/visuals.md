@@ -24,7 +24,7 @@ Retain the Kenney Road Kit crossing. A Kenney taxi drives along the open lane be
 
 ## Palette and grade
 
-Let the first thunderclap send a faint lens ripple through the wide shot. Anchor the distortion above the house. Keep the characters readable, and clear the lens before the next line.
+Keep the forked lightning and its falling sparks fixed at the edge of the house for both strikes. Let the first thunderclap send a faint lens ripple through the wide shot. Anchor the distortion above the house. Keep the characters readable, and clear the lens before the next line.
 
 - Bright, saturated Roblox colours by day; cool blue-grey in storms; warm orange at golden hour.
 - Use the ACES post pass. In the bedroom, pull focus from the sister to the hero as he reacts.

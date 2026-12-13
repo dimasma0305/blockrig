@@ -509,6 +509,28 @@ export function solidBoxes(roots: THREE.Object3D[], o?: { center?: THREE.Vector3
 export function segmentHits(boxes: SolidBox[], a: THREE.Vector3, b: THREE.Vector3, ignore?: Set<THREE.Object3D> | null, near?: number, far?: number): SolidBox | null;
 /** A walking path from `from` to `to` around tables, chairs and walls (A* on a floor grid, straightened). */
 export function walkPath(from: THREE.Vector3, to: THREE.Vector3, o?: { obstacles?: THREE.Object3D[]; boxes?: SolidBox[]; radius?: number; cell?: number; margin?: number; low?: number; high?: number; ignore?: THREE.Object3D[] }): THREE.Vector3[];
+/** BlockRig extra. Sort by arrival time. Head and tail are path fractions. */
+export function strikeTrack<E extends {time: number}>(events: readonly E[], opts?: {travel?: number; tail?: number; life?: number}):
+  (seconds: number) => {index: number; event: E; age: number; head: number; tail: number}[];
+/** BlockRig extra. World contact to post.impact() parameters. */
+export function shockAt(camera: THREE.PerspectiveCamera | THREE.OrthographicCamera, point: THREE.Vector3, age: number,
+  opts?: {speed?: number; life?: number; strength?: number}): {time: number; center: [number,number]; radius: number; ring: number; heat: number} | undefined;
+interface TimedEffect<M extends THREE.Mesh> {root: M; update(seconds: number): void; dispose(): void}
+/** BlockRig extra. Fixed endpoints in parent space, update with strike age. */
+export function forkedBolt(from: THREE.Vector3, to: THREE.Vector3, opts?: {
+  segments?: number; branches?: number; seed?: number; width?: number; color?: THREE.ColorRepresentation;
+  intensity?: number; range?: number;
+}): TimedEffect<THREE.InstancedMesh>;
+/** BlockRig extra. World-sized GPU particles with optional trail in seconds. */
+export function particleBurst(opts?: {
+  count?: number; seed?: number; speed?: number; up?: number; spread?: number; delay?: number;
+  life?: number; size?: number; trail?: number; colors?: readonly THREE.ColorRepresentation[];
+  atlas?: THREE.Texture; acceleration?: THREE.Vector3;
+}): TimedEffect<THREE.Mesh>;
+/** BlockRig extra. Authored fragment releases and a flat landing surface. */
+export function shardFall(chips: readonly {time: number; position: THREE.Vector3; velocity: THREE.Vector3}[], opts?: {
+  seed?: number; gravity?: number; ground?: number; thickness?: number; radius?: number; color?: THREE.ColorRepresentation;
+}): TimedEffect<THREE.InstancedMesh>;
 /** BlockRig extra. Sample rigid poses at earlier times and restore the present with the supplied callback. */
 export function poseEcho(source: THREE.Object3D, opts?: {spacing?: number; depthBias?: number; colors?: readonly THREE.ColorRepresentation[]}): {
   root: THREE.Group;
