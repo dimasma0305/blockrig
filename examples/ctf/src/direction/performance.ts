@@ -5,7 +5,7 @@ import { robloxLayer } from "blockrig/roblox";
 import type { Cast, Person } from "../cast/characters";
 import type { Shot } from "../kit";
 import type { WorldState } from "../world/World";
-import { finalePerformance } from "./Finale";
+import { finalePerformance, streetWalk as winnerTravel, gust, RETURN } from "./Finale";
 import { laneStart, createKeyTrack, reachHand, actingBeat, seedOf, poseAt, groundRig, FEET, type Layer, lookAt, talkBeats, placeTag, useDevice, walkAlong, V, smooth } from "blockrig/video";
 import * as C from "../cast/clips";
 import { clamp01, easeInOut, easeOut, speedRamp, travelProgress } from "blockrig/video";
@@ -64,7 +64,7 @@ export function perform(shot: Shot, local: number, p: number, time: number, cast
     const gait = layers.find(l => l.timePosition !== undefined && (l.clip === C.steps.clip || l.clip === C.jog.clip));
     const cycles = gait && gait.timePosition! / gait.clip.length;
     for (const update of q.loose ?? []) update(clock, {
-      cycles, wind: street ? .14 : .4, cue: beat.cue == null ? undefined : shot.start + beat.cue,
+      cycles, wind: street ? .14 + (id === "s15" && shot.location === "street" ? .86*gust(local) : 0) : .4, cue: beat.cue == null ? undefined : shot.start + beat.cue,
     });
     actingBeat(q.rig, local, { seed: seedOf(q.name), clock, breath: .72, ...beat });
   }
@@ -139,7 +139,8 @@ export function perform(shot: Shot, local: number, p: number, time: number, cast
     const take = finalePerformance(cast, shot.location ?? 'moon', b);
     const z = take.distance + (streetWalk ? 6 : 0);
     place(hero, 0, z, 0);
-    play(hero, take.layers, local, streetWalk && b > 8.05 ? "smug" : "determined");
+    play(hero, take.layers, local, streetWalk && local >= RETURN ? "smug" : "determined",
+      streetWalk ? { cue: RETURN, reaction:.2 } : {});
     take.finish();
     if (streetWalk) C.steps.plant(hero.rig, take.distance, { ground: .025, sway: .12 });
     else groundRig(hero.rig, 0, FEET);
@@ -148,7 +149,8 @@ export function perform(shot: Shot, local: number, p: number, time: number, cast
     if (streetWalk) crowd.forEach((c, i) => {
       const side = i % 2 ? 1 : -1, row = Math.floor(i/2), at = -2 + row*4.7;
       place(c, side*4.6, at, -side*1.26);
-      const cue = (at - 6) / (.37 * WIN_BPM / 60 * C.steps.stride(hero.rig)) - .55 + (i % 3) * .09;
+      const arrival = winnerTravel.timeAt((at - 6) / C.steps.stride(hero.rig));
+      const cue = arrival - .55 + (i % 3) * .09;
       play(c, [{clip:C.idle, at: -i*.17}], local, local < cue ? "neutral" : "shocked", {
         cue, reaction: .52, target: V(0,4.3,z), attention: .64 + .06 * (i % 4),
       });

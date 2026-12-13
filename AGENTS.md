@@ -105,6 +105,7 @@ Keep this table current. **Parity** means it behaves like Roblox. **Approximatio
 | BasePart.CastShadow, Lighting.EnvironmentDiffuseScale / EnvironmentSpecularScale, Atmosphere, SpotLight | `contactShadows`, `createLighting().update({bounce})`, `localReflection` and `lightShaft` approximate additional light transport. | Extra |
 | `Lighting.ExposureCompensation` | `exposureMultiplier()` converts stops to linear light | Parity for multiplier and range |
 | `Model:GetBoundingBox()`, `BasePart.CastShadow` | `auditAssets()` checks static models in their local axes, using art direction ranges in metres | **Extra**. Bounds use visible geometry and include instances |
+| Musical foot plants | `footfallTrack()`, `accentTrack()` | **Extra**. Move by half a gait cycle between successive contact times |
 | `AudioAnalyzer.RmsLevel` | `detectBeats()` | **Extra**. Offline analysis of a mono recording at a steady tempo, using attacks in three bands |
 | Precipitation impacts and wet surfaces | `rainCover()`, `wetGlass()`, `localReflection` puddles | **Extra**. Height queries against horizontal faces, local glass beads and world-space pools |
 | `Workspace.GlobalWind` | `treeWind()`, `windMotion()`, `leafSpray()`, `grassPatch()`, `driftCloud()`, `dustMotes()` | **Extra**. Horizontal wind in world space, supplied as a Vector3. Motion approximates grass and cloud response and extends it to model foliage |

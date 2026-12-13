@@ -1,13 +1,19 @@
 // What every character does in every shot: where they stand, which clips play, their face. Pure function of
 // (shot, local time): call it every frame. Unused characters are hidden. Follow docs/story.md "action" notes.
 import * as THREE from "three";
-import { actingBeat, seedOf, travelProgress, poseAt, groundRig, FEET, ON_SEAT, type Layer } from "blockrig/video";
+import { actingBeat, seedOf, footfallTrack, poseAt, groundRig, FEET, ON_SEAT, type Layer } from "blockrig/video";
 import type { Shot } from "../kit";
+import { SHOTS } from "../story";
 import * as C from "../cast/clips";
 import type { Cast, Person } from "../cast/characters";
 import { LOCATIONS, type World } from "../world/World";
 
 const PI = Math.PI;
+// The opening bed measures 94 BPM. Leave spare contacts after the cut
+// so the walk carries through it at speed even when the voice is retimed.
+const halfBeat = 30/94;
+const contacts = 3 + Math.ceil((SHOTS.find(s => s.id === "s01")?.dur ?? 0) / halfBeat);
+const openingWalk = footfallTrack(Array.from({ length: contacts }, (_,i) => i*halfBeat), { movingStart:true });
 export function place(p: Person, x: number, z: number, rotY: number, y = 0) { p.rig.object.visible = true; p.rig.object.position.set(x, y, z); p.rig.object.rotation.set(0, rotY, 0); }
 /** Pose a person from clip layers at local time t, set the face, and stand them on the ground (or seat them). */
 export function act(p: Person, layers: Layer[], t: number, face: string | undefined, ground = 0, contacts = FEET, beat: Parameters<typeof actingBeat>[2] = {}) {
@@ -41,7 +47,7 @@ export function perform(shot: Shot, local: number, p: number, cast: Cast, world:
 
   switch (shot.id) {
     case "s01": { // hero walks down the sunny sidewalk with the dog; neighbours chat
-      const distance = travelProgress(p, { start: .08, stop: 0 }) * shot.dur * 6.5, z = lawn.z - 40 + distance;
+      const distance = openingWalk(local) * C.steps.stride(hero.rig), z = lawn.z - 40 + distance;
       place(hero, sidewalkX, z, 0); act(hero, [C.steps.layer(hero.rig, distance)], local, faceOf(shot, "hero"), world.sidewalkY);
       C.steps.plant(hero.rig, distance, { ground: world.sidewalkY });
       world.dog.visible = true; world.dog.position.set(sidewalkX + 2.2, world.sidewalkY, z + 1.5); world.dog.rotation.y = 0; world.lib.pose(world.dog, "Walk", local);

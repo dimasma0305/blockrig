@@ -1,11 +1,23 @@
-import { orbitPath, smooth, V } from "blockrig/video";
+import { accentTrack, footfallTrack, fovPunch, impactShake, orbitPath, smooth, speedRamp, V } from "blockrig/video";
 import type { Cast } from "../cast/characters";
 import { steps } from "../cast/clips";
+import { WIN_BPM } from "../story";
 
-// Keep the pace tied to the distance of the planted foot. The approach takes five steps,
-// braking at the last contact. The street version walks through the lens instead.
+// Shot-local seconds. The mix has its own added hits at the cut and beats 4 and 8.
+// Use detected attacks in the recording between them, with passing steps on subdivisions.
+const period = 60/WIN_BPM;
+export const RETURN = 8*period;
+export const contacts = [0, .665, 1.51, 4*period, 2.865, 3.675, RETURN, 5.015, 5.84, 6.645, 7.195];
+export const streetWalk = footfallTrack(contacts, {movingStart:true});
+export const rimHit = accentTrack([
+  {time:0, strength:.61}, {time:contacts[3], strength:.35}, {time:RETURN},
+  {time:contacts[7], strength:.35}, {time:contacts[10], strength:.53},
+], {attack:.046, release:.32});
+export const gust = accentTrack([{time:0,strength:.52},{time:RETURN}], {attack:.16, release:1.15});
+
+// Moon and Eclipse retain their own timing.
 export function strides(b: number, location: string) {
-  if (location === "street") return b * .37;
+  if (location === "street") return streetWalk(b * period);
   if (location === "eclipse") return 0;
   if (b < 6) return b / 3;
   const t = Math.min(1, (b - 6) / 3);
@@ -45,13 +57,17 @@ export function finalePerformance(cast: Cast, location: string, b: number) {
     finish() {
       // Hold the lower body in a staggered stance, then let the shoulders and eyes follow.
       const swing = Math.cos(cycles * 2 * Math.PI), breathe = Math.sin(b*1.63);
-      const rise = smooth((b-7.74)/.65);
+      const settle = street ? smooth((b*period-6.82)/.57) : 0;
+      const rise = street ? smooth((b-7.69)/.62) : smooth((b-7.74)/.65);
       rig.nudgeJoint("UpperTorso", .084 + .014*breathe, -.25*stop + .05*swing, -.05*stop);
       rig.nudgeJoint("Neck", -.18 - .22*smooth((b-5.65)/1.66) + .36*rise + .027*breathe,
         street ? -.39*smooth((b-5)/2)+.55*smooth((b-7.7)/1.6) : .19*stop - .06*swing, .045);
       if (street) {
         // Shoulder roll trails the pelvis by a fraction of a beat.
-        rig.nudgeJoint("UpperTorso", 0, 0, -.046 * Math.sin(cycles * 2 * Math.PI - .48));
+        rig.nudgeJoint("UpperTorso", .042*settle, -.16*settle,
+          -.046 * Math.sin(cycles * 2 * Math.PI - .48) - .055*settle);
+        // The chin dips during the pause and recovers before the low pullback.
+        rig.nudgeJoint("Neck", -.089*smooth((b-6.85)/.77)*(1-rise) + .032*settle, .065*settle, -.042*rise);
       }
       for(const s of [-1,1]) {
         const limb = s > 0 ? "Right" : "Left";
@@ -63,7 +79,8 @@ export function finalePerformance(cast: Cast, location: string, b: number) {
         rig.nudgeJoint(limb+"UpperLeg", stop*(s*.13+.065), -s*.09*stop, s*.13*stop);
         rig.nudgeJoint(limb+"LowerLeg", -stop*(.12 + (s>0 ? .12 : 0)));
         rig.nudgeJoint(limb+"Foot", stop*(.05-s*.09) - .29*float, 0, -s*.11*stop);
-        rig.nudgeJoint(limb+"UpperArm", -.16*s*swing*(street ? 1 : 1-smooth((cross+.75)/.5)), 0, 0);
+        rig.nudgeJoint(limb+"UpperArm", -.16*s*swing*(street ? 1-settle : 1-smooth((cross+.75)/.5)), 0, 0);
+        if (settle) rig.nudgeJoint(limb+"UpperArm", .32*s*settle, 0, -.047*s*settle);
       }
     },
   };
@@ -81,10 +98,11 @@ const streetTrack = [
   {t:0, angle:.34, radius:8.1, height:.67, aim:2.66, fov:54, roll:.065},
   {t:2.4, angle:.11, radius:10.5, height:1.34, aim:2.83, fov:47, roll:.025},
   {t:5.8, angle:-.21, radius:7.45, height:2.05, aim:3.46, fov:47, roll:-.028},
-  {t:7.8, angle:-.46, radius:5.1, height:3.66, aim:4.13, fov:40, roll:-.046},
-  {t:9, angle:-.23, radius:7.88, height:.8, aim:2.8, fov:52, roll:-.018},
-  {t:11.7, angle:.14, radius:9.3, height:.71, aim:2.66, fov:43, roll:.015},
-  {t:14, angle:.24, radius:7.4, height:1.72, aim:3.5, fov:47, roll:.03},
+  {t:7.82, angle:-.46, radius:5.02, height:3.59, aim:4.14, fov:40, roll:-.046},
+  {t:9.24, angle:-.23, radius:8.65, height:.72, aim:2.79, fov:52, roll:-.018},
+  {t:11.7, angle:.14, radius:9.67, height:.71, aim:2.66, fov:46, roll:.015},
+  {t:13.3, angle:.24, radius:9.46, height:.84, aim:2.71, fov:48, roll:.024},
+  {t:14, angle:.25, radius:9.35, height:.89, aim:2.74, fov:48, roll:.023},
 ];
 const ascent = [
   {t:0, angle:2.9, radius:9.8, height:1.3, aim:2.93, fov:45, roll:.14},
@@ -114,7 +132,14 @@ const wings = [
 export function finaleCamera(cast: Cast, location: string, b: number) {
   const {rig} = cast.hero, flying = location === "eclipse";
   const root = V(0, flying ? rig.object.position.y : 0, rig.object.position.z);
-  if (location === "street") return orbitPath(root, streetTrack, b);
+  if (location === "street") {
+    // Linger on the dip. Retiming just the lens keeps travel locked to the soles.
+    const t = b<=6 || b>=10 ? b : 6+4*speedRamp((b-6)/4,[{at:.5,width:.23,speed:.54}]);
+    const view = orbitPath(root, streetTrack, t);
+    view.fov += fovPunch(b*period, RETURN, {amount:2.6,decay:.23});
+    view.shake = impactShake(b*period, RETURN, {amount:.038,decay:.24});
+    return view;
+  }
   if (b < 6) return orbitPath(root, flying ? ascent : walk, b);
   if (b < 8) return orbitPath(rig.jointPosition("Neck").add(V(0,.53,0)), stare, b);
   return orbitPath(root, flying ? wings : stance, b);

@@ -206,8 +206,8 @@ size: 1080x1920
 
 ### s15 · street
 
-- action: the winner walks slowly between two lines of spectators, glances aside and smirks on the bass hit
-- camera: track backwards in one low shot, move in for the glance and drop back down as the winner strides forward
+- action: the winner strides slowly through two rows of spectators who turn in sequence. He dips his chin in the hush, lifts it with a smirk on the bass hit and plants the last step
+- camera: track backwards in one low shot, ease in for the glance, drop low on the returning bass and settle on the planted pose
 - faces: hero=smug
 - weather: clear
 - time: day

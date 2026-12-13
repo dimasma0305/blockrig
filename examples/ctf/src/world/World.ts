@@ -463,15 +463,17 @@ export function buildWorld(renderer: THREE.WebGLRenderer, scene: THREE.Scene, li
   const weather = createWeather({ cover, area: 72, drops: 22500, splashes: 9200, ground: tiles.position.y });
   weather.root.userData.noCollide = true; root.add(weather.root);
 
-  function update(s: WorldState, time: number, focus: THREE.Vector3, env: { weather: Weather; daylight: Daylight; storm: boolean; local: number; traffic?: number; rigs: readonly import("blockrig").Rig[]; camera: THREE.Camera; people: THREE.Object3D[] }) {
+  function update(s: WorldState, time: number, focus: THREE.Vector3, env: { weather: Weather; daylight: Daylight; storm: boolean; local: number; traffic?: number; gust?: number; rigs: readonly import("blockrig").Rig[]; camera: THREE.Camera; people: THREE.Object3D[] }) {
     drive(env.traffic ?? -1);
     tick(root, time);
     windows.forEach((blind, i) => blind.set(.45 + .32 * Math.sin(1.55 * time + i * 1.73)));
     const { storm, daylight } = env;
     const w = env.weather;
-    wind.set(3 + 16*w.wind, 0, -1.3);
+    wind.set(3 + 16*w.wind + 10*(env.gust ?? 0), 0, -1.3);
     breeze.update(time, wind);
     verge.update(time, wind);
+    // Instantaneous gusts flex foliage. Dust drifts with the prevailing wind.
+    wind.x = 3 + 16*w.wind;
     dust.update(env.local, wind, storm || w.rain || w.snow ? 0 : .42);
     scene.backgroundRotation.y = env.local * (storm ? .005 : .002);
     wetTiles(w.wet);

@@ -149,8 +149,9 @@ Listening notes from the baseline (integrated loudness -16.9 LUFS, true peak -3.
 
 - [ ] GPU particles, shield impact illumination, distortion and heat, shockwaves, persistent debris, trails and branching lightning.
 - [x] Detect repeating beats in the music bed and distinguish gaps from measured attacks.
-- [ ] Time footsteps, bass lighting, speed changes, tracking, impact frames, selective motion, wind, afterimages, speed lines and chromatic accents.
-- [ ] Preserve the slow walk and smirk. Shape the drop with an anticipatory head dip, crowd attention and a sustained final pose.
+- [x] Time footsteps, bass lighting, speed changes, tracking, selective motion and wind.
+- [ ] Impact frames, afterimages, speed lines and chromatic accents.
+- [x] Preserve the slow walk and smirk. Shape the drop with an anticipatory head dip, crowd attention and a sustained final pose.
 - [ ] Emotional delivery, pauses and emphasis. Location ambience, surface steps, spatial sound, reverb, impacts, transitions, ducking and silence.
 - [ ] Hook, foreshadowing, professional rivals' failed attempts, reactions, comedic timing, shot variety, transitions, readable captions and reveal.
 
@@ -161,6 +162,16 @@ The CTF mix uses the chosen local recording with a separate opening impact. `npm
 `detectBeats` fits a constant tempo to a clip of mono PCM. It requires at least four matched attacks. The selected mix has 12 matches out of 14, including a gap during the deliberate dip. Tests use generated pulses, a missing beat, a loud isolated impact, a weaker offbeat, silence and a sustained tone. Half or double tempo and weak or syncopated percussion can fool the estimator. Its first pulse is not necessarily a downbeat. Grid offsets and attacks are relative to each reported section start.
 
 The command measured 94.00 BPM in the template with every beat matched. All 360 tests, template types and CTF story and type checks passed. Listened to the last 12 seconds of the wind cut and verified the weather cut keeps that audio. The heartbeat, impact, dip and return remain audible. Beat analysis is offline and leaves the video and audio unchanged.
+
+### Street Walk choreography
+
+`footfallTrack` fits monotone cubic travel through the eleven chosen contacts. Each interval advances half an R15 cycle. Foot plants still use the path distance, and each spectator's turn is timed from the inverse travel curve. The opening hit, fourth and eighth beats use the authored impacts. Other steps use recurring attacks and subdivisions. The template walks on eighth notes of its own 94 BPM opening. `accentTrack` takes the strongest overlapping envelope so several hits cannot stack into a white frame.
+
+The lens slows into the dip while the feet stay on their marks. The return at 4.344 s drives the face change, lens kick, warm rim and a gust through the hair and foliage. The last plant at 7.195 s leaves about 0.4 s to settle. No change to the selected track or the optional Moon and Eclipse timing. A 76-frame preview showed a cropped shoe in the hold. Widened the ending and reviewed debug frames 2089, 2103 and 2281.
+
+Checked all 456 local frames on generated classic, tall and child R15 rigs (`out/rhythm-plant.json`). Stance ankle displacement and height error stayed below 0.000001 studs. The closest video frames are within 8.34 ms of the selected cues. This measures generated bodies on level ground, independent of the sampled CTF cast staging check. All 364 library tests passed twice and the snapshots were unchanged. The unrelated IK screenshot differed at 68 dB PSNR and was left at baseline. The isolated r128 checks included the four rhythm tests. Both projects passed type checks and staging (144 template and 382 CTF frames). Reviewed the template opening still. The CTF story checks passed.
+
+The cinematic HQ render took 60.5 s for the changed shot, with the prior 1,834 video packets verified identical to the cover cut. `ctf-rhythm.mp4` and `ctf-rhythm-comparison.mp4` retain all original audio packets. See the shorter `rhythm-ending.mp4` comparison, `rhythm-review.jpg` and `ctf-rhythm-qa.json` in `examples/ctf/out`. The smirk appears on frame 2095, the nearest frame to the hit. Finale median luma went from 57 to 58. Frame QA found no issues.
 
 ## 5. Verification and performance
 

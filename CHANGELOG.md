@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **CTF Street Walk timing.** `footfallTrack` fits smooth travel through selected footfall times and eases into the last planted pose. `accentTrack` drives a light or gust from timed hits without summing overlapping peaks.
+
 - **CTF's opening impact masked the repeating beat.** `detectBeats` estimates the tempo and timing of recurring attacks from mono samples. The opt-in `blockrig beats` command analyses a cue or shot before the voice and effects are mixed in.
 
 - **Rain passed through CTF players and props.** Optional `rainCover` stops `createPrecipitation` at a top surface and moves splash timing to the hit. `wetGlass` adds pane-local beads and `localReflection` can vary with puddles on pavement.

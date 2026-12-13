@@ -37,7 +37,7 @@ How to write a shot (blockrig/src/cli/docs.mjs compiles this file into src/gener
 > In this town, it rains every time someone lies.
 
 - captions: IN THIS TOWN | IT *RAINS* EVERY TIME | SOMEONE *LIES*
-- action: hero walks down the sunny street; neighbours chat on the sidewalk
+- action: hero walks down the sunny street in time with the music while neighbours chat on the sidewalk
 - emotion: flat
 - camera: high wide crane down onto the street, ending behind the hero
 - faces: hero=happy

@@ -26,7 +26,7 @@ Use `npm run beats -- s15` to separate the initial impact from the repeating bas
 - s11: none
 - s13: phonk-130
 
-Drop the town music for the last-place confession. Let the storm carry the silent close-up and the surprised reveal. Use the [INSVNIA extended edit](https://www.youtube.com/watch?v=Y2_gApid9L4) of Mustafa Saboori's *Aura Farming*. Ease the buildup in under the closing line and align the bass drop at 17.30 seconds in the recording with the first stride. Fourteen beats at 110.5 BPM carry the walk. Leave a heartbeat of quiet before the drop. Thin out the track as the winner lowers his head and restore it with a low impact and a ringing overtone on beat eight. The source and mix stay out of git. The synthesized guide is a fallback when the source is missing.
+Drop the town music for the last-place confession. Let the storm carry the silent close-up and the surprised reveal. Use the [INSVNIA extended edit](https://www.youtube.com/watch?v=Y2_gApid9L4) of Mustafa Saboori's *Aura Farming*. Ease the buildup in under the closing line and align the bass drop at 17.30 seconds in the recording with the first stride. Fourteen beats at 110.5 BPM carry the walk. The first foot hits with the edit. Pick up the repeated bass at 0.665 s and 2.865 s into the take, with passing steps on the subdivisions between. Keep the sixth step on the extra return hit at 4.344 s. Let the next two clear bass notes guide the pullback. Finish on the 7.195 s hit. Leave a heartbeat of quiet before the drop. Thin out the track as the winner lowers his head and restore it with a low impact and a ringing overtone on beat eight. The source and mix stay out of git. The synthesized guide is a fallback when the source is missing.
 
 ## Sound effects
 

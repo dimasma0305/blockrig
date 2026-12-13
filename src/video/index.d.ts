@@ -509,6 +509,14 @@ export function solidBoxes(roots: THREE.Object3D[], o?: { center?: THREE.Vector3
 export function segmentHits(boxes: SolidBox[], a: THREE.Vector3, b: THREE.Vector3, ignore?: Set<THREE.Object3D> | null, near?: number, far?: number): SolidBox | null;
 /** A walking path from `from` to `to` around tables, chairs and walls (A* on a floor grid, straightened). */
 export function walkPath(from: THREE.Vector3, to: THREE.Vector3, o?: { obstacles?: THREE.Object3D[]; boxes?: SolidBox[]; radius?: number; cell?: number; margin?: number; low?: number; high?: number; ignore?: THREE.Object3D[] }): THREE.Vector3[];
+/** BlockRig extra. Fit a monotone travel curve through alternating plant times in seconds, starting on the left. */
+export function footfallTrack(times: readonly number[], opts?: {movingStart?: boolean}): {
+  (seconds: number): number;
+  /** Return the time a cycle is reached, clamped to the marked interval. */
+  timeAt(cycle: number): number;
+};
+/** BlockRig extra. Attack and release are in seconds. */
+export function accentTrack(cues: readonly {time: number; strength?: number}[], opts?: {attack?: number; release?: number}): (seconds: number) => number;
 /** BlockRig extra. Reuse one R15 cycle and pass the distance traveled in world studs to layer. */
 export function walkCycle(options?: { jog?: boolean }): {
   clip: import("../index.js").Clip;

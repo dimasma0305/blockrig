@@ -17,6 +17,7 @@ import { fabricFinish, contactShadows, localReflection, renderQuality, type Rend
 import { PX, STREET } from "./world/layout";
 import { buildWorld } from "./world/World";
 import { perform } from "./direction/performance";
+import { gust, rimHit } from "./direction/Finale";
 import { eyeFlare } from "./direction/Impact";
 import { cameraFor } from "./direction/camera";
 import { applyCamera, captionBand, guardShot, rigSubject, shotClock, heroAura, eclipseAura, smooth, humanScale, subjectLights } from "blockrig/video";
@@ -69,6 +70,7 @@ function Scene({ lib, rapier, rb, post = true, quality }: { lib: AssetLibrary; r
   const flare = useMemo(eyeFlare, []);
   useEffect(() => () => flare.dispose(), [flare]);
   const finale = shot.id === "s15";
+  const walk = finale && shot.location === "street";
   const beat = local * WIN_BPM / 60;
   const moon = finale && shot.location === "moon", flying = finale && shot.location === "eclipse";
   const water = useMemo(() => moon ? stillwater(cast.hero.rig) : null, [moon, cast]);
@@ -110,7 +112,7 @@ function Scene({ lib, rapier, rb, post = true, quality }: { lib: AssetLibrary; r
   // Keep the same panorama through a shot, including the clearing rain in s12.
   const storm = weatherAt(shot, 0).rain > 0;
   fx?.set({ splitTone: storm ? .64 : .28 });
-  world.update(pose.state, clock, pose.focus, { rigs: cast.all.map(c => c.rig), traffic: shot.id === "s01" ? local : -1, weather: weatherAt(shot, p), daylight: daylightAt(shot, p), storm: storm || moon || flying, local, camera, people: cast.all.map(q => q.rig.object) });
+  world.update(pose.state, clock, pose.focus, { gust: walk ? gust(local) : 0, rigs: cast.all.map(c => c.rig), traffic: shot.id === "s01" ? local : -1, weather: weatherAt(shot, p), daylight: daylightAt(shot, p), storm: storm || moon || flying, local, camera, people: cast.all.map(q => q.rig.object) });
   const glass = useMemo(() => localReflection({ width: 2, height: 1.25, resolution: 512, blur: .8 }), []);
   useEffect(() => () => glass.dispose(), [glass]);
   const reflected = useMemo(() => [world.barriers,...cast.all.flatMap(q => q.laptop
@@ -145,7 +147,12 @@ function Scene({ lib, rapier, rb, post = true, quality }: { lib: AssetLibrary; r
     scene.environmentIntensity = .08;
     fx?.set({ bloom: .56, dof: 0, vignette: .32 });
   } else fx?.set({ bloom: POST_DEFAULTS.bloom, vignette: 0 });
-  lights.update(camera, targets, { night: storm || moon || flying, rim: moon ? "#ff3022" : flying ? "#59d6ff" : undefined, strength: moon || flying ? 1 : shot.id === "s10" ? .42 : storm ? .72 : .45 });
+  lights.update(camera, targets, { night: storm || moon || flying, rim: moon ? "#ff3022" : flying ? "#59d6ff" : walk ? "#ffd484" : undefined, strength: moon || flying ? 1 : shot.id === "s10" ? .42 : storm ? .72 : .45 });
+  if (walk) {
+    // subjectLights resets the base intensities on every frame.
+    lights.rim.intensity *= 1 + 6.2*rimHit(local);
+    lights.key.intensity *= 1 + .21*rimHit(local);
+  }
   const probe = useMemo(() => rapier ? createProbe(rapier, water?.root ?? eclipse?.root ?? world.root) : null, [rapier, world, water, eclipse, shot.id]);
   useEffect(() => () => probe?.free(), [probe]);
   if (probe) {
