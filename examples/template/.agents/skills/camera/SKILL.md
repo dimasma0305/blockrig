@@ -74,3 +74,7 @@ chair back, behind the desk, or looking at a pile of props on the desk corner in
 - Leave out map parts that stand between those cameras and the hero (`buildRobloxMap(..., { skip })`), and check
   that your own props (a pile of juice boxes!) don't sit on that line.
 - Check a full contact sheet after each pass: the fixes interact.
+
+## Spoken reveals and hand contacts
+
+Keep the template's `shotAccent(shot, T.CAPTIONS, local)` inside the guard sampler. Its last highlighted word drives the push and the rim light together. Override the push with a smaller amount for inserts and let the lens stay still when text fills the screen. With `actingBeat`, use `stance` on a listener and `arms: true` only for idle hands. Set stance to zero before keyboard, prop or catch IK. Check the earliest reach, the press and the release.

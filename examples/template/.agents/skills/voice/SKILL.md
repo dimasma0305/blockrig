@@ -244,3 +244,7 @@ Use `scripts/foley.mjs` for this video's sound direction. Its default export rec
 - Steps accept `material` of Concrete, Asphalt, Grass, WoodPlanks or Metal, and `wet` from 0 to 1. Set `pan` from -1 to 1 and `distance` in studs, or supply a start and end pair for motion. Choose `space` of room, street or plaza and `send` for reverb.
 - Each quiet interval uses absolute `from` and `to` seconds with a positive `fade` on either side. This mutes music, effects and ambience while preserving narration.
 - Run `npm run foley`. Check `out/foley.json` and listen to `assets/audio/foley.wav`. Include existing story cues only once. Audition the combined mix with `npm run render -- --audio-only` before spending time on pictures. Check the final MP4 again after export.
+
+## Matching the action
+
+Put shared event times in `src/direction/cues.js`. The stereo cue mixer supports `cloth` for sleeve movement, `shutter` for a local phone flash, `whoop` for an individual crowd response and `chime` for a pair of notes. Use the same seed and seconds for a sound on every seek. Check the final mix with the new shot boundaries after a retake.

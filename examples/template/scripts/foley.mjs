@@ -9,6 +9,9 @@ export default function foley(T){
     cue("s01",at,"step",.165,{material:"Concrete",pan:i%2 ? .11 : -.11,distance:20-15*at/intro.dur,space:"street"});
   });
   cue("s01",0,"motor",.092,{pan:[-.15,-.82],distance:[16,6],duration:Math.min(2.7,intro.dur)});
+  const shrug=shot("s03");
+  const denial=T.CAPTIONS.find(c=>c.shot===shrug.id && /(^| )not( |[!?.]|$)/i.test(c.text));
+  cue("s03",Math.max(0,(denial ? denial.start-shrug.start : .27)-.12),"cloth",.077,{space:"room",pan:-.2});
   cue("s02",0,"room",.042,{duration:shot("s04").start-shot("s02").start,fade:.2});
   const strikes=shot("s04").weather?.split("lightning ")[1]?.trim().split(/\s+/).map(Number) ?? [];
   for(const [i,at] of strikes.entries()) cue("s04",at,"thunder",i ? .3 : .46,{pan:i ? .39 : -.42,space:"street",send:.41});

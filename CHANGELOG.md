@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **CTF performance.** Rigid listeners, static caption emphasis and camera moves that missed a revoiced word now have opt-in BlockRig extras. `actingBeat` layers stance and delayed free arms. `shotAccent` drives lens and light before staging. `captionLayout` keeps animated emphasis within the checked area. Multiword captions such as SIGNED UP now highlight as a phrase with emphasis enabled. `transitionAt` can bridge a looping cut. The template uses these options and the stereo foley cues `cloth`, `shutter`, `whoop` and `chime`.
+
 - **Resting faces.** The starter cast shared generic idle expressions and the noob preset forced a stock smile. The template now resolves `neutral` per character and adds seven AltiWyre reactions. `selectedDecals` includes pack alternatives for sixteen otherwise missing reaction items. High printed eyes could disappear under bangs. The BlockRig extra `faceDecalFit(rig, image)` accounts for transparent margins on full-face decals and leaves paired mouths on their original alignment.
 
 - **Automatic character fit.** Classic bangs hid eyes, blush sat on brows or doubled up, and a wave could cross the face. The opt-in BlockRig extras `createVisualRefiner` and `faceDecalFit` measure head geometry and visible texture pixels, fit hair, hats and overlays, and check arm clearance from the shot camera. The template uses them for the Roblox cast. Run `npm run refine` there for paired Mika and BodyBoard stills and a diagnostic report.

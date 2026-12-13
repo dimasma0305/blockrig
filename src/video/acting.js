@@ -84,17 +84,30 @@ function accent(d) {
 /**
  * BlockRig extra. Call once after posing. Cue and clock are seconds. Use a continuous
  * clock for breathing and blinks. Set expression only to drive a dynamic head.
+ * Optional stance layers a weight shift on the torso. Only enable arms for free hands.
+ * https://create.roblox.com/docs/reference/engine/classes/Motor6D#Transform
  * The eyes find the target before the cue, then the head takes up the turn.
  * https://create.roblox.com/docs/reference/engine/classes/FaceControls
  */
 export function actingBeat(rig, t, { clock = t, seed = 0, breath = 1, cue = 0,
-  reaction = 0, target, attention = .7, expression } = {}) {
+  reaction = 0, stance = 0, arms = false, target, attention = .7, expression } = {}) {
   const d = t - cue;
   const phase = clock * (1.52 + .24 * Math.sin(seed * 17)) + seed * 2.4;
   const lift = breath * (.8 * Math.sin(phase) + .2 * Math.sin(phase * 2 - .6));
   const hit = reaction * accent(d);
-  rig.nudgeJoint("UpperTorso", .019 * lift + .092 * hit, 0, .011 * lift);
-  rig.nudgeJoint("Neck", -.012 * lift + .105 * hit, 0, -.02 * hit);
+  const lean = stance * (Math.sin(.63 * phase) * .042 + hit * .056);
+  rig.nudgeJoint("UpperTorso", .019 * lift + .092 * hit, -.6 * lean, .011 * lift + lean);
+  rig.nudgeJoint("Neck", -.012 * lift + .105 * hit, .34 * lean, -.02 * hit - .64 * lean);
+  if (arms && stance) {
+    for (const sign of [-1,1]) {
+      const side = sign < 0 ? "Left" : "Right";
+      const delay = .055 + .025 * sign * Math.sin(seed);
+      const trail = (lag) => stance * (.035 * Math.sin(phase - lag * 2) + .13 * reaction * accent(d - lag));
+      rig.nudgeJoint(side+"UpperArm", trail(delay), 0, -sign * .48 * lean);
+      rig.nudgeJoint(side+"LowerArm", .7 * trail(delay + .05), 0, 0);
+      rig.nudgeJoint(side+"Hand", -.52 * trail(delay + .11), 0, sign * lean);
+    }
+  }
   const turn = smooth((d + .025) / .31);
   if (target) lookAt(rig, target, { weight: attention * turn, body: .18 });
   if (expression !== undefined) {

@@ -1,3 +1,4 @@
+import {highlightRange} from "./accent.js";
 import {ZONES} from "./zones.js";
 
 // https://create.roblox.com/docs/reference/engine/classes/TextLabel#TextBounds
@@ -10,7 +11,7 @@ import {ZONES} from "./zones.js";
  */
 export function captionLayout(caption,measure,{
   width=1080,height=1920,size=104*width/1080,top=ZONES.captions[0],
-  speaker="",time=Infinity,holdHighlight=false,
+  speaker="",time=Infinity,holdHighlight=false,emphasis=false,
 }={}){
   if(![width,height,size].every(v=>Number.isFinite(v)&&v>0) || !Number.isFinite(top) || !caption.text.trim())
     throw new RangeError("Expected caption text, a finite top and positive dimensions");
@@ -55,5 +56,15 @@ export function captionLayout(caption,measure,{
   if(tag) box(tag,y,y+.82*h);
   const first=y+(tag ? .82*h : 0);
   lines.forEach((line,i)=>box(units(line),first+i*step,first+(i+1)*step));
-  return {lines,boxes,size:px,center:cx,top:y};
+  const result={lines,boxes,size:px,center:cx,top:y};
+  // A short compression before the stress releases inside the measured boxes.
+  if(emphasis){
+    const range=highlightRange(caption);
+    if(range) result.highlightRange=range;
+    const i=range?.[1]??-1;
+    const dt=time-(caption.wordStarts?.[i]??-Infinity);
+    const dip=Math.max(0,1-Math.abs(dt)/(dt<0?.085:.155));
+    result.scale=1-.068*dip*dip*(3-2*dip);
+  }
+  return result;
 }

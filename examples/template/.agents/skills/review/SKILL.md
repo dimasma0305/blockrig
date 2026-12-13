@@ -71,3 +71,7 @@ and format, never content.
 The probe rebuilds its colliders for every shot (Video.tsx `probe`, keyed on the shot): props that move or show
 only in some shots used to leave ghost colliders from the very first frame ("face hidden by laptop" where no laptop
 was). Things that move WITHIN a shot (a box being carried) still need `userData.noCollide`.
+
+## Replay
+
+Compare the last half second and the opening half second at phone size. The starter's first transition uses `loop: true` to span the seam. Pick a colour from the setting and keep the first subject legible. With caption emphasis enabled check both words of a short highlighted phrase and keep the measured boxes enabled during the staging pass. Check the peak of a camera push as well as the midpoint.

@@ -60,14 +60,15 @@ export function Captions({ captions, layout, top = CAPTION_TOP, highlight = "#ff
     let index=0;
     const line=(str,i)=>h("div",{key:i,style:{whiteSpace:"nowrap",lineHeight:1.05}},
       ...str.split(" ").map((w,j)=>{
-        const start=cap.wordStarts?.[index++] ?? cap.start;
-        const hot=cap.highlight && w.replace(/[^A-Z0-9']/gi,"").toUpperCase()===cap.highlight.toUpperCase();
+        const idx=index++;
+        const start=cap.wordStarts?.[idx] ?? cap.start;
+        const hot=layout.highlightRange ? idx>=layout.highlightRange[0] && idx<=layout.highlightRange[1] : cap.highlight && w.replace(/[^A-Z0-9']/gi,"").toUpperCase()===cap.highlight.toUpperCase();
         return h("span",{key:j,style:{color:hot && t>=start ? highlight : "#fff"}},(j?" ":"")+w);
       }));
     return h(AbsoluteFill,{style:{pointerEvents:"none"}},
       h("div",{style:{
         position:"absolute",top:layout.top*100+"%",left:layout.center*100+"%",textAlign:"center",
-        transform:"translateX(-50%) scale("+( .93+.07*Math.min(1,s) )+")",transformOrigin:"top",
+        transform:"translateX(-50%) scale("+((layout.scale ?? 1)*(.93+.07*Math.min(1,s)))+")",transformOrigin:"top",
         fontFamily,fontWeight:800,fontSize:px,color:"#fff",paintOrder:"stroke fill",
         WebkitTextStroke:Math.round(px*.127)+"px #08090e",textShadow:"0 "+px*.065+"px 0 rgba(0,0,0,.58)",
       }},

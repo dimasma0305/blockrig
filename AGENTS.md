@@ -105,6 +105,7 @@ Keep this table current. **Parity** means it behaves like Roblox. **Approximatio
 | R15 foot placement and airborne steps for videos | `walkCycle` with optional `plant` for per-foot IK targets, `poseAt` layer `timePosition`, `groundRig` with `preserveLift` | **Extra**. Original cycles use classic R15 segment ratios and seek AnimationTrack.TimePosition by distance. |
 | Adult-relative scene scale and an original R15 celebration | `humanScale`, `auraDance`, `eclipseAura` | **Extra** |
 | R15 hand contact and Bone movement | `reachHand`, `createKeyTrack` | **Extra**. Solve for a GripAttachment, with optional finger bends on supplied bones. |
+| Camera.FieldOfView and highlighted words | `shotAccent`, `captionLayout` emphasis | **Extra**. A timed lens push and text compression sampled from measured word starts. |
 | FaceControls, gaze and accessory motion | `actingBeat`, `followThrough` | **Extra**. Timed acting on top of animated joints and optional dynamic heads. Loose accessories pivot around a local attachment. |
 | Weather effects inspired by `ParticleEmitter.LockedToPart = false` | `createPrecipitation` | **Extra**. World-space rain, snow and flat ground rings, or an explicit local cloud. |
 | Camera.FieldOfView (vertical degrees) | `cameraPath` uses vertical angles or fits a span in studs. `matchCut`, `cameraKick`, `whipPan` and `guardCamera` with `protectLens` are opt-in shot direction. | Extra |

@@ -22,6 +22,7 @@ import { buildCast, refineView } from "./cast/characters";
 import { forkedBolt, particleBurst, shockAt, fabricFinish, contactShadows, localReflection, renderQuality, type RenderQuality } from "blockrig/video";
 import { buildWorld } from "./world/World";
 import { perform } from "./direction/performance";
+import { shotAccent } from "blockrig/video";
 import { cameraFor } from "./direction/camera";
 
 // roblox: Roblox items (default once downloaded); collide: log staging problems per frame (npm run collide)
@@ -38,7 +39,7 @@ function Scene({ lib, captionBoxes, rb, rapier, post = true, quality }: { captio
     const actors = buildCast(rb);
     const denim = lib.pbr("fabric", { repeat: [2, 2] });
     for (const actor of [actors.hero, actors.sister]) {
-      fabricFinish(actor.rig, denim, { strength: .54 });
+      fabricFinish(actor.rig, denim, { strength: .64 });
     }
     return actors;
   }, [rb, lib]);
@@ -52,7 +53,7 @@ function Scene({ lib, captionBoxes, rb, rapier, post = true, quality }: { captio
   const contacts = useMemo(() => contactShadows(cast.all.map(q => q.rig)), [cast]);
   useEffect(() => () => contacts.dispose(), [contacts]);
   const wetFloor = useMemo(() => {
-    const layer = localReflection({ width: 6, height: 64, resolution: quality === "draft" ? 192 : 448, blur: 1.45 });
+    const layer = localReflection({ width: 6, height: 64, resolution: quality === "draft" ? 192 : quality === "cinematic" || quality === "ultra" ? 640 : 448, blur: 1.16 });
     layer.mesh.rotation.x = -Math.PI/2;
     layer.mesh.position.set(world.roadHalf + 3, world.sidewalkY + .003, world.lawn.z);
     return layer;
@@ -74,7 +75,7 @@ function Scene({ lib, captionBoxes, rb, rapier, post = true, quality }: { captio
     for (const c of cast.all) c.rig.object.updateMatrixWorld(true);
     const people = (cast as any).all?.filter((c: any) => c.rig.object.visible) ?? [];
     const named = Object.keys((shot as any).faces ?? {}).map((id) => (cast as any)[id === "me" ? "hero" : id]).filter((c: any) => c?.rig.object.visible);
-    return { cam: cameraFor(shot, q, q * shot.dur, cast, world), opts: { protectLens: true, solids: [world.root], people: people.map((c: any) => c.rig.object), faces: named.map((c: any) => rigSubject(c.rig)) } };
+    return { cam: shotAccent(shot, T.CAPTIONS, q * shot.dur).frame(cameraFor(shot, q, q * shot.dur, cast, world)), opts: { protectLens: true, solids: [world.root], people: people.map((c: any) => c.rig.object), faces: named.map((c: any) => rigSubject(c.rig)) } };
   });
   applyCamera(camera, { ...view, fps: T.FPS }, Math.round(clock * T.FPS));
   camera.updateMatrixWorld(true);
@@ -101,8 +102,9 @@ function Scene({ lib, captionBoxes, rb, rapier, post = true, quality }: { captio
     { strength: .74, speed: 22, life: .44 }) : undefined);
   contacts.update();
   const wet = shot.location === "street" ? weatherAt(shot, p).wet : 0;
+  fx?.set({splitTone: .31+.37*wet,grade:.32+.07*wet});
   useFrame(() => wetFloor.update(gl, camera, cast.all.map(q => q.rig.object), {
-    strength: .42 * wet, ripple: wet, puddles: wet * .86, seconds: clock,
+    strength: .53 * wet, ripple: wet, puddles: wet * .86, seconds: clock,
   }), -1);
   const light = (shot as any).light as string | undefined; // docs/story.md "- light: golden": a lighting preset for this shot
   const weatherReview: WeatherReview[] | undefined = rapier ? [] : undefined;
@@ -127,6 +129,7 @@ function Scene({ lib, captionBoxes, rb, rapier, post = true, quality }: { captio
     } else fx?.focus(view.target, camera, named.length ? heads : []);
     const night = (shot as any).time === "night" || light === "night";
     lights.update(camera, heads, { night });
+    lights.rim.intensity *= 1 + .32 * shotAccent(shot, T.CAPTIONS, local).weight;
   }
   // colliders are rebuilt for every shot from what is visible and where it stands then: props that move or show
   // only in some shots would otherwise leave ghost colliders from the first frame (npm run collide)
@@ -167,7 +170,7 @@ function useRapier(enabled: boolean) {
 export const Video: React.FC<VideoProps> = ({ debug, roblox, collide, post, quality }) => {
   const { width, height } = useVideoConfig();
   const caption = T.captionAt(useCurrentFrame()/T.FPS);
-  const layout = useCaptionLayout(T, captionFont, { holdHighlight: caption?.shot === "s03" });
+  const layout = useCaptionLayout(T, captionFont, { emphasis: true, holdHighlight: caption?.shot === "s03" });
   // downloaded models, skies and textures: loaded before the canvas mounts (delayRender holds the render), because
   // ThreeCanvas only redraws on frame changes, not on state changes inside it
   const lib = useAssetLibrary(ASSETS);
@@ -182,7 +185,9 @@ export const Video: React.FC<VideoProps> = ({ debug, roblox, collide, post, qual
       </ThreeCanvas>}
       <Lightning />
       <Vignette strength={0.45} />
-      <ShotTransition timeline={T} cues={[{ to: "s04", kind: "flare", before: .06, after: .12, strength: .58 }]} />
+      <ShotTransition timeline={T} cues={[
+        {to:T.SHOTS[0].id,kind:"flare",loop:true,before:.145,after:.19,colour:"#81deed",strength:.58},
+        { to: "s04", kind: "flare", before: .06, after: .12, strength: .58 }]} />
       <Captions captions={T.CAPTIONS} layout={layout} />
       <Soundtrack timeline={T} />
       {debug ? <DebugOverlay timeline={T} /> : null}

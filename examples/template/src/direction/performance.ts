@@ -1,7 +1,7 @@
 // What every character does in every shot: where they stand, which clips play, their face. Pure function of
 // (shot, local time): call it every frame. Unused characters are hidden. Follow docs/story.md "action" notes.
 import * as THREE from "three";
-import { actingBeat, seedOf, footfallTrack, poseAt, groundRig, FEET, ON_SEAT, type Layer } from "blockrig/video";
+import { shotAccent, actingBeat, seedOf, footfallTrack, poseAt, groundRig, FEET, ON_SEAT, type Layer } from "blockrig/video";
 import type { Shot } from "../kit";
 import { T, SHOTS } from "../story";
 import * as C from "../cast/clips";
@@ -24,7 +24,7 @@ export function act(p: Person, layers: Layer[], t: number, face: string | undefi
     cycles: gait && (gait.timePosition ?? 0) / gait.clip.length,
     cue: beat.cue == null ? undefined : (beat.clock ?? t) - t + beat.cue,
   });
-  actingBeat(p.rig, t, { seed: seedOf(p.name), expression: p.dynamic ? face ?? "neutral" : undefined, ...beat });
+  actingBeat(p.rig, t, { seed: seedOf(p.name), stance: gait ? .28 : .72, arms: layers.every(l => l.clip === C.idle || l.clip === C.crowdIdle), expression: p.dynamic ? face ?? "neutral" : undefined, ...beat });
   groundRig(p.rig, ground, contacts, { preserveLift: layers.some(l => l.clip === C.celebrate || l.clip === C.cheer) });
 }
 const faceOf = (shot: Shot, who: string, fallback = "neutral") => shot.faces?.[who] ?? fallback;
@@ -36,6 +36,7 @@ export type Perform = { cloudAt: THREE.Vector3 | null };
 export function perform(shot: Shot, local: number, p: number, cast: Cast, world: World, audit=false): Perform {
   const { hero, sister, neighbours } = cast;
   const clock = shot.start + local;
+  const accent = shotAccent(shot, T.CAPTIONS, local);
   for (const q of cast.all) q.rig.object.visible = false;
   world.dog.visible = false;
   const out: Perform = { cloudAt: null };
@@ -48,7 +49,7 @@ export function perform(shot: Shot, local: number, p: number, cast: Cast, world:
       place(hero, sidewalkX, z, 0); act(hero, [C.steps.layer(hero.rig, distance)], local, faceOf(shot, "hero"), world.sidewalkY);
       C.steps.plant(hero.rig, distance, { audit, ground: world.sidewalkY });
       world.dog.visible = true; world.dog.position.set(sidewalkX + 2.2, world.sidewalkY, z + 1.5); world.dog.rotation.y = 0; world.lib.pose(world.dog, "Walk", local);
-      neighbours.forEach((n, i) => { const s = neighbourSpots[i]; place(n, s.x, s.z + 14, i % 2 ? -PI / 2 : PI / 2); act(n, [{ clip: C.crowdIdle, at: -i * 0.7 }], local, faceOf(shot, n.name), world.sidewalkY); });
+      neighbours.forEach((n, i) => { const s = neighbourSpots[i]; place(n, s.x, s.z + 14, i % 2 ? -PI / 2 : PI / 2); act(n, [{ clip: C.crowdIdle, at: -i * 0.7 }], local, faceOf(shot, n.name), world.sidewalkY, FEET, {clock, cue: (accent.cue ?? .4) + .08*i, reaction: .38, target: hero.rig.jointPosition("Neck"), attention: .42}); });
       break;
     }
     case "s02": case "s03": { // bedroom: sister accuses, hero on the bed
@@ -75,7 +76,7 @@ export function perform(shot: Shot, local: number, p: number, cast: Cast, world:
       place(hero, lawn.x, lawn.z, -PI / 2);
       const clip = shot.id === "s06" ? C.slump : shot.id === "s04" ? C.lookUp : C.gasp;
       act(hero, [{ clip }], local, faceOf(shot, "hero"), lawn.y, FEET, {
-        clock, cue: .25, reaction: shot.id === "s04" ? .85 : .2,
+        clock, cue: accent.cue ?? .25, reaction: shot.id === "s04" ? .85 : .2,
       });
       if (shot.id === "s05") neighbours.forEach((n, i) => {
         const s = neighbourSpots[i]; place(n, s.x, s.z, facing(s, lawn));

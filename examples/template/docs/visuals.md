@@ -142,3 +142,7 @@ Times: day, golden, dusk, night, storm: each picks its HDRI sky (background + re
 |---|---|---|
 | bedroom | "Random Bedroom" (9659331819): bed, gaming desk, chair, clothes rack, shelves | floor centre on the bedroom location; the hero sits on the `BigBed`'s long side; the wide shot looks from the door corner |
 | street, hero's house | "Suburban House" (317197851): two storeys, flower beds, front door, garage, back-yard pool | driveway end on the sidewalk edge of the hero's lot, front to the road; the kit models in its footprint are removed |
+
+## Performance and focus
+
+Start with measured word times. Use a small preparation, turn and settle on idle characters. Leave planted feet and objects in hands locked. Let the camera and highlight arrive with the key word. Keep the light on faces when the background darkens. Verify text and gestures in the same frame as the audio cue.

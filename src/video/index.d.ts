@@ -71,8 +71,8 @@ export type Shot = StoryShot & {
   seed: number;
 };
 export type CaptionBox = {left:number; right:number; top:number; bottom:number};
-export type CaptionLayout = {lines:string[]; boxes:CaptionBox[]; size:number; center:number; top:number};
-export type CaptionOptions = {width?:number; height?:number; size?:number; top?:number; speaker?:string; time?:number; holdHighlight?:boolean};
+export type CaptionLayout = {scale?:number; highlightRange?:[number,number]; lines:string[]; boxes:CaptionBox[]; size:number; center:number; top:number};
+export type CaptionOptions = {width?:number; height?:number; size?:number; top?:number; speaker?:string; time?:number; holdHighlight?:boolean; emphasis?:boolean};
 export function captionLayout(caption: {text:string; highlight?:string; wordStarts?:number[]}, measure:(text:string)=>number, options?:CaptionOptions): CaptionLayout;
 export type Caption = { wordStarts?: number[]; text: string; highlight: string; start: number; end: number; shot: string; speaker: string | null };
 export type SpeakerTag = { name: string; colour: string };
@@ -87,7 +87,7 @@ export interface Timeline {
 }
 export type TransitionCue = {
   /** Incoming shot id. Durations in seconds, default .14 before and .22 after the cut. */
-  to: string; kind: "flare" | "dip" | "blink" | "wipe";
+  to: string; loop?: boolean; kind: "flare" | "dip" | "blink" | "wipe";
   before?: number; after?: number; strength?: number; colour?: string;
 };
 /** BlockRig extra. Progress passes .5 at the cut. Amount peaks there. */
@@ -123,6 +123,8 @@ export function createPrecipitation(o?: {area?: number; top?: number; drops?: nu
 };
 
 // ---- camera
+/** BlockRig extra. Shot-local seconds and a lens accent on the last stressed word. */
+export function shotAccent(shot: Pick<Shot,"id"|"start"|"dur">, captions: readonly Caption[], local:number): {cue:number|undefined; weight:number; frame(cam:Cam,amount?:number):Cam};
 export type Cam = { pos: THREE.Vector3; target: THREE.Vector3; fov: number; shake: number; roll?: number; fps?: number; shakeSeed?: number };
 export function V(x: number, y: number, z: number): THREE.Vector3;
 export function move(from: [THREE.Vector3, THREE.Vector3], to: [THREE.Vector3, THREE.Vector3], p: number, fov?: number, shake?: number): Cam;
@@ -705,7 +707,7 @@ export function lookAt(rig: any, target: THREE.Vector3, o?: { weight?: number; m
 export function talkBeats(rig: any, words: { start: number; end?: number }[], t: number, o?: { amount?: number; seed?: number }): number;
 /** BlockRig extra. Pose once per frame before applying timed attention, breath and a response. */
 export function actingBeat(rig: import("../index.js").Rig, t: number, o?: {
-  clock?: number; seed?: number; breath?: number; cue?: number; reaction?: number;
+  clock?: number; seed?: number; breath?: number; cue?: number; reaction?: number; stance?:number; arms?:boolean;
   target?: THREE.Vector3; attention?: number; expression?: string;
 }): void;
 /** BlockRig extra. Capture a mounted object's rest transform and return a frame-pure update. */

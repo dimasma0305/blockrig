@@ -19,7 +19,7 @@ const smooth=x=>clamp(x)**2*(3-2*clamp(x));
 /** One dry take. A cue's seed controls its colour independently of other cues. */
 export function synthCue({sound,seed=1,material="Concrete",wet=0,duration}){
   const r=rng(seed), jitter=()=>.9+.2*r();
-  const seconds=duration??({step:.48,key:.127,shield:.47,thunder:1.9,rain:2,room:2,motor:1.8,paper:.3})[sound];
+  const seconds=duration??({step:.48,key:.127,shield:.47,thunder:1.9,rain:2,room:2,motor:1.8,paper:.3,cloth:.43,shutter:.165,whoop:.82,chime:.58})[sound];
   if(!Number.isFinite(seconds)||seconds<.001 || !Number.isFinite(wet) || wet<0 || wet>1)
     throw new RangeError("Invalid sound, wetness or duration: "+sound);
   const x=new Float32Array(samples(seconds));
@@ -84,6 +84,36 @@ export function synthCue({sound,seed=1,material="Concrete",wet=0,duration}){
       noise(.07,81,4,.47,.61,.078);
       noise(.009,153,3,.22,.6);
       for(let k=0;k<7;k++) noise(r()*.54,68*jitter(),2,.31,.77,.024);
+      break;
+    case "cloth":
+      // Two brushed folds, offset from the start of the arm movement.
+      noise(0,710*jitter(),1,.08,.76,.046);
+      noise(.082,1900*jitter(),.39,.063,.55,.032);
+      noise(.13,490*jitter(),.62,.062,.81,.036);
+      break;
+    case "shutter":
+      for(const at of [0,.058*jitter()]){
+        noise(at,4210*jitter(),.93,.009);
+        ring(at,1120*jitter(),490,.34,.012,.004);
+      }
+      break;
+    case "whoop":{
+      // A single distant call with a rounded vowel and a falling release.
+      const base=322*jitter(), formant=new Biquad("bandpass",880,2.4);
+      let phase=0;
+      for(let i=0;i<x.length;i++){
+        const p=i/x.length;
+        phase+=tau*base*(1+.62*smooth(p/.39)-.43*smooth((p-.46)/.54)+.01*Math.sin(p*28))/SR;
+        x[i]=formant.run(Math.sin(phase)+.5*Math.sin(2*phase)+.16*Math.sin(3*phase)+.085*(2*r()-1))
+          *smooth(p/.17)*smooth((1-p)/.52);
+      }
+      break;
+    }
+    case "chime":
+      for(const [at,f] of [[0,830],[.127,1108]]){
+        ring(at,f,f,.55,.077,.01,.005);
+        ring(at,f*2*jitter(),f*2,.08,.052);
+      }
       break;
     case "paper":
       for(let k=0;k<18;k++) noise(r()*.17,3200*jitter(),.45,.009);
