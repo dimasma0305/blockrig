@@ -8,12 +8,12 @@ import { useRobloxCast, type RobloxCast } from "../cast/roblox";
 import { idle } from "../cast/clips";
 import { act, place } from "../direction/performance";
 
-const cards: { style: BodyStyle; title: string; body: string; color: string }[] = [
-  { style: "peach", title: "Peach", body: "ROBLOX Girl", color: "#ed84a4" },
-  { style: "skater", title: "Skater", body: "ROBLOX Boy", color: "#95cdff" },
-  { style: "pop", title: "Pop", body: "Classic", color: "#c4acff" },
-  { style: "midnight", title: "Midnight", body: "Woman", color: "#94e0d3" },
-  { style: "ace", title: "Ace", body: "Man", color: "#ffc17a" },
+const cards: { style: BodyStyle; title: string; detail: string; color: string }[] = [
+  { style: "peach", title: "Peach", detail: "Pink twin tails", color: "#ed84a4" },
+  { style: "skater", title: "Skater", detail: "Denim hoodie", color: "#95cdff" },
+  { style: "pop", title: "Pop", detail: "Purple flames", color: "#c4acff" },
+  { style: "midnight", title: "Midnight", detail: "Black boots", color: "#94e0d3" },
+  { style: "ace", title: "Ace", detail: "Silver chain", color: "#ffc17a" },
 ];
 
 function Models({ rb }: { rb: RobloxCast }) {
@@ -66,19 +66,19 @@ export function BodyBoard() {
   const rb = useRobloxCast(true);
   return <AbsoluteFill style={{ background: "#161521", fontFamily: "Arial, sans-serif", color: "#f8f7ff" }}>
     <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "32px 42px" }}>
-      <b style={{ fontSize: 56, letterSpacing: -2 }}>Character lineup</b>
+      <b style={{ fontSize: 56, letterSpacing: -2 }}>Classic Roblox lineup</b>
       <b style={{ fontSize: 24, letterSpacing: 5, color: "#ccc9e2" }}>BLOCKRIG  /  R15</b>
     </div>
     <div style={{ display: "flex", padding: "0 20px" }}>
-      {cards.map(({ style, title, body, color }, i) =>
+      {cards.map(({ style, title, detail, color }, i) =>
         <div key={style} style={{ flex: 1, margin: "0 9px", height: 728, borderRadius: 32, overflow: "hidden",
           background: `radial-gradient(ellipse at 50% 68%, #ffffff77, transparent 72%), ${color}`, color: "#171726", position: "relative" }}>
           <b style={{ position: "absolute", left: 26, top: 18, fontSize: 28, opacity: .65 }}>0{i + 1}</b>
-          <div style={{ position: "absolute", left: "12%", width: "76%", top: 539 + [0, 4, -5, 6, 16][i], height: 48,
+          <div style={{ position: "absolute", left: "12%", width: "76%", top: 531, height: 48,
             background: "radial-gradient(ellipse, #23133155, transparent 70%)" }} />
           <div style={{ position: "absolute", bottom: 0, width: "100%", height: 128, background: "#ffffff66", textAlign: "center" }}>
             <div style={{ fontWeight: 800, fontSize: 44, paddingTop: 13, letterSpacing: -1 }}>{title}</div>
-            <div style={{ fontSize: 25, paddingTop: 4 }}>{body}</div>
+            <div style={{ fontSize: 25, paddingTop: 4 }}>{detail}</div>
           </div>
         </div>)}
     </div>

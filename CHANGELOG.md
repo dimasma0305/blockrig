@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Classic Roblox lineup.** All five template looks use the blocky R15 body. The BlockRig extra `optional: true` on body entries lets `fetchRoblox` reuse installed alternate bodies without requesting them during standard browser downloads.
+
 - **Body variety.** The template used one blocky silhouette for the cast. The opt-in BlockRig extra `robloxCli(["--open-cloud", "--bodies"])` now downloads R15 body bundles and keeps existing heads, faces and wardrobe. The template adds five selectable character styles and a BodyBoard turntable.
 
 - **Automatic face downloads.** Browser download rounds made large decal packs slow to collect. The opt-in BlockRig extra `robloxCli(["--open-cloud", "altiWyre"])` uses Roblox Asset Delivery, resumes missing images and updates the searchable local gallery during the download. The template includes `npm run faces` and a Windows `npm run faces:setup` prompt.

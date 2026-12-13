@@ -123,11 +123,11 @@ export const skinFor = (faces: Record<string, RobloxHair[]>, who: "boy" | "girl"
 // Opt-in outfits. The Roblox torso and limb bundle, classic head and wardrobe are separate choices.
 // https://create.roblox.com/docs/reference/engine/classes/HumanoidDescription
 export const BODY_STYLES = {
-  peach: { body: "girlBody", who: "girl", hair: "sisterHair", lift: .29, outfit: "sister", height: .90, width: .75, head: 1, face: "embarrassed" },
-  skater: { body: "boyBody", who: "boy", hair: "h6Hair", lift: .12, outfit: "hero", height: .96, width: .90, head: 1, face: "grin" },
+  peach: { body: "blocky", who: "girl", hair: "sisterHair", lift: .29, outfit: "sister", height: .90, width: .75, head: 1, face: "embarrassed" },
+  skater: { body: "blocky", who: "boy", hair: "h6Hair", lift: .12, outfit: "hero", height: .96, width: .90, head: 1, face: "grin" },
   pop: { body: "blocky", who: "girl", hair: "g5Hair", lift: .08, outfit: "n1", height: .91, width: .78, head: 1, face: "happy" },
-  midnight: { body: "womanBody", who: "girl", hair: "n3Hair", lift: .12, outfit: "n3", height: 1.04, width: .91, head: .98, face: "happy" },
-  ace: { body: "manBody", who: "boy", hair: "h7Hair", lift: .06, outfit: "n0", height: 1.05, width: .95, head: 1, face: "neutral" },
+  midnight: { body: "blocky", who: "girl", hair: "n3Hair", lift: .12, outfit: "n3", height: 1.04, width: .91, head: .98, face: "happy" },
+  ace: { body: "blocky", who: "boy", hair: "h7Hair", lift: .06, outfit: "n0", height: 1.05, width: .95, head: 1, face: "neutral" },
 } as const;
 export type BodyStyle = keyof typeof BODY_STYLES;
 type CastStyles = Partial<Record<"hero" | "sister" | `neighbour${0|1|2|3}`, BodyStyle>>;
@@ -136,7 +136,8 @@ export const storyStyles: CastStyles = {};
 
 export function styledPerson(rb: RobloxCast, style: BodyStyle, name: string = style): Person {
   const s = BODY_STYLES[style], body = rb.bodies[s.body], avatar = defaultAvatar(rb);
-  if (!body || !avatar) throw new Error(`Missing ${s.body} or blocky for ${style}. Run npm run roblox and npm run bodies.`);
+  if (!avatar) throw new Error("Missing the classic Roblox avatar. Run npm run roblox.");
+  if (!body) throw new Error(`Missing ${s.body} for ${style}. Run npm run bodies.`);
   const hair = rb.hair[s.hair], shirt = rb.clothing[s.outfit + "Shirt"], pants = rb.clothing[s.outfit + "Pants"];
   const faces = faceSets(rb, s.who);
   if (!hair || !shirt || !pants || !faces[s.face]?.length) throw new Error(`Missing Roblox wardrobe or face for ${style}. Run npm run roblox.`);

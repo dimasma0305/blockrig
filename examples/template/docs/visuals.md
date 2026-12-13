@@ -44,17 +44,19 @@ accent. "–": built by hand in src/cast/characters.ts. See every preset: `npm r
 
 Every character needs: a body shape, drawn Shirt/Pants, hair or headwear, and one prop or accent. A plain block body looks unfinished.
 
-**Body choices.** With the standard BlockRig wardrobe and `blocky` installed, use the same Open Cloud key as the face pack. Run `npm run bodies` to download Roblox's [Girl](https://www.roblox.com/bundles/108/ROBLOX-Girl), [Boy](https://www.roblox.com/bundles/109/ROBLOX-Boy), [Woman](https://www.roblox.com/bundles/239/Woman) and [Man](https://www.roblox.com/bundles/238/Man) torso and limb bundles. For first-time setup on Windows, `npm run bodies -- --setup` saves the key and starts just the body downloads. Each bundle keeps the classic head and the story's face reactions. Compare the five complete outfits in Studio's **BodyBoard** or run `npm run stills -- --comp BodyBoard`.
+**Classic characters.** Use the Roblox `blocky` R15 body and classic head for every starter look. Run `npm run roblox` for the wardrobe and avatar. Compare the five outfits in Studio's **BodyBoard** or run `npm run stills -- --comp BodyBoard`.
 
-| Style | Body | Wardrobe |
-|---|---|---|
-| `peach` | girlBody | Pink twin tails, plaid and light denim |
-| `skater` | boyBody | Tousled black hair and denim hoodie |
-| `pop` | blocky | Headphones and purple flames |
-| `midnight` | womanBody | Long hair, black jacket and boots |
-| `ace` | manBody | Short hair, black shirt and chain |
+| Style | Wardrobe |
+|---|---|
+| `peach` | Pink twin tails, plaid and light denim |
+| `skater` | Tousled black hair and denim hoodie |
+| `pop` | Headphones and purple flames |
+| `midnight` | Long hair, black jacket and boots |
+| `ace` | Short hair, black shirt and chain |
 
-Assign a style in `storyStyles` in `src/cast/characters.ts`, for example `{ sister: "peach", hero: "skater" }`. Unassigned roles keep the starter wardrobe. Check the new height, ground contact and framing before rendering. For a new style, add a complete R15 `body` bundle under a new manifest name and pair it with a wardrobe in `BODY_STYLES`.
+Assign a style in `storyStyles` in `src/cast/characters.ts`, for example `{ sister: "peach", hero: "skater" }`. Unassigned roles keep the starter wardrobe.
+
+Only for an explicitly requested alternate body, use `npm run bodies` with the face pack's Open Cloud key. On Windows, `npm run bodies -- --setup` sets up a new key. Set the chosen style's `body` in `BODY_STYLES` to `girlBody`, `boyBody`, `womanBody` or `manBody`. Check the new height, ground contact and framing before rendering.
 
 **Starter cast.** These are keys in `assets/manifest.json` under `roblox`. The default cast uses face accessories on blocky avatars. Dynamic heads are a separate option. See [facial acting](references.md#facial-acting) for the reference frames.
 

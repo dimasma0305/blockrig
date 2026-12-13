@@ -6,7 +6,7 @@ import path from "node:path";
 import * as THREE from "three";
 import { meshFromGeometry, writeMesh } from "../src/index.js";
 import { R15_JOINT_OF } from "../src/avatar.js";
-import { robloxCli } from "../src/roblox/fetch.js";
+import { fetchRoblox, robloxCli } from "../src/roblox/fetch.js";
 import { loadRobloxCast } from "../src/roblox/cast.js";
 import { writeRbxm } from "./helpers/rbxm-writer.js";
 
@@ -19,10 +19,11 @@ test("Open Cloud R15 bundles keep the classic head and wardrobe, resume limbs an
     if (original == null) delete process.env.ROBLOX_API_KEY;
     else process.env.ROBLOX_API_KEY = original;
   });
-  const manifest = { roblox: { test: { kind: "body", bundle: 700 }, hat: { kind: "hair", assetId: 900 } } };
+  const manifest = { roblox: { test: { kind: "body", optional: true, bundle: 700 }, hat: { kind: "hair", assetId: 900 } } };
   const run = () => robloxCli(["--open-cloud", "--bodies"], { assets, manifest, log: () => {} });
   const folder = path.join(assets, "roblox"), castFile = path.join(folder, "cast.json");
-  fs.mkdirSync(folder);
+  const browser = () => fetchRoblox({ assets, manifest: { roblox: { test: manifest.roblox.test, required: { kind: "body", bundle: 999 } } }, log: () => {} });
+  assert.deepEqual((await browser()).needs, [{ key: "required/bundle", bundle: 999 }]);
   fs.writeFileSync(castFile, JSON.stringify({ hat: { kind: "hair" } }));
   const box = writeMesh(meshFromGeometry(new THREE.BoxGeometry()), "4.00");
   const parts = Object.keys(R15_JOINT_OF).map((name, i) => ({ className: "MeshPart",
@@ -56,6 +57,13 @@ test("Open Cloud R15 bundles keep the classic head and wardrobe, resume limbs an
   const rb = await loadRobloxCast({ cast: { test: cast.test }, bytes: async p => fs.readFileSync(path.join(assets, p)) });
   assert.equal(Object.keys(rb.bodies.test.parts).length, 14);
   assert.deepEqual(rb.bodies.test.parts.LeftFoot.size, [1, 2, 1]);
+  const reused = await browser();
+  assert.deepEqual(reused.cast.test, cast.test);
+  assert.deepEqual(reused.needs, [{ key: "required/bundle", bundle: 999 }]);
+  fs.unlinkSync(path.join(assets, cast.test.parts.LeftFoot.mesh));
+  const incomplete = await browser();
+  assert.equal(incomplete.cast.test, undefined);
+  assert.equal(incomplete.needs.length, 1);
   manifest.roblox.test.bundle = 701;
   await assert.rejects(run(), /different asset/);
   manifest.roblox = { partial: { kind: "body", bundle: 702 } };

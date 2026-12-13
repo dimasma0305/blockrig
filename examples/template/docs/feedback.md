@@ -3,6 +3,8 @@
 What the user asked for and what changed, newest first. Read this before changing anything, so a fix is not
 undone later. One line per item: date, what they said, what we did, where.
 
+- 2026-12-14 — Prefer the classic blocky Roblox body. Keep it for all five outfits and starter roles. Use alternate body bundles only on request.
+
 - 2026-12-14 — Add cute and varied R15 characters. Use `npm run bodies` for Roblox bundles and check the dressed characters on BodyBoard before choosing them for a story.
 
 - 2026-12-14 — Automate AltiWyre downloads with Roblox Open Cloud. Use `npm run faces` after local key setup. Keep keys, model files and images out of git.

@@ -6,6 +6,8 @@ Reels) with **BlockRig** characters (`../..`), a 3D world in **three.js** (React
 This file and `.agents/skills/` are the one copy of the rules: videos in this repo (`../crypto`, `../opsec`, and
 new ones) point here from their own short AGENTS.md, so improve them here and every video gets it.
 
+Use the classic Roblox `blocky` R15 body for human characters by default. Give them distinct hair, clothes, expressions and poses. Switch to a different torso and limb bundle only when requested.
+
 ## Where things are
 
 | Path | What | Who edits it |

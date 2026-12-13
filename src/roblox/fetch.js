@@ -28,7 +28,7 @@ import path from "node:path";
 import zlib from "node:zlib";
 import http from "node:http";
 import { parseRbxm, findInstance, assetId, describeAccessory } from "../rbxm.js";
-import { describeClothing, describeBodyParts } from "../avatar.js";
+import { describeClothing, describeBodyParts, R15_JOINT_OF } from "../avatar.js";
 import { animationsIn } from "../keyframes.js";
 import { parseMesh } from "../mesh.js";
 import { writeMesh } from "../writer.js";
@@ -193,18 +193,23 @@ export async function fetchRoblox({ assets = "assets", dir = "roblox", manifest,
     }
     if (it.kind === "body") {
       if (!it.bundle) { log(`${base}: bodies come as bundles ("bundle": <id>)`); continue; }
+      // BlockRig extra. Optional bodies are installed by the explicit Open Cloud command.
+      // Ordinary browser rounds can reuse a complete local body without requesting its assets.
       const files = bundleFiles(base);
+      if (it.optional && !files.length) continue;
       if (!files.length) { if (!locations[`${base}/bundle`]) needs.push({ key: `${base}/bundle`, bundle: it.bundle }); continue; }
       const parts = {};
       for (const f of files) {
         const b = fs.readFileSync(file(`${base}/${f}`)); if (!isRbxm(b)) continue;
-        let found = {}; try { found = describeBodyParts(parseRbxm(b)); } catch { /* not a body part */ }
+        let found = {}; try { found = describeBodyParts(parseRbxm(b, { zstd })); } catch { /* not a body part */ }
         for (const [n, p] of Object.entries(found)) if (n !== "Head" && n !== "HumanoidRootPart" && p.meshId && !parts[n]) parts[n] = p;
       }
       if (!Object.keys(parts).length) { log(`${base}: no body parts in the bundle`); continue; }
+      if (it.optional && Object.keys(R15_JOINT_OF).some(n => !parts[n])) continue;
+      const requirePart = it.optional ? have : want;
       let ready = true; const out = {};
       for (const [n, p] of Object.entries(parts)) {
-        const okMesh = want(`${base}/mesh-${n}`, p.meshId), okTex = p.textureId ? want(`${base}/tex-${n}`, p.textureId) : true;
+        const okMesh = requirePart(`${base}/mesh-${n}`, p.meshId), okTex = p.textureId ? requirePart(`${base}/tex-${n}`, p.textureId) : true;
         ready = ready && okMesh && okTex;
         out[n] = { mesh: rel(`${base}/mesh-${n}`), texture: p.textureId ? rel(`${base}/tex-${n}`) : null, size: p.size, attachments: p.attachments };
       }
