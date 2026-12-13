@@ -2,6 +2,7 @@
 
 What the user asked for and what changed, newest first.
 
+- 2026-12-13 — Rain appeared stuck to the camera. Anchor drops and flakes in world space and draw splash rings flat at the impact points. Keep the explicit cloud position for local showers.
 - 2026-12-13 — The user picked B, Street Walk. Keep the uninterrupted low tracking shot and the smirk on the drop as the default. Moon and Eclipse remain optional.
 - 2026-12-13 — Compare three edits of the same 14 beats. Lead with a slow confident walk, try a continuous street tracking shot and a hovering pose, and deliver the alternate cuts together.
 - 2026-12-13 — Make the aura farming feel effortless through the performance, angles and motion. Keep the hero large in frame and carry camera momentum through the reveal.

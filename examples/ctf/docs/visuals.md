@@ -42,7 +42,7 @@ All downloads: `src/world/assets.ts` (names → files), `assets/manifest.json` (
 
 ## Weather and time
 
-Use Poly Haven's Kloofendal sky on the street and Overcast Soil for the storm at the Vault. The clouds light the buildings and reflect in the glass. Rain and lightning peak during the attack. The light warms through s12 as the rain stops. Cut back to blue sky for the victory. Keep the crown of each street and plaza tree lit by the sun with layered foliage and cascaded shadows.
+Use Poly Haven's Kloofendal sky on the street and Overcast Soil for the storm at the Vault. The clouds light the buildings and reflect in the glass. Rain and lightning peak during the attack. Use BlockRig's seeded precipitation over the plaza, with the splash plane at the tile height of 0.02 studs. Pans reveal the scene through the falling drops. The light warms through s12 as the rain stops. Cut back to blue sky for the victory. Keep the crown of each street and plaza tree lit by the sun with layered foliage and cascaded shadows.
 
 ## Scale
 

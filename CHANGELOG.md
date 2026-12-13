@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **CTF rain moved with the camera.** `createPrecipitation` anchors rain and snow to world coordinates and puts expanding rings on the ground at the actual impact points. CTF and the template share the fix. A local shower can still follow an explicit cloud position.
+
 - **CTF camera motion.** `orbitPath` interpolates timed camera angles, height, aim, distance, roll and field of view around a moving subject. A turn can sweep through a beat without stopping at each key or cutting through the subject.
 
 - **CTF dance.** `auraDance({ style: "pacu" })` gives the R15 winner a seven-beat standing routine and a raised-hand floating finish. The original eight-beat clip remains the default.

@@ -354,8 +354,8 @@ export function buildWorld(renderer: THREE.WebGLRenderer, scene: THREE.Scene, li
   plaza.add(confetti);
 
   const spillA = new THREE.PointLight("#19e3c4", 40, 30, 1.6), spillB = new THREE.PointLight("#ff2e88", 40, 30, 1.6); root.add(spillA, spillB);
-  // weather: rain and splashes around the camera, a lightning flash light and sky flash
-  const weather = createWeather();
+  // Cover the plaza orbit, with impacts just above the tile surface.
+  const weather = createWeather({ area: 72, drops: 22500, splashes: 9200, ground: tiles.position.y });
   weather.root.userData.noCollide = true; root.add(weather.root);
 
   function update(s: WorldState, time: number, focus: THREE.Vector3, env: { weather: Weather; daylight: Daylight; storm: boolean; local: number; camera: THREE.Camera; people: THREE.Object3D[] }) {

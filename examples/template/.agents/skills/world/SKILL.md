@@ -76,7 +76,7 @@ composition calls `applyLook(gl)`. The sky only shows when the camera looks leve
 Per shot in docs/story.md: `weather: clear | overcast | fog | drizzle | rain | storm | snow | blizzard`, plus
 `lightning 0.3 1.1` (strike times in the shot), numbers to scale (`rain 0.5`), and `a -> b` to change across a shot.
 
-- Rain streaks, ground splashes and snow are shader particles that follow the camera (one draw call each, frame-pure).
+- Use `createPrecipitation` from `blockrig/video` through the kit's `createWeather`. Rain, splash rings and snow stay in world space during camera moves. Set `ground` to the pavement height in studs.
 - Wet ground: `applyWetness` makes road/sidewalk/grass darker and shinier; set `wet` with rain.
 - Fog: `applyFog` thickens with fog/rain/snow, coloured by the sky.
 - Lightning: a light flash in 3D + `LightningFlash` overlay + sky flash; add camera shake on the strike.

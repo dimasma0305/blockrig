@@ -50,6 +50,14 @@ export function seedOf(str: string): number;
 export function shotClock(shot: Shot, local: number): number;
 export function speakersOf<T extends SpeakerTag>(timeline: Timeline, roster: Record<string, T>): Record<string, T>;
 
+// ---- precipitation
+/** BlockRig extra. World-space precipitation. Set at for one cloud with its base at that point. */
+export function createPrecipitation(o?: {area?: number; top?: number; drops?: number; flakes?: number; splashes?: number; scale?: number; ground?: number}): {
+  root: THREE.Group;
+  update(weather: { rain?: number; wind?: number; snow?: number; wet?: number }, seconds: number, camera: THREE.Camera, at?: THREE.Vector3): void;
+  dispose(): void;
+};
+
 // ---- camera
 export type Cam = { pos: THREE.Vector3; target: THREE.Vector3; fov: number; shake: number; roll?: number; fps?: number; shakeSeed?: number };
 export function V(x: number, y: number, z: number): THREE.Vector3;
