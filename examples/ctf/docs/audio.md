@@ -1,27 +1,30 @@
 # Audio
 
-Expressive narrator: every line has the emotion of its meaning (`emotion:` in story.md, see the voice skill). Measured target: ~160 wpm overall, one narrator on every line, every word clear first (voice skill).
+Keep the same young narrator throughout. Let the joke at school land dryly, then slow down on the last-place confession. Build urgency as the pros try everything. Give the quiet solution space before the surprise, save the biggest lift for the victory and land the final line with a knowing smile.
 
 ## Voice
 
 - engine: chatterbox-js
 - voice: am_adam
-- pitch: 1.35
-- exaggeration: 0.9
-- cfg: 0.35
-- tempo: 1.05
-- gap: 0.3
-- commaPause: 0.22
-- stopPause: 0.4
-- panic: exaggeration 1.4, cfg 0.3, gain 2
+- pitch: 1
+- shift: pitch 1.3, tempo 1.14
+- exaggeration: 0.6
+- cfg: 0.5
+- gap: 0.24
+- commaPause: 0.17
+- stopPause: 0.34
+- panic: exaggeration 1.12, cfg 0.38, gain 1.5
 
 ## Music
 
 - s01: quirky-arp
+- s04: none
 - s05: suspense
-- s12: quirky-arp
+- s11: none
+- s13: triumph-bed
+- s14: quirky-arp
 
-BlockRig synthesizes both themes. Use quirky-arp (the default background: bouncy awkward arpeggio, 94 bpm, A=451) for the town and the payoff, suspense for the attack on the Vault. Music plays at 0.13 under the voice.
+Drop the town music for the last-place confession. Let the storm carry the silent close-up and the surprised reveal. Bring in the victory theme as the hero celebrates, then return to the opening tune for the punchline.
 
 ## Sound effects
 

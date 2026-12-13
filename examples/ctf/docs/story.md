@@ -32,8 +32,8 @@ size: 1080x1920
 
 - captions: EVEN THE *BAKERY* | HIDES A *FLAG* | IN ITS RECEIPTS.
 - action: the baker hands over bread; a receipt hologram pops up with a glowing flag{...} line
-- sfx: pop@0.35s x0.6
-- emotion: happy
+- sfx: pop@0.82s x0.55
+- emotion: neutral
 - camera: medium on the baker at the shop counter, slight push-in
 - faces: baker=happy
 - weather: clear
@@ -46,7 +46,7 @@ size: 1080x1920
 - captions: *KIDS* LEARN | *SQL* INJECTION | BEFORE MULTIPLICATION.
 - action: two kids outside the school cheer and clap at a floating ' OR 1=1-- hologram; the school sign glitches
 - sfx: blip@0.12s x0.5
-- emotion: excited
+- emotion: flat
 - camera: low angle on the kids, school sign above
 - faces: kids=grin
 - weather: clear
@@ -58,7 +58,7 @@ size: 1080x1920
 
 - captions: AND *ME*? | RANK... *LAST*.
 - action: the hero alone on the pavement, the rank tag above them pops up with the number #8,000,000,000; glance up, then slump on the last word
-- sfx: error@0.74 x0.5
+- sfx: error@1.53s x0.4
 - emotion: sad
 - camera: close on the hero, pull up to reveal the tag
 - faces: hero=sad
@@ -94,6 +94,7 @@ size: 1080x1920
 ### s07 · plaza
 > Zero-days. Rainbow tables. An actual botnet.
 
+- say: Zero-days. Rainbow tables. An actual botnet!
 - captions: ZERO-DAYS. | *RAINBOW* TABLES. | AN ACTUAL *BOTNET*.
 - action: packet beams and a rainbow beam hit the dome, impacts ripple; a swarm of drones dives in; sparks
 - sfx: zip@0.1s, impact@0.5s x0.65, zip@0.48 x0.7
@@ -109,18 +110,19 @@ size: 1080x1920
 
 - captions: *NOTHING* WORKED.
 - action: dome flickers and holds; drones drop; the pros slump
-- sfx: error@0.12 x0.6
-- emotion: shocked
+- sfx: error@0.48s x0.45
+- emotion: panic
 - camera: static wide, dome centred
 - faces: pros=sad
 - weather: storm; lightning 0.05
 - time: storm
 - mood: panic
-- min: 1
+- min: 1.15
 
 ### s09 · terminal
 > So I tried the one thing nobody did.
 
+- say: So, I tried the one thing nobody did.
 - captions: SO I *TRIED* | THE *ONE* THING | *NOBODY* DID.
 - action: the hero picks up speed, turns through the gap in the crowd and settles in front of the terminal
 - sfx: whoosh@0.38 x0.55
@@ -134,10 +136,11 @@ size: 1080x1920
 ### s10 · terminal
 > I viewed the page source.
 
+- say: I viewed... the page source.
 - captions: I *VIEWED* | THE PAGE *SOURCE*.
 - action: the hero's hand on the keyboard (IK), the screen fills with HTML
 - sfx: keys@0.1 x0.65
-- emotion: smug
+- emotion: flat
 - camera: side insert on the moving hands at the keyboard
 - weather: rain
 - time: storm
@@ -157,34 +160,37 @@ size: 1080x1920
 ### s12 · plaza
 > The flag was in a comment!
 
+- say: The flag was in a COMMENT?!
 - captions: THE *FLAG* | WAS IN A *COMMENT*.
 - action: the dome shatters into hexes, the Vault opens, glyph confetti bursts, the crowd's jaws drop
-- sfx: glass@0.08s, boom@0.32s x0.55
-- emotion: excited
+- sfx: glass@0.08s x0.28, boom@0.39s x0.2
+- emotion: shocked
 - camera: wide pull-back from the opening Vault
 - faces: hero=laugh, pros=shocked, crowd=shocked
 - weather: rain -> clear
 - time: storm -> day
 - mood: triumph
-- min: 1.4
+- min: 1.8
 
 ### s13 · plaza
 > Now I'm rank one!
 
+- say: Now I'm rank ONE!
 - captions: *NOW* I'M | RANK *ONE*.
 - action: the sky scoreboard flips; the hero's tag pops up as #1; wind up, jump and land on bent knees
-- sfx: pop@0.48, ding@0.72
+- sfx: pop@0.42s x0.7, ding@0.8s x0.8
 - emotion: excited
 - camera: low angle on the hero, scoreboard behind
 - faces: hero=grin
 - weather: clear
 - time: day
 - mood: triumph
-- min: 1.2
+- min: 1.5
 
 ### s14 · street
 > And everybody in this world checks the source first.
 
+- say: And everybody in this world... checks the source first.
 - captions: AND *EVERYBODY* | IN THIS *WORLD* | CHECKS THE *SOURCE* | FIRST.
 - action: back on the street, everyone checks the result on their laptops, screens glowing green
 - sfx: keys@0.1 x0.5

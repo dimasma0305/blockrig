@@ -2,6 +2,7 @@
 
 What the user asked for and what changed, newest first.
 
+- 2026-12-13 — The narrator sounded emotionally off. Keep one unshifted voice reference and direct the change from embarrassment through disbelief to a victory shout. Check the timing of the reactions against the new read.
 - 2026-12-13 — Improve the characters and movement too. Use the default Roblox avatar, more distinct wardrobe and faces, and different reactions timed to the dialogue.
 - 2026-12-13 — Give the city more detail and a natural sky. Use real clouds, daylight, street trees, distinct storefronts and a skyline around the Vault.
 - 2026-12-13 — Refine the animation starting with Everybody Plays CTF. Use the current BlockRig video tools and match footsteps to distance traveled.

@@ -22,9 +22,7 @@ npm run render         # out/ctf.mp4
 npm run preview        # a smaller mp4 and a preview gif
 ```
 
-**Voice.** Chatterbox (expressive, MIT) with its voice taken from a Kokoro `am_adam` sample (Apache 2.0), pitched up
-×1.35; both run offline. Lines ending in "!" are performed with panic. About 160 words a minute overall, measured
-against a popular short. Every take is checked with speech recognition.
+**Voice.** Chatterbox copies one unshifted Kokoro `am_adam` sample. Each shot gets a delivery in `docs/story.md`. The same pitch and speed settings in `docs/audio.md` apply to the finished narration. Whisper checks the words before the captions and reactions follow them.
 
 **Weather and structure.** The opening crane shot descends from a rooftop scoreboard into a sunny shopping street. A storm gathers over the glass Vault. Rain stops during the reveal and the clouds clear for the victory jump.
 
