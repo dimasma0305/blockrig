@@ -44,6 +44,18 @@ accent. "–": built by hand in src/cast/characters.ts. See every preset: `npm r
 
 Every character needs: a body shape, drawn Shirt/Pants, hair or headwear, and one prop or accent. A plain block body looks unfinished.
 
+**Body choices.** With the standard BlockRig wardrobe and `blocky` installed, use the same Open Cloud key as the face pack. Run `npm run bodies` to download Roblox's [Girl](https://www.roblox.com/bundles/108/ROBLOX-Girl), [Boy](https://www.roblox.com/bundles/109/ROBLOX-Boy), [Woman](https://www.roblox.com/bundles/239/Woman) and [Man](https://www.roblox.com/bundles/238/Man) torso and limb bundles. For first-time setup on Windows, `npm run bodies -- --setup` saves the key and starts just the body downloads. Each bundle keeps the classic head and the story's face reactions. Compare the five complete outfits in Studio's **BodyBoard** or run `npm run stills -- --comp BodyBoard`.
+
+| Style | Body | Wardrobe |
+|---|---|---|
+| `peach` | girlBody | Pink twin tails, plaid and light denim |
+| `skater` | boyBody | Tousled black hair and denim hoodie |
+| `pop` | blocky | Headphones and purple flames |
+| `midnight` | womanBody | Long hair, black jacket and boots |
+| `ace` | manBody | Short hair, black shirt and chain |
+
+Assign a style in `storyStyles` in `src/cast/characters.ts`, for example `{ sister: "peach", hero: "skater" }`. Unassigned roles keep the starter wardrobe. Check the new height, ground contact and framing before rendering. For a new style, add a complete R15 `body` bundle under a new manifest name and pair it with a wardrobe in `BODY_STYLES`.
+
 **Starter cast.** These are keys in `assets/manifest.json` under `roblox`. The default cast uses face accessories on blocky avatars. Dynamic heads are a separate option. See [facial acting](references.md#facial-acting) for the reference frames.
 
 | Role | Hair | Shirt and pants | Face set in `src/cast/characters.ts` |
@@ -59,7 +71,7 @@ Every character needs: a body shape, drawn Shirt/Pants, hair or headwear, and on
 1. In your personal [Roblox Creator Dashboard](https://create.roblox.com/dashboard/credentials?activeTab=ApiKeysTab), choose **Create API Key**. Name it BlockRig. Under **Access Permissions**, select API system `legacy-asset` and only the `manage` operation for [Asset Delivery](https://devforum.roblox.com/t/creator-action-required-new-asset-delivery-api-endpoints-for-community-tools/3574403). Set an expiration and optionally restrict your IP, then choose **Save & Generate key**.
 2. In a Windows terminal inside the video project, run `npm run faces:setup`. Paste the key into the hidden prompt and press Enter. This starts the download and stores the key encrypted for your Windows account at `%LOCALAPPDATA%\BlockRig\roblox-open-cloud.dpapi`. Run setup again to replace it. Delete that file to forget it locally or revoke the key on Roblox. Never paste a key into chat or project files.
 3. On any platform you can instead provide `ROBLOX_API_KEY` through your environment and run `npm run faces`. The environment takes precedence over the saved key. Downloads resume from the local cache. Roblox may deny individual images even when the model is accessible.
-4. Open `assets/roblox/altiWyre/gallery.html` and search by name or ID. Copy the exact `altiWyre/<textureId>` from a card into a reaction's `item` in `assets/reactions.json`. Keep its fallback. Run `npm run faces` again to register the selection, then `npm run docs`. Check the selected face on both leads and credit AltiWyre. Do not reupload the model.
+4. Open `assets/roblox/altiWyre/gallery.html` during the download and refresh it to see each new batch. Search by name or ID. Copy the exact `altiWyre/<textureId>` from a card into a reaction's `item` in `assets/reactions.json`. Keep its fallback. Run `npm run faces` again to register the selection, then `npm run docs`. Check the selected face on both leads and credit AltiWyre. Do not reupload the model.
 
 The browser workflow still works without a key. Run `npm run roblox`, pick items from `assets/roblox/altiWyre/index.json` and repeat for their images. Both workflows prefer a Studio export at `assets/roblox/altiWyre.rbxm` or `assets/roblox/altiWyre.rbxmx` if present.
 

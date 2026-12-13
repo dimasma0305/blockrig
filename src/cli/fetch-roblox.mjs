@@ -49,7 +49,7 @@ if (args[0] === "--open-cloud") {
   try {
     const setup = args[2] === "--setup";
     if (!args[1] || !/^[\w-]+$/.test(args[1]) || args.length !== (setup ? 3 : 2))
-      throw new Error("Usage: blockrig roblox --open-cloud <decalPack> [--setup]");
+      throw new Error("Usage: blockrig roblox --open-cloud <decalPack|--bodies> [--setup]");
     const windows = process.platform === "win32" && process.env.LOCALAPPDATA;
     const file = windows && path.join(windows, "BlockRig", "roblox-open-cloud.dpapi");
     if (setup && !windows) throw new Error("Set ROBLOX_API_KEY in your environment and run npm run faces.");

@@ -44,7 +44,12 @@ test("Open Cloud Asset Delivery downloads unique Decal textures, resumes and kee
     calls.push([url, opts.headers, opts.redirect]);
     const id = Number(new URL(url).pathname.split("/").pop());
     if (url.startsWith("https://apis.roblox.com/")) {
-      if (id === 42 && denied) return new Response("private", { status: 403 });
+      if (id === 42 && denied) {
+        const preview = fs.readFileSync(path.join(folder, "gallery.html"), "utf8");
+        assert.match(preview, /src="img-41"/);
+        assert.match(preview, /Refresh to see new downloads/);
+        return new Response("private", { status: 403 });
+      }
       return Response.json({ location: `https://sc2.rbxcdn.com/${id}?token=signed-test-link` });
     }
     return new Response(id === 555 ? model : png);

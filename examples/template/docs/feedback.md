@@ -3,6 +3,8 @@
 What the user asked for and what changed, newest first. Read this before changing anything, so a fix is not
 undone later. One line per item: date, what they said, what we did, where.
 
+- 2026-12-14 — Add cute and varied R15 characters. Use `npm run bodies` for Roblox bundles and check the dressed characters on BodyBoard before choosing them for a story.
+
 - 2026-12-14 — Automate AltiWyre downloads with Roblox Open Cloud. Use `npm run faces` after local key setup. Keep keys, model files and images out of git.
 
 - 2026-12-14 — Add [AltiWyre's Face Pack](https://create.roblox.com/store/asset/6557969904/AltiWyres-Face-Pack) as a Roblox model. Index its decals locally and select actual texture IDs for reactions. Keep the model and images out of git.

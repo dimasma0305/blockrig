@@ -4,23 +4,12 @@ import zlib from "node:zlib";
 import { parseRbxm } from "../rbxm.js";
 import { cloudAsset } from "../pack/open-cloud.js";
 import { decalIndex, selectedDecals, packModel } from "./decal-pack.js";
+import { image, save } from "./cloud-cache.js";
 
-function save(file, data) {
-  const tmp = file + "." + process.pid + ".tmp";
-  fs.writeFileSync(tmp, data);
-  fs.renameSync(tmp, file);
-}
-
-function image(bytes) {
-  return bytes.length > 12 && (bytes.toString("hex", 0, 8) === "89504e470d0a1a0a" ||
-    bytes.toString("hex", 0, 3) === "ffd8ff" ||
-    (bytes.toString("ascii", 0, 4) === "RIFF" && bytes.toString("ascii", 8, 12) === "WEBP"));
-}
-
-function gallery(base, index, ready) {
+function gallery(base, index, ready, loading = false) {
   const escape = s => s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
   const cards = index.map(({ item, paths, textureId }) => `<figure>
-    ${ready.has(item) ? `<img loading="lazy" src="img-${textureId}" alt="">` : "<b>Unavailable</b>"}
+    ${ready.has(item) ? `<img loading="lazy" src="img-${textureId}" alt="">` : loading ? "Pending" : "Unavailable"}
     <figcaption><code>${item}</code><br>${paths.map(escape).join("<br>")}</figcaption></figure>`);
   return `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
@@ -31,7 +20,7 @@ main{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:
 figure{background:#272935;margin:0;padding:12px;border-radius:12px;overflow-wrap:anywhere}
 img{width:100%;aspect-ratio:1;object-fit:contain;border-radius:8px;background:#edd7b3}
 figcaption{color:#bcc1d3;font-size:13px;margin-top:8px}code{user-select:all;color:#93f4df;font-size:15px}
-</style><h1>${base}</h1><p>${ready.size} of ${index.length} images available. Copy a face ID into assets/reactions.json.</p>
+</style><h1>${base}</h1><p>${ready.size} of ${index.length} images available. ${loading ? "Refresh to see new downloads." : "Copy a face ID into assets/reactions.json."}</p>
 <input type="search" placeholder="Find by name or ID" aria-label="Find by name or ID">
 <main>${cards.join("\n")}</main><script>
 document.querySelector("input").oninput = e => {
@@ -70,6 +59,9 @@ export async function downloadFaces(base, { assets = "assets", dir = "roblox", m
     else pending.push(entry);
   }
   log(`${base}: ${index.length} unique faces, ${ready.size} cached, ${pending.length} to download.`);
+  const preview = () => save(file("gallery.html"), gallery(base, index, ready, true));
+  if (pending.length) preview();
+  log(`Gallery: ${path.resolve(file("gallery.html"))}`);
   let stopped;
   for (const { item, textureId } of pending) {
     try {
@@ -77,14 +69,16 @@ export async function downloadFaces(base, { assets = "assets", dir = "roblox", m
       if (!image(data)) { log(`${item}: expected a decal image.`); continue; }
       save(file("img-" + textureId), data);
       ready.add(item);
-      if (ready.size % 25 === 0) log(`${ready.size}/${index.length} faces ready`);
+      if (ready.size === 1 || ready.size % 25 === 0) {
+        preview();
+        log(`${ready.size}/${index.length} faces ready`);
+      }
     } catch (error) {
       if (![400, 403, 404, 410].includes(error.status)) { stopped = error; break; }
       log(`${item}: ${error.message}`);
     }
   }
   save(file("gallery.html"), gallery(base, index, ready));
-  log(`Gallery: ${path.resolve(file("gallery.html"))}`);
   if (stopped) throw stopped;
   const castFile = path.join(assets, dir, "cast.json");
   const cast = fs.existsSync(castFile) ? JSON.parse(fs.readFileSync(castFile, "utf8")) : {};

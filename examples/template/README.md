@@ -27,6 +27,8 @@ npm run make      # all of it (docs, voice if none, check, stills, collide) -> o
 npm run pack -- bundle:<id> <name>   # a whole Roblox pack by id (also user:<name>, outfit:<id>, asset:<id>)
 ```
 
+For [five character styles](docs/visuals.md#cast), run `npm run bodies` with the same Open Cloud key as the faces, then `npm run stills -- --comp BodyBoard`. Choose roles in `storyStyles` in `src/cast/characters.ts`.
+
 [AltiWyre's Face Pack](docs/visuals.md#cast) is registered as `altiWyre`. On Windows, run `npm run faces:setup` once to save a personal Open Cloud key and download the gallery. Run `npm run faces` to resume or update the cast after choosing expressions.
 
 With real Roblox items (dynamic heads with expressions, anime face accessories, hair, shirts, pants, and free

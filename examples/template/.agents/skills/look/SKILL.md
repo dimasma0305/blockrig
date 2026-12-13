@@ -5,6 +5,10 @@ description: Design and build the cast - whole Roblox avatars from packs by id (
 
 # Look: characters that are never plain
 
+## Choose a body and wardrobe
+
+Check the [template styles](../../../docs/visuals.md#cast) first. With a configured Open Cloud key, use `npm run bodies` to load R15 torso and limb bundles. Compare the actors on BodyBoard and assign the chosen looks in `storyStyles`. Preserve the classic head for face decals. Recheck staging after a height change. Keep all Roblox downloads local.
+
 ## Avatars from whole Roblox packs (first choice)
 
 Build a character from a whole Roblox pack by its id instead of item by item: a body package, a dynamic head with

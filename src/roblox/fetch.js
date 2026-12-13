@@ -309,7 +309,11 @@ export async function fetchRoblox({ assets = "assets", dir = "roblox", manifest,
  */
 export async function robloxCli(argv = process.argv.slice(2), o = {}) {
   if (argv[0] === "--open-cloud") {
-    if (argv.length !== 2 || !argv[1] || !/^[\w-]+$/.test(argv[1])) throw new Error("Usage: blockrig roblox --open-cloud <decalPack>");
+    if (argv.length !== 2 || !argv[1] || !/^[\w-]+$/.test(argv[1])) throw new Error("Usage: blockrig roblox --open-cloud <decalPack|--bodies>");
+    if (argv[1] === "--bodies") {
+      const { downloadBodies } = await import("./cloud-bodies.js");
+      return downloadBodies(o);
+    }
     const { downloadFaces } = await import("./cloud-faces.js");
     return downloadFaces(argv[1], o);
   }

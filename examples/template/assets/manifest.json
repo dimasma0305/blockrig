@@ -399,6 +399,10 @@
       "kind": "hair",
       "about": "Braided Ponytail (Brown) (DIDIgamedev)"
     },
+    "girlBody": { "kind": "body", "bundle": 108, "about": "ROBLOX Girl by Roblox" },
+    "boyBody": { "kind": "body", "bundle": 109, "about": "ROBLOX Boy by Roblox" },
+    "womanBody": { "kind": "body", "bundle": 239, "about": "Woman by Roblox" },
+    "manBody": { "kind": "body", "bundle": 238, "about": "Man by Roblox" },
     "blocky": {
       "kind": "default",
       "about": "Roblox's default blocky R15 avatar: characterR15.rbxm, the classic head mesh, the default face and the R15 compositing meshes from the Roblox install, plus its 15 body meshes (assets 1699715537-1699715652)"
