@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **CTF typing.** `createKeyTrack` times each hand and keycap to the same presses and can curl a supplied finger chain. `reachHand` uses the R15 grip point to position a flat hand on a prop and reports unreachable targets.
+
+- **CTF spectators reacted together.** `actingBeat` times breathing, a preparatory movement and settling to a cue. Dynamic eyes lead the head turn. `followThrough` adds delayed motion to hair, accessories and loose clothing from a fixed attachment pivot.
+
 - **CTF starts and stops.** `travelProgress` integrates separate acceleration and braking intervals with steady travel in between.
 - **CTF walkers.** A single floor height and a fixed ankle offset left smaller characters floating and let feet slide around corners. The optional `walkCycle().plant` samples individual steps, solves both legs from the rig's proportions and shifts the pelvis over the supporting foot.
 

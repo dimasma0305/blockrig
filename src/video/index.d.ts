@@ -493,3 +493,18 @@ export function subjectLights(scene: THREE.Object3D, o?: { keyColour?: THREE.Col
 export function lookAt(rig: any, target: THREE.Vector3, o?: { weight?: number; maxYaw?: number; maxPitch?: number; body?: number; give?: number }): { yaw: number; pitch: number } | null;
 /** A speaker's head beating on their words (a nod into each, a sway between phrases); call after poseAt. */
 export function talkBeats(rig: any, words: { start: number; end?: number }[], t: number, o?: { amount?: number; seed?: number }): number;
+/** BlockRig extra. Pose once per frame before applying timed attention, breath and a response. */
+export function actingBeat(rig: import("../index.js").Rig, t: number, o?: {
+  clock?: number; seed?: number; breath?: number; cue?: number; reaction?: number;
+  target?: THREE.Vector3; attention?: number; expression?: string;
+}): void;
+/** BlockRig extra. Capture a mounted object's rest transform and return a frame-pure update. */
+export function followThrough(item: THREE.Object3D, o?: { pivot?: THREE.Vector3; seed?: number; amount?: number }):
+  (seconds: number, motion?: { cycles?: number; wind?: number; cue?: number; weight?: number }) => void;
+/** BlockRig extra. Set a grip point after posing. Returns residual error in studs. */
+export function reachHand(rig: import("../index.js").Rig, side: "Left" | "Right", target: THREE.Vector3,
+  o?: { orientation?: THREE.Quaternion; pole?: THREE.Vector3 }): number;
+/** BlockRig extra. One timed sequence per hand, sampled in seconds. */
+export function createKeyTrack(presses: { at: number; key: number }[], keyPosition: (key: number) => THREE.Vector3,
+  o?: { travel?: number; lift?: number; finger?: THREE.Bone[]; curl?: number }):
+  (t: number) => { key: number; depth: number; target: THREE.Vector3 };

@@ -5,10 +5,10 @@ CTF reference cut at 924081c, 1080 × 1920 at 60 fps, 2,290 frames. Preserve the
 ## 1. Character performance
 
 - [x] Terrain and turned paths, independent foot contact, scaled ankles, planted stance, airborne jog, acceleration, braking and weight transfer.
-- [ ] Anticipation, follow-through, secondary movement of hair, clothing and accessories.
-- [ ] Breathing, blinks, gaze ahead of head turns and reactions anticipating measured speech.
-- [ ] Individual stride and posture, varied crowd attention and reactions.
-- [ ] Hand and prop contact, typing, finger motion on rigs with articulating fingers.
+- [x] Anticipation, follow-through, secondary movement of hair, clothing and accessories.
+- [x] Breathing, blinks, gaze ahead of head turns and reactions anticipating measured speech.
+- [x] Individual stride and posture, varied crowd attention and reactions.
+- [x] Hand and prop contact, typing, finger motion on rigs with articulating fingers.
 
 ### Foot placement evidence
 
@@ -16,6 +16,15 @@ CTF reference cut at 924081c, 1080 × 1920 at 60 fps, 2,290 frames. Preserve the
 - `test/locomotion.test.js` exercises scaled rigs, a curved ramp, a curb, jog flight, changing speed and reverse seeks. The template sidewalk walk, CTF pedestrians, pros, terminal approach and Street Walk use the helpers.
 - Checked the template opening and CTF frames 85, 816, 1190 and 2108. CTF passed the 382-frame staging sample and an additional 456-frame ending check. Compared the whole ending against the original soundtrack in `examples/ctf/out/ctf-stride-comparison.mp4`. The comparison uses a half-resolution preview for the new take.
 - Designed for upright, uniformly scaled rigs on walkable terrain. Supply a continuous path and reachable steps. Abrupt curb edges keep the sole level.
+
+### Acting and hand contact
+
+- The original face plates stay rigid. The CTF cast now breathes at independent rates, and onlookers change expression and turn toward the winner at different times. The template also uses the FaceControls path for dynamic heads. The eyes begin moving before the head. Grips and loose items use a fixed rest transform, so seeking back reproduces the same frame.
+- The CTF cast wears classic clothing textures with rigid hands. There are no independent shirt panels or finger joints to animate on these avatars. The loose panel and finger options are tested with a generated object and bones. CTF uses the pivot motion on hair and backpacks. Headsets and face plates remain rigid.
+- A local check sampled the CTF avatar over 139 typing frames and 456 Street Walk frames. The grip points met the depressed keys and the planted ankles stayed within 0.000001 stud of the stance targets. The check uses the attachment positions, not the whole block hand silhouette. The last key follows the start of the word “source” in the measured narration.
+- The relevant regression tests are in test/acting.test.js, test/hands.test.js and test/locomotion.test.js. All 314 tests passed including the snapshot update. The template passed type checking, stills and 144 staging samples. CTF passed its story, type and voice checks and all 382 staging samples.
+
+The local full render is `examples/ctf/out/ctf-performance.mp4`. Compare it with the rain cut in `examples/ctf/out/ctf-performance-comparison.mp4`. Render time was 231.7 seconds for 2,290 uncached frames. The frame scan found no black frames, flicker or unexpected cuts. Both files have the same audio packet hashes as the rain cut. The original shot still hides much of the keyboard at 21.28 seconds. Reframe for the key contact during phase two.
 
 ## 2. Camera and rendering
 
@@ -33,6 +42,8 @@ CTF reference cut at 924081c, 1080 × 1920 at 60 fps, 2,290 frames. Preserve the
 - [ ] Shelter, character and prop impacts, wet glass, puddles and reflections. Retest world-space precipitation and local clouds.
 
 ## 4. Effects, sound and editing
+
+Listening notes from the baseline (integrated loudness -16.9 LUFS, true peak -3.2 dBTP). Keep the pause before "last", the quiet screen reveal and the heartbeat before the first stride. The current short burst of clicks misses the new two-part hand rhythm. Drive individual key sounds from the press timeline.
 
 - [ ] GPU particles, shield impact illumination, distortion and heat, shockwaves, persistent debris, trails and branching lightning.
 - [ ] Detect beats and time footsteps, bass lighting, speed changes, tracking, impact frames, selective motion, wind, afterimages, speed lines and chromatic accents.

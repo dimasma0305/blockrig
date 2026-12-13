@@ -7,10 +7,10 @@ import { createRig } from "blockrig";
 import { avatarRig, defaultAvatar, type RobloxBody } from "blockrig/roblox";
 import { hoodie, teamJacket, chefJacket, uniformShirt, tee, cargo, jeans, shorts } from "./wardrobe";
 import { hair, baseballCap, chefHat, headphones, visor, glasses, outlined, AT, type HairStyle } from "./props";
-import { avatarAmbient, rng, nameTag, appDevice } from "blockrig/video";
+import { followThrough, avatarAmbient, rng, nameTag, appDevice } from "blockrig/video";
 import type { RobloxCast, RobloxHair } from "./roblox";
 
-export type Person = { rig: any; tag: THREE.Sprite; laptop?: THREE.Object3D; name: string; faceSets?: Record<string, THREE.Object3D[]> };
+export type Person = { loose?: ReturnType<typeof followThrough>[]; rig: any; tag: THREE.Sprite; laptop?: THREE.Object3D; name: string; faceSets?: Record<string, THREE.Object3D[]> };
 type Rb = { avatar?: RobloxBody | null; outfit?: string; hair?: RobloxHair; headset?: RobloxHair; clothing: RobloxCast["clothing"]; faces?: Record<string, RobloxHair[]>; skin?: string };
 export type Cast = { winner: THREE.Sprite; hero: Person; baker: Person; kids: Person[]; pros: Person[]; crowd: Person[]; all: Person[]; animations: RobloxCast["animations"] };
 
@@ -40,12 +40,16 @@ function person(name: string, o: {
     obj.castShadow = false;
     return obj;
   };
+  const loose: ReturnType<typeof followThrough>[] = [];
   if (rb?.hair) {
     const h = rb.hair;
     // A small accessory adjustment leaves room under the fringe for the hero's eyes.
-    wear(name === "hero" ? { ...h, offset: [0, 0.09, 0] } : h);
+    const hairItem = wear(name === "hero" ? { ...h, offset: [0, 0.09, 0] } : h);
+    loose.push(followThrough(hairItem, { pivot: new THREE.Vector3().fromArray(h.attachment.cframe.pos), seed: o.seed, amount: .65 }));
+  } else if (o.hair) {
+    rig.attachTo(o.hair, "HairAttachment");
+    loose.push(followThrough(o.hair, { seed: o.seed }));
   }
-  else if (o.hair) rig.attachTo(o.hair, "HairAttachment");
   // Roblox face accessories (one set per emotion), all attached, shown per shot by act()
   let faceSets: Record<string, THREE.Object3D[]> | undefined;
   if (o.rb?.faces) {
@@ -60,9 +64,10 @@ function person(name: string, o: {
   if (o.face) rig.attachTo(o.face, "FaceFrontAttachment", AT([0, -0.1, 0]));
   if (o.neck) rig.attachTo(o.neck, "HairAttachment");
   if (o.back) rig.attachTo(o.back, "BodyBackAttachment", AT([0, 0, -0.32]));
+  if (o.back) loose.push(followThrough(o.back, { seed: o.seed, pivot: new THREE.Vector3(0, 0, -.32), amount: .8 }));
   avatarAmbient(rig.object);
   const tag = nameTag(o.rank, { color: o.rankColour ?? "#00e5ff", height: name === "hero" ? 0.54 : 0.42 })!;
-  return { rig, tag, name, faceSets };
+  return { rig, tag, name, faceSets, loose };
 }
 function backpack(colour: string) {
   const g = new THREE.Group(), m = new THREE.MeshStandardMaterial({ color: colour, roughness: 0.75 });
@@ -155,8 +160,6 @@ export function buildCast(rb: RobloxCast | null = null): Cast {
       rb: look(girl ? "girl" : "boy", style, outfit),
     }));
   }
-  // the hero's hands find the terminal keyboard by IK (enabled in the typing shots)
-  for (const [root, hand] of [["LeftUpperArm", "LeftHand"], ["RightUpperArm", "RightHand"]]) hero.rig.addIKControl({ type: "Position", chainRoot: root, endEffector: hand, target: new THREE.Vector3(), enabled: false, pole: () => hero.rig.object.localToWorld(new THREE.Vector3(root.startsWith("Left") ? 2.1 : -2.1, 1.6, -2.8)) });
   // everyone in the street gets a laptop for the last shot (view-source, green screens)
   [...crowd, baker, ...kids].forEach((c, i) => {
     c.laptop = laptop(["WORLD FINAL", "VAULT OPEN", "RANK   #1"], ["#2a2d34", "#3b2f4a", "#24343b"][i % 3]);

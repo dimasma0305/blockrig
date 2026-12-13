@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import * as THREE from "three";
 import { createRig } from "../src/rig.js";
-import { lookAt, talkBeats } from "../src/video/acting.js";
+import { lookAt, talkBeats, actingBeat, followThrough } from "../src/video/acting.js";
 
 const faceDir = (rig) => { rig.object.updateMatrixWorld(true); const h = rig.object.getObjectByName("Head") ?? rig.parts.Head; return new THREE.Vector3(0, 0, -1).applyQuaternion(h.getWorldQuaternion(new THREE.Quaternion())); };
 const headPos = (rig) => new THREE.Box3().setFromObject(rig.parts.Head).getCenter(new THREE.Vector3());
@@ -28,4 +28,56 @@ test("acting: lookAt gives up on someone behind; talkBeats nods on a word only",
   const words = [{ start: 1, end: 1.4 }];
   assert.equal(talkBeats(rig, words, 0.2), 0);
   assert.ok(talkBeats(createRig(), words, 1.1) > 0.5);
+});
+
+test("CTF crowd: FaceControls eyes anticipate the head, settle on the target and blink on a separate clock", () => {
+  const rig = createRig();
+  rig.object.updateMatrixWorld(true);
+  const target = headPos(rig).add(new THREE.Vector3(2, 0, 4));
+  const sample = (t, clock = 0) => {
+    rig.resetPose();
+    actingBeat(rig, t, { target, cue: 1, breath: 0, expression: "neutral", clock, seed: 4 });
+    const { EyesLookLeft, LeftEyeClosed } = rig.faceControls;
+    return [faceDir(rig).x, EyesLookLeft, LeftEyeClosed];
+  };
+  const anticipation = sample(.95);
+  assert.ok(Math.abs(anticipation[0]) < 1e-5 && anticipation[1] > .4);
+  assert.ok(sample(1.45)[0] > .18);
+  assert.deepEqual(sample(.95), anticipation);
+  let blink = 0;
+  for (let frame = 0; frame < 180; frame++) blink = Math.max(blink, sample(1, frame / 60)[2]);
+  assert.ok(blink > .9);
+  rig.dispose();
+});
+
+test("CTF rank reveal: the body prepares, recoils and settles independently of render order", () => {
+  const rig = createRig();
+  const sample = (t, seed = 3, breath = 0) => {
+    rig.resetPose();
+    actingBeat(rig, t, { cue: 1, reaction: 1, seed, breath });
+    return faceDir(rig).toArray();
+  };
+  const peak = sample(1.08);
+  assert.ok(sample(.92)[1] * peak[1] < 0);
+  assert.ok(Math.abs(sample(2)[1]) < 1e-6);
+  assert.deepEqual(sample(1.08), peak);
+  assert.notDeepEqual(sample(.1, 4, 1), sample(.1, 3, 1));
+  rig.dispose();
+});
+
+test("CTF hair and loose clothes: attachment pivot stays fixed through a gust, stride and reverse seek", () => {
+  const item = new THREE.Group(), pivot = new THREE.Vector3(.3,.65,-.4);
+  item.position.set(2, 3, 1);
+  item.rotation.set(.7, .1, .2);
+  item.scale.set(1, .75, .9);
+  const origin = item.localToWorld(pivot.clone()), rest = item.quaternion.clone();
+  const update = followThrough(item, { pivot });
+  update(.8, { wind: .7, cycles: .41, cue: .72 });
+  assert.ok(item.localToWorld(pivot.clone()).distanceTo(origin) < 1e-6);
+  const q = item.quaternion.clone();
+  assert.ok(rest.angleTo(q) > .005);
+  update(9, { weight: 0 });
+  assert.ok(rest.angleTo(item.quaternion) < 1e-6);
+  update(.8, { wind: .7, cycles: .41, cue: .72 });
+  assert.ok(item.quaternion.angleTo(q) < 1e-6);
 });

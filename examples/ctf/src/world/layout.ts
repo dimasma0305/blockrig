@@ -9,4 +9,9 @@ export const HERO_STREET = { x: -8.8, z: 1 };
 export const PX = 400;                           // plaza origin
 export const VAULT = { x: PX, z: -30, radius: 24 };
 export const TERMINAL = { x: PX, z: -30 + 25.2 }; // just outside the dome, at the vault door
+// Shared by the hands and the instanced keycaps.
+export const KEYBOARD = { count: 44, top: 2.7775, thickness: .055,
+  x: (key: number) => (key % 11 - 5) * .17,
+  z: (key: number) => .1 + Math.floor(key / 11) * .14,
+};
 export const BARRIER_Z = 10;

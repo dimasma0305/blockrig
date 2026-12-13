@@ -2,7 +2,7 @@
 // https://create.roblox.com/docs/reference/engine/classes/IKControl
 // Roblox doesn't specify its solver. Use a two-link triangle and the travel direction as Pole.
 import * as THREE from "three";
-import { solveRotation } from "../ik.js";
+import { solveLimb } from "./limb.js";
 import { cframeToMatrix } from "../cframe.js";
 import { clamp01, smooth } from "./motion.js";
 
@@ -20,25 +20,6 @@ function normalAt(ground, x, z, y, radius) {
 const forward = yaw => new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
 const position = bone => bone.getWorldPosition(new THREE.Vector3());
 const rotation = bone => bone.getWorldQuaternion(new THREE.Quaternion());
-
-function pointBone(bone, child, target) {
-  const origin = position(bone);
-  const from = position(child).sub(origin).normalize(), to = target.clone().sub(origin).normalize();
-  solveRotation(bone, new THREE.Quaternion().setFromUnitVectors(from, to).multiply(rotation(bone)));
-}
-
-function bend({ hip, knee, ankle, a, b, target, orientation, heading }) {
-  const origin = position(hip), axis = target.clone().sub(origin);
-  const distance = Math.max(Math.abs(a - b) + 1e-6, Math.min(axis.length(), a + b - 1e-6));
-  axis.normalize();
-  const along = (a*a - b*b + distance*distance) / (2 * distance);
-  const pole = forward(heading);
-  pole.addScaledVector(axis, -pole.dot(axis)).normalize();
-  const pivot = origin.addScaledVector(axis, along).addScaledVector(pole, Math.sqrt(Math.max(0, a*a - along*along)));
-  pointBone(hip, knee, pivot);
-  pointBone(knee, ankle, target);
-  solveRotation(ankle, orientation);
-}
 
 /**
  * Apply once after poseAt. Root travel is on XZ with an upright, uniformly scaled rig.
@@ -112,7 +93,7 @@ export function plantFeet(rig, distance, stride, stance, jog, {
       l.target.lerp(position(l.ankle), 1 - blend);
       l.orientation.slerp(rotation(l.ankle), 1 - blend);
     }
-    bend(l);
+    solveLimb(l.hip, l.knee, l.ankle, l.target, l.orientation, forward(l.heading));
   }
   root.userData.contact = { x: support.target.x, z: support.target.z, ground: groundY, seated: false };
 }

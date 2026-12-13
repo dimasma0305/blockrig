@@ -8,10 +8,10 @@ import { avatarRig, defaultAvatar } from "blockrig/roblox";
 import { hoodie, tee, jeans, shorts } from "./wardrobe";
 import { hair, baseballCap, glasses, outlined, AT, type HairStyle } from "./props";
 import { rng } from "blockrig/video";
-import { avatarAmbient } from "blockrig/video";
+import { followThrough, avatarAmbient } from "blockrig/video";
 import type { RobloxCast, RobloxHead, RobloxHair, RobloxBody } from "./roblox";
 
-export type Person = { rig: any; face: any; name: string; dynamic?: boolean; faceSets?: Record<string, THREE.Object3D[]> };
+export type Person = { loose?: ReturnType<typeof followThrough>[]; rig: any; face: any; name: string; dynamic?: boolean; faceSets?: Record<string, THREE.Object3D[]> };
 /** Roblox catalog items for one character (local videos only): a dynamic head, hair, classic shirt and pants. */
 export type RobloxLook = { avatar?: RobloxBody | null; body?: RobloxBody; head?: RobloxHead; hair?: RobloxHair; shirt?: HTMLImageElement; pants?: HTMLImageElement; faces?: Record<string, RobloxHair[]>; skin?: string };
 export type Cast = { hero: Person; sister: Person; neighbours: Person[]; all: Person[] };
@@ -33,8 +33,14 @@ export function person(name: string, o: {
       ? avatarRig({ avatar: rb.avatar, body: rb.body, head: rb.head ?? undefined, skin: rb.skin ?? o.skin, bodyColors: o.bodyColors, clothing: { shirt: rb.shirt ?? o.shirt, pants: rb.pants ?? o.pants }, scale: o.scale as any, outline: 0.035, shadows: true })
       : createRig({ rigType: (o as any).rigType, shape: o.shape as any, scale: o.scale as any, bodyColors: o.bodyColors ?? skin(rb.skin ?? o.skin), clothing: { shirt: rb.shirt ?? o.shirt, pants: rb.pants ?? o.pants },
         bodyParts: rb.head ? { Head: { mesh: rb.head.mesh, size: rb.head.size, attachments: rb.head.attachments, map: rb.head.map ?? undefined } } : undefined, outline: 0.035, shadows: true } as any);
-    if (rb.hair) rig.addAccessory(rb.hair.mesh, { attachment: rb.hair.attachment, map: rb.hair.map, scale: rb.hair.scale, offset: rb.hair.offset });
-    else if (o.hair) rig.attachTo(o.hair, "HairAttachment");
+    const loose: ReturnType<typeof followThrough>[] = [];
+    if (rb.hair) {
+      const h = rb.hair, item = rig.addAccessory(h.mesh, { attachment: h.attachment, map: h.map, scale: h.scale, offset: h.offset });
+      loose.push(followThrough(item, { seed: o.seed, pivot: new THREE.Vector3().fromArray(h.attachment.cframe.pos), amount: .65 }));
+    } else if (o.hair) {
+      rig.attachTo(o.hair, "HairAttachment");
+      loose.push(followThrough(o.hair, { seed: o.seed }));
+    }
     if (o.back) rig.attachTo(o.back, "BodyBackAttachment", AT([0, 0, -0.32]));
     // face accessories (one set per emotion, e.g. angry = sharp eyes + anger vein): all attached, shown per shot by act()
     let faceSets: Record<string, THREE.Object3D[]> | undefined;
@@ -47,7 +53,7 @@ export function person(name: string, o: {
       })]));
     }
     avatarAmbient(rig.object);
-    return { rig, face: null, name, dynamic: !!rb.head, faceSets };
+    return { rig, face: null, name, dynamic: !!rb.head, faceSets, loose };
   }
   // faces are Roblox's only (dynamic heads, face accessories, face Decals): without the Roblox items, no face is drawn
   const rig = createRig({ shape: o.shape as any, scale: o.scale as any, bodyColors: o.bodyColors ?? skin(o.skin), clothing: { shirt: o.shirt, pants: o.pants }, outline: 0.035, shadows: true });
@@ -56,7 +62,7 @@ export function person(name: string, o: {
   if (o.face) rig.attachTo(o.face, "FaceFrontAttachment", AT([0, -0.1, 0]));
   if (o.back) rig.attachTo(o.back, "BodyBackAttachment", AT([0, 0, -0.32]));
   avatarAmbient(rig.object);
-  return { rig, face: null, name };
+  return { rig, face: null, name, loose: o.hair ? [followThrough(o.hair, { seed: o.seed })] : [] };
 }
 
 /** A plate with cookie crumbs (s02), held flat. */

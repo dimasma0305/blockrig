@@ -2,13 +2,14 @@
 // Built once; update(state, time, focus) poses everything for one frame from the story state.
 import * as THREE from "three";
 import { domeMaterial, hologramMaterial, glyphAtlas, beam, burst, glow, searchlight, tick } from "./vfx";
-import { STREET, LANES, BAKERY, SCHOOL, HERO_STREET, PX, VAULT, TERMINAL, BARRIER_Z } from "./layout";
+import { STREET, LANES, BAKERY, SCHOOL, HERO_STREET, PX, VAULT, TERMINAL, KEYBOARD, BARRIER_Z } from "./layout";
 import { CSM } from "three/examples/jsm/csm/CSM.js";
 import { createCascades, treeCanopy, humanScale, Plan, rect, circle, rng } from "blockrig/video";
 import { applyLook, createLighting, createWeather, LOOK, type Daylight, type Weather, type AssetLibrary } from "../kit";
 import { SHOPS, SKYSCRAPERS } from "./assets";
 
 export type WorldState = {
+  keys: { key: number; depth: number }[];
   receipt: number; sql: number; schoolGlitch: number;
   attackTime: number; hits: { p: THREE.Vector3; t: number }[]; alarm: number; flicker: number; shatter: number;
   beams: { from: THREE.Vector3; to: THREE.Vector3; on: number; rainbow?: boolean; colour: string }[];
@@ -315,10 +316,16 @@ export function buildWorld(renderer: THREE.WebGLRenderer, scene: THREE.Scene, li
   boxAt(term, 1.95, 2.64, 1.0, 0, 1.32, 0, std("#1b1f2c", { roughness: 0.3, metalness: 0.7 }));
   boxAt(term, 2.14, 0.08, 1.1, 0, 2.68, 0.1, std("#2a3044", { metalness: 0.6 }));
   const keycap = std("#1e3043", { emissive: "#2d8796", emissiveIntensity: 0.25 });
-  const keyboard = new THREE.InstancedMesh(new THREE.BoxGeometry(0.145, 0.055, 0.11), keycap, 44);
-  for (let i = 0; i < keyboard.count; i++) {
-    keyboard.setMatrixAt(i, new THREE.Matrix4().makeTranslation((i % 11 - 5) * 0.17, 2.75, 0.1 + Math.floor(i / 11) * 0.14));
+  const keyboard = new THREE.InstancedMesh(new THREE.BoxGeometry(.145, KEYBOARD.thickness, .11), keycap, KEYBOARD.count);
+  const keyMatrix = new THREE.Matrix4();
+  function pressKeys(keys: WorldState["keys"]) {
+    for (let i = 0; i < keyboard.count; i++) {
+      const depth = keys.find(k => k.key === i)?.depth ?? 0;
+      keyboard.setMatrixAt(i, keyMatrix.makeTranslation(KEYBOARD.x(i), KEYBOARD.top - KEYBOARD.thickness / 2 - depth, KEYBOARD.z(i)));
+    }
+    keyboard.instanceMatrix.needsUpdate = true;
   }
+  pressKeys([]);
   term.add(keyboard);
   const screenTex = canvasTex(1024, 640, () => {});
   const SRC = ["<html>", "<head>", "  <title>VAULT // login</title>", "</head>", "<body>", "  <form action=\"/auth\">", "    <input name=\"pw\" type=\"password\">", "  </form>", "  <!-- flag{it_was_in_the_source} -->", "</body>", "</html>"];
@@ -401,6 +408,7 @@ export function buildWorld(renderer: THREE.WebGLRenderer, scene: THREE.Scene, li
     // vault door, flag, terminal screen
     doorL.position.x = -1.3 - s.vaultOpen * 2.6; doorR.position.x = 1.3 + s.vaultOpen * 2.6; doorGlow.visible = s.vaultOpen < 0.05;
     flag.visible = s.vaultOpen > 0.2; flag.position.y = 4 + s.vaultOpen * 3; flag.scale.setScalar(0.4 + s.vaultOpen);
+    pressKeys(s.keys);
     const key = `${s.screen}:${s.screenReveal}`; if (key !== screenState) { screenState = key; drawScreen(s.screen, s.screenReveal); }
   }
   return { root, update, screen, receipt, plan };

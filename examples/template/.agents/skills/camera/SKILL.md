@@ -19,6 +19,8 @@ into a mattress, which is what makes them look seated rather than perched on a b
 
 For a distance-driven R15 walk or jog, call `steps.plant(rig, distance, { ground })` after posing. Use the same distance as the animation layer. Supply a height function on uneven ground and a `path(distance)` returning position and heading on bends.
 
+For fixed props, `reachHand(rig, "Right", point)` solves an R15 grip after posing. Check its return value in studs and move the prop or actor into reach. For a keyboard use one `createKeyTrack(presses, keyPosition)` per hand. An update returns the target, active key and depression to apply to the prop. Supply finger bones only on rigs that have them.
+
 ## Frame by faces first (blockrig/video `frame`)
 
 For any shot of people, say where their faces go instead of placing the camera by hand:

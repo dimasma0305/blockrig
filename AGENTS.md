@@ -97,6 +97,8 @@ Keep this table current. **Parity** means it behaves like Roblox. **Approximatio
 | `Material` enum (Plastic, Wood, Concrete, Grass, Glass, Neon, ...) | `materialLook()`: roughness, metalness, neon, glass, an optional PBR set | Approximation (note 12) |
 | R15 foot placement and airborne steps for videos | `walkCycle` with optional `plant` for per-foot IK targets, `poseAt` layer `timePosition`, `groundRig` with `preserveLift` | **Extra**. Original cycles use classic R15 segment ratios and seek AnimationTrack.TimePosition by distance. |
 | Adult-relative scene scale and an original R15 celebration | `humanScale`, `auraDance`, `eclipseAura` | **Extra** |
+| R15 hand contact and Bone movement | `reachHand`, `createKeyTrack` | **Extra**. Solve for a GripAttachment, with optional finger bends on supplied bones. |
+| FaceControls, gaze and accessory motion | `actingBeat`, `followThrough` | **Extra**. Timed acting on top of animated joints and optional dynamic heads. Loose accessories pivot around a local attachment. |
 | Weather effects inspired by `ParticleEmitter.LockedToPart = false` | `createPrecipitation` | **Extra**. World-space rain, snow and flat ground rings, or an explicit local cloud. |
 | Story video helpers: timeline, staging check, surfaces, cameras, lighting looks, boards | `blockrig/video` | **Extra** |
 | `DepthOfFieldEffect.FocusDistance` | `subjectFocus` and `post.focus` select camera distance in studs | **Extra**. The post renderer uses a smooth falloff in place of a hard `InFocusRadius`. |

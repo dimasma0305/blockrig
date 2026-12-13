@@ -8,6 +8,8 @@
 //   lookAt(rig, speakerHead, { weight: 0.8 });                // a listener
 //   talkBeats(rig, words, t, { seed: 3 });                    // a speaker (words: [{ start, end, word }], seconds)
 import * as THREE from "three";
+import { facsLive } from "../facs.js";
+import { smooth } from "./motion.js";
 
 const _p = new THREE.Vector3(), _e = new THREE.Vector3(), _q = new THREE.Quaternion(), _box = new THREE.Box3();
 const signs = new WeakMap();
@@ -71,4 +73,61 @@ export function talkBeats(rig, words, t, { amount = 1, seed = 0 } = {}) {
   rig.nudgeJoint("Neck", -s.pitch * Math.min(1, nod) * 0.09 * amount, s.yaw * sway * amount, Math.sin(t * 1.3 + seed) * 0.03 * amount * (talking ? 1 : 0));
   rig.object.updateMatrixWorld(true);
   return nod;
+}
+
+// Short inhale before the cue, a response, then a smaller follow-through.
+function accent(d) {
+  const pulse = (centre, radius) => smooth(1 - Math.abs(d - centre) / radius);
+  return -.4 * pulse(-.08, .12) + pulse(.08, .145) - .21 * pulse(.32, .2);
+}
+
+/**
+ * BlockRig extra. Call once after posing. Cue and clock are seconds. Use a continuous
+ * clock for breathing and blinks. Set expression only to drive a dynamic head.
+ * The eyes find the target before the cue, then the head takes up the turn.
+ * https://create.roblox.com/docs/reference/engine/classes/FaceControls
+ */
+export function actingBeat(rig, t, { clock = t, seed = 0, breath = 1, cue = 0,
+  reaction = 0, target, attention = .7, expression } = {}) {
+  const d = t - cue;
+  const phase = clock * (1.52 + .24 * Math.sin(seed * 17)) + seed * 2.4;
+  const lift = breath * (.8 * Math.sin(phase) + .2 * Math.sin(phase * 2 - .6));
+  const hit = reaction * accent(d);
+  rig.nudgeJoint("UpperTorso", .019 * lift + .092 * hit, 0, .011 * lift);
+  rig.nudgeJoint("Neck", -.012 * lift + .105 * hit, 0, -.02 * hit);
+  const turn = smooth((d + .025) / .31);
+  if (target) lookAt(rig, target, { weight: attention * turn, body: .18 });
+  if (expression !== undefined) {
+    const a = target && aim(rig, target);
+    const eyes = smooth((d + .16) / .08);
+    const look = a && Math.abs(a.yaw) < 1.7 && eyes > 0
+      ? { x: -clamp(a.yaw / .6, 1) * eyes, y: clamp(a.pitch / .45, 1) * eyes } : undefined;
+    Object.assign(rig.faceControls, facsLive({ expression, t, clock, seed, look }));
+    rig.applyFaceControls();
+  }
+}
+
+/**
+ * BlockRig extra. Capture a mounted item's rest transform once. Animate loose hair,
+ * garment panels or accessories about a fixed local pivot without accumulating edits.
+ * Leave rigid accessories welded normally. Pass unwrapped stride cycles while walking.
+ * https://create.roblox.com/docs/reference/engine/classes/Accessory
+ */
+export function followThrough(item, { pivot = new THREE.Vector3(), seed = 0, amount = 1 } = {}) {
+  const rest = item.quaternion.clone(), scaled = pivot.clone().multiply(item.scale);
+  const anchor = scaled.clone().applyQuaternion(rest).add(item.position);
+  const offset = new THREE.Vector3(), tilt = new THREE.Quaternion(), angles = new THREE.Euler();
+  return (seconds, { cycles, wind = 0, cue, weight = 1 } = {}) => {
+    const t = seconds + seed * .71;
+    const gait = cycles == null ? 0 : 2 * Math.PI * cycles - .65;
+    const bounce = cycles == null ? 0 : Math.sin(2 * gait);
+    const gust = wind * (.65 + .23 * Math.sin(3.3 * t) + .12 * Math.sin(8.4 * t));
+    const lag = cue == null ? 0 : accent(seconds - cue - .085);
+    const k = amount * weight;
+    angles.set(k * (.025 * bounce - .075 * lag + .008 * Math.sin(2.1 * t)), 0,
+      k * (.028 * Math.sin(gait) + .085 * gust));
+    item.quaternion.copy(rest).multiply(tilt.setFromEuler(angles));
+    item.position.copy(anchor).sub(offset.copy(scaled).applyQuaternion(item.quaternion));
+    item.updateMatrixWorld(true);
+  };
 }

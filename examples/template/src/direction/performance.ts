@@ -1,8 +1,7 @@
 // What every character does in every shot: where they stand, which clips play, their face. Pure function of
 // (shot, local time): call it every frame. Unused characters are hidden. Follow docs/story.md "action" notes.
 import * as THREE from "three";
-import { travelProgress, poseAt, groundRig, FEET, ON_SEAT, type Layer } from "blockrig/video";
-import { facsExpression } from "blockrig";
+import { actingBeat, seedOf, travelProgress, poseAt, groundRig, FEET, ON_SEAT, type Layer } from "blockrig/video";
 import type { Shot } from "../kit";
 import * as C from "../cast/clips";
 import type { Cast, Person } from "../cast/characters";
@@ -11,13 +10,18 @@ import { LOCATIONS, type World } from "../world/World";
 const PI = Math.PI;
 export function place(p: Person, x: number, z: number, rotY: number, y = 0) { p.rig.object.visible = true; p.rig.object.position.set(x, y, z); p.rig.object.rotation.set(0, rotY, 0); }
 /** Pose a person from clip layers at local time t, set the face, and stand them on the ground (or seat them). */
-export function act(p: Person, layers: Layer[], t: number, face: string | undefined, ground = 0, contacts = FEET) {
+export function act(p: Person, layers: Layer[], t: number, face: string | undefined, ground = 0, contacts = FEET, beat: Parameters<typeof actingBeat>[2] = {}) {
   poseAt(p.rig, layers, t);
   if (p.faceSets) { // Roblox face accessories: show the set for this emotion
     const show = new Set(p.faceSets[face ?? "neutral"] ?? p.faceSets.neutral ?? []);
     for (const set of Object.values(p.faceSets)) for (const o of set) o.visible = show.has(o);
-  } else if (p.dynamic) { Object.assign(p.rig.faceControls, facsExpression(face ?? "neutral")); p.rig.applyFaceControls(); } // Roblox dynamic head
-  else if (p.face?.images?.[face ?? ""]) { p.face.set(face!); p.rig.updateFace(); } // a classic face Decal with that image
+  } else if (p.face?.images?.[face ?? ""]) { p.face.set(face!); p.rig.updateFace(); } // a classic face Decal with that image
+  const gait = layers.find(l => l.clip === C.steps.clip);
+  for (const update of p.loose ?? []) update(beat.clock ?? t, {
+    cycles: gait && (gait.timePosition ?? 0) / gait.clip.length,
+    cue: beat.cue == null ? undefined : (beat.clock ?? t) - t + beat.cue,
+  });
+  actingBeat(p.rig, t, { seed: seedOf(p.name), expression: p.dynamic ? face ?? "neutral" : undefined, ...beat });
   groundRig(p.rig, ground, contacts, { preserveLift: layers.some(l => l.clip === C.celebrate || l.clip === C.cheer) });
 }
 const faceOf = (shot: Shot, who: string, fallback = "neutral") => shot.faces?.[who] ?? fallback;
@@ -28,6 +32,7 @@ export type Perform = { cloudAt: THREE.Vector3 | null };
 
 export function perform(shot: Shot, local: number, p: number, cast: Cast, world: World): Perform {
   const { hero, sister, neighbours } = cast;
+  const clock = shot.start + local;
   for (const q of cast.all) q.rig.object.visible = false;
   world.dog.visible = false;
   const out: Perform = { cloudAt: null };
@@ -46,20 +51,30 @@ export function perform(shot: Shot, local: number, p: number, cast: Cast, world:
     case "s02": case "s03": { // bedroom: sister accuses, hero on the bed
       const seat = world.bedSpot.seat;
       // the hero sits on the side of the bed, turned a little toward the camera; the sister faces him
-      place(hero, seat.x, seat.z, PI / 2 - 0.45); act(hero, [{ clip: C.sit }, ...(shot.id === "s03" ? [{ clip: C.shrug, fade: 0.15 }] : [])], local, faceOf(shot, "hero"), world.bedSpot.top, ON_SEAT);
+      place(hero, seat.x, seat.z, PI / 2 - 0.45);
       // the sister stands between the bed and the wide camera, so both kids share the frame in any room
       const toCam = world.bedView.from.clone().sub(seat).setY(0).normalize(), st = seat.clone().addScaledVector(toCam, 3.6).add(new THREE.Vector3(toCam.z, 0, -toCam.x).multiplyScalar(-1.3));
       place(sister, st.x, st.z, facing(st, seat));
-      act(sister, [{ clip: C.armsCrossed }], local, faceOf(shot, "sister", "angry"));
+      act(hero, [{ clip: C.sit }, ...(shot.id === "s03" ? [{ clip: C.shrug, fade: 0.15 }] : [])],
+        local, faceOf(shot, "hero"), world.bedSpot.top, ON_SEAT, {
+          clock, cue: .27, reaction: .45, target: st.clone().setY(4), attention: .4,
+        });
+      act(sister, [{ clip: C.armsCrossed }], local, faceOf(shot, "sister", "angry"), 0, FEET, {
+        clock, cue: .18, reaction: -.35, target: hero.rig.jointPosition("Neck"),
+      });
       break;
     }
     case "s04": case "s05": case "s06": { // the storm over the street; the hero on his lawn
       place(hero, lawn.x, lawn.z, -PI / 2);
       const clip = shot.id === "s06" ? C.slump : shot.id === "s04" ? C.lookUp : C.gasp;
-      act(hero, [{ clip }], local, faceOf(shot, "hero"), lawn.y);
+      act(hero, [{ clip }], local, faceOf(shot, "hero"), lawn.y, FEET, {
+        clock, cue: .25, reaction: shot.id === "s04" ? .85 : .2,
+      });
       if (shot.id === "s05") neighbours.forEach((n, i) => {
         const s = neighbourSpots[i]; place(n, s.x, s.z, facing(s, lawn));
-        act(n, [{ clip: C.point, at: -0.05 * i, fade: 0.2 }], local, "shocked", world.sidewalkY);
+        act(n, [{ clip: C.point, at: .07 * i, fade: .2 }], local, "shocked", world.sidewalkY, FEET, {
+          clock, cue: .07 * i, reaction: .6, target: hero.rig.jointPosition("Neck"), attention: .44,
+        });
       });
       break;
     }
