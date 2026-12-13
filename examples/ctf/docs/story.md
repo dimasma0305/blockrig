@@ -204,13 +204,13 @@ size: 1080x1920
 - mood: funny
 - min: 2.98333
 
-### s15 · moon
+### s15 · street
 
-- action: the winner walks in slow motion, drops his chin, then folds his arms and looks up at the bass hit
-- camera: track from ankle height, rise around the shoulder, push in to his eyes and pull back for the low angle
+- action: the winner walks slowly between two lines of spectators, glances aside and smirks on the bass hit
+- camera: track backwards in one low shot, move in for the glance and drop back down as the winner strides forward
 - faces: hero=smug
 - weather: clear
-- time: night
+- time: day
 - mood: triumph
 - qa: cut
 - min: 7.6

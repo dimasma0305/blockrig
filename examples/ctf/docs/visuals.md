@@ -50,7 +50,7 @@ Use one standing adult without accessories as the reference for the whole street
 
 ## Victory
 
-Keep the halo on 'one' in s13 and the pause at the end of s14. In s15 let the pose read without a rank tag or title. Match three camera and performance variants to the same 14 beats.
+Keep the halo on 'one' in s13 and the pause at the end of s14. In s15 let the pose read without a rank tag or title. Street Walk (B) is the default. All three variants use the same 14 beats.
 
 - Moon. Start at x=0, z=0. Walk along +Z across a shallow reflective surface between the pillars, with the red moon behind the winner. Rework the original river shader to trace ripples from the footfalls. Wind catches a long red scarf, made from two animated meshes so its trailing edge follows the turn.
 - Street. Put two lines of the existing cast outside the central lane at x=±4.6. Track backwards with the winner in one take. Keep the daylight, the street buildings and the watching crowd visible.
