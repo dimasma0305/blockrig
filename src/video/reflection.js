@@ -17,7 +17,18 @@ const vertexShader = `
 const fragmentShader = `
   uniform sampler2D image;
   uniform vec2 blur;
-  uniform float strength, ripple, seconds;
+  uniform float strength, ripple, seconds, puddles;
+  float poolHash(vec2 p){
+    vec3 v=fract(vec3(p.xyx)*.1031);
+    v+=dot(v,v.yzx+33.33);
+    return fract((v.x+v.y)*v.z);
+  }
+  float poolNoise(vec2 p){
+    vec2 k=floor(p), f=fract(p);
+    f=f*f*(3.-2.*f);
+    return mix(mix(poolHash(k),poolHash(k+vec2(1.,0.)),f.x),
+               mix(poolHash(k+vec2(0.,1.)),poolHash(k+1.),f.x),f.y);
+  }
   uniform vec3 normalWS;
   varying vec4 reflected;
   varying vec3 world;
@@ -33,8 +44,19 @@ const fragmentShader = `
     c += .16*(texture2D(image,p+blur)+texture2D(image,p-blur)
       +texture2D(image,p+vec2(blur.x,-blur.y))+texture2D(image,p+vec2(-blur.x,blur.y)));
     float facing = clamp(dot(normalize(cameraPosition-world),normalWS),0.,1.);
+    float pooling = 0.;
+    if(puddles>0.){
+      vec2 ground = world.xz * vec2(.54,.83);
+      float n = .68*poolNoise(ground)+.24*poolNoise(2.63*ground)+.08*poolNoise(8.4*ground);
+      pooling = smoothstep(.49,.58,n);
+    }
     // Clear pixels are transparent black. Undo premultiplication after filtering.
-    gl_FragColor = vec4(c.rgb/max(.001,c.a), c.a*strength*fade*(.22+.78*pow(1.-facing,2.)));
+    float fresnel = .22+.78*pow(1.-facing,2.);
+    vec3 color = c.rgb/max(.001,c.a);
+    float mirror = c.a*mix(1.,.46+1.32*pooling,puddles);
+    float sky = (1.-c.a)*puddles*pooling*.45;
+    gl_FragColor = vec4((mirror*color+sky*vec3(.34,.53,.69))/max(.001,mirror+sky),
+      min(1.,(mirror+sky)*strength*fade*fresnel));
   }`;
 
 /**
@@ -42,6 +64,7 @@ const fragmentShader = `
  * Place mesh with local +Z toward the viewer. Call update before the main
  * render using selected nearby meshes. The unlit pass borrows geometry and
  * maps from single-material actors, omitting outlines and particle effects.
+ * Set puddles (0..1) on horizontal wet pavement to pool reflections in world space.
  * Width and height are in studs, resolution is the buffer height in pixels.
  */
 export function localReflection({width,height,resolution=384,blur=1}={}) {
@@ -52,7 +75,7 @@ export function localReflection({width,height,resolution=384,blur=1}={}) {
   const plane = new THREE.Plane(), normal = plane.normal, origin = new THREE.Vector3();
   const vp = new THREE.Matrix4(), step = new THREE.Vector2(), clear = new THREE.Color();
   const uniforms = {image:{value:buffer.texture},reflectionVP:{value:vp},normalWS:{value:normal},
-    blur:{value:step},seconds:{value:0},strength:{value:0},ripple:{value:0}};
+    blur:{value:step},seconds:{value:0},strength:{value:0},puddles:{value:0},ripple:{value:0}};
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(width,height),
     new THREE.ShaderMaterial({vertexShader,fragmentShader,uniforms,transparent:true,depthWrite:false,
       polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}));
@@ -86,7 +109,7 @@ export function localReflection({width,height,resolution=384,blur=1}={}) {
   }
   return {
     mesh,
-    update(gl,camera,roots,{strength=.4,ripple=0,seconds=0}={}) {
+    update(gl,camera,roots,{strength=.4,ripple=0,seconds=0,puddles=0}={}) {
       mesh.visible=false;
       if (!(strength>0) || !roots.length) return;
       mesh.updateWorldMatrix(true,false); camera.updateWorldMatrix(true,false);
@@ -108,6 +131,7 @@ export function localReflection({width,height,resolution=384,blur=1}={}) {
       step.set(blur/buffer.width,blur/buffer.height);
       uniforms.seconds.value=seconds;
       uniforms.ripple.value=ripple;
+      uniforms.puddles.value=Math.min(1,Math.max(0,puddles));
       uniforms.strength.value=Math.min(1,strength);
       for (const proxy of copies.values()) proxy.visible=false;
       for (const root of roots) {

@@ -1,7 +1,7 @@
 // The locations (docs/visuals.md "Locations"), built from downloaded assets (src/world/assets.ts): Kenney
 // suburban houses, roads, street lights, fences, trees and cars; Kenney furniture and walls for the bedroom; Poly
-// Haven HDRI skies and PBR textures; Kenney clouds; birds and an animated dog from poly.pizza. Only the effects
-// that must follow the camera (rain, splashes, lightning, fog, wet ground) and the sun for shadows are code.
+// Haven HDRI skies and PBR textures; Kenney clouds; birds and an animated dog from poly.pizza. Weather, foliage motion,
+// contact shadows and street details come from BlockRig.
 // Each location sits far from the others so two never share a frame.
 import { lightShaft, type CascadeOptions } from "blockrig/video";
 import * as THREE from "three";
@@ -10,7 +10,7 @@ import { HOUSES } from "./assets";
 import { buildRobloxMap } from "blockrig/video";
 import { createCascades, type Cascades } from "../kit/cascades";
 import { Plan, rect, circle } from "blockrig/video";
-import { restOn, beveledBox, keyBank, windowBlinds, streetTrim, vehiclePass, auditAssets, exposureMultiplier, wetSurface, treeCanopy, treeWind, grassPatch, dustMotes, driftCloud, humanScale } from "blockrig/video";
+import { restOn, beveledBox, keyBank, windowBlinds, streetTrim, vehiclePass, auditAssets, exposureMultiplier, wetSurface, rainCover, wetGlass, treeCanopy, treeWind, grassPatch, dustMotes, driftCloud, humanScale } from "blockrig/video";
 import type { RobloxCast } from "../cast/roblox";
 
 // With the Roblox items (the default once downloaded): a free Toolbox room replaces the Kenney bedroom. Numbers are in the map's own studs (read
@@ -187,6 +187,7 @@ export function buildWorld(gl: THREE.WebGLRenderer, scene: THREE.Scene, lib: Lib
   // ---------------------------------------------------------------- bedroom
   const B = LOCATIONS.bedroom, V3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
   let bedSpot: { seat: THREE.Vector3; top: number }, bedView: { from: THREE.Vector3; to: THREE.Vector3 }, roomBox: THREE.Box3 | null = null;
+  let beads: ReturnType<typeof wetGlass> | undefined;
   let blinds: ReturnType<typeof windowBlinds> | undefined;
   const roomMap = rb?.maps[ROBLOX_ROOM.map];
   if (roomMap) {
@@ -210,6 +211,9 @@ export function buildWorld(gl: THREE.WebGLRenderer, scene: THREE.Scene, lib: Lib
     blinds = windowBlinds(2.62, 4.65, { count: 18 });
     blinds.mesh.position.set(0, 5.075, -half + .51);
     room.add(blinds.mesh);
+    beads = wetGlass({ width: 2.62, height: 4.65 });
+    beads.mesh.position.copy(blinds.mesh.position); beads.mesh.position.z -= .16;
+    room.add(beads.mesh);
     const bed = lib.model("bed", { scale: FURN }); room.add(at(bed, -half + 3.4, 0.05, -half + 5.4));
     const bedSize = bed.userData.size.clone(); // already in studs
     room.add(at(lib.model("pillow", { scale: FURN }), -half + 3.4, 2.0, -half + 1.6), at(lib.model("bear", { scale: FURN * 0.8 }), -half + 2.4, 2.0, -half + 7.4, 0.6));
@@ -232,8 +236,9 @@ export function buildWorld(gl: THREE.WebGLRenderer, scene: THREE.Scene, lib: Lib
   // ---------------------------------------------------------------- sky, sun, weather
   let cascades: Cascades | null = null;
   const lighting = createLighting({ shadowSize: 45, sky: false }); root.add(lighting.root); lighting.root.userData.noCollide = true;
-  const weather = createWeather(); root.add(weather.root); weather.root.userData.noCollide = true;
-  const cloudRain = createWeather({ area: 3.2, top: 8, drops: 500, splashes: 120, flakes: 1 }); root.add(cloudRain.root); cloudRain.root.userData.noCollide = true;
+  const cover = rainCover();
+  const weather = createWeather({ cover, ground:.02 }); root.add(weather.root); weather.root.userData.noCollide = true;
+  const cloudRain = createWeather({ cover, area: 3.2, top: 8, drops: 500, splashes: 120, flakes: 1 }); root.add(cloudRain.root); cloudRain.root.userData.noCollide = true;
   const rainCloud = lib.model("cloud", { scale: 6, shadows: false }); rainCloud.visible = false; rainCloud.userData.noCollide = true; root.add(rainCloud);
   const pmrem = new THREE.PMREMGenerator(gl), envs: Record<string, THREE.Texture> = {};
   const env = (name: string) => (envs[name] ??= pmrem.fromEquirectangular(lib.sky(name)).texture);
@@ -253,11 +258,21 @@ export function buildWorld(gl: THREE.WebGLRenderer, scene: THREE.Scene, lib: Lib
   }
   return {
     root, audit, lib, lawn, heroHouse: heroHouse!, houses, bedSpot, bedView, roomBox, plan, roadHalf, sidewalkHalf, dog, sidewalkY: 0.35,
-    update(o: { location: string; weather: Weather; daylight: Daylight; time: number; local: number; traffic?: number; camera: THREE.Camera; cloudAt?: THREE.Vector3 | null; ownLight?: boolean }) {
+    update(o: { location: string; weather: Weather; daylight: Daylight; time: number; local: number; traffic?: number; rigs: readonly import("blockrig").Rig[]; camera: THREE.Camera; cloudAt?: THREE.Vector3 | null; ownLight?: boolean }) {
       const inside = o.location === "bedroom";
       focus.copy((LOCATIONS as any)[o.location] ?? LOCATIONS.street);
       const w = inside ? { ...o.weather, rain: 0, snow: 0, wet: 0, fog: 0, lightning: [] } : o.weather;
       const overcast = Math.min(1, w.rain * 0.9 + w.fog * 0.5 + w.snow * 0.5);
+      beads?.update(o.time, o.weather.wet);
+      cover.clear();
+      if (w.rain || w.snow || o.cloudAt) {
+        for (const rig of o.rigs) cover.actor(rig);
+        for (const house of houses) cover.object(house.object);
+        for (const side of [-1, 1]) {
+          cover.roof(side*(roadHalf+walk/2),0,walk,length+15,.35);
+          cover.roof(side*(sidewalkHalf+35),0,70,length+15,.2);
+        }
+      }
       const { flash } = weather.update(w, o.time, o.local, o.camera);
       const skyName = overcast > 0.45 ? "storm" : skyFor(o.daylight);
       scene.background = lib.sky(skyName); if (!o.ownLight) scene.environment = env(skyName); // ownLight: a LightRig preset lights this shot (kit/lightRig.tsx)

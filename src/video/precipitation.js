@@ -56,13 +56,14 @@ function particles(root, name, count, vertices, Type, color, vertex, fragment) {
 }
 
 /**
- * BlockRig extra. Frame-pure rain and snow over flat ground. Add root to the scene
+ * BlockRig extra. Frame-pure rain and snow over a flat floor and optional rainCover surfaces. Add root to the scene
  * at identity. area is the width of the repeating world field in studs. Pass at to
  * update for a single bounded shower, with its ground at `at.y`. Time is in seconds.
- * Each splash is the last landing of one of the falling drops.
+ * Each splash is the last landing of one of the falling drops. A cover follows the
+ * current pose. Moving surfaces are sampled at render time, without history.
  */
 export function createPrecipitation({ area = 46, top = 28, drops = 9000, flakes = 5000,
-  splashes = 1400, scale = 900, ground = 0 } = {}) {
+  splashes = 1400, scale = 900, ground = 0, cover } = {}) {
   if (![area, top, scale].every(n => Number.isFinite(n) && n > 0) || !Number.isFinite(ground))
     throw new RangeError("Expected a finite ground height and positive precipitation dimensions");
   if (![drops, flakes, splashes].every(n => Number.isInteger(n) && n >= 0))
@@ -107,6 +108,7 @@ export function createPrecipitation({ area = 46, top = 28, drops = 9000, flakes 
     const floor = at ? at.y : ground;
     const fade = (x, z) => at ? 1 : 1 - smooth((Math.hypot(x-eye.x, z-eye.z) / area - .36) / .14);
     const slope = wind * .48;
+    if (rain.object.visible) cover?.prepare(slope);
     if (rain.object.visible) for (let i = 0; i < drops; i++) {
       const s = water[i], cycle = s.phase + time * s.speed / top;
       const k = Math.floor(cycle), phase = cycle-k, y = (1-phase)*top;
@@ -117,7 +119,9 @@ export function createPrecipitation({ area = 46, top = 28, drops = 9000, flakes 
       const px = at ? at.x+x : nearest(x, eye.x, area);
       const pz = at ? at.z+z : nearest(z, eye.z, area);
       const visible = smooth((intensity-s.threshold)*24 + .5);
-      const a = visible * fade(px,pz) * smooth(phase*16) * .36;
+      const roof = cover ? cover.height(px+slope*y,pz,floor)-floor : 0;
+      const landed = y <= roof;
+      const a = landed ? 0 : visible * fade(px,pz) * smooth(phase*16) * .36;
       const length = Math.min(s.speed/48, top-y);
       rain.position.setXYZ(2*i, px, floor+y, pz);
       rain.position.setXYZ(2*i+1, px-slope*length, floor+y+length, pz);
@@ -126,16 +130,21 @@ export function createPrecipitation({ area = 46, top = 28, drops = 9000, flakes 
       if (i >= count) continue;
       const hx = landing(s.x, k - 1, .618034, area);
       const hz = landing(s.z, k - 1, .414214, area);
-      const cx = at ? at.x+hx : nearest(hx, eye.x, area);
-      const cz = at ? at.z+hz : nearest(hz, eye.z, area);
-      const age = Math.min(1, phase * top / s.speed / .29);
-      const radius = .025 + (.135 + .038 * s.size) * Math.sqrt(age);
+      // A roof is struck before the nominal end of this cycle. Once the
+      // next fall starts, carry the previous impact for the rest of its life.
+      const gx = landed ? px+slope*y : at ? at.x+hx : nearest(hx, eye.x, area);
+      const cz = landed ? pz : at ? at.z+hz : nearest(hz, eye.z, area);
+      const rise = landed ? roof : cover ? cover.height(gx,cz,floor)-floor : 0;
+      const cx = gx - slope*rise;
+      const age = rise >= top ? 1 : Math.min(1, (landed ? rise-y : phase*top+rise) / s.speed / .29);
+      const radius = (.025 + (.135 + .038 * s.size) * Math.sqrt(age)) * (rise > .45 ? .48 : 1);
       const alpha = .37 * visible * Math.max(.3, wet) * (1-age) * fade(cx,cz);
       for (let j = 4*i; j < 4*i+4; j++) {
-        rings.position.setXYZ(j, cx+corners[2*j]*radius, floor+.012, cz+corners[2*j+1]*radius);
+        rings.position.setXYZ(j, cx+corners[2*j]*radius, floor+rise+.012, cz+corners[2*j+1]*radius);
         rings.alpha.setX(j, alpha);
       }
     }
+    if (snow.object.visible) cover?.prepare(0);
     if (snow.object.visible) for (let i = 0; i < flakes; i++) {
       const s = ice[i], cycle = s.phase + time * s.speed / top, phase = cycle - Math.floor(cycle);
       const x = (s.x-.5)*area + .6*Math.sin(time*s.speed + s.z*40) + wind*phase*top*.6;
@@ -143,7 +152,8 @@ export function createPrecipitation({ area = 46, top = 28, drops = 9000, flakes 
       const px = at ? at.x+x : nearest(x, eye.x, area);
       const pz = at ? at.z+z : nearest(z, eye.z, area);
       snow.position.setXYZ(i, px, floor + (1-phase)*top, pz);
-      snow.alpha.setX(i, .9*smooth((snowfall-s.threshold)*24+.5)*fade(px,pz)*smooth(phase*12));
+      const under = cover && floor+(1-phase)*top <= cover.height(px,pz,floor);
+      snow.alpha.setX(i, under ? 0 : .9*smooth((snowfall-s.threshold)*24+.5)*fade(px,pz)*smooth(phase*12));
     }
     for (const layer of [rain, rings, snow]) if (layer.object.visible) {
       layer.position.needsUpdate = layer.alpha.needsUpdate = true;

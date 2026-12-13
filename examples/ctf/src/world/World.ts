@@ -5,7 +5,7 @@ import * as THREE from "three";
 import { domeMaterial, hologramMaterial, glyphAtlas, beam, burst, glow, tick } from "./vfx";
 import { STREET, LANES, BAKERY, SCHOOL, HERO_STREET, PX, VAULT, TERMINAL, KEYBOARD, BARRIER_Z } from "./layout";
 import { CSM } from "three/examples/jsm/csm/CSM.js";
-import { createCascades, lightShaft, beveledBox, keyBank, windowBlinds, streetTrim, vehiclePass, tileRelief, auditAssets, exposureMultiplier, wetSurface, treeCanopy, treeWind, grassPatch, dustMotes, humanScale, Plan, rect, circle, rng } from "blockrig/video";
+import { createCascades, lightShaft, beveledBox, keyBank, windowBlinds, streetTrim, vehiclePass, tileRelief, auditAssets, exposureMultiplier, wetSurface, rainCover, wetGlass, treeCanopy, treeWind, grassPatch, dustMotes, humanScale, Plan, rect, circle, rng } from "blockrig/video";
 import { applyLook, createLighting, createWeather, LOOK, type Daylight, type Weather, type AssetLibrary } from "../kit";
 import { SHOPS, SKYSCRAPERS } from "./assets";
 
@@ -456,10 +456,14 @@ export function buildWorld(renderer: THREE.WebGLRenderer, scene: THREE.Scene, li
   street.add(verge.mesh, dust.points);
   const wind = new THREE.Vector3();
   // Cover the plaza orbit, with impacts just above the tile surface.
-  const weather = createWeather({ area: 72, drops: 22500, splashes: 9200, ground: tiles.position.y });
+  const cover = rainCover();
+  const beads = wetGlass({width:2, height:1.25, border:.19, seed:71});
+  beads.mesh.position.z = .005;
+  screen.add(beads.mesh);
+  const weather = createWeather({ cover, area: 72, drops: 22500, splashes: 9200, ground: tiles.position.y });
   weather.root.userData.noCollide = true; root.add(weather.root);
 
-  function update(s: WorldState, time: number, focus: THREE.Vector3, env: { weather: Weather; daylight: Daylight; storm: boolean; local: number; traffic?: number; camera: THREE.Camera; people: THREE.Object3D[] }) {
+  function update(s: WorldState, time: number, focus: THREE.Vector3, env: { weather: Weather; daylight: Daylight; storm: boolean; local: number; traffic?: number; rigs: readonly import("blockrig").Rig[]; camera: THREE.Camera; people: THREE.Object3D[] }) {
     drive(env.traffic ?? -1);
     tick(root, time);
     windows.forEach((blind, i) => blind.set(.45 + .32 * Math.sin(1.55 * time + i * 1.73)));
@@ -472,6 +476,15 @@ export function buildWorld(renderer: THREE.WebGLRenderer, scene: THREE.Scene, li
     scene.backgroundRotation.y = env.local * (storm ? .005 : .002);
     wetTiles(w.wet);
     renderer.toneMappingExposure = LOOK.exposure * exposureMultiplier(storm ? .09 : -.06);
+    beads.update(time, w.wet * .82);
+    cover.clear();
+    if (w.rain || w.snow) {
+      for (const rig of env.rigs) cover.actor(rig);
+      for (const prop of barriers.children) cover.object(prop);
+      cover.object(lid);
+      cover.roof(TERMINAL.x, TERMINAL.z + .1, 2.14, 1.1, KEYBOARD.top);
+      cover.roof(PX, VAULT.z, 12, 12, 44);
+    }
     const { flash } = weather.update(env.weather, time, env.local, env.camera);
     // Lift the shade under the shop awnings and keep sunlight off the white uniforms at full strength.
     const light = storm ? daylight : { ...daylight, sunIntensity: 2.6, fill: 1.4 };

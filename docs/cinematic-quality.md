@@ -99,7 +99,7 @@ All 338 tests passed twice including snapshot regeneration. The isolated r128 su
 - [x] Close-up devices, fabric detail and animated windows.
 - [x] Curbs, drains, street markings, signs, pedestrians and traffic.
 - [x] Wind in grass, trees and individual leaves, moving clouds, airborne dust and aerial perspective.
-- [ ] Shelter, character and prop impacts, wet glass, puddles and reflections. Retest world-space precipitation and local clouds.
+- [x] Shelter, character and prop impacts, wet glass, puddles and reflections. Retest world-space precipitation and local clouds.
 
 ### Measuring the set
 
@@ -132,6 +132,16 @@ The wind response is a BlockRig approximation. Only the added foliage bends. The
 All 354 tests passed both during snapshot regeneration and in the regular run. All 38 focused tests passed with Three r128. Snapshot data was unchanged. The unrelated IK screenshot varied at 68 dB PSNR and was left at baseline. Template types, s01 still and 144 staging frames passed. Reviewed the first CTF preview (96 samples), then smoothed gusts during weather transitions and kept sky drift independent of the rain fade. CTF story, types and 382 staging samples passed.
 
 The 2,290-frame cinematic HQ capture took 278.7 seconds with concurrent checks (8.2 fps). See `examples/ctf/out/ctf-wind.mp4`, `ctf-wind-comparison.mp4` against the street cut and `ctf-wind-qa.json`. Reviewed `wind-review.jpg` and the matched tree crop in `wind-crowns.jpg` at 1.65 s. The added leaves are very small at this framing. The opening median luma increased from 117 to 120, the finale stayed at 57 and QA reported no problems. Audio in both MP4s matches the approved rain cut packet for packet.
+
+### Rain on people and pavement
+
+The earlier rain hit only a single floor. `rainCover` now indexes horizontal top faces after posing. A slanted fall intersects the highest applicable surface first. A splash starts at that contact, sometimes before the next particle cycle. The shelter grid includes heads, upper arms and torsos, the CTF barriers, terminal and tower, and the template's kit houses, lawns and sidewalks. The template's local shower uses the same query while staying over its own target. A wet reflection can now vary across the ground, using a world-space mask and a cool sky tint without another render pass. The CTF terminal has a narrow border of sliding droplets. The template's kit bedroom has a layer behind the window blinds, visible only in wet weather.
+
+The cover uses current axis-aligned bounds and explicit rectangles. This approximates tilted objects, rounded heads and eaves. It does not model side collisions, splash history on fast-moving bodies, runoff, individual hairs or the curved shield. Snow tests vertical cover. The optional glass layer uses glints and dark edges without refraction. An imported house or room still needs explicit roof and window placement to match its geometry.
+
+All 357 tests passed twice with no snapshot changes. All 44 targeted tests passed on Three r128. Tested roof hits over a raised floor, a moving character, a roof above the field, reverse seeks and camera-independent local showers. Template types, the opening still and 144 staging frames passed. CTF story and types passed along with 96 preview samples and 382 staging frames. Reviewed the rain against the barrier and shield, the terminal close-up and the wet crowd reflections.
+
+The cinematic HQ render took 269.8 seconds (8.5 fps). Both the full `examples/ctf/out/ctf-cover.mp4` and the matched `ctf-cover-comparison.mp4` against the wind cut have 2,290 frames and the original rain cut audio packets. `ctf-cover-qa.json` reports no warnings. The largest median luma change was +2 during the approach. Reviewed `cover-review.jpg` and `weather-changes.jpg`. Look for the pool beside the magenta light at 13.32 s, a ring on the near shoulder at 19.97 s (`rain-shoulder.jpg`) and the small beads clear of the clue at 23.92 s.
 
 ## 4. Effects, sound and editing
 

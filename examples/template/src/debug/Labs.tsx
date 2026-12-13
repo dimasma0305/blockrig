@@ -231,7 +231,7 @@ function PlanScene({ lib, rb }: { lib: AssetLibrary; rb: RobloxCast | null }) {
   // frame 0: the whole street; later frames: the hero's block
   const close = frame > 0, c = world.lawn;
   applyCamera(camera, { pos: close ? V(c.x + 10, 120, c.z + 1) : V(0, 330, 1), target: close ? V(c.x + 10, 0, c.z) : V(0, 0, 0), fov: 50, shake: 0 }, frame);
-  world.update({ location: "street", weather: WEATHER.clear, daylight: TIMES.day, time: 0, local: 0, camera });
+  world.update({ rigs: [], location: "street", weather: WEATHER.clear, daylight: TIMES.day, time: 0, local: 0, camera });
   scene.fog = null; // a plan is read from far above
   return null;
 }

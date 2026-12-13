@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Rain passed through CTF players and props.** Optional `rainCover` stops `createPrecipitation` at a top surface and moves splash timing to the hit. `wetGlass` adds pane-local beads and `localReflection` can vary with puddles on pavement.
+
 - **CTF street air.** The canopy stayed rigid while people and rain moved. `treeWind` combines `windMotion` and `leafSpray` for a coherent breeze and individual anchored leaves. `grassPatch` batches plants, `driftCloud` moves clouds and `dustMotes` adds a local particle volume.
 
 - **CTF street.** Flat strips and parked cars left the approach static. `streetTrim` instances individual curb stones, drain grilles and road paint. `vehiclePass` places a moving vehicle and rolls its wheels from the distance travelled, including after a seek. `laneStart` keeps a pedestrian clear of the cast for an entire shot.

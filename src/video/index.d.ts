@@ -54,8 +54,23 @@ export function shotClock(shot: Shot, local: number): number;
 export function speakersOf<T extends SpeakerTag>(timeline: Timeline, roster: Record<string, T>): Record<string, T>;
 
 // ---- precipitation
+/** BlockRig extra. Index top faces in world space. Call clear before repopulating for a frame. */
+export function rainCover(): {
+  roof(x: number, z: number, width: number, depth: number, y: number): void;
+  object(prop: THREE.Object3D): void;
+  actor(rig: Pick<import("../index.js").Rig,"object"|"parts">): void;
+  prepare(slope: number): void;
+  height(x: number, z: number, floor?: number): number;
+  clear(): void;
+};
+/** BlockRig extra. Transparent water film on the local XY plane. */
+export function wetGlass(o: {width: number; height: number; border?: number; seed?: number}): {
+  mesh: THREE.Mesh;
+  update(seconds: number, wetness: number): void;
+  dispose(): void;
+};
 /** BlockRig extra. World-space precipitation. Set at for one cloud with its base at that point. */
-export function createPrecipitation(o?: {area?: number; top?: number; drops?: number; flakes?: number; splashes?: number; scale?: number; ground?: number}): {
+export function createPrecipitation(o?: {area?: number; top?: number; drops?: number; flakes?: number; splashes?: number; scale?: number; ground?: number; cover?: ReturnType<typeof rainCover>}): {
   root: THREE.Group;
   update(weather: { rain?: number; wind?: number; snow?: number; wet?: number }, seconds: number, camera: THREE.Camera, at?: THREE.Vector3): void;
   dispose(): void;
@@ -186,7 +201,7 @@ export function lightShaft(o?: {length?: number; radius?: number; color?: THREE.
 export function localReflection(o: {width: number; height: number; resolution?: number; blur?: number}): {
   mesh: THREE.Mesh;
   update(gl: THREE.WebGLRenderer, camera: THREE.PerspectiveCamera, roots: readonly THREE.Object3D[],
-    opts?: {strength?: number; ripple?: number; seconds?: number}): void;
+    opts?: {strength?: number; ripple?: number; seconds?: number; puddles?: number}): void;
   dispose(): void;
 };
 /** BlockRig extra. Add root in world space and update after posing every rig. */

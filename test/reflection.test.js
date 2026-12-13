@@ -52,3 +52,27 @@ test("CTF display reflection restores renderer state on errors and hides behind 
   assert.equal(r.mesh.visible,false);
   r.dispose();
 });
+
+test("CTF wet glass stays on its screen and rainy pavement returns to a plain reflection on seek", () => {
+  const {camera,gl,actor} = fixture();
+  const pane=film.wetGlass({width:2,height:1.25,border:.2});
+  actor.add(pane.mesh);
+  pane.update(3,.6);
+  assert.equal(pane.mesh.material.uniforms.border.value,.2);
+  assert.equal(pane.mesh.material.uniforms.wetness.value,.6);
+  const r=film.localReflection({width:20,height:20});
+  r.mesh.rotation.x=-Math.PI/2;
+  r.update(gl,camera,[actor],{puddles:.7});
+  assert.equal(r.mesh.material.uniforms.puddles.value,.7);
+  r.update(gl,camera,[actor]);
+  assert.equal(r.mesh.material.uniforms.puddles.value,0);
+  pane.update(8,0);
+  assert.equal(pane.mesh.visible,false);
+  pane.update(3,.6);
+  assert.equal(pane.mesh.visible,true);
+  assert.equal(pane.mesh.material.uniforms.seconds.value,3);
+  assert.equal(pane.mesh.parent,actor);
+  pane.dispose();
+  assert.equal(pane.mesh.parent,null);
+  r.dispose();
+});

@@ -3,6 +3,8 @@
 // video's own dependencies, passed in where needed. Everything is frame-pure (a frame is a function of its time),
 // so Remotion can render frames in any order and in parallel tabs.
 export { rng, clamp01, smooth, easeInOut, easeOut, lerp, travelProgress } from "./motion.js";
+export { rainCover } from "./rainCover.js";
+export { wetGlass } from "./wetGlass.js";
 export { createPrecipitation } from "./precipitation.js";
 export { createTimeline, speakersOf, seedOf, shotClock } from "./timeline.js";
 export { V, move, pushIn, orbit, orbitPath, cameraPath, matchCut, cameraKick, whipPan, follow, lowAngle, topDown, overShoulder, tracking, drift, dutch, applyCamera, shakeOffset, subjectFocus, rackFocus } from "./camera.js";

@@ -1,5 +1,7 @@
 # Visuals: the look bible
 
+Break wet reflections into patches on the pavement. Start the ripples when a streak hits an exposed surface. Keep the small shower under its own cloud. Sheltering surfaces include houses and people. Let the pane behind the bedroom blinds catch moisture during rainy shots.
+
 Let tree crowns, their outer leaves and Kenney Nature Kit grass move in one breeze. Use folded procedural leaves anchored to the faceted clumps because the kit has no individual leaf for that surface. Move Kenney clouds across the sky with the breeze. Keep dust sparse and visible only outdoors in dry air.
 
 Size street props relative to a standing adult. Keep the same scale when the camera cuts to a child. Offset each actor's breathing, head turns and loose accessories. Let dynamic eyes find a target first. For distance-driven steps, use each rig's own sole height and shift its weight over the planted foot.

@@ -1,5 +1,7 @@
 # Visuals: the look bible
 
+Break wet reflections into patches on the pavement. Start the ripples when a streak hits an exposed surface. Keep beads near the edges of the terminal glass so the clue is clear. Use the terminal, barriers and players as rain cover.
+
 Let tree crowns, their outer leaves and Kenney Nature Kit grass move in one breeze. Use folded procedural leaves anchored to the faceted clumps because the kit has no individual leaf for that surface. Drift the Poly Haven sky very slowly above the street and plaza. Keep dust sparse and visible only outdoors in dry air.
 
 Keep the facets on the trees and the blocky faces. Let sunlight through the green edges of the canopy and soften the shadow edge on exposed skin. Give plaza tiles a shallow bevel, rough grout and a broken wet highlight. Let the plaza shadows run cooler than the street while keeping the face warm.

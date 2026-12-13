@@ -110,7 +110,7 @@ function Scene({ lib, rapier, rb, post = true, quality }: { lib: AssetLibrary; r
   // Keep the same panorama through a shot, including the clearing rain in s12.
   const storm = weatherAt(shot, 0).rain > 0;
   fx?.set({ splitTone: storm ? .64 : .28 });
-  world.update(pose.state, clock, pose.focus, { traffic: shot.id === "s01" ? local : -1, weather: weatherAt(shot, p), daylight: daylightAt(shot, p), storm: storm || moon || flying, local, camera, people: cast.all.map(q => q.rig.object) });
+  world.update(pose.state, clock, pose.focus, { rigs: cast.all.map(c => c.rig), traffic: shot.id === "s01" ? local : -1, weather: weatherAt(shot, p), daylight: daylightAt(shot, p), storm: storm || moon || flying, local, camera, people: cast.all.map(q => q.rig.object) });
   const glass = useMemo(() => localReflection({ width: 2, height: 1.25, resolution: 512, blur: .8 }), []);
   useEffect(() => () => glass.dispose(), [glass]);
   const reflected = useMemo(() => [world.barriers,...cast.all.flatMap(q => q.laptop
@@ -121,7 +121,7 @@ function Scene({ lib, rapier, rb, post = true, quality }: { lib: AssetLibrary; r
   useFrame(() => {
     const floor = ["s05","s06","s07","s08","s09","s12"].includes(shot.id);
     wetFloor.update(gl,camera,reflected, {
-      strength: floor ? .42 * wet : 0, ripple: wet, seconds: clock,
+      strength: floor ? .42 * wet : 0, ripple: wet, puddles: wet * .86, seconds: clock,
     });
     // Keep text legible on the square-on reveal. Only the typing view catches the hands.
     world.screen.getWorldPosition(glass.mesh.position);
