@@ -6,10 +6,10 @@ import { T, FPS, WIDTH, HEIGHT, TOTAL_FRAMES } from "./story";
 import { Lineup, PoseLab, MaterialBoard, WeatherLab, POSE_SECONDS, WEATHER_SECONDS, WEATHER_PRESET_COUNT, PlanLab } from "./debug/Labs";
 import { ALL } from "./cast/clips";
 
-type ShotProps = { shot: string; debug: boolean };
-const ShotView: React.FC<ShotProps> = ({ shot, debug }) => {
+type ShotProps = { shot: string; debug: boolean; roblox?: boolean };
+const ShotView: React.FC<ShotProps> = ({ shot, debug, roblox }) => {
   const s = T.byId(shot) ?? T.SHOTS[0];
-  return <Sequence from={-s.startFrame}><Video debug={debug} /></Sequence>;
+  return <Sequence from={-s.startFrame}><Video debug={debug} roblox={roblox} /></Sequence>;
 };
 
 export const RemotionRoot: React.FC = () => (

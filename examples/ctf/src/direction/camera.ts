@@ -13,7 +13,7 @@ export function cameraFor(shot: Shot, p: number, local: number, cast: Cast, scre
   switch (shot.id) {
     case "s01": return { pos: mix(V(0, 32, 32), V(0.5, 5, 17), e), target: mix(V(0, 35, -166), V(0, 4, -24), e), fov: 50, shake: 0 };
     case "s02": return { pos: mix(V(3.2, 3.9, 3.5), V(4.1, 3.8, 2.4), e), target: V(BAKERY.x, 3.15, BAKERY.z + 0.35), fov: 46, shake: 0 };
-    case "s03": return frame(cast.kids.map(k => head(k.rig)), { from: V(1, -0.06, 0.12), faceY: 0.42, size: 0.1, fov: 55, wide: lerp(1.1, 1, e) });
+    case "s03": return frame(cast.kids.map(k => head(k.rig)), { from: V(1, -0.06, 0.12), faceY: 0.42, size: 0.1, fov: 55, wide: lerp(1.19, 1.11, e) });
     case "s04": {
       const h = head(hero.rig);
       return { pos: h.clone().add(V(0.7, -0.65, lerp(6.2, 9.2, e))), target: h.clone().add(V(0, -0.55, 0)), fov: 47, shake: 0 };
@@ -27,12 +27,12 @@ export function cameraFor(shot: Shot, p: number, local: number, cast: Cast, scre
       const h = hero.rig.object.position.clone().setY(0);
       return follow(h, V(0.8, 13, 6), V(0, 1, -0.45), 53);
     }
-    case "s10": return { pos: mix(V(PX - 5.1, 4.5, TERMINAL.z - 0.7), V(PX - 4.2, 4.1, TERMINAL.z - 0.55), e), target: V(PX, 2.65, TERMINAL.z + 0.85), fov: 54, shake: 0 };
+    case "s10": return { pos: mix(V(PX - 5.4, 5.3, TERMINAL.z - 1.85), V(PX - 4.6, 4.7, TERMINAL.z - 1.25), e), target: V(PX, 3.35, TERMINAL.z + 0.75), fov: 54, shake: 0 };
     case "s11": return screenShot(screen, { p, push: 0.12, pitch: 0, fill: 0.95, fov: 32 });
     case "s12": return { pos: mix(V(PX + 5, 3.5, TERMINAL.z + 9), V(PX + 16, 14, TERMINAL.z + 34), o), target: V(PX, 7, VAULT.z + 6), fov: 52, shake: impactShake(local, 0.08, { amount: 0.18 }) };
     case "s13": {
       const h = hero.rig.object.position.clone().setY(4.7);
-      return { pos: h.clone().add(V(1.6, -0.8, lerp(6.2, 5.7, e))), target: h.clone().add(V(0, 0.5, 0)), fov: 67, shake: 0 };
+      return { pos: h.clone().add(V(0.72, 0.16, lerp(6.1, 5.85, e))), target: h.clone().add(V(0, 0.5, 0)), fov: 79, shake: 0 };
     }
     case "s14": return { pos: mix(V(0.5, 4.5, 17), V(0, 25, 16), easeInOut(Math.max(0, (p - 0.35) / 0.65))), target: mix(V(0, 3.2, 0), V(0, 40, -166), easeInOut(Math.max(0, (p - 0.35) / 0.65))), fov: 50, shake: 0 };
   }

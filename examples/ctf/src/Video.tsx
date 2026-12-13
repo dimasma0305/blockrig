@@ -18,8 +18,11 @@ import { cameraFor } from "./direction/camera";
 import { applyCamera, captionBand, guardShot, rigSubject, shotClock, subjectLights } from "blockrig/video";
 
 // In wide shots the crowd fills the lower third. Use the same band for the captions and the staging check.
+const runCaption = T.CAPTIONS.filter(c => c.shot === "s09")[2];
 const ending = T.CAPTIONS.filter(c => c.shot === "s14");
 function captionTop(id: string, time: number) {
+  if (id === "s10") return 0.74;
+  if (id === "s09" && runCaption && time >= runCaption.start) return 0.1;
   if (id === "s14" && time >= ending[2]?.start) return 0.1;
   return ["s05", "s07", "s08", "s12"].includes(id) ? 0.14 : CAPTION_TOP;
 }

@@ -89,6 +89,159 @@
     "faceHearts": {
       "assetId": 100152234940998,
       "kind": "face"
+    },
+    "blocky": {
+      "kind": "default",
+      "about": "Roblox's default blocky R15 avatar: characterR15.rbxm, the classic head mesh, the default face and the R15 compositing meshes from the Roblox install, plus its 15 body meshes (assets 1699715537-1699715652)"
+    },
+    "heroShirt": {
+      "assetId": 4692941314,
+      "kind": "shirt",
+      "about": "Hacker Hoodie (amasingKollen's Doge Group)"
+    },
+    "heroPants": {
+      "assetId": 138396234260638,
+      "kind": "pants",
+      "about": "Black Cargo Pants With Black Shoes (Geshu_x)"
+    },
+    "headset": {
+      "assetId": 4649457617,
+      "kind": "hair",
+      "about": "White Gaming Headset (maplestick)"
+    },
+    "h4Hair": {
+      "assetId": 5891039736,
+      "kind": "hair",
+      "about": "Black Anime Hair (PolarCub)"
+    },
+    "h5Hair": {
+      "assetId": 323476364,
+      "kind": "hair",
+      "about": "Brown Scene Hair (Roblox)"
+    },
+    "h6Hair": {
+      "assetId": 10323360626,
+      "kind": "hair",
+      "about": "Black Fluffy Middle Swept Hair (Rush_X)"
+    },
+    "h7Hair": {
+      "assetId": 4875445470,
+      "kind": "hair",
+      "about": "Black Short Parted Hair (Homemade_Meal)"
+    },
+    "g5Hair": {
+      "assetId": 15227777707,
+      "kind": "hair",
+      "about": "Straight Hair with Headphones (Black) (DIDIgamedev)"
+    },
+    "g6Hair": {
+      "assetId": 13251161977,
+      "kind": "hair",
+      "about": "Braided Ponytail (Brown) (DIDIgamedev)"
+    },
+    "n0Shirt": {
+      "assetId": 7919545692,
+      "kind": "shirt",
+      "about": "Emo y2k black shirt aesthetic boy (reysia)"
+    },
+    "n0Pants": {
+      "assetId": 382537569,
+      "kind": "pants"
+    },
+    "n2Shirt": {
+      "assetId": 144076436,
+      "kind": "shirt",
+      "about": "Grey Striped Shirt with Denim Jacket"
+    },
+    "n2Pants": {
+      "assetId": 398635338,
+      "kind": "pants"
+    },
+    "sisterShirt": {
+      "assetId": 6876555875,
+      "kind": "shirt",
+      "about": "y2k aesthetic girl vintage trendy soft gray cute (uaeu)"
+    },
+    "sisterPants": {
+      "assetId": 5197702014,
+      "kind": "pants",
+      "about": "Cute ripped Jeans Y2k aesthetic vintage girl (uaeu)"
+    },
+    "momShirt": {
+      "assetId": 14243322661,
+      "kind": "shirt",
+      "about": "cute pastel cat sweater (krispis :3)"
+    },
+    "momPants": {
+      "assetId": 6416839639,
+      "kind": "pants",
+      "about": "cute (✿◠‿◠) skirt (ʚbunnèlyɞ)"
+    },
+    "funNervous": {
+      "assetId": 13876984455,
+      "kind": "face",
+      "about": "Nervous Sweat Anime Derp Face (hero: funny faces)"
+    },
+    "funCry": {
+      "assetId": 10861413715,
+      "kind": "face",
+      "about": "Epic Crying Face (3D) (hero: funny faces)"
+    },
+    "funGrin": {
+      "assetId": 11436970727,
+      "kind": "face",
+      "about": "Retro Big Grin Face (3D) (hero: funny faces)"
+    },
+    "funLaugh": {
+      "assetId": 12409796490,
+      "kind": "face",
+      "about": "Big Smile Face (3D) (hero: funny faces)"
+    },
+    "funSmirk": {
+      "assetId": 127193655501005,
+      "kind": "face",
+      "about": "Smirk 3D Face (hero: funny faces)"
+    },
+    "faceLaugh": {
+      "assetId": 12064732367,
+      "kind": "face",
+      "about": "Blushing Big Smile Face (3D) (Headpets)"
+    },
+    "animIdle": {
+      "assetId": 507766388,
+      "kind": "animation",
+      "about": "idle (Roblox, the default R15 character animation)"
+    },
+    "animCheer": {
+      "assetId": 507770677,
+      "kind": "animation",
+      "loop": false,
+      "about": "/e cheer emote (Roblox, the default R15 character animation)"
+    },
+    "animShocked": {
+      "assetId": 124594509997508,
+      "kind": "animation",
+      "about": "Shocked (catalog emote)"
+    },
+    "animSad": {
+      "assetId": 4849502101,
+      "kind": "animation",
+      "about": "Sad (Roblox catalog emote)"
+    },
+    "animApplaud": {
+      "assetId": 5915779043,
+      "kind": "animation",
+      "about": "Applaud (Roblox catalog emote, free)"
+    },
+    "animCrossArms": {
+      "assetId": 120083676685180,
+      "kind": "animation",
+      "about": "Arms Crossed Arms Emote (catalog emote)"
+    },
+    "animType": {
+      "assetId": 71267870091365,
+      "kind": "animation",
+      "about": "Typing (catalog emote)"
     }
   },
   "hdri": {

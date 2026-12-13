@@ -163,7 +163,7 @@ export function buildWorld(renderer: THREE.WebGLRenderer, scene: THREE.Scene, li
     g.fillStyle = "#101d36"; g.fillRect(0, 0, 512, 640);
     ["RECEIPT #0x2A", "--------------", "1x sourdough   3.50", "1x croissant   2.10", "--------------", "TOTAL          5.60", "", "flag{fr3sh_br3ad}"].forEach((l, i) => neonText(g, l, 26, 62 + i * 71, 38, l.startsWith("flag") ? "#39ff88" : "#ffffff", "left"));
   });
-  const receipt = holo(bakery, receiptTex, 1.5, 1.9, "#39ff88", -1.7, 3.68, 1.73, -Math.PI / 2 + 0.5);
+  const receipt = holo(bakery, receiptTex, 1.5, 1.9, "#39ff88", -1.74, 3.55, 1.44, -Math.PI / 2 + 0.5);
 
   // ---- school: building, a glitching sign, the SQL hologram ----
   const school = new THREE.Group(); school.position.set(SCHOOL.x, 0, SCHOOL.z); school.userData.label = "school"; street.add(school);
@@ -301,8 +301,12 @@ export function buildWorld(renderer: THREE.WebGLRenderer, scene: THREE.Scene, li
   const term = new THREE.Group(); term.position.set(TERMINAL.x - PX, 0, TERMINAL.z); term.userData.label = "terminal"; plaza.add(term);
   boxAt(term, 1.6, 2.4, 1.0, 0, 1.2, 0, std("#1b1f2c", { roughness: 0.3, metalness: 0.7 }));
   boxAt(term, 1.7, 0.08, 1.1, 0, 2.44, 0.1, std("#2a3044", { metalness: 0.6 }));
-  const keys = boxAt(term, 1.3, 0.05, 0.5, 0, 2.5, 0.3, new THREE.MeshStandardMaterial({ color: "#222", emissive: new THREE.Color("#19e3c4"), emissiveIntensity: 0.3 }), false);
-  void keys;
+  const keycap = std("#1e3043", { emissive: "#2d8796", emissiveIntensity: 0.25 });
+  const keyboard = new THREE.InstancedMesh(new THREE.BoxGeometry(0.115, 0.055, 0.11), keycap, 44);
+  for (let i = 0; i < keyboard.count; i++) {
+    keyboard.setMatrixAt(i, new THREE.Matrix4().makeTranslation((i % 11 - 5) * 0.14, 2.51, 0.1 + Math.floor(i / 11) * 0.14));
+  }
+  term.add(keyboard);
   const screenTex = canvasTex(1024, 640, () => {});
   const SRC = ["<html>", "<head>", "  <title>VAULT // login</title>", "</head>", "<body>", "  <form action=\"/auth\">", "    <input name=\"pw\" type=\"password\">", "  </form>", "  <!-- flag{it_was_in_the_source} -->", "</body>", "</html>"];
   const drawScreen = (mode: number, reveal: number) => screenTex.userData.redraw((g: CanvasRenderingContext2D) => {
@@ -313,6 +317,8 @@ export function buildWorld(renderer: THREE.WebGLRenderer, scene: THREE.Scene, li
     if (reveal > 0) { g.strokeStyle = `rgba(57,255,136,${Math.min(1, reveal * 2)})`; g.lineWidth = 5; g.strokeRect(14, 90 + 8 * 48 - 28, 996, 56); }
   });
   drawScreen(0, 0); let screenState = "0:0";
+  const lid = boxAt(term, 1.63, 1.08, 0.08, 0, 3.14, -0.15, std("#202b3f", { metalness: 0.42 }));
+  lid.rotation.x = -0.25;
   const screen = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.94), new THREE.MeshBasicMaterial({ map: screenTex, toneMapped: false }));
   screen.position.set(0, 3.15, -0.1); screen.rotation.x = -0.25; term.add(screen);
   const screenGlow = glow("#19e3c4", 3.5, 0.35); screenGlow.position.set(0, 3.1, 0.2); term.add(screenGlow);

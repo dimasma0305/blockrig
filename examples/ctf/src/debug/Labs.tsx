@@ -1,9 +1,9 @@
 // Debug compositions (open them in `npm run studio`, or render a still: npm run stills -- --comp Lineup):
-//   Lineup        the whole cast side by side, turning, with names: check clothes, hair, faces, scale
+//   Lineup        four cast members at a time, turning, with names: check clothes, hair, faces, scale
 //   PoseLab       the hero playing every clip in src/cast/clips.ts, 1.5 s each, with the clip's name
 //   MaterialBoard every texture in src/kit/textures.ts as a swatch with its name
 //   WeatherLab    the street cycling through every weather preset and time of day
-//   PlanLab       the street's 2D plan (zones, stages, footprints) over the neon street from above; frame 1: the plaza
+//   PlanLab       the street's 2D plan (zones, stages, footprints) over the street from above; frame 1: the plaza
 // The Shot composition (Root.tsx) plays one shot of the real video with the debug overlay.
 import { useMemo } from "react";
 import { AbsoluteFill, useCurrentFrame, useVideoConfig } from "remotion";
@@ -11,7 +11,8 @@ import { ThreeCanvas } from "@remotion/three";
 import { useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { TEXTURES, texture, WEATHER, TIMES, createLighting, createWeather, applyFog, applyWetness, suburbanStreet, Materials, applyCamera, V } from "../kit";
-import { buildCast } from "../cast/characters";
+import { buildCast, type Cast } from "../cast/characters";
+import { useRobloxCast } from "../cast/roblox";
 import { ALL } from "../cast/clips";
 import { act, place } from "../direction/performance";
 import { useAssetLibrary, type AssetLibrary } from "../kit/assets";
@@ -21,11 +22,6 @@ import { buildWorld } from "../world/World";
 import { PX, VAULT } from "../world/layout";
 
 const label: React.CSSProperties = { position: "absolute", color: "#fff", font: "800 44px sans-serif", WebkitTextStroke: "8px #000", paintOrder: "stroke fill" };
-const canvas = (children: React.ReactNode) => {
-  const { width, height } = useVideoConfig();
-  return <ThreeCanvas width={width} height={height} shadows dpr={1} gl={{ antialias: true, outputColorSpace: THREE.SRGBColorSpace, preserveDrawingBuffer: true }} camera={{ fov: 40, position: [0, 4, 20] }}>{children}</ThreeCanvas>;
-};
-// a component (not a plain function): it can be mounted only once its scene's data has loaded
 function Canvas({ children }: { children: React.ReactNode }) {
   const { width, height } = useVideoConfig();
   return <ThreeCanvas width={width} height={height} shadows dpr={1} gl={{ antialias: true, outputColorSpace: THREE.SRGBColorSpace, preserveDrawingBuffer: true }} camera={{ fov: 40, position: [0, 4, 20] }}>{children}</ThreeCanvas>;
@@ -42,39 +38,48 @@ function useStage(background = "#2a3140") {
 }
 
 // ---------------------------------------------------------------- Lineup
-function LineupScene() {
-  const frame = useCurrentFrame(), { camera } = useThree();
+function LineupScene({ cast, start }: { cast: Cast; start: number }) {
+  const frame = useCurrentFrame(), { fps } = useVideoConfig(), { camera } = useThree();
   useStage();
-  const cast = useMemo(() => buildCast(), []);
-  const n = cast.all.length;
-  cast.all.forEach((q, i) => { place(q, (i - (n - 1) / 2) * 4.2, 0, Math.sin(frame / 40 + i) * 0.6); act(q, [], 0, undefined); });
-  applyCamera(camera as THREE.PerspectiveCamera, { pos: V(0, 4.5, Math.max(26, n * 4.2 * 1.25)), target: V(0, 3, 0), fov: 36, shake: 0 }, frame); // back off for big casts
-  return <>{cast.all.map((q, i) => <primitive key={i} object={q.rig.object} />)}</>;
+  const group = cast.all.slice(start, start + 4);
+  group.forEach((q, i) => {
+    place(q, (i - 1.5) * 4.6, 0, Math.sin(frame / 24 + i) * 0.36);
+    act(q, [{ clip: ALL.idle }], frame / fps, "neutral", cast.animations);
+  });
+  applyCamera(camera as THREE.PerspectiveCamera, { pos: V(0, 4.5, 52), target: V(0, 3, 0), fov: 36, shake: 0 }, frame);
+  return <>{group.map(q => <primitive key={q.name} object={q.rig.object} />)}</>;
 }
-export const Lineup: React.FC = () => {
-  const cast = useMemo(() => buildCast(), []);
+export const Lineup: React.FC<{ roblox?: boolean }> = ({ roblox }) => {
+  const frame = useCurrentFrame(), { durationInFrames } = useVideoConfig();
+  const rb = useRobloxCast(!!roblox);
+  const cast = useMemo(() => rb === undefined ? null : buildCast(rb), [rb]);
+  if (!cast) return null;
+  const start = 4 * Math.floor(frame / durationInFrames * Math.ceil(cast.all.length / 4));
   return (
     <AbsoluteFill>
-      {canvas(<LineupScene />)}
-      <div style={{ ...label, bottom: 120, left: 0, right: 0, display: "flex", justifyContent: "space-around", fontSize: 30 }}>{cast.all.map((q) => <span key={q.name}>{q.name}</span>)}</div>
+      {<Canvas><LineupScene cast={cast} start={start} /></Canvas>}
+      <div style={{ ...label, bottom: "34%", left: 0, right: 0, display: "flex", justifyContent: "space-around", fontSize: 36 }}>
+        {cast.all.slice(start, start + 4).map(q => <span key={q.name}>{q.name}</span>)}
+      </div>
     </AbsoluteFill>
   );
 };
 
 // ---------------------------------------------------------------- PoseLab
 export const POSE_SECONDS = 1.5;
-function PoseScene() {
+function PoseScene({ cast }: { cast: Cast }) {
   const frame = useCurrentFrame(), { fps } = useVideoConfig(), { camera } = useThree();
   useStage();
-  const cast = useMemo(() => buildCast(), []);
   const names = Object.keys(ALL), t = frame / fps, i = Math.min(names.length - 1, Math.floor(t / POSE_SECONDS));
-  place(cast.hero, 0, 0, 0.5); act(cast.hero, [{ clip: ALL[names[i]] }], t - i * POSE_SECONDS, "happy");
+  place(cast.hero, 0, 0, 0.5); act(cast.hero, [{ clip: ALL[names[i]] }], t - i * POSE_SECONDS, "happy", cast.animations);
   applyCamera(camera as THREE.PerspectiveCamera, { pos: V(5, 4, 12), target: V(0, 2.8, 0), fov: 40, shake: 0 }, frame);
   return <primitive object={cast.hero.rig.object} />;
 }
-export const PoseLab: React.FC = () => {
+export const PoseLab: React.FC<{ roblox?: boolean }> = ({ roblox }) => {
+  const rb = useRobloxCast(!!roblox);
+  const cast = useMemo(() => rb === undefined ? null : buildCast(rb), [rb]);
   const frame = useCurrentFrame(), { fps } = useVideoConfig(), names = Object.keys(ALL);
-  return <AbsoluteFill>{canvas(<PoseScene />)}<div style={{ ...label, top: 160, left: 60 }}>{names[Math.min(names.length - 1, Math.floor(frame / fps / POSE_SECONDS))]}</div></AbsoluteFill>;
+  return <AbsoluteFill>{cast && <Canvas><PoseScene cast={cast} /></Canvas>}<div style={{ ...label, top: 160, left: 60 }}>{names[Math.min(names.length - 1, Math.floor(frame / fps / POSE_SECONDS))]}</div></AbsoluteFill>;
 };
 
 // ---------------------------------------------------------------- MaterialBoard
@@ -120,7 +125,7 @@ function WeatherScene() {
 export const WeatherLab: React.FC = () => {
   const frame = useCurrentFrame(), { fps } = useVideoConfig();
   const i = Math.min(PRESETS.length - 1, Math.floor(frame / fps / WEATHER_SECONDS));
-  return <AbsoluteFill>{canvas(<WeatherScene />)}<div style={{ ...label, top: 160, left: 60 }}>{PRESETS[i]} · {PRESET_TIME[PRESETS[i]]}</div></AbsoluteFill>;
+  return <AbsoluteFill>{<Canvas><WeatherScene /></Canvas>}<div style={{ ...label, top: 160, left: 60 }}>{PRESETS[i]} · {PRESET_TIME[PRESETS[i]]}</div></AbsoluteFill>;
 };
 export const WEATHER_PRESET_COUNT = PRESETS.length;
 

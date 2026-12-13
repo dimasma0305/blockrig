@@ -2,6 +2,7 @@
 
 What the user asked for and what changed, newest first.
 
+- 2026-12-13 — Improve the characters and movement too. Use the default Roblox avatar, more distinct wardrobe and faces, and different reactions timed to the dialogue.
 - 2026-12-13 — Give the city more detail and a natural sky. Use real clouds, daylight, street trees, distinct storefronts and a skyline around the Vault.
 - 2026-12-13 — Refine the animation starting with Everybody Plays CTF. Use the current BlockRig video tools and match footsteps to distance traveled.
 - 2026-11-27 — "maximise online assets instead of reinventing (expressions, clothes, hair, models, environment, weather, clouds, sun, birds, road, lamp, wood, grass)" → assets-first rule in AGENTS.md and every skill; street rebuilt from Kenney City Kit Commercial / Roads / Car Kit and Poly Haven textures.

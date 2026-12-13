@@ -10,17 +10,17 @@ The street has blue skies, warm sun, painted shopfronts and leafy trees. Keep te
 
 ## Motion
 
-Use the shared R15 walk cycle for pedestrians and the approach to the terminal. The route follows the barrier gap. Animate from distance so the feet slow down with the character. Use a soft key and rim on the featured characters.
+Use the Roblox R15 avatar with catalog hair, outfits and facial reactions. Keep the team jackets, chef whites and school uniforms for their roles. Layer imported gestures over a relaxed idle. Let each child celebrate on a different beat. The hero looks up, then folds on the last-place reveal. Use the shared R15 walk cycle for pedestrians and the approach to the terminal. The route follows the barrier gap. Animate from distance so the feet slow down with the character. Use a soft key and rim on the featured characters.
 
 ## Cast
 
 | Id | Body | Clothes | Hair / accessories | Accent | Rank tag |
 |---|---|---|---|---|---|
-| hero | classic | charcoal hoodie "{ }", cargo pants | messy hair with a teal streak, headphones | teal | #8,000,000,000 (red) → #1 (gold) |
-| baker | buff | chef jacket, jeans | chef hat, moustache | gold | #4,021 |
-| kids (2) | child, big heads | school uniforms, shorts | pigtails / buzz + cap, backpacks | pink / cyan | #77, #78 |
-| pros (4) | tall / slender | numbered team jackets (magenta) | spiky, slick, swept, bun; visors; laptops in hand | magenta | #1–#4 |
-| crowd (12) | seeded | tees, hoodies, team jackets | seeded hair, glasses, headphones; laptops in s14 | teal | seeded |
+| hero | blocky R15 | black hoodie with green trim, cargo pants | messy black hair, teal headset | teal | #8,000,000,000 (red) → #1 (gold) |
+| baker | wide R15 | chef jacket, jeans | chef hat, moustache | gold | #4,021 |
+| kids (2) | scaled R15 | school uniforms, shorts | pink hair / buzz + cap, backpacks | pink / cyan | #77, #78 |
+| pros (4) | tall / slender | numbered team jackets (magenta) | catalog hair and visors; laptops in hand | magenta | #1–#4 |
+| crowd (12) | scaled R15 | catalog outfits, tees, hoodies and team jackets | seeded hair, glasses, headphones; laptops in s14 | teal | seeded |
 
 ## Locations
 

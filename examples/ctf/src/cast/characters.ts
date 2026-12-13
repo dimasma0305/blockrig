@@ -4,14 +4,15 @@
 // without them: procedural hair only.
 import * as THREE from "three";
 import { createRig } from "blockrig";
+import { avatarRig, defaultAvatar, type RobloxBody } from "blockrig/roblox";
 import { hoodie, teamJacket, chefJacket, uniformShirt, tee, cargo, jeans, shorts } from "./wardrobe";
 import { hair, baseballCap, chefHat, headphones, visor, glasses, outlined, AT, type HairStyle } from "./props";
-import { rng, nameTag, appDevice } from "blockrig/video";
+import { avatarAmbient, rng, nameTag, appDevice } from "blockrig/video";
 import type { RobloxCast, RobloxHair } from "./roblox";
 
 export type Person = { rig: any; tag: THREE.Sprite; laptop?: THREE.Object3D; name: string; faceSets?: Record<string, THREE.Object3D[]> };
-type Rb = { hair?: RobloxHair; faces?: Record<string, RobloxHair[]>; skin?: string };
-export type Cast = { winner: THREE.Sprite; hero: Person; baker: Person; kids: Person[]; pros: Person[]; crowd: Person[]; all: Person[] };
+type Rb = { avatar?: RobloxBody | null; outfit?: string; hair?: RobloxHair; headset?: RobloxHair; clothing: RobloxCast["clothing"]; faces?: Record<string, RobloxHair[]>; skin?: string };
+export type Cast = { winner: THREE.Sprite; hero: Person; baker: Person; kids: Person[]; pros: Person[]; crowd: Person[]; all: Person[]; animations: RobloxCast["animations"] };
 
 const skin = (c: string) => ({ HeadColor3: c, TorsoColor3: c, LeftArmColor3: c, RightArmColor3: c, LeftLegColor3: c, RightLegColor3: c });
 const SKINS = ["#f1c27d", "#e0ac69", "#c68642", "#8d5524", "#ffdbac", "#f5d0b5", "#a5683f", "#6b4226"];
@@ -21,22 +22,45 @@ function person(name: string, o: {
   hat?: THREE.Object3D; face?: THREE.Object3D; neck?: THREE.Object3D; back?: THREE.Object3D; rank: string; rankColour?: string; expression?: string; seed?: number;
   rb?: Rb;
 }): Person {
-  const rig = createRig({ shape: o.shape as any, scale: o.scale as any, bodyColors: skin(o.rb?.skin ?? o.skin), clothing: { shirt: o.shirt, pants: o.pants }, outline: 0.035, shadows: true } as any);
-  if (o.rb?.hair) rig.addAccessory(o.rb.hair.mesh, { attachment: o.rb.hair.attachment, map: o.rb.hair.map, scale: o.rb.hair.scale, offset: o.rb.hair.offset });
+  const rb = o.rb, outfit = rb?.outfit;
+  const clothing = {
+    shirt: (outfit && rb?.clothing[outfit + "Shirt"]) || o.shirt,
+    pants: (outfit && rb?.clothing[outfit + "Pants"]) || o.pants,
+  };
+  const colour = rb?.skin ?? o.skin;
+  const scale = o.shape === "child" ? { height: 0.83, width: 0.76, depth: 0.8 }
+    : o.shape === "buff" ? { width: 1.08 } : o.shape === "slender" ? { width: 0.88 }
+    : o.shape === "tall" ? { height: 1.08 } : {};
+  const rig = rb?.avatar
+    ? avatarRig({ avatar: rb.avatar, scale, skin: colour, clothing, outline: 0.022, shadows: true })
+    : createRig({ shape: o.shape as any, scale: o.scale, bodyColors: skin(colour), clothing, outline: 0.035, shadows: true });
+  // Keep the hair from casting a hard shadow across the eyes.
+  const wear = (a: RobloxHair, color = 0xffffff) => {
+    const obj = rig.addAccessory(a.mesh, { attachment: a.attachment, map: a.map, scale: a.scale, offset: a.offset, color });
+    obj.castShadow = false;
+    return obj;
+  };
+  if (rb?.hair) {
+    const h = rb.hair;
+    // A small accessory adjustment leaves room under the fringe for the hero's eyes.
+    wear(name === "hero" ? { ...h, offset: [0, 0.09, 0] } : h);
+  }
   else if (o.hair) rig.attachTo(o.hair, "HairAttachment");
   // Roblox face accessories (one set per emotion), all attached, shown per shot by act()
   let faceSets: Record<string, THREE.Object3D[]> | undefined;
   if (o.rb?.faces) {
     const made = new Map<RobloxHair, THREE.Object3D>();
     faceSets = Object.fromEntries(Object.entries(o.rb.faces).map(([emotion, items]) => [emotion, items.filter(Boolean).map((f) => {
-      if (!made.has(f)) { const m = rig.addAccessory(f.mesh, { attachment: f.attachment, map: f.map, scale: f.scale, offset: f.offset }); m.visible = false; made.set(f, m); }
+      if (!made.has(f)) { const m = wear(f); m.visible = false; made.set(f, m); }
       return made.get(f)!;
     })]));
   }
-  if (o.hat) rig.attachTo(o.hat, "HatAttachment");
+  if (rb?.headset) wear(rb.headset, 0x39eccd);
+  else if (o.hat) rig.attachTo(o.hat, "HatAttachment");
   if (o.face) rig.attachTo(o.face, "FaceFrontAttachment", AT([0, -0.1, 0]));
   if (o.neck) rig.attachTo(o.neck, "HairAttachment");
   if (o.back) rig.attachTo(o.back, "BodyBackAttachment", AT([0, 0, -0.32]));
+  avatarAmbient(rig.object);
   const tag = nameTag(o.rank, { color: o.rankColour ?? "#00e5ff", height: name === "hero" ? 0.54 : 0.42 })!;
   return { rig, tag, name, faceSets };
 }
@@ -46,7 +70,19 @@ function backpack(colour: string) {
   const p = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.55, 0.2), new THREE.MeshStandardMaterial({ color: "#222", roughness: 0.8 })); p.position.set(0, -0.3, 0.35); g.add(outlined(p));
   return g;
 }
-function moustache() { const m = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.1, 0.08), new THREE.MeshStandardMaterial({ color: "#2b1a10" })); m.position.set(0, -0.32, -0.04); return outlined(m, 0.015); }
+function moustache() {
+  // The attachment weld places the group. Keep the curl below the nose in head space.
+  const g = new THREE.Group();
+  const hair = new THREE.MeshStandardMaterial({ color: "#392018", roughness: 0.84 });
+  for (const side of [-1, 1]) {
+    const curl = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 8), hair);
+    curl.scale.set(0.17, 0.067, 0.06);
+    curl.position.set(0.135 * side, -0.27, -0.07);
+    curl.rotation.z = -0.22 * side;
+    g.add(curl);
+  }
+  return g;
+}
 // The team standings are visible on each laptop in the plaza.
 function laptop(lines: string[], color: string) {
   return appDevice("laptop", { app: "terminal", shell: "bash", banner: false, prompt: false,
@@ -61,13 +97,24 @@ export function buildCast(rb: RobloxCast | null = null): Cast {
   const girlFaces = () => ({ neutral: F("faceSparkle"), happy: F("faceSmile"), grin: F("faceSmile"), laugh: F("faceSmile"), smug: F("faceHearts"), wink: F("faceHearts"),
     embarrassed: F("faceHearts"), determined: F("faceSharpEyes"), angry: F("faceSharpEyes", "faceAngerVein"), furious: F("faceSharpEyes", "faceAngerVein"), shocked: F("faceChibi"), scared: F("faceChibi"), sad: F("faceCrying"), hurt: F("faceCrying") });
   // Roblox-accurate: a face painted with a skin plate is worn on the skin it was made for (as players do)
-  const look = (who: "boy" | "girl", hair?: string): Rb | undefined => {
+  const avatar = defaultAvatar(rb);
+  const look = (who: "boy" | "girl", hair?: string, outfit?: string): Rb | undefined => {
     if (!rb || !Object.keys(rb.faces).length) return undefined;
     const faces = who === "boy" ? boyFaces() : girlFaces();
-    return { hair: hair ? rb.hair[hair] : undefined, faces, skin: faces.neutral?.find((f) => f.plate)?.plate ?? undefined };
+    const hero = outfit === "hero";
+    if (hero) {
+      if (rb.faces.funNervous) faces.embarrassed = F("funNervous");
+      if (rb.faces.funCry) faces.sad = F("funCry");
+      if (rb.faces.funGrin) faces.happy = F("funGrin");
+      if (rb.faces.faceLaugh) faces.grin = F("faceLaugh");
+      if (rb.faces.funSmirk) faces.smug = F("funSmirk");
+      if (rb.faces.funLaugh) faces.laugh = F("funLaugh");
+    } else if (rb.faces.faceLaugh) faces.laugh = F("faceLaugh");
+    return { avatar, outfit, clothing: rb.clothing, headset: hero ? rb.hair.headset : undefined,
+      hair: hair ? rb.hair[hair] : undefined, faces, skin: faces.neutral?.find((f) => f.plate)?.plate ?? undefined };
   };
   const BOY_HAIR = ["heroHair", "n0Hair", "n2Hair"], GIRL_HAIR = ["sisterHair", "n1Hair", "n3Hair"];
-  const hero = person("hero", { rb: look("boy", "heroHair"),
+  const hero = person("hero", { rb: look("boy", "heroHair", "hero"),
     skin: "#f1c27d", shirt: hoodie("#2b2f3a", "#19e3c4", "{ }"), pants: cargo("#4a4f5c", "#f2f2f2", "#19e3c4"),
     hair: hair("messy", "#2a1d14", { streak: "#19e3c4", seed: 4 }), hat: headphones("#19e3c4", "#19e3c4"),
     rank: "#8,000,000,000", rankColour: "#ff4d5e", expression: "neutral", seed: 2,
@@ -96,13 +143,16 @@ export function buildCast(rb: RobloxCast | null = null): Cast {
   const styles: HairStyle[] = ["messy", "swept", "spiky", "bun", "afro", "slick", "pigtails", "buzz"];
   const hairCols = ["#1a1a1a", "#3b2414", "#8a5a2b", "#d9b26f", "#b33c2a", "#5a189a", "#00b4d8", "#e5e5e5"];
   for (let i = 0; i < 12; i++) {
-    const k = r();
+    const k = r(), girl = i % 2 === 1;
+    const style = (girl ? ["g6Hair", "n1Hair", "g5Hair", "n3Hair", "sisterHair", "g6Hair"]
+      : ["h5Hair", "h7Hair", "h4Hair", "n0Hair", "h6Hair", "n2Hair"])[i >> 1];
+    const outfit = ["n2", "sister", undefined, "mom", "n0", undefined][i % 6];
     crowd.push(person(`crowd${i}`, {
       skin: SKINS[Math.floor(r() * SKINS.length)], shape: ["classic", "slender", "classic", "buff", "tall"][Math.floor(r() * 5)], shirt: shirts(), pants: pants(),
       hair: hair(styles[Math.floor(r() * styles.length)], hairCols[Math.floor(r() * hairCols.length)], { seed: 50 + i, streak: r() < 0.25 ? "#19e3c4" : undefined }),
-      face: k < 0.3 ? glasses() : undefined, hat: k > 0.8 ? headphones(["#ff2e88", "#19e3c4", "#ffd166"][i % 3], "#ffffff") : undefined,
+      face: k < 0.3 ? glasses() : undefined, hat: k > 0.8 && style !== "g5Hair" ? headphones(["#ff2e88", "#19e3c4", "#ffd166"][i % 3], "#ffffff") : undefined,
       rank: `#${(Math.floor(r() * 9_000_000) + 1000).toLocaleString("en-US")}`, rankColour: "#19e3c4", expression: "neutral", seed: 60 + i,
-      rb: look(i % 2 ? "girl" : "boy", k > 0.8 ? undefined : (i % 2 ? GIRL_HAIR : BOY_HAIR)[i % 3]), // headphones: no hair under them
+      rb: look(girl ? "girl" : "boy", style, outfit),
     }));
   }
   // the hero's hands find the terminal keyboard by IK (enabled in the typing shots)
@@ -112,5 +162,5 @@ export function buildCast(rb: RobloxCast | null = null): Cast {
     c.laptop = laptop(["WORLD FINAL", "VAULT OPEN", "RANK   #1"], ["#2a2d34", "#3b2f4a", "#24343b"][i % 3]);
   });
   const all = [hero, baker, ...kids, ...pros, ...crowd];
-  return { hero, baker, kids, pros, crowd, all, winner: nameTag("#1", { color: "#ffd60a", height: 0.76 })! };
+  return { hero, baker, kids, pros, crowd, all, animations: rb?.animations ?? {}, winner: nameTag("#1", { color: "#ffd60a", height: 0.76 })! };
 }

@@ -11,7 +11,7 @@ Made from [`examples/template`](../template/README.md), so it works the same way
 ```sh
 cd examples/ctf
 npm install            # also links the library from ../.. (blockrig: file:../..)
-npm run roblox         # catalog hair and face accessories from your signed-in browser
+npm run roblox         # R15 avatar, clothing, hair, facial accessories and animation clips
 npm run assets         # Kenney kits and Poly Haven skies and textures (CC0) listed in assets/manifest.json
 # voice: plain Node, no Python (chatterbox-js; first run downloads ~1.6 GB of models)
 npm run voice          # narration from docs/story.md + docs/audio.md, timings, music
@@ -30,11 +30,11 @@ against a popular short. Every take is checked with speech recognition.
 
 ## What it shows off
 
-The shared BlockRig CLI compiles the shot list, loads the measured narration and mixes sound effects and ambience during rendering. The street layout uses `Plan`. Inspect it with `npm run stills -- --comp PlanLab 0 1`. To check the run and the victory jump, use `npm run stills -- s09@0.35 s13@0.72`.
+The shared BlockRig CLI compiles the shot list, loads the measured narration and mixes sound effects and ambience during rendering. The street layout uses `Plan`. Inspect it with `npm run stills -- --comp PlanLab 0 1`. Check the cast four at a time with `npm run stills -- --comp Lineup 0 48 96 144 192`. Use `ROBLOX=0` for the procedural fallback. To check the run and the victory jump, use `npm run stills -- s09@0.35 s13@0.72`.
 
 | BlockRig feature | Where in the video |
 |---|---|
-| Body shapes (`classic`, `slender`, `tall`, `buff`, `child`) and BodyColors | the baker, the kids, the pros, the crowd |
+| `defaultAvatar`, `avatarRig`, `robloxLayer` | the R15 body, catalog clothing, and gestures such as applause and crossed arms |
 | Classic Shirt/Pants templates drawn on canvases | hoodies, numbered team jackets, a chef jacket, school uniforms, cargo pants (`src/cast/wardrobe.ts`) |
 | Attachments (`HairAttachment`, `HatAttachment`, `FaceFrontAttachment`, `BodyBackAttachment`) | layered gradient hair, caps, a chef hat, headphones, visors, glasses, backpacks (`src/cast/props.ts`) |
 | `appDevice`, `useDevice`, `nameTag`, `placeTag` | laptops follow both hands and rank tags pop above the cast |
@@ -60,5 +60,6 @@ For agents: [`AGENTS.md`](AGENTS.md) points to the template's rules and skills (
 
 - **Code, story, characters, music, shaders:** original, MIT like the rest of BlockRig.
 - **Voice:** generated with Chatterbox (Resemble AI, MIT; its output carries an inaudible watermark) from a Kokoro voice (Apache 2.0).
-- **Models, skies and textures:** Kenney (kenney.nl) and Poly Haven, CC0; listed in `assets/credits.json` after `npm run assets`.
+- **Roblox items** are listed in `assets/manifest.json`. Downloaded avatar parts, accessories, outfits and animations stay local.
+- **City models, skies and textures:** Kenney (kenney.nl) and Poly Haven, CC0; listed in `assets/credits.json` after `npm run assets`.
 - **Font:** Montserrat, SIL Open Font License, via `@remotion/google-fonts`.

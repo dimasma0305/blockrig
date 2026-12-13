@@ -44,7 +44,7 @@ size: 1080x1920
 > Kids learn SQL injection before multiplication.
 
 - captions: *KIDS* LEARN | *SQL* INJECTION | BEFORE MULTIPLICATION.
-- action: two kids outside the school cheer at a floating ' OR 1=1-- hologram; the school sign glitches
+- action: two kids outside the school cheer and clap at a floating ' OR 1=1-- hologram; the school sign glitches
 - sfx: blip@0.12s x0.5
 - emotion: excited
 - camera: low angle on the kids, school sign above
@@ -57,7 +57,7 @@ size: 1080x1920
 > And me? Rank... last.
 
 - captions: AND *ME*? | RANK... *LAST*.
-- action: the hero alone on the pavement, the rank tag above them pops up with the number #8,000,000,000; slump
+- action: the hero alone on the pavement, the rank tag above them pops up with the number #8,000,000,000; glance up, then slump on the last word
 - sfx: error@0.74 x0.5
 - emotion: sad
 - camera: close on the hero, pull up to reveal the tag
@@ -172,7 +172,7 @@ size: 1080x1920
 > Now I'm rank one!
 
 - captions: *NOW* I'M | RANK *ONE*.
-- action: the sky scoreboard flips; the hero's tag pops up as #1; victory jump
+- action: the sky scoreboard flips; the hero's tag pops up as #1; wind up, jump and land on bent knees
 - sfx: pop@0.48, ding@0.72
 - emotion: excited
 - camera: low angle on the hero, scoreboard behind
