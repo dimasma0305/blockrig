@@ -5,7 +5,7 @@ import * as THREE from "three";
 import { domeMaterial, hologramMaterial, glyphAtlas, beam, burst, glow, tick } from "./vfx";
 import { STREET, LANES, BAKERY, SCHOOL, HERO_STREET, PX, VAULT, TERMINAL, KEYBOARD, BARRIER_Z } from "./layout";
 import { CSM } from "three/examples/jsm/csm/CSM.js";
-import { createCascades, lightShaft, tileRelief, auditAssets, exposureMultiplier, wetSurface, treeCanopy, humanScale, Plan, rect, circle, rng } from "blockrig/video";
+import { createCascades, lightShaft, beveledBox, keyBank, windowBlinds, tileRelief, auditAssets, exposureMultiplier, wetSurface, treeCanopy, humanScale, Plan, rect, circle, rng } from "blockrig/video";
 import { applyLook, createLighting, createWeather, LOOK, type Daylight, type Weather, type AssetLibrary } from "../kit";
 import { SHOPS, SKYSCRAPERS } from "./assets";
 
@@ -27,8 +27,8 @@ const neonText = (g: CanvasRenderingContext2D, s: string, x: number, y: number, 
 };
 const neon = (colour: string) => new THREE.MeshBasicMaterial({ color: colour, toneMapped: false });
 const std = (colour: string, o: Partial<THREE.MeshStandardMaterialParameters> = {}) => new THREE.MeshStandardMaterial({ color: colour, roughness: 0.6, ...o });
-function boxAt(parent: THREE.Object3D, w: number, h: number, d: number, x: number, y: number, z: number, mat: THREE.Material, shadow = true) {
-  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); m.castShadow = shadow; m.receiveShadow = true; parent.add(m); return m;
+function boxAt(parent: THREE.Object3D, w: number, h: number, d: number, x: number, y: number, z: number, mat: THREE.Material, shadow = true, bevel = 0) {
+  const m = new THREE.Mesh(beveledBox(w, h, d, bevel), mat); m.position.set(x, y, z); m.castShadow = shadow; m.receiveShadow = true; parent.add(m); return m;
 }
 function holo(parent: THREE.Object3D, tex: THREE.Texture, w: number, h: number, colour: string, x: number, y: number, z: number, ry = 0) {
   const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), hologramMaterial(tex, colour)); m.position.set(x, y, z); m.rotation.y = ry; parent.add(m); return m;
@@ -148,11 +148,31 @@ export function buildWorld(renderer: THREE.WebGLRenderer, scene: THREE.Scene, li
   plan.place("bakery counter", rect(BAKERY.x - 0.4, BAKERY.z, 1.36, 5.9), { force: true, except: ["stage-bakery", "sidewalkR", "laneR-outer"], color: "#9b59b6" }); // juts onto the sidewalk: walkers step out there
   const ivory = std("#fff1ce"), terracotta = std("#d9483c"), oak = std("#9f512a");
   const windowPane = std("#42637a", { roughness: 0.18, metalness: 0.18 });
-  boxAt(bakery, 5.1, 9, 9, 4.65, 4.5, 0, std("#e9a95c"));
+  boxAt(bakery, 3.7, 9, 9, 5.35, 4.5, 0, std("#e9a95c"));
   boxAt(bakery, 6.5, 0.4, 9.5, 4.2, 9, 0, ivory);
-  boxAt(bakery, 0.24, 5.4, 8.4, 2.03, 3.45, 0, std("#fbb46d", { emissive: "#ff8d40", emissiveIntensity: 0.42 }));
-  for (const z of [-4.2, -2.1, 0, 2.1, 4.2]) boxAt(bakery, 0.2, 5.7, 0.15, 1.86, 3.5, z, oak);
-  for (const y of [0.7, 4.6, 6.2]) boxAt(bakery, 0.2, 0.15, 8.5, 1.85, y, 0, ivory);
+  // The serving window looks into a shallow room behind the baker.
+  const glaze = std("#a1c5ba", { roughness: .27 });
+  boxAt(bakery, .16, 6.2, 8.7, 3.46, 3.55, 0, glaze);
+  boxAt(bakery, 1.5, 2.45, 9, 2.75, 7.78, 0, terracotta);
+  for (const side of [-1, 1]) {
+    boxAt(bakery, 1.6, 6.4, .32, 2.72, 3.42, side * 4.32, ivory);
+  }
+  for (const side of [-1, 0, 1]) {
+    const cupboard = lib.model("cabinet", { width: 2.63 });
+    cupboard.rotation.y = -Math.PI/2;
+    cupboard.position.set(3.36 - cupboard.userData.size.z/2, 4.85, side*2.65);
+    bakery.add(cupboard);
+    boxAt(bakery, 1, .065, 2.58, 2.84, 4.83, side*2.65, std("#fff2d3", { emissive: "#ffbf69", emissiveIntensity: 1.6 }));
+  }
+  boxAt(bakery, 1.34, 2.59, 8.3, 2.69, 1.55, 0, oak);
+  boxAt(bakery, 1.42, .11, 8.32, 2.69, 2.9, 0, ivory, true, .032);
+  for (const side of [-1, 1]) {
+    const item = lib.model(side > 0 ? "coffee" : "herb", { height: side > 0 ? 1.36 : 1.02 });
+    item.position.set(2.58, 2.955, 2.52 * side); item.rotation.y = -Math.PI/2 + .18 * side;
+    bakery.add(item);
+  }
+  const taskLight = new THREE.PointLight("#ffdc9a", 5.6, 5);
+  taskLight.position.set(2.05,4.51,1.35); bakery.add(taskLight);
   for (let i = 0; i < 11; i++) {
     const stripe = i % 2 ? ivory : terracotta, z = (i - 5) * 0.82;
     boxAt(bakery, 3.5, 0.12, 0.82, 0.5, 7.06, z, stripe).rotation.z = 0.23;
@@ -160,7 +180,13 @@ export function buildWorld(renderer: THREE.WebGLRenderer, scene: THREE.Scene, li
   }
   const counter = m(0.92), top = 0.245 + counter;
   boxAt(bakery, 1.1, counter - 0.18, 5.6, -0.4, 0.245 + (counter - 0.18) / 2, 0, oak).userData.asset = "counter";
-  boxAt(bakery, 1.36, 0.18, 5.9, -0.4, top - 0.09, 0, ivory);
+  boxAt(bakery, 1.36, 0.18, 5.9, -0.4, top - 0.09, 0, ivory, true, .042);
+  const oakTrim = std("#ce7540", { roughness: .51 });
+  for (const y of [.43, top - .34]) boxAt(bakery, .065, .13, 5.6, -.98, y, 0, oakTrim, true, .016);
+  for (let i = -3; i <= 3; i++) {
+    const plank = std(["#a55631", "#bb6134", "#a94e28"][Math.abs(i) % 3], { roughness: .62 });
+    boxAt(bakery,.055,counter-.86,.769,-.972,top - counter/2 - .085,i*.795,plank,true,.016);
+  }
   for (let i = -2; i <= 2; i++) {
     const loaf = new THREE.Mesh(new THREE.CapsuleGeometry(0.21, 0.5, 4, 8), std("#d98a3a"));
     loaf.rotation.z = Math.PI / 2;
@@ -188,12 +214,27 @@ export function buildWorld(renderer: THREE.WebGLRenderer, scene: THREE.Scene, li
   boxAt(school, 8, floor * 2, 16, -6, floor, 0, brick);
   for (const y of [0.55, floor, 2 * floor - 0.15]) boxAt(school, 8.45, 0.42, 16.5, -6, y, 0, ivory);
   for (const z of [-7.6, -3.1, 3.1, 7.6]) boxAt(school, 0.4, 2 * floor, 0.4, -2, floor, z, ivory);
+  const windows: ReturnType<typeof windowBlinds>[] = [];
   for (const z of [-5.3, 5.3]) for (const y of [floor / 2, 1.5 * floor]) {
-    boxAt(school, 0.22, 3.2, 3.6, -1.87, y, z, ivory);
-    boxAt(school, 0.16, 2.8, 3.2, -1.72, y, z, windowPane);
+    const room = std("#335467", { emissive: z < 0 ? "#6e5238" : "#113248", emissiveIntensity: .64 });
+    boxAt(school, .06, 3, 3.38, -1.94, y, z, room);
+    for (const s of [-1,1]) {
+      boxAt(school,.46,3.18,.18,-1.74,y,z+s*1.7,ivory,true,.022);
+      boxAt(school,.46,.16,3.55,-1.74,y+s*1.51,z,ivory,true,.022);
+    }
+    const blind = windowBlinds(3.15, 1.32, { count: 7, color: "#adc8c9" });
+    blind.mesh.rotation.y = Math.PI / 2;
+    blind.mesh.position.set(-1.78, y + .75, z);
+    school.add(blind.mesh); windows.push(blind);
+    const books = lib.model("books", { width: .61 });
+    books.scale.z = .22 / books.userData.size.z;
+    books.position.set(-1.77, y-1.43, z+.77); books.rotation.y = Math.PI/2;
+    school.add(books);
+    const glass = std("#92c8dd", { roughness: .09, metalness: .18, transparent: true, opacity: .22, depthWrite: false });
+    boxAt(school,.022,2.85,3.2,-1.652,y,z,glass,false);
     boxAt(school, 0.15, 2.95, 0.12, -1.6, y, z, ivory);
     boxAt(school, 0.15, 0.12, 3.35, -1.6, y + 0.55, z, ivory);
-    boxAt(school, 0.6, 0.15, 3.85, -1.7, y - 1.6, z, ivory);
+    boxAt(school, 0.6, 0.15, 3.85, -1.7, y - 1.6, z, ivory, true, .024);
   }
   boxAt(school, 0.35, door, 5.6, -1.8, door / 2, 0, navy);
   for (const side of [-1, 1]) {
@@ -326,21 +367,20 @@ export function buildWorld(renderer: THREE.WebGLRenderer, scene: THREE.Scene, li
 
   // the public terminal at the vault door
   const term = new THREE.Group(); term.position.set(TERMINAL.x - PX, 0, TERMINAL.z); term.userData.label = "terminal"; plaza.add(term);
-  boxAt(term, 1.95, 2.64, 1.0, 0, 1.32, 0, std("#1b1f2c", { roughness: 0.3, metalness: 0.7 }));
+  boxAt(term, 1.95, 2.64, 1.0, 0, 1.32, 0, std("#1b1f2c", { roughness: 0.3, metalness: 0.7 }), true, .06);
   boxAt(term, 2.14, 0.08, 1.1, 0, 2.68, 0.1, std("#2a3044", { metalness: 0.6 }));
-  const keycap = std("#1e3043", { emissive: "#2d8796", emissiveIntensity: 0.25 });
-  const keyboard = new THREE.InstancedMesh(new THREE.BoxGeometry(.145, KEYBOARD.thickness, .11), keycap, KEYBOARD.count);
-  const keyMatrix = new THREE.Matrix4();
-  function pressKeys(keys: WorldState["keys"]) {
-    for (let i = 0; i < keyboard.count; i++) {
-      const depth = keys.find(k => k.key === i)?.depth ?? 0;
-      keyboard.setMatrixAt(i, keyMatrix.makeTranslation(KEYBOARD.x(i), KEYBOARD.top - KEYBOARD.thickness / 2 - depth, KEYBOARD.z(i)));
-    }
-    keyboard.instanceMatrix.needsUpdate = true;
-  }
-  pressKeys([]);
-  keyboard.userData.asset = "kioskKeys";
-  term.add(keyboard);
+  const deck = keyBank({ columns: 11, rows: 4, pitchX: KEYBOARD.x(1)-KEYBOARD.x(0), pitchZ: KEYBOARD.z(11)-KEYBOARD.z(0),
+    thickness: KEYBOARD.thickness, labels: [..."1234567890−QWERTYUIOP[ASDFGHJKL;↵ZXCVBNM,./↑"] });
+  deck.caps.userData.asset = "kioskKeys";
+  deck.root.position.set(0, KEYBOARD.top - KEYBOARD.thickness, (KEYBOARD.z(0)+KEYBOARD.z(KEYBOARD.count-1))/2);
+  term.add(deck.root);
+  const keyTrim = std("#526a7c", { metalness: .75, roughness: .32 });
+  const slot = std("#0b131c", { roughness: .82 });
+  boxAt(term, 1.97, .013, .602, 0, 2.718, .31, slot, true, .004);
+  boxAt(term, 1.91, .116, .127, 0, 2.772, -.024, keyTrim, true, .046);
+  boxAt(term, 1.74, .036, .026, 0, 2.525, .51, keyTrim, true, .009);
+  boxAt(term, .39, .025, .022, .64, 2.472, .51, neon("#3cffcf"), false);
+  for (let i = 0; i < 5; i++) boxAt(term, .43, .036, .012, -.64, 2.37 - .08*i, .503, slot);
   const screenTex = canvasTex(1024, 640, () => {});
   const SRC = ["<html>", "<head>", "  <title>VAULT // login</title>", "</head>", "<body>", "  <form action=\"/auth\">", "    <input name=\"pw\" type=\"password\">", "  </form>", "  <!-- flag{it_was_in_the_source} -->", "</body>", "</html>"];
   const drawScreen = (mode: number, reveal: number) => screenTex.userData.redraw((g: CanvasRenderingContext2D) => {
@@ -351,8 +391,10 @@ export function buildWorld(renderer: THREE.WebGLRenderer, scene: THREE.Scene, li
     if (reveal > 0) { g.strokeStyle = `rgba(57,255,136,${Math.min(1, reveal * 2)})`; g.lineWidth = 5; g.strokeRect(14, 90 + 8 * 48 - 28, 996, 56); }
   });
   drawScreen(0, 0); let screenState = "0:0";
-  const lid = boxAt(term, 2.14, 1.39, 0.08, 0, 3.53, -0.15, std("#202b3f", { metalness: 0.42 }));
+  const lid = boxAt(term, 2.14, 1.39, 0.08, 0, 3.53, -0.15, std("#202b3f", { metalness: 0.42 }), true, .023);
   lid.rotation.x = -0.25;
+  boxAt(lid, .096, .033, .009, 0, .656, .043, slot, false, .003);
+  boxAt(lid, .023, .018, .011, 0, .656, .045, neon("#7fc9d9"), false, .004);
   const screen = new THREE.Mesh(new THREE.PlaneGeometry(2, 1.25), new THREE.MeshBasicMaterial({ map: screenTex, toneMapped: false }));
   screen.position.set(0, 3.54, -0.1); screen.rotation.x = -0.25; term.add(screen);
   const screenGlow = glow("#19e3c4", 3.5, 0.35); screenGlow.position.set(0, 3.54, 0.2); term.add(screenGlow);
@@ -381,6 +423,7 @@ export function buildWorld(renderer: THREE.WebGLRenderer, scene: THREE.Scene, li
 
   function update(s: WorldState, time: number, focus: THREE.Vector3, env: { weather: Weather; daylight: Daylight; storm: boolean; local: number; camera: THREE.Camera; people: THREE.Object3D[] }) {
     tick(root, time);
+    windows.forEach((blind, i) => blind.set(.45 + .32 * Math.sin(1.55 * time + i * 1.73)));
     const { storm, daylight } = env;
     wetTiles(env.weather.wet);
     renderer.toneMappingExposure = LOOK.exposure * exposureMultiplier(storm ? .09 : -.06);
@@ -429,7 +472,7 @@ export function buildWorld(renderer: THREE.WebGLRenderer, scene: THREE.Scene, li
     // vault door, flag, terminal screen
     doorL.position.x = -1.3 - s.vaultOpen * 2.6; doorR.position.x = 1.3 + s.vaultOpen * 2.6; doorGlow.visible = s.vaultOpen < 0.05;
     flag.visible = s.vaultOpen > 0.2; flag.position.y = 4 + s.vaultOpen * 3; flag.scale.setScalar(0.4 + s.vaultOpen);
-    pressKeys(s.keys);
+    deck.press(s.keys);
     const key = `${s.screen}:${s.screenReveal}`; if (key !== screenState) { screenState = key; drawScreen(s.screen, s.screenReveal); }
   }
   // Inspect static geometry once during staging, before the first shot hides unused locations.

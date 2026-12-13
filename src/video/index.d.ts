@@ -220,6 +220,10 @@ export function exposureMultiplier(compensation?: number): number;
 export function tileRelief(opts?: { tiles?: number; repeat?: number; seed?: number }): { normalMap: THREE.DataTexture; roughnessMap: THREE.DataTexture };
 /** BlockRig extra. Apply absolute wetness from 0 to 1. */
 export function wetSurface(material: THREE.MeshStandardMaterial, opts?: { roughness?: number; darken?: number; reflection?: number }): (wetness: number) => void;
+/** BlockRig extra. Apply after dressing. Texture maps belong to the caller. */
+export function fabricFinish(rig: Pick<import("../index.js").Rig, "parts">, maps: {
+  normalMap?: THREE.Texture | null; roughnessMap?: THREE.Texture | null;
+}, opts?: { strength?: number; parts?: readonly string[] }): { dispose(): void };
 export type CascadeOptions = {
   maxFar?: number; cascades?: number; mapSize?: number;
   /** BlockRig extra. Tag standard materials by tree root or exposed skin mesh. Includes shared materials. */
@@ -287,6 +291,20 @@ export function swallowingUnions(parts: MapPart[]): MapPart[];
 export function trimUnion(u: MapPart, parts: MapPart[]): MapPart | null;
 
 // ---- staging check
+/** BlockRig extra. Box geometry with an inward radius in studs. */
+export function beveledBox(width: number, height: number, depth: number, radius: number): THREE.BoxGeometry;
+/** BlockRig extra. A slatted blind facing +Z with absolute openness 0..1. */
+export function windowBlinds(width: number, height: number, opts?: { count?: number; color?: THREE.ColorRepresentation }): {
+  mesh: THREE.InstancedMesh; set(openness: number): void; dispose(): void;
+};
+/** BlockRig extra. Centred keys on X/Z. Press depths and pitches are in studs. */
+export function keyBank(opts?: {
+  columns?: number; rows?: number; pitchX?: number; pitchZ?: number; thickness?: number; gap?: number;
+  labels?: readonly string[]; color?: THREE.ColorRepresentation; active?: THREE.ColorRepresentation; ink?: THREE.ColorRepresentation;
+}): {
+  root: THREE.Group; caps: THREE.InstancedMesh; legends: THREE.Mesh | null;
+  press(keys?: readonly { key: number; depth: number }[]): void; dispose(): void;
+};
 export type AssetRule = {
   width?: readonly [number, number]; height?: readonly [number, number]; depth?: readonly [number, number];
   lit?: boolean; shadows?: boolean;
@@ -521,7 +539,7 @@ export function windowFrame(g: CanvasRenderingContext2D, os: "windows" | "mac" |
 /** Device sizes in studs: the screen, the body, how a phone wraps a plain app spec. */
 export const DEVICES: Record<"iphone" | "android" | "tablet" | "laptop" | "monitor" | "tv", { screen: [number, number]; body: [number, number, number]; radius: number; wrap: string | null; handheld?: boolean; base?: [number, number, number]; stand?: boolean }>;
 /** A device that shows an app spec, facing +Z (a laptop or monitor standing on y = 0); a phone wraps a plain app in its system bars. */
-export function appDevice(kind: "iphone" | "android" | "tablet" | "laptop" | "monitor" | "tv", spec?: AppSpec | null, o?: { px?: number; color?: string; open?: number }): THREE.Group & { screen: Panel & { show(spec: AppSpec, p?: number): void }; show(spec: AppSpec, p?: number): void };
+export function appDevice(kind: "iphone" | "android" | "tablet" | "laptop" | "monitor" | "tv", spec?: AppSpec | null, o?: { px?: number; color?: string; open?: number; detailed?: boolean }): THREE.Group & { screen: Panel & { show(spec: AppSpec, p?: number): void }; show(spec: AppSpec, p?: number): void };
 /** Hold a device up at a rig's hand (frame-pure: after posing), turned to the camera or to the holder. */
 export function holdDevice(device: THREE.Object3D, rig: { object: THREE.Object3D; jointPosition(name: string, target?: THREE.Vector3): THREE.Vector3 } | THREE.Object3D, o?: { hand?: string; toward?: "camera" | "self"; up?: number; out?: number; side?: number; tilt?: number }): THREE.Object3D;
 /** A laptop / tablet in use: keyboard under both hands, screen turned to the rig (its yaw = the rig's + 180 degrees). */

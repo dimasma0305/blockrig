@@ -53,3 +53,41 @@ export function wetSurface(material, { roughness = .16, darken = .24, reflection
     material.envMapIntensity = env * (1 + (reflection - 1) * t);
   };
 }
+
+// https://create.roblox.com/docs/reference/engine/classes/SurfaceAppearance
+// https://create.roblox.com/docs/reference/engine/classes/Shirt#ShirtTemplate
+/** BlockRig extra. Give selected R15 cloth parts a weave while preserving the shirt and pants
+ * colour atlas. Apply after dressing and before creating shadows. Caller owns the maps.
+ * Defaults assume long sleeves and trousers. Select specific parts for exposed arms or legs. */
+export function fabricFinish(rig, { normalMap, roughnessMap }, { strength = .5, parts = [
+  "UpperTorso", "LowerTorso", "LeftUpperArm", "RightUpperArm", "LeftLowerArm", "RightLowerArm",
+  "LeftUpperLeg", "RightUpperLeg", "LeftLowerLeg", "RightLowerLeg",
+] } = {}) {
+  const copies = new Map(), bindings = [];
+  // Hands can share their sleeve's material. Keep a single separate copy per cloth atlas.
+  function woven(source) {
+    if (!source?.isMeshStandardMaterial) return source;
+    if (copies.has(source)) return copies.get(source);
+    const mat = source.clone();
+    mat.onBeforeCompile = source.onBeforeCompile;
+    mat.customProgramCacheKey = source.customProgramCacheKey;
+    if (normalMap) { mat.normalMap = normalMap; mat.normalScale.set(strength, strength); }
+    if (roughnessMap) mat.roughnessMap = roughnessMap;
+    copies.set(source, mat);
+    return mat;
+  }
+  for (const name of new Set(parts)) {
+    const part = rig.parts[name];
+    const mesh = part?.userData.clothing ?? part;
+    if (!mesh) continue;
+    const original = mesh.material;
+    const cloth = Array.isArray(original) ? original.map(woven) : woven(original);
+    mesh.material = cloth;
+    bindings.push({ mesh, original, cloth });
+  }
+  return { dispose() {
+    for (const { mesh, original, cloth } of bindings) if (mesh.material === cloth) mesh.material = original;
+    for (const mat of copies.values()) mat.dispose();
+    copies.clear(); bindings.length = 0;
+  } };
+}

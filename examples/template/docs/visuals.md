@@ -6,6 +6,10 @@ What the video looks like. The code follows this file; when the look changes, ch
 
 Keep the facets on the trees and the blocky faces. Let sunlight through the green edges of the canopy and soften the shadow edge on exposed skin. Darken porous surfaces as rain collects and keep the blue in the shade subtle.
 
+Fit slatted blinds to the window in the Kenney bedroom and add a working keyboard to its desk. The slats fit the opening and the keyboard supports individual presses, so use BlockRig geometry for both. Keep the imported Toolbox room intact. Give the exterior porch fixture a small fitted metal housing with rounded edges around the existing light.
+
+Use Poly Haven denim normal and roughness maps on cloth in close-ups. Keep the original shirts and pants as the colour layer. Leave heads, hands and shoes smooth.
+
 ## Format
 
 - 1080×1920, 60 fps, H.264 CRF 18. Captions at 62% of the height (debug overlay shows the band).

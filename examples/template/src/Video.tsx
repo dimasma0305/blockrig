@@ -15,7 +15,7 @@ import { SoftShadows } from "@react-three/drei";
 import { useRobloxCast, type RobloxCast } from "./cast/roblox";
 import { T, weatherAt, daylightAt } from "./story";
 import { buildCast } from "./cast/characters";
-import { contactShadows, localReflection, renderQuality, type RenderQuality } from "blockrig/video";
+import { fabricFinish, contactShadows, localReflection, renderQuality, type RenderQuality } from "blockrig/video";
 import { buildWorld } from "./world/World";
 import { perform } from "./direction/performance";
 import { cameraFor } from "./direction/camera";
@@ -30,7 +30,14 @@ function Scene({ lib, rb, rapier, post = true, quality }: { lib: AssetLibrary; r
   const budget = useMemo(() => renderQuality(quality), [quality]);
   const fx = usePost({ ...POST_DEFAULTS, ...budget.post, splitTone: .32 }, post);
   const { camera, gl, scene } = useThree() as any;
-  const cast = useMemo(() => buildCast(rb), [rb]);
+  const cast = useMemo(() => {
+    const actors = buildCast(rb);
+    const denim = lib.pbr("fabric", { repeat: [2, 2] });
+    for (const actor of [actors.hero, actors.sister]) {
+      fabricFinish(actor.rig, denim, { strength: .54 });
+    }
+    return actors;
+  }, [rb, lib]);
   // straight to the canvas with the kit look (ACES Filmic) and soft shadows (an EffectComposer blanks Remotion's frames)
   const world = useMemo(() => { applyLook(gl); return buildWorld(gl, scene, lib, rb, {
     ...budget.shadows,

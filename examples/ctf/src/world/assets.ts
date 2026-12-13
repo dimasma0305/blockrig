@@ -9,11 +9,14 @@ export const SKYSCRAPERS = ["building-skyscraper-a", "building-skyscraper-b", "b
 export const ASSETS: AssetList = {
   skies: { day: "hdri/day.hdr", storm: "hdri/storm.hdr" },
   models: {
+    cabinet: "kenney/furniture-kit/kitchenCabinetUpperDouble.glb",
+    coffee: "kenney/furniture-kit/kitchenCoffeeMachine.glb",
+    herb: "kenney/furniture-kit/plantSmall1.glb", books: "kenney/furniture-kit/books.glb",
     treeSmall: "kenney/city-kit-suburban/tree-small.glb", treeLarge: "kenney/city-kit-suburban/tree-large.glb",
     ...Object.fromEntries([...SHOPS, ...SKYSCRAPERS].map((n) => [n, `${COM}${n}.glb`])),
     streetLight: `${ROAD}light-square.glb`, dumpster: `${ROAD}dumpster.glb`, cone: `${ROAD}construction-cone.glb`, trafficLight: `${ROAD}traffic-light.glb`,
     signStreet: `${ROAD}road-sign-street.glb`, barrier: `${ROAD}construction-barrier.glb`,
     sedan: `${CAR}sedan.glb`, taxi: `${CAR}taxi.glb`, police: `${CAR}police.glb`, suv: `${CAR}suv.glb`,
   },
-  pbr: { asphalt: "textures/asphalt", concrete: "textures/concrete" },
+  pbr: { fabric: "textures/fabric", asphalt: "textures/asphalt", concrete: "textures/concrete" },
 };

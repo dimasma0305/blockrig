@@ -43,8 +43,9 @@ export { drawApp, appScreen, APPS, windowFrame, FONTS as UI_FONTS, REPORT_STATUS
 export { auraDance } from "./auraDance.js";
 export { eclipseAura } from "./eclipse.js";
 export { heroAura } from "./aura.js";
+export { beveledBox, windowBlinds, keyBank } from "./detail.js";
 export { auditAssets } from "./audit-assets.js";
-export { exposureMultiplier, tileRelief, wetSurface } from "./finishes.js";
+export { exposureMultiplier, tileRelief, wetSurface, fabricFinish } from "./finishes.js";
 export { createCascades, treeCanopy } from "./outdoors.js";
 export { subjectLights, SUBJECT_LIGHT } from "./rimlight.js";
 export { lookAt, talkBeats, actingBeat, followThrough } from "./acting.js";

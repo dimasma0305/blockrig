@@ -10,7 +10,7 @@ import { HOUSES } from "./assets";
 import { buildRobloxMap } from "blockrig/video";
 import { createCascades, type Cascades } from "../kit/cascades";
 import { Plan, rect, circle } from "blockrig/video";
-import { restOn, auditAssets, exposureMultiplier, wetSurface, treeCanopy, humanScale } from "blockrig/video";
+import { restOn, beveledBox, keyBank, windowBlinds, auditAssets, exposureMultiplier, wetSurface, treeCanopy, humanScale } from "blockrig/video";
 import type { RobloxCast } from "../cast/roblox";
 
 // With the Roblox items (the default once downloaded): a free Toolbox room replaces the Kenney bedroom. Numbers are in the map's own studs (read
@@ -143,6 +143,15 @@ export function buildWorld(gl: THREE.WebGLRenderer, scene: THREE.Scene, lib: Lib
   const step = lamp.clone().add(new THREE.Vector3(-2.4,-6,0));
   const fixture = new THREE.Mesh(new THREE.SphereGeometry(.19,12,8),new THREE.MeshBasicMaterial({color:"#ffda92"}));
   fixture.position.copy(lamp); fixture.userData.noCollide = true;
+  const bronze = new THREE.MeshStandardMaterial({ color: "#493c34", roughness: .36, metalness: .55 });
+  for (const side of [-1, 1]) {
+    const cover = new THREE.Mesh(beveledBox(.52, .085, .52, .025), bronze);
+    cover.position.y = side * .203;
+    cover.castShadow = cover.receiveShadow = true;
+    fixture.add(cover);
+  }
+  const arm = new THREE.Mesh(beveledBox(.75, .07, .1, .019), bronze);
+  arm.position.set(.375, .207, 0); fixture.add(arm);
   street.add(fixture,porch.root);
 
   // clouds drifting high up, and birds gliding in loops
@@ -153,6 +162,7 @@ export function buildWorld(gl: THREE.WebGLRenderer, scene: THREE.Scene, lib: Lib
   // ---------------------------------------------------------------- bedroom
   const B = LOCATIONS.bedroom, V3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
   let bedSpot: { seat: THREE.Vector3; top: number }, bedView: { from: THREE.Vector3; to: THREE.Vector3 }, roomBox: THREE.Box3 | null = null;
+  let blinds: ReturnType<typeof windowBlinds> | undefined;
   const roomMap = rb?.maps[ROBLOX_ROOM.map];
   if (roomMap) {
     // the Toolbox room, moved so its floor centre sits on the bedroom location; it brings its own lights too
@@ -172,11 +182,19 @@ export function buildWorld(gl: THREE.WebGLRenderer, scene: THREE.Scene, lib: Lib
     room.add(strip(lib, "planks", half * 2, half * 2, 6, 0.05));
     ["wall", "wallWindow", "wall"].forEach((n, i) => room.add(at(lib.model(n, { width: WALL }), -WALL + i * WALL, 0, -half)));
     for (const s of [-1, 1]) for (let i = 0; i < 3; i++) room.add(at(lib.model(i === 1 && s > 0 ? "wallWindow" : "wall", { width: WALL }), s * half, 0, -WALL + i * WALL, Math.PI / 2));
+    blinds = windowBlinds(2.62, 4.65, { count: 18 });
+    blinds.mesh.position.set(0, 5.075, -half + .51);
+    room.add(blinds.mesh);
     const bed = lib.model("bed", { scale: FURN }); room.add(at(bed, -half + 3.4, 0.05, -half + 5.4));
     const bedSize = bed.userData.size.clone(); // already in studs
     room.add(at(lib.model("pillow", { scale: FURN }), -half + 3.4, 2.0, -half + 1.6), at(lib.model("bear", { scale: FURN * 0.8 }), -half + 2.4, 2.0, -half + 7.4, 0.6));
     room.add(at(lib.model("sideTable", { scale: FURN }), -half + 8.6, 0.05, -half + 1.3), at(lib.model("lamp", { scale: FURN }), -half + 8.6, 2.15, -half + 1.3));
-    room.add(at(lib.model("desk", { scale: FURN }), half - 4.6, 0.05, -half + 1.4), at(lib.model("monitor", { scale: FURN }), half - 4.6, 2.15, -half + 1.2), at(lib.model("chair", { scale: FURN }), half - 4.6, 0.05, -half + 4, Math.PI));
+    const desk = at(lib.model("desk", { scale: FURN }), half - 4.6, .05, -half + 1.4);
+    const deskTop = desk.position.y + desk.userData.size.y;
+    room.add(desk, at(lib.model("monitor", { scale: FURN }), half - 4.6, deskTop, -half + 1.2), at(lib.model("chair", { scale: FURN }), half - 4.6, 0.05, -half + 4, Math.PI));
+    const keyboard = keyBank({ rows: 5, columns: 13, pitchX: .15, pitchZ: .15, color: "#363748" });
+    keyboard.root.position.set(half - 4.6, deskTop, -half + 2.18);
+    room.add(keyboard.root);
     room.add(at(lib.model("bookcase", { scale: FURN }), half - 1.2, 0.05, 2, -Math.PI / 2), at(lib.model("books", { scale: FURN }), half - 1.3, 4.9, 2, -Math.PI / 2));
     room.add(at(lib.model("rug", { scale: FURN }), 0.5, 0.06, 1.5), at(lib.model("plant", { scale: FURN }), half - 1.5, 0.05, half - 3));
     const lampLight = new THREE.PointLight("#ffcf8a", 14, 22, 1.6); lampLight.position.set(-half + 8.6, 3.6, -half + 1.6); room.add(lampLight);
@@ -226,6 +244,7 @@ export function buildWorld(gl: THREE.WebGLRenderer, scene: THREE.Scene, lib: Lib
       gl.toneMappingExposure = LOOK.exposure * o.daylight.exposure * exposureMultiplier(inside ? .07 : -.04);
       applyFog(scene, w, new THREE.Color(o.daylight.horizon).lerp(new THREE.Color("#7d8796"), overcast), inside ? 0.001 : 0.0009); // clear days stay crisp to the horizon (reference); weather adds its own haze
       for (const apply of wet.values()) apply(w.wet);
+      blinds?.set(.33 + .29 * Math.sin(o.time * .85));
       porch.update(lamp, step, o.time, overcast*.24);
       // clouds drift with the wind; birds glide in slow loops (hidden in rain)
       for (const c of clouds) { const h = c.userData.home; c.position.set(((h.x + o.time * (2 + w.wind * 6) + 180) % 360) - 180, h.y, h.z); c.visible = !inside; }

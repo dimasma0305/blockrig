@@ -2,6 +2,8 @@
 
 Keep the facets on the trees and the blocky faces. Let sunlight through the green edges of the canopy and soften the shadow edge on exposed skin. Give plaza tiles a shallow bevel, rough grout and a broken wet highlight. Let the plaza shadows run cooler than the street while keeping the face warm.
 
+Use Poly Haven denim normal and roughness maps on cloth in close-ups. Keep the original shirts and pants as the colour layer. Leave heads, hands and shoes smooth.
+
 ## Format
 
 1080×1920, 60 fps, H.264 CRF 18 for review and CRF 16 for the high-quality export. Keep faces clear of captions and the app zones. Hold focus on the featured heads and include the receipt in the bakery shot. Track beside the terminal at hand height, then pull focus from the near key to the screen as the final tap lands. Keep the following screen insert sharp across the frame.
@@ -32,6 +34,10 @@ Use the Roblox R15 avatar with catalog hair, outfits and facial reactions. Keep 
 | plaza (x = 400) | A stepped tower, tiled forecourt, barriers, dome and surrounding skyline | Kenney towers frame the bespoke Vault. Its doors must slide open under the dome. |
 
 All downloads: `src/world/assets.ts` (names → files), `assets/manifest.json` (sources), `assets/credits.json` (licences, all CC0).
+
+## Close-up detail
+
+Use the Kenney Furniture Kit for the bakery wall cabinets, coffee station and potted herbs and for books inside the school windows. Keep the serving area open behind the chef. Use warm wood panels on the counter and a cooler blue-grey recess behind the school trim. Tilt the slats to catch light as the kids jump. Fit the trim and blinds in code to the existing openings. The Kenney keyboard is one fixed asset. Use individually moving keycaps instead so the letters and light move down with the actor's hand. Give the terminal a chamfered housing, a hinge, a camera and an inset status light. Keep the screen size and key centres fixed.
 
 ## Materials and textures
 

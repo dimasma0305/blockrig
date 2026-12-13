@@ -17,5 +17,5 @@ export const ASSETS: AssetList = {
     cloud: "github/kenney-platformer/cloud.glb", bird: "polypizza/bird.glb", dog: "polypizza/shiba.glb",
   },
   skies: { day: "hdri/day.hdr", golden: "hdri/golden.hdr", storm: "hdri/storm.hdr", night: "hdri/night.hdr" },
-  pbr: { asphalt: "textures/asphalt", grass: "textures/grass", concrete: "textures/concrete", planks: "textures/planks" },
+  pbr: { fabric: "textures/fabric", asphalt: "textures/asphalt", grass: "textures/grass", concrete: "textures/concrete", planks: "textures/planks" },
 };

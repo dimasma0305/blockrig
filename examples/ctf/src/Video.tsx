@@ -13,7 +13,7 @@ import { usePost, POST_DEFAULTS } from "./kit/post";
 import { T, WIN_BPM, daylightAt, weatherAt } from "./story";
 import { buildCast } from "./cast/characters";
 import { stillwater } from "./world/Stillwater";
-import { contactShadows, localReflection, renderQuality, type RenderQuality } from "blockrig/video";
+import { fabricFinish, contactShadows, localReflection, renderQuality, type RenderQuality } from "blockrig/video";
 import { PX, STREET } from "./world/layout";
 import { buildWorld } from "./world/World";
 import { perform } from "./direction/performance";
@@ -41,7 +41,14 @@ function Scene({ lib, rapier, rb, post = true, quality }: { lib: AssetLibrary; r
   const budget = useMemo(() => renderQuality(quality), [quality]);
   const fx = usePost({ ...POST_DEFAULTS, ...budget.post, grade: 0.32, vignette: 0 }, post);
   const { camera, gl, scene } = useThree() as any;
-  const cast = useMemo(() => buildCast(rb), [rb]);
+  const cast = useMemo(() => {
+    const actors = buildCast(rb);
+    const denim = lib.pbr("fabric", { repeat: [2, 2] });
+    for (const actor of [actors.hero, ...actors.pros]) {
+      fabricFinish(actor.rig, denim, { strength: .54 });
+    }
+    return actors;
+  }, [rb, lib]);
   const world = useMemo(() => buildWorld(gl, scene, lib, humanScale(cast.hero.rig), {
     ...budget.shadows,
     transmission: { skin: cast.all.flatMap(({ rig }) => [rig.parts.Head, rig.parts.LeftHand, rig.parts.RightHand].filter(Boolean)) },

@@ -95,8 +95,9 @@ All 338 tests passed twice including snapshot regeneration. The isolated r128 su
 ## 3. World and scale
 
 - [x] Human-relative measurements and validation of tagged static assets.
-- [ ] Architectural and interior detail, edge bevels, material variation.
-- [ ] Close-up devices and clothes, curbs, drains, street markings, animated windows, signs, pedestrians and traffic.
+- [x] Architectural and interior detail, edge bevels and material variation.
+- [x] Close-up devices, fabric detail and animated windows.
+- [ ] Curbs, drains, street markings, signs, pedestrians and traffic.
 - [ ] Wind in grass, trees and individual leaves, moving clouds, airborne dust and aerial perspective.
 - [ ] Shelter, character and prop impacts, wet glass, puddles and reflections. Retest world-space precipitation and local clouds.
 
@@ -105,6 +106,14 @@ All 338 tests passed twice including snapshot regeneration. The isolated r128 su
 `auditAssets` uses the existing `humanScale` reference. It measures the full model along its own axes so a turned car keeps its width. It includes inherited scale, child transforms and each instance of repeated geometry. CTF checks parked vehicles, lights, cones, trees, the counter base, key bank and paving. The template checks cars, trees, lights, signs and road surfaces. Project-specific metre ranges allow for stylized proportions. On the first staging frame `npm run collide` includes issues in `out/collide.json`.
 
 The audit covers tagged visible geometry when the set is built. It cannot verify the shape of shader displacement or skinned bodies, detect an absent model with no tag, or judge shadows in the rendered image. `test/audit-assets.test.js` covers a rotated, then stretched car, a missing trunk material, unlit and shadowless foliage and an instanced keyboard. All 341 tests and 22 targeted r128 tests passed. Both projects passed type checking, CTF passed story and voice checks, and the template rendered its opening still. Both staging checks passed with the audit active (144 template and 382 CTF samples). This is a diagnostic change and leaves the material cut unchanged.
+
+### Close-ups
+
+The bakery now has a recessed work area with Kenney cabinets and fittings, a light below the cabinets and individually shaded oak panels. Look for the cabinet handles and the lamp above the baker. The chef hides much of the coffee station. The school windows have separate panes, books and banks of slats. Their programmed tilt changes with story time. The terminal hinge sits behind the first key row. All 44 legends share a texture and follow their own keys, driven by the hand track. The optional laptop keys keep the original screen position. The fabric finish uses Poly Haven normal and roughness maps on selected parts. It assumes those parts are clothed, so choose the part names to match the outfit.
+
+Checked a 61-frame CTF preview, moved the hinge clear of the number row and added fabric detail. The story, types and 382 staging samples passed. The template passed type checking, 144 samples and s01 through s04 still review. Also inspected the Kenney bedroom with Roblox items off, where the project intentionally omits faces. All 346 library tests passed twice including snapshot regeneration, plus 30 targeted tests on Three r128.
+
+The 2,290-frame cinematic HQ capture took 293.9 seconds with concurrent checks. `examples/ctf/out/ctf-detail.mp4` and `ctf-detail-comparison.mp4` against the material cut both retain the rain cut audio packet hashes. Reviewed `detail-review.jpg` and matched crops in `closeup-detail.jpg`. See 3.48 s for cabinetry, 5.27 s for window slats and 21.23 s for key contact. `ctf-detail-qa.json` reported no issues. The lighter school windows increased median shot luma by 18 code values with 0.42% peak white coverage.
 
 ## 4. Effects, sound and editing
 

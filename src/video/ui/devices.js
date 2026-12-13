@@ -7,6 +7,7 @@
 //   holdDevice(phone, rig, { toward: "camera" }); phone.show(spec, p);     // each frame, after posing the rig
 //   const laptop = robloxProp(rb.maps.propLaptop, { width: 2.6 }); appScreenOn(laptop, { app: "linux", windows }, towardViewer);
 import * as THREE from "three";
+import { beveledBox, keyBank } from "../detail.js";
 import { appScreen } from "./index.js";
 import { screenSurface, fitToScreen } from "../screens.js";
 
@@ -38,9 +39,10 @@ const roundedBox = (w, h, d, r, material) => {
  * A device showing an app spec (blockrig/video drawApp), facing +Z, its centre at the origin (a laptop / monitor:
  * standing on y = 0). `show(spec, p)` changes what it shows (a phone wraps a plain app spec in its system bars);
  * `screen` is the glowing panel. Handheld devices are marked noCollide (they move with a hand).
+ * BlockRig extra. Set detailed to add beveled laptop edges, keys and a trackpad.
  * @param {"iphone"|"android"|"tablet"|"laptop"|"monitor"|"tv"} kind
  */
-export function appDevice(kind, spec = null, { px, color = "#111216", open = 105 } = {}) {
+export function appDevice(kind, spec = null, { px, color = "#111216", open = 105, detailed = false } = {}) {
   const D = DEVICES[kind]; if (!D) throw new Error(`appDevice: no device "${kind}" (${Object.keys(DEVICES).join(", ")})`);
   const group = new THREE.Group(); group.name = kind;
   const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.35, metalness: 0.45 });
@@ -48,9 +50,15 @@ export function appDevice(kind, spec = null, { px, color = "#111216", open = 105
   const face = new THREE.Group(); // the screen and its bezel, together (the laptop's lid, the monitor's panel)
   const body = roundedBox(D.body[0], D.body[1], D.body[2], D.radius, mat); body.position.z = -D.body[2] / 2 - 0.004; face.add(body, screen);
   if (kind === "laptop") { // the base on the table, the lid hinged at its back edge and opened `open` degrees
-    const base = new THREE.Mesh(new THREE.BoxGeometry(...D.base), mat); base.position.set(0, D.base[1] / 2, 0); base.castShadow = base.receiveShadow = true; group.add(base);
+    const base = new THREE.Mesh(detailed ? beveledBox(...D.base, .018) : new THREE.BoxGeometry(...D.base), mat); base.position.set(0, D.base[1] / 2, 0); base.castShadow = base.receiveShadow = true; group.add(base);
     const keys = new THREE.Mesh(new THREE.PlaneGeometry(D.base[0] * 0.86, D.base[2] * 0.5), new THREE.MeshStandardMaterial({ color: "#2a2b30", roughness: 0.8 }));
     keys.rotation.x = -Math.PI / 2; keys.position.set(0, D.base[1] + 0.002, -D.base[2] * 0.12); group.add(keys);
+    if (detailed) {
+      const bank = keyBank({ columns: 13, rows: 5, pitchX: .151, pitchZ: .15, gap: .019, thickness: .026, color: "#414652" });
+      bank.root.position.copy(keys.position); group.add(bank.root);
+      const pad = new THREE.Mesh(beveledBox(.79, .012, .42, .005), keys.material);
+      pad.position.set(0, D.base[1], .52); group.add(pad);
+    }
     const hinge = new THREE.Group(); hinge.position.set(0, D.base[1], -D.base[2] / 2); hinge.rotation.x = -((open - 90) * Math.PI) / 180; group.add(hinge);
     face.position.set(0, D.body[1] / 2, 0); hinge.add(face);
   } else if (D.stand) { // a monitor on its stand

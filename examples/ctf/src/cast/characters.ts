@@ -91,7 +91,7 @@ function moustache() {
 // The team standings are visible on each laptop in the plaza.
 function laptop(lines: string[], color: string) {
   return appDevice("laptop", { app: "terminal", shell: "bash", banner: false, prompt: false,
-    fontSize: 34, lines: lines.map(out => ({ out, color: "#39ff88" })) }, { color, px: 512 });
+    fontSize: 34, lines: lines.map(out => ({ out, color: "#39ff88" })) }, { color, px: 512, detailed: true });
 }
 
 export function buildCast(rb: RobloxCast | null = null): Cast {

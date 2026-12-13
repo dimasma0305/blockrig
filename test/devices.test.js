@@ -25,6 +25,14 @@ test("appDevice: a phone wraps a plain app in its system bars; a laptop stands o
   assert.throws(() => appDevice("toaster"), /no device "toaster"/);
 });
 
+test("CTF: optional laptop keycaps keep the screen at the original hand anchor", () => {
+  const base = appDevice("laptop");
+  const detailed = appDevice("laptop", null, { detailed: true });
+  assert.ok(!base.getObjectByName("Keycaps"));
+  assert.equal(detailed.getObjectByName("Keycaps").count, 65);
+  assert.deepEqual(base.screen.getWorldPosition(new THREE.Vector3()), detailed.screen.getWorldPosition(new THREE.Vector3()));
+});
+
 test("holdDevice: at the hand, turned to the camera or to the holder, following the rig", () => {
   const rig = createRig({}), phone = appDevice("iphone", { app: "instagram" });
   rig.object.position.set(5, 0, 2); rig.object.rotation.y = Math.PI / 2; rig.object.updateMatrixWorld(true);

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **CTF close-ups.** The keyboard was a grid of blank blocks, the windows looked painted on and cuffs shared their finish with hands. `keyBank` moves the lettering and keycaps together. `beveledBox`, `windowBlinds`, optional detailed laptops and `fabricFinish` add dimension to set pieces and clothing while keeping the original sizes, screen and shirt artwork.
+
 - **CTF scale and tree checks.** A stretched vehicle or an unlit tree mesh could pass staging. `auditAssets` checks tagged models against the adult reference and flags unlit or missing materials and missing shadows. Both example projects run these checks on the first staging frame.
 
 - **CTF surfaces and colour.** The plaza had a flat uniform sheen and the tree crowns lost detail against the sky. `tileRelief` adds normal and roughness maps. `wetSurface` restores the dry finish when seeking. Optional `createCascades` transmission keeps existing shader hooks on tagged skin and foliage. `exposureMultiplier` applies stops and post `splitTone` separates cool shade from warm light.
