@@ -50,4 +50,4 @@ Use one standing adult without accessories as the reference for the whole street
 
 ## Victory
 
-Start the halo on 'one' in s13. Let the crowd and the final line take s14. In s15, return to the street at night for two bars. Move from folded arms to a Pacu Jalur arm roll, then settle into a relaxed floating sit. Use an original R15 clip because the cast has no matching emote. Orbit the winner as the cyan flames and gold sparks rise, keeping the face clear. End on +∞ AURA.
+Start the halo on 'one' in s13. Leave room for the closing line, then close in on the hero. Cut to an eclipse with a luminous accretion disk. The black crystal wings unfold as the camera swings around the winner, shifting from cold blue to burning orange. Finish on the floating pose. The moving plasma, fractured feathers and orbiting fragments are original shaders and geometry so their motion follows the beat and the camera.

@@ -10,7 +10,7 @@ import { createTimeline, parseWeather, mixWeather, daylight, mixDaylight, type S
 // CLI use the files imported above.
 const live = (getInputProps() as { storyData?: { story: unknown; timings: unknown } }).storyData;
 export const T = createTimeline((live?.story ?? story) as unknown as StoryFile, (live?.timings ?? timings) as unknown as Timings);
-export const WIN_BPM = 130;
+export const WIN_BPM = 110.5;
 export const { FPS, WIDTH, HEIGHT, SHOTS, TOTAL_FRAMES } = T;
 
 const voice = (live?.timings ?? timings) as unknown as Timings;

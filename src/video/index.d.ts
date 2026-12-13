@@ -155,6 +155,12 @@ export type Lighting = {
   /** Apply a time of day (blend two with `mixDaylight`), overcast amount and lightning flash; focus = where shadows matter. */
   update(o: { time: Daylight; overcast?: number; flash?: number; focus?: THREE.Vector3 }): void;
 };
+/** BlockRig extra. Full-frame eclipse backdrop, animated wings and fragments. */
+export function eclipseAura(o?: { bpm?: number; seed?: number }): {
+  root: THREE.Group;
+  update(seconds: number, camera: THREE.PerspectiveCamera, o?: { position?: THREE.Vector3; spread?: number; fire?: number; yaw?: number; roll?: number }): void;
+  dispose(): void;
+};
 /** BlockRig extra. Eight-beat R15 celebration, with root lift for a floating finish. */
 export function auraDance(o?: { bpm?: number }): import("../index.js").Clip;
 /** BlockRig extra. Seek a world-space halo, streamers, shockwaves and embers from an absolute time. */
@@ -227,7 +233,8 @@ export function trimUnion(u: MapPart, parts: MapPart[]): MapPart | null;
 
 // ---- staging check
 export type Issue = { kind: "camera-inside" | "hidden" | "inside" | "floating" | "sunk" | "stiff" | "overlap" | "caption-over-face"; who: string; what: string; amount?: number };
-export type Probed = { name: string; rig: { object: THREE.Object3D; jointPosition(n: string, t?: THREE.Vector3): THREE.Vector3 } };
+/** Mark deliberate flight with airborne. This skips only the floating warning. */
+export type Probed = { name: string; airborne?: boolean; rig: { object: THREE.Object3D; jointPosition(n: string, t?: THREE.Vector3): THREE.Vector3 } };
 export interface Probe {
   free(): void;
   colliders: number;

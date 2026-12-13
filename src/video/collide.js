@@ -86,7 +86,8 @@ export function createProbe(R, root) {
     colliders: names.size,
     /** Is a point inside something solid? The collider's name, or null. */
     solidAt,
-    /** Everything wrong in this frame. `people` are the characters placed in the scene (hidden ones are skipped). */
+    /** Everything wrong in this frame. `people` are the characters placed in the scene (hidden ones are skipped).
+     * BlockRig extra. A deliberately airborne character may have no supporting surface. */
     check(camera, people, o = {}) {
       camera.updateMatrixWorld(true);
       const out = [], cam = camera.getWorldPosition(new THREE.Vector3());
@@ -125,9 +126,9 @@ export function createProbe(R, root) {
           // a soft surface (bed, sofa, pillow) should take the body in by about its `sink`; a hard one not at all
           const g = under, ground = g ? from.y - g.toi : -Infinity, gap = feet - ground;
           const sink = g ? surfaceOf(g.name, g.material).sink : 0;
-          if (!g) out.push({ kind: "floating", who: c.name, what: "nothing below", amount: 12 });
-          else if (gap > 0.45) out.push({ kind: "floating", who: c.name, what: g.name, amount: +gap.toFixed(2) });
-          else if (gap < -(sink + 0.4)) out.push({ kind: "sunk", who: c.name, what: g.name, amount: +(-gap).toFixed(2) });
+          if (!g || gap > 0.45) {
+            if (!c.airborne) out.push({ kind: "floating", who: c.name, what: g ? g.name : "nothing below", amount: g ? +gap.toFixed(2) : 12 });
+          } else if (gap < -(sink + 0.4)) out.push({ kind: "sunk", who: c.name, what: g.name, amount: +(-gap).toFixed(2) });
           else if (sink >= 0.2 && gap > -sink * 0.4) out.push({ kind: "stiff", who: c.name, what: g.name, amount: sink });
         }
         torsos.push({ name: c.name, at: mid });

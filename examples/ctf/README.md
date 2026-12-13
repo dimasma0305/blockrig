@@ -59,12 +59,12 @@ For agents: [`AGENTS.md`](AGENTS.md) points to the template's rules and skills (
 
 For a local recording, run `npm run render -- --hq --track s13 song.wav --offset 0` with a file you can use. Set the offset in seconds to start the excerpt 0.8 seconds before a strong downbeat. The 130 BPM guide pairs the rank reveal with that downbeat and starts the dance eight beats later. The recording stays local and this export writes `out/ctf-hq-track.mp4`.
 
-For the Pacu Jalur version, the local mix uses the 12.42-second stereo clip at `out/viral/aura-farming.mp3`. Run `npm run voice -- --music-only` to rebuild the mix, then `npm run render -- --hq`. Without that file the project uses the original guide.
+For the AMV ending the local source is `out/amv/insvnia.webm`, starting at zero in the [linked recording](https://www.youtube.com/watch?v=Y2_gApid9L4) and covering at least 25 seconds. Run `npm run voice -- --music-only` to rebuild the mix, then `npm run render -- --hq`. Without that file the project uses the original guide.
 
 ## Credits and licences
 
 - **Code, story, characters, synthesized music, shaders:** original, MIT like the rest of BlockRig.
-- **Local victory edit** uses Melly Mike's *Young Black & Rich*. The recording is excluded from the MIT licence and the repository.
+- **Local victory edit** uses Mustafa Saboori's *Aura Farming* (INSVNIA extended edit). The recording is excluded from the MIT licence and the repository.
 - **Voice:** generated with Chatterbox (Resemble AI, MIT; its output carries an inaudible watermark) from a Kokoro voice (Apache 2.0).
 - **Roblox items** are listed in `assets/manifest.json`. Downloaded avatar parts, accessories, outfits and animations stay local.
 - **City models, skies and textures:** Kenney (kenney.nl) and Poly Haven, CC0; listed in `assets/credits.json` after `npm run assets`.

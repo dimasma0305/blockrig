@@ -213,6 +213,9 @@ test("video: the staging check finds a character inside a wall, floating, sunk, 
   assert.deepEqual(of("ok").filter((k) => k !== "overlap"), []);
   assert.ok(of("wall").includes("inside"));
   assert.ok(of("floating").includes("floating"));
+  const flying = probe.check(cam, [{ ...floating, airborne: true }, { ...inWall, airborne: true }]);
+  assert.ok(!flying.some(i => i.kind === "floating"), "CTF eclipse: the hero is deliberately airborne");
+  assert.ok(flying.some(i => i.kind === "inside"), "an airborne actor can still intersect a wall");
   assert.ok(of("sunk").includes("sunk"));
   assert.ok(of("stiff").includes("stiff"), "perched exactly on a soft bed");
   assert.deepEqual(of("soft"), [], "sunk into the bed by its softness");

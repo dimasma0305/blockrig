@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **CTF victory edit.** The BlockRig extra `eclipseAura` animates an eclipse, a pair of crystal wings and orbiting debris. The CTF example times the colour and spread to its music. `createProbe` recognises deliberate flight via `airborne` and still checks for obstacles.
+
 - **Music swaps for a finished short.** `blockrig render --track s13 none` removes a guide section while retaining dialogue and effects. A local file in place of `none` and an optional `--offset` in seconds produce a separate mix. The original `phonk-130` guide starts its drop at 0.8 s.
 
 - **CTF scale and victory pose.** The BlockRig extra `humanScale` sizes scenery from a standing adult without hats or pose changes. The new `auraDance` R15 clip rolls the arms and floats into a seated pose over eight beats.

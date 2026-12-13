@@ -1,5 +1,6 @@
 // One camera recipe per shot (position, look-at, lens, shake), eased over the shot. Targets follow the cast.
 import * as THREE from "three";
+import { WIN_BPM } from "../story";
 import type { Cast } from "../cast/characters";
 import type { Shot } from "../kit";
 import { easeInOut, easeOut, lerp, V, frame, follow, screenShot, impactShake, type Cam } from "blockrig/video";
@@ -35,12 +36,27 @@ export function cameraFor(shot: Shot, p: number, local: number, cast: Cast, scre
       return { pos: h.clone().add(V(0.72, 0.16, lerp(6.1, 5.85, e))), target: h.clone().add(V(0, 0.5, 0)), fov: 79, shake: 0 };
     }
     case "s15": {
-      const angle = lerp(-0.38, 0.57, e), push = easeOut((p - 0.68) / 0.18);
-      const radius = 11.3 - 0.36 * e - 0.86 * push;
-      return { pos: V(Math.sin(angle) * radius, 1.6 + 0.85 * e, 6 + Math.cos(angle) * radius),
-        target: V(0, 2.82 + 1.21 * push, 6), fov: 57 - 3 * push, shake: impactShake(local, 0, { amount: 0.08 }) };
+      const b = local * WIN_BPM / 60, beat = b % 1;
+      const hit = Math.exp(-beat * 7) * Math.sin(beat * 13);
+      const orbit = (a: number, distance: number, y: number, aim: THREE.Vector3, roll: number, fov = 52) => {
+        const radius = distance * (1 - 0.08 * hit);
+        return { pos: V(radius * Math.sin(a), y, 6 + radius * Math.cos(a)), target: aim, fov, roll, shake: 0.04 * Math.exp(-beat * 9) };
+      };
+      const h = head(hero.rig);
+      if (b < 2) return orbit(-0.42 + b * 0.23, 6 + 8 * easeOut(b / 1.7), 1 + b * 0.8, V(0, 3, 6), 0.21 - b * 0.13);
+      if (b < 4) return orbit(0.16 - (b - 2) * 0.29, 4.85 - 1.12 * easeOut((b - 2) / 2), h.y - 0.35, h, -0.19 + 0.1 * (b - 2), 44);
+      if (b < 6) return orbit(-1.25 + 0.43 * (b - 4), 10 + 2 * (b - 4), 6 - 2.5 * (b - 4), V(0, 3.1, 6), -0.29 + 0.14 * (b - 4));
+      if (b < 8) return orbit(0.69 - 0.22 * (b - 6), 16 + 7 * easeOut((b - 6) / 2), 0.72, V(0, 3.4, 6), 0.16 - (b - 6) * 0.06);
+      if (b < 10) return orbit(0.78 - 0.46 * (b - 8), 7.5 - 2 * easeOut((b - 8) / 2), h.y - 1.7, h.add(V(0, -0.63, 0)), 0.23 - (b - 8) * 0.14);
+      const u = easeOut((b - 10) / 2);
+      return orbit(-0.24 + 0.1 * (b - 10), 12 + 12 * u - 4 * easeOut((b - 12) / 2), 1.8, V(0, 3.25, 6), -0.13 + 0.13 * u);
     }
-    case "s14": return { pos: mix(V(0.5, 4.5, 17), V(0, 25, 16), easeInOut(Math.max(0, (p - 0.35) / 0.65))), target: mix(V(0, 3.2, 0), V(0, 40, -166), easeInOut(Math.max(0, (p - 0.35) / 0.65))), fov: 50, shake: 0 };
+    case "s14": if (shot.dur - local < 0.54) {
+      const remain = (shot.dur - local) / 0.54;
+      const h = head(hero.rig);
+      return { pos: h.clone().add(V(0.55, -0.18, 3.6 + remain)), target: h, fov: 42, roll: -0.09 * remain, shake: 0 };
+    }
+    return { pos: mix(V(0.5, 4.5, 17), V(0, 25, 16), easeInOut(Math.max(0, (p - 0.35) / 0.65))), target: mix(V(0, 3.2, 0), V(0, 40, -166), easeInOut(Math.max(0, (p - 0.35) / 0.65))), fov: 50, shake: 0 };
   }
   return { pos: V(HERO_STREET.x + 20, 12, 20), target: V(0, 4, 0), fov: 50, shake: 0 };
 }

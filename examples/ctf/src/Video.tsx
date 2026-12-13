@@ -11,12 +11,12 @@ import { useRobloxCast, type RobloxCast } from "./cast/roblox";
 import { createProbe, loadRapier } from "./kit/collide";
 import { usePost, POST_DEFAULTS } from "./kit/post";
 import { T, WIN_BPM, daylightAt, weatherAt } from "./story";
-import { fontFamily } from "./kit/Captions";
 import { buildCast } from "./cast/characters";
 import { buildWorld } from "./world/World";
 import { perform } from "./direction/performance";
+import { eyeFlare, Impact } from "./direction/Impact";
 import { cameraFor } from "./direction/camera";
-import { applyCamera, captionBand, guardShot, rigSubject, shotClock, heroAura, humanScale, subjectLights } from "blockrig/video";
+import { applyCamera, captionBand, guardShot, rigSubject, shotClock, heroAura, eclipseAura, smooth, humanScale, subjectLights } from "blockrig/video";
 
 // In wide shots the crowd fills the lower third. Use the same band for the captions and the staging check.
 const runCaption = T.CAPTIONS.filter(c => c.shot === "s09")[2];
@@ -41,6 +41,14 @@ function Scene({ lib, rapier, rb, post = true }: { lib: AssetLibrary; rapier: an
   const aura = useMemo(() => T.SHOTS.some(s => s.aura != null) ? heroAura({ bpm: WIN_BPM }) : null, []);
   useEffect(() => () => aura?.dispose(), [aura]);
   const { shot, local, p } = T.shotAt(time);
+  const flare = useMemo(eyeFlare, []);
+  useEffect(() => () => flare.dispose(), [flare]);
+  const eclipse = useMemo(() => eclipseAura({ bpm: WIN_BPM }), []);
+  useEffect(() => () => eclipse.dispose(), [eclipse]);
+  const finale = shot.id === "s15";
+  const beat = local * WIN_BPM / 60;
+  const fire = smooth((beat - 7.82) / 0.26);
+  world.root.visible = !finale;
   const clock = shotClock(shot, local);
   const lights = useMemo(() => subjectLights(scene, { rimColour: "#41e8ff" }), [scene]);
   useEffect(() => () => lights.dispose(), [lights]);
@@ -54,13 +62,12 @@ function Scene({ lib, rapier, rb, post = true }: { lib: AssetLibrary; rapier: an
     pose = perform(shot, at, q, shotClock(shot, at), cast);
     const people = cast.all.map(c => c.rig.object).filter(o => o.visible);
     const cam = cameraFor(shot, q, at, cast, world.screen);
-    return { cam, opts: { solids: [world.root], people, faces: subjects() } };
+    return { cam, opts: { solids: finale ? [] : [world.root], people, faces: finale ? [] : subjects() } };
   }, { samples: 12 });
   applyCamera(camera, { ...view, fps: T.FPS }, Math.round(clock * T.FPS));
   camera.updateMatrixWorld(true);
   aura?.update(shot.aura == null || !cast.hero.rig.object.visible ? -1 : local - shot.aura, {
     position: cast.hero.rig.object.position, camera,
-    lift: shot.id === "s15" ? Math.max(0, cast.hero.rig.jointPosition("Neck").y - 4) : 0,
   });
   const heads = subjects().map(s => s.head);
   const focalPoints = shot.id === "s02" ? [...heads, world.receipt.getWorldPosition(new THREE.Vector3())] : heads;
@@ -69,23 +76,32 @@ function Scene({ lib, rapier, rb, post = true }: { lib: AssetLibrary; rapier: an
   fx?.focus(view.target, camera, focalPoints);
   // Keep the same panorama through a shot, including the clearing rain in s12.
   const storm = weatherAt(shot, 0).rain > 0;
-  const finale = shot.id === "s15";
   world.update(pose.state, clock, pose.focus, { weather: weatherAt(shot, p), daylight: daylightAt(shot, p), storm: storm || finale, local, camera, people: cast.all.map(q => q.rig.object) });
   const targets = shot.id === "s10" ? [pose.focus] : heads;
+  flare.update(cast.hero.rig.head, finale ? beat : -1);
+  eclipse.update(finale ? local : -1, camera, {
+    position: cast.hero.rig.jointPosition("Neck").add(new THREE.Vector3(0, -0.44, 0)),
+    spread: smooth((beat - 3.94) / 1.68) * (1 - 0.036 * Math.sin(beat * 2.5)),
+    fire, yaw: cast.hero.rig.object.rotation.y, roll: view.roll,
+  });
   if (finale) {
     scene.backgroundIntensity = 0.036;
     scene.environmentIntensity = 0.08;
-    fx?.set({ bloom: 0.86, dof: 3.2, vignette: 0.48 });
+    fx?.set({ bloom: 0.61, dof: 0, vignette: 0.33 });
   } else fx?.set({ bloom: POST_DEFAULTS.bloom, vignette: 0 });
-  lights.update(camera, targets, { night: storm || finale, rim: finale ? "#12ffc9" : undefined, strength: finale ? 0.88 : shot.id === "s10" ? 0.42 : storm ? 0.72 : 0.45 });
+  lights.update(camera, targets, { night: storm || finale, rim: finale ? (fire > 0.5 ? "#ff691f" : "#37d6ff") : undefined, strength: finale ? 1.12 : shot.id === "s10" ? 0.42 : storm ? 0.72 : 0.45 });
   const probe = useMemo(() => rapier ? createProbe(rapier, world.root) : null, [rapier, world, shot.id]);
   useEffect(() => () => probe?.free(), [probe]);
   if (probe) {
+    // The hero deliberately floats in the eclipse. Keep camera and body checks active.
+    const people = finale ? [{ name: cast.hero.name, rig: cast.hero.rig, airborne: true }] : cast.all;
     const captions = T.captionAt(time) ? captionBand(captionTop(shot.id, time)) : undefined;
-    console.log("COLLIDE " + JSON.stringify({ frame, shot: shot.id, issues: probe.check(camera, cast.all, { captions }) }));
+    console.log("COLLIDE " + JSON.stringify({ frame, shot: shot.id, issues: probe.check(camera, people, { captions }) }));
   }
   return (
     <>
+      <primitive object={eclipse.root} />
+      <primitive object={flare.mesh} />
       {aura && <primitive object={aura.root} />}
       <primitive object={world.root} />
       <primitive object={cast.winner} />
@@ -111,39 +127,34 @@ function useRapier(enabled: boolean) {
   return r;
 }
 
-// The score doubles down on every second kick. Leave the face and the #1 reveal clear.
-function AuraScore({ local }: { local: number }) {
-  const beat = local * WIN_BPM / 60, step = Math.min(3, Math.floor(beat / 2));
-  const age = beat - step * 2, punch = Math.exp(-age * 4.5);
-  const amount = ["+1,000", "+10,000", "+100,000", "+∞"][step];
-  return <div style={{ position: "absolute", top: "74%", width: "100%", textAlign: "center", fontFamily,
-    transform: `rotate(-5deg) skewX(-7deg) scale(${1 + 0.19 * punch})`, fontWeight: 800, whiteSpace: "nowrap",
-    color: "#fff", fontSize: step === 3 ? 142 : 92, lineHeight: 1, letterSpacing: "-0.045em",
-    WebkitTextStroke: "15px #081621", paintOrder: "stroke fill",
-    textShadow: "0 11px 0 #081621, 0 15px 0 #00a58e, 0 15px 38px #00e0b280" }}>
-    <span style={{ color: "#ffda38" }}>{amount}</span> AURA
-  </div>;
-}
-
 export const Video: React.FC<VideoProps> = ({ debug, collide, roblox, post }) => {
   const { width, height, fps } = useVideoConfig();
   const time = useCurrentFrame() / fps, { shot, local } = T.shotAt(time);
+  const beat = shot.id === "s15" ? local * WIN_BPM / 60 : -1;
+  const ink = (beat >= 0 && beat < 0.103) || (beat >= 8 && beat < 8.1);
+  const iris = shot.id === "s14" ? smooth((local - shot.dur + 0.49) / 0.48) : 0;
   const lib = useAssetLibrary(ASSETS); // downloaded models and textures, loaded before the canvas mounts
   const rapier = useRapier(!!collide);
   const rb = useRobloxCast(!!roblox); // undefined while loading, null when off
   return (
     <AbsoluteFill style={{ background: "#060a1e" }}>
+      <AbsoluteFill style={{ filter: ink ? "grayscale(1) contrast(4) invert(1)" : iris ? `grayscale(${iris}) contrast(${1 + iris * 0.5})` : undefined }}>
       {lib && rapier !== undefined && rb !== undefined && <ThreeCanvas width={width} height={height} shadows dpr={1}
         gl={{ antialias: post === false, outputColorSpace: THREE.SRGBColorSpace, preserveDrawingBuffer: true }}
         camera={{ fov: 50, near: 0.05, far: 1200, position: [0, 10, 30] }}>
         <Scene lib={lib} rapier={rapier} rb={rb} post={post !== false} />
       </ThreeCanvas>}
+      </AbsoluteFill>
+      {iris > 0 && <AbsoluteFill>
+        {[true, false].map(top => <div key={String(top)} style={{ position: "absolute", width: "100%", height: iris * 610, background: "#03020c", ...(top ? { top: 0 } : { bottom: 0 }) }} />)}
+      </AbsoluteFill>}
       <Lightning />
       {shot.id === "s11" && <Scanlines alpha={0.025} />}
       <Vignette strength={0.26} />
       <GlitchCut timeline={T} shots={["s05", "s07", "s10", "s12"]} />
       <Captions captions={T.CAPTIONS} top={captionTop(shot.id, time)} />
-      {shot.id === "s15" && <AuraScore local={local} />}
+
+      {beat >= 0 && <Impact beat={beat} />}
       <Soundtrack timeline={T} />
       {debug ? <DebugOverlay timeline={T} /> : null}
     </AbsoluteFill>

@@ -24,7 +24,7 @@ Keep the same young narrator throughout. Let the joke at school land dryly, then
 - s11: none
 - s13: phonk-130
 
-Drop the town music for the last-place confession. Let the storm carry the silent close-up and the surprised reveal. The 130 BPM guide is the fallback. The local edit uses Melly Mike's *Young Black & Rich* from the [Pacu Jalur soundboard](https://soundboardbox.net/aura-farming-soundboard/). Keep the bass under the last line, then repeat the title hook over the two bars of the floating dance. The source and mixed audio stay outside git.
+Drop the town music for the last-place confession. Let the storm carry the silent close-up and the surprised reveal. Use the [INSVNIA extended edit](https://www.youtube.com/watch?v=Y2_gApid9L4) of Mustafa Saboori's *Aura Farming*. Ease the buildup in under the closing line and align the bass drop at 17.30 seconds in the recording with the cut to the eclipse. Fourteen beats at 110.5 BPM carry the transformation. The source and mix stay out of git. The synthesized guide is a fallback when the source is missing.
 
 ## Sound effects
 
@@ -35,3 +35,4 @@ The shot cues in `story.md` use synthesized effects for the rank tags, typing, b
 - s01: city
 - s05: wind
 - s14: city
+- s15: none

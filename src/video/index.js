@@ -36,6 +36,7 @@ export { CHARACTER_PRESETS, presetGroups, castPreset, parseCast, checkCast } fro
 export { ZONES, captionBand } from "./zones.js";
 export { drawApp, appScreen, APPS, windowFrame, FONTS as UI_FONTS, REPORT_STATUS, appDevice, holdDevice, useDevice, appScreenOn, DEVICES } from "./ui/index.js";
 export { auraDance } from "./auraDance.js";
+export { eclipseAura } from "./eclipse.js";
 export { heroAura } from "./aura.js";
 export { createCascades, treeCanopy } from "./outdoors.js";
 export { subjectLights, SUBJECT_LIGHT } from "./rimlight.js";

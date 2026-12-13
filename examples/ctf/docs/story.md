@@ -196,20 +196,21 @@ size: 1080x1920
 - action: back on the street, everyone checks the result on their laptops, screens glowing green
 - sfx: keys@0.1 x0.5
 - emotion: smug
-- camera: crane up from the street back to the scoreboard
+- camera: crane up to the scoreboard, then snap back to the hero for the last breath before the drop
+- qa: cut
 - faces: baker=smug, kids=grin
 - weather: clear
 - time: day
 - mood: funny
 - min: 2.98333
 
-### s15 · street
+### s15 · eclipse
 
-- action: the winner rolls both arms to the beat, rises into a floating sit and smirks through the electric arcs
-- camera: low orbit around the winner, punching in on the final beat
+- action: the street vanishes, obsidian wings unfold in a shattered sky and the winner levitates in front of an eclipse
+- camera: pull back on the drop, cut to the eyes, orbit the ascent and hold the final pose
 - faces: hero=smug
 - weather: clear
 - time: night
 - mood: triumph
-- aura: 0
-- min: 3.7
+- qa: cut
+- min: 7.6

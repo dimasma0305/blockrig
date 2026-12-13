@@ -119,9 +119,12 @@ export function perform(shot: Shot, local: number, p: number, time: number, cast
   }
 
   if (id === "s15") {
-    const turn = smooth((p - 0.45) / 0.25);
-    place(hero, 0, 6, -0.19 + 0.52 * turn);
-    play(hero, [{ clip: C.idle }, { clip: win, fade: 0.12 }], local, "smug");
+    // Scrub the ascent independently of the beat. Hold the wings open before the seated landing.
+    const b = local * WIN_BPM / 60;
+    const move = b < 2 ? b : b < 4 ? 2 + 2 * smooth((b - 3.5) / 0.5) : b < 8 ? 4 + (b - 4) * 0.22 : b < 10 ? 4.88 + (b - 8) * 0.56 : 6 + (b - 10) * 0.5;
+    place(hero, 0, 6, -0.26 + 0.57 * smooth((b - 3) / 3) - 0.36 * smooth((b - 7) / 3));
+    play(hero, [{ clip: C.idle }, { clip: win, timePosition: move * 60 / WIN_BPM }], local, b < 4 || (b >= 8 && b < 10) ? "determined" : "smug");
+    hero.rig.nudgeJoint("Neck", 0.07 * Math.sin(b * Math.PI), -0.16 * Math.sin(b * 1.5), 0);
     s.heroRank = "one"; focus.set(0, 3, 6);
   }
   if (!street) {
@@ -237,6 +240,7 @@ export function perform(shot: Shot, local: number, p: number, time: number, cast
     if (!q.rig.object.visible) continue;
     // Let the skyline and the dome read clearly above the crowd in the plaza wides.
     if (!street && (crowd.includes(q) || id === "s08")) continue;
+    if (id === "s14" && shot.dur - local < 0.54) continue;
     if (q === hero && (id === "s10" || id === "s15")) continue; // tight over-shoulder insert
     const won = q === hero && s.heroRank === "one";
     const from = q === hero && (id === "s04" || id === "s13") ? rank : -1;
