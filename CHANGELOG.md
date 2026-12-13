@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **CTF starts and stops.** `travelProgress` integrates separate acceleration and braking intervals with steady travel in between.
+- **CTF walkers.** A single floor height and a fixed ankle offset left smaller characters floating and let feet slide around corners. The optional `walkCycle().plant` samples individual steps, solves both legs from the rig's proportions and shifts the pelvis over the supporting foot.
+
 - **CTF rain moved with the camera.** `createPrecipitation` anchors rain and snow to world coordinates and puts expanding rings on the ground at the actual impact points. CTF and the template share the fix. A local shower can still follow an explicit cloud position.
 
 - **CTF camera motion.** `orbitPath` interpolates timed camera angles, height, aim, distance, roll and field of view around a moving subject. A turn can sweep through a beat without stopping at each key or cutting through the subject.

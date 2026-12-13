@@ -1,6 +1,6 @@
 # Visuals: the look bible
 
-Size street props relative to a standing adult. Keep the same scale when the camera cuts to a child.
+Size street props relative to a standing adult. Keep the same scale when the camera cuts to a child. For distance-driven steps, use each rig's own sole height and shift its weight over the planted foot.
 
 What the video looks like. The code follows this file; when the look changes, change it here first.
 

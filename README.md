@@ -80,7 +80,7 @@ ESM with TypeScript types. `three` is the only required peer dependency; the Rem
 | frame | `checkFraming`, `rigSubject`, `frame`, `screenOf`, `ZONES`, `captionBand` | Is every face in view, turned to the camera, clear of the captions and not hidden? Places a camera so faces land at a chosen height inside the app's margins. |
 | walk, space, obstacles | `walkPath`, `walkAlong`, `walkCycle`, `keepApart`, `bodyRadius`, `solidBoxes`, `segmentHits` | Walks that go around tables and chairs, people who never stand inside each other, and the solid boxes both use. |
 | camera | `pushIn`, `orbit`, `orbitPath`, `move`, `follow`, `overShoulder`, `tracking`, `drift`, `dutch`, `lowAngle`, `topDown`, `V`, `applyCamera`, `subjectFocus` | Camera recipes and seeded shake. For a continuous turn use the BlockRig extra `orbitPath(subject, keys, time)` with timed angle and radius keys. As a BlockRig extra, `post.focus(target, camera, heads)` keeps the featured faces sharp even when the camera aims between them. |
-| motion | `rng`, `easeInOut`, `easeOut`, `smooth`, `lerp`, `clamp01` | Seeded randomness and easing. |
+| motion | `rng`, `easeInOut`, `easeOut`, `smooth`, `lerp`, `clamp01`, `travelProgress` | Seeded randomness, easing and the BlockRig extra `travelProgress(p)` for smooth starts and stops. |
 | pose | `poseAt`, `groundRig`, `FEET`, `KNEEL`, `SEAT`, `ON_SEAT` | Frame-pure posing with the Animator; feet or hips on a surface. |
 | place, surfaces | `surfaces`, `placeOn`, `surfaceOf`, `restOn` | Characters rest on what is under them (raycast), sinking into beds and sofas. |
 | face, mouth | `liveFace`, `mouthSet`, `gazeToward`, `MOUTH_FALLBACK`, `paintedMouth`, `paintedFace`, `faceState`, `MOUTH_SIZE` | Talking, blinking faces that look at whoever they talk to. |
@@ -116,7 +116,7 @@ React components, post-processing, the template's own look (houses, weather, tex
 One frame of a video:
 
 ```js
-import { createTimeline, poseAt, groundRig, FEET, applyCamera, walkPath, walkAlong, walkCycle, keepApart, createProbe, loadRapier } from "blockrig/video";
+import { createTimeline, poseAt, applyCamera, walkPath, walkAlong, walkCycle, keepApart, createProbe, loadRapier } from "blockrig/video";
 
 const T = createTimeline(story, timings);                  // story.json + the voice's timings.json
 const { shot, local, p } = T.shotAt(frame / T.FPS);
@@ -125,7 +125,7 @@ const cycle = walkCycle();                                 // create once, or us
 const { pos, heading, length } = walkAlong(path, p);
 hero.object.position.copy(pos); hero.object.rotation.y = heading;
 poseAt(hero, [cycle.layer(hero, length * p)], local);
-groundRig(hero, 0, FEET, { preserveLift: true });
+cycle.plant(hero, length * p, { path: d => walkAlong(path, d / length) });
 keepApart([hero, friend]);                                  // nobody stands inside anybody
 applyCamera(camera, plans.get(shot.id)(p), frame);          // the automatic shot (below)
 const probe = createProbe(await loadRapier(() => import("@dimforge/rapier3d-compat")), world.root);
@@ -149,7 +149,7 @@ applyCamera(camera, plans.get(shot.id)(p), frame);
 checkFraming(camera, subjects, { occluders: [world.root] });   // [] or "xor: hidden", "hero: under the captions", ...
 ```
 
-**Movement.** `walkPath` finds a route around furniture and `walkAlong` gives position and heading. The BlockRig extra `walkCycle` turns distance in studs into an R15 walk or jog layer. Pass `preserveLift: true` to `groundRig` to keep jumps and airborne steps. `keepApart` separates overlapping people.
+**Movement.** `walkPath` finds a route around furniture and `walkAlong` gives position and heading. The BlockRig extra `walkCycle` turns distance in studs into an R15 walk or jog layer. Call its optional `plant` after posing to transfer weight and keep feet fixed through turns. Supply a height in studs or a `ground(x, z)` function for changing terrain. Pass `preserveLift: true` to `groundRig` to keep jumps and airborne steps. `keepApart` separates overlapping people.
 
 **Before you render**, `npm run collide` (`createProbe`) puts the cast and set into Rapier and reports cameras inside walls, hidden faces, characters inside furniture or each other, and feet floating or sunk, with the frames where each happens.
 

@@ -95,7 +95,7 @@ Keep this table current. **Parity** means it behaves like Roblox. **Approximatio
 | Procedural coat `makeCoat()`, outline shader | | **Extra** (test fixture / style) |
 | `BasePart` (`Part.Shape` Ball / Block / Cylinder along X, `WedgePart`, `CornerWedgePart`, `Size`, `CFrame`, `Color`, `Transparency`), `SpecialMesh` / `BlockMesh` / `CylinderMesh` modifiers, `MeshPart` fitted to `Size`, `Decal` / `Texture` on `NormalId` faces, `PointLight` / `SpotLight` | `buildRobloxMap()` (`blockrig/video`) | Approximation (note 12) |
 | `Material` enum (Plastic, Wood, Concrete, Grass, Glass, Neon, ...) | `materialLook()`: roughness, metalness, neon, glass, an optional PBR set | Approximation (note 12) |
-| R15 foot placement and airborne steps for videos | `walkCycle`, `poseAt` layer `timePosition`, `groundRig` with `preserveLift` | **Extra**. Original cycles use classic R15 segment ratios and seek AnimationTrack.TimePosition by distance. |
+| R15 foot placement and airborne steps for videos | `walkCycle` with optional `plant` for per-foot IK targets, `poseAt` layer `timePosition`, `groundRig` with `preserveLift` | **Extra**. Original cycles use classic R15 segment ratios and seek AnimationTrack.TimePosition by distance. |
 | Adult-relative scene scale and an original R15 celebration | `humanScale`, `auraDance`, `eclipseAura` | **Extra** |
 | Weather effects inspired by `ParticleEmitter.LockedToPart = false` | `createPrecipitation` | **Extra**. World-space rain, snow and flat ground rings, or an explicit local cloud. |
 | Story video helpers: timeline, staging check, surfaces, cameras, lighting looks, boards | `blockrig/video` | **Extra** |

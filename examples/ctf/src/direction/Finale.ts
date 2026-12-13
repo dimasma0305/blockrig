@@ -49,6 +49,10 @@ export function finalePerformance(cast: Cast, location: string, b: number) {
       rig.nudgeJoint("UpperTorso", .084 + .014*breathe, -.25*stop + .05*swing, -.05*stop);
       rig.nudgeJoint("Neck", -.18 - .22*smooth((b-5.65)/1.66) + .36*rise + .027*breathe,
         street ? -.39*smooth((b-5)/2)+.55*smooth((b-7.7)/1.6) : .19*stop - .06*swing, .045);
+      if (street) {
+        // Shoulder roll trails the pelvis by a fraction of a beat.
+        rig.nudgeJoint("UpperTorso", 0, 0, -.046 * Math.sin(cycles * 2 * Math.PI - .48));
+      }
       for(const s of [-1,1]) {
         const limb = s > 0 ? "Right" : "Left";
         // Slide the shoulders forward before the wrists pass, leaving the lower arm room underneath.

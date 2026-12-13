@@ -2,6 +2,7 @@
 // https://create.roblox.com/docs/reference/engine/classes/KeyframeSequence
 // https://create.roblox.com/docs/reference/engine/classes/Motor6D#Transform
 import { buildBody } from "../body.js";
+import { plantFeet } from "./footsteps.js";
 
 const y = (body, name) => body.bind.find((b) => b.name === name).pos[1];
 const classic = buildBody();
@@ -13,7 +14,10 @@ const rotation = (x, y = 0, z = 0) => ({ r: [x, y, z], ease: "Linear" });
 /**
  * BlockRig extra. Make once per walk or jog. Pass layer(rig, distance) to poseAt each frame.
  * Distance is travel in world studs, including any easing. Both legs use classic R15 segment
- * proportions, scaled to the rig's leg length. For other proportions foot placement is approximate.
+ * proportions. Optional plant(rig, distance, { ground, path, weight, sway }) after poseAt
+ * solves the actual legs. ground is a height or (x,z) => height in studs. On curves, supply
+ * path(distance) => {pos, heading} in the same coordinates as the upright rig. Use a
+ * uniformly scaled rig under an identity parent. sway scales the lateral weight shift.
  */
 export function walkCycle({ jog = false } = {}) {
   const travel = jog ? 5.4 : 3.2, stance = jog ? 0.35 : 0.5, length = jog ? 0.56 : 0.9;
@@ -56,7 +60,9 @@ export function walkCycle({ jog = false } = {}) {
     if (rig.rigType !== "R15") throw new Error("walkCycle needs an R15 rig");
     return travel * (y(rig.body, "LeftUpperLeg") - y(rig.body, "LeftFoot")) / (thigh + shin) * rig.object.scale.z;
   };
-  return { clip, stride, layer(rig, distance) {
+  return { clip, stride, plant(rig, distance, options) {
+    plantFeet(rig, distance, stride(rig), stance, jog, options);
+  }, layer(rig, distance) {
     const cycles = distance / stride(rig);
     return { clip, timePosition: (cycles - Math.floor(cycles)) * length };
   } };

@@ -17,6 +17,8 @@ like any clip.
 never into a floor. Put a character on a surface with `restOn(top, "bed")`, not the raw top: hips sink ~0.35 studs
 into a mattress, which is what makes them look seated rather than perched on a board.
 
+For a distance-driven R15 walk or jog, call `steps.plant(rig, distance, { ground })` after posing. Use the same distance as the animation layer. Supply a height function on uneven ground and a `path(distance)` returning position and heading on bends.
+
 ## Frame by faces first (blockrig/video `frame`)
 
 For any shot of people, say where their faces go instead of placing the camera by hand:

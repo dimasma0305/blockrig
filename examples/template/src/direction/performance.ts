@@ -1,7 +1,7 @@
 // What every character does in every shot: where they stand, which clips play, their face. Pure function of
 // (shot, local time): call it every frame. Unused characters are hidden. Follow docs/story.md "action" notes.
 import * as THREE from "three";
-import { poseAt, groundRig, FEET, ON_SEAT, type Layer } from "blockrig/video";
+import { travelProgress, poseAt, groundRig, FEET, ON_SEAT, type Layer } from "blockrig/video";
 import { facsExpression } from "blockrig";
 import type { Shot } from "../kit";
 import * as C from "../cast/clips";
@@ -36,8 +36,9 @@ export function perform(shot: Shot, local: number, p: number, cast: Cast, world:
 
   switch (shot.id) {
     case "s01": { // hero walks down the sunny sidewalk with the dog; neighbours chat
-      const distance = local * 6.5, z = lawn.z - 40 + distance;
+      const distance = travelProgress(p, { start: .08, stop: 0 }) * shot.dur * 6.5, z = lawn.z - 40 + distance;
       place(hero, sidewalkX, z, 0); act(hero, [C.steps.layer(hero.rig, distance)], local, faceOf(shot, "hero"), world.sidewalkY);
+      C.steps.plant(hero.rig, distance, { ground: world.sidewalkY });
       world.dog.visible = true; world.dog.position.set(sidewalkX + 2.2, world.sidewalkY, z + 1.5); world.dog.rotation.y = 0; world.lib.pose(world.dog, "Walk", local);
       neighbours.forEach((n, i) => { const s = neighbourSpots[i]; place(n, s.x, s.z + 14, i % 2 ? -PI / 2 : PI / 2); act(n, [{ clip: C.crowdIdle, at: -i * 0.7 }], local, "happy", world.sidewalkY); });
       break;

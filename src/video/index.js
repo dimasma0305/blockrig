@@ -2,7 +2,7 @@
 // of copied into every video. Framework-free (three.js only): React, Remotion, post-processing and Rapier stay the
 // video's own dependencies, passed in where needed. Everything is frame-pure (a frame is a function of its time),
 // so Remotion can render frames in any order and in parallel tabs.
-export { rng, clamp01, smooth, easeInOut, easeOut, lerp } from "./motion.js";
+export { rng, clamp01, smooth, easeInOut, easeOut, lerp, travelProgress } from "./motion.js";
 export { createPrecipitation } from "./precipitation.js";
 export { createTimeline, speakersOf, seedOf, shotClock } from "./timeline.js";
 export { V, move, pushIn, orbit, orbitPath, follow, lowAngle, topDown, overShoulder, tracking, drift, dutch, applyCamera, shakeOffset, subjectFocus } from "./camera.js";

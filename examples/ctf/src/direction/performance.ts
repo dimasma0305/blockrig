@@ -8,7 +8,7 @@ import type { WorldState } from "../world/World";
 import { finalePerformance } from "./Finale";
 import { poseAt, groundRig, FEET, type Layer, lookAt, talkBeats, placeTag, useDevice, walkAlong, V, smooth } from "blockrig/video";
 import * as C from "../cast/clips";
-import { clamp01, easeInOut, easeOut } from "blockrig/video";
+import { clamp01, easeInOut, easeOut, travelProgress } from "blockrig/video";
 import { BAKERY, SCHOOL, HERO_STREET, PX, VAULT, TERMINAL, BARRIER_Z, STREET, LANES } from "../world/layout";
 import { SHOTS, WIN_BPM, wordsOf } from "../story";
 
@@ -33,12 +33,6 @@ export function act(p: Person, layers: Layer[], t: number, expr?: string, animat
 // Keep both bends inside the open strip beside the barrier. Approach the typing mark facing the terminal.
 const approach = [V(PX + 9, 0, BARRIER_Z + 3), V(PX + 8.2, 0, BARRIER_Z + 0.9),
   V(PX + 0.5, 0, BARRIER_Z + 0.9), V(TERMINAL.x, 0, TERMINAL.z + 1.6)];
-
-// Integrate a short acceleration and braking interval with steady travel between them.
-function progress(p: number, ramp = 0.13): number {
-  if (p > 1 - ramp) return 1 - progress(1 - p, ramp);
-  return (p < ramp ? p * p / (2 * ramp) : p - ramp / 2) / (1 - ramp);
-}
 
 export function emptyState(): WorldState {
   return { attackTime: 0, receipt: 0, sql: 0, schoolGlitch: 0, hits: [], alarm: 0, flicker: 0, shatter: 0, beams: [], drones: 0, dronesFall: 0, sparks: [], vaultOpen: 0, confetti: -1, heroRank: "last", screen: 0, screenReveal: 0, streetSource: 0 };
@@ -70,7 +64,9 @@ export function perform(shot: Shot, local: number, p: number, time: number, cast
       if (id === "s03" || (id === "s02" && side > 0) || (id === "s04" && side < 0)) return;
       const z = ((((time * speed * dir + i * 9.3) % 84) + 84) % 84) - 60;
       place(c, side * (dir > 0 ? LANES.outer : LANES.inner), z, dir > 0 ? 0 : PI);
-      play(c, [C.steps.layer(c.rig, time * speed + i * 1.17)], time);
+      const distance = time * speed + i * 1.17;
+      play(c, [C.steps.layer(c.rig, distance)], time);
+      C.steps.plant(c.rig, distance, { ground: .245, sway: .065 + .016 * (i % 4) });
       // Look at the shop window, then turn back into the direction of travel.
       const shop = side > 0 ? BAKERY : SCHOOL;
       lookAt(c.rig, V(shop.x, 5, shop.z), { weight: 0.55 * smooth(1 - Math.abs(z - shop.z) / 9), body: 0.12 });
@@ -125,7 +121,8 @@ export function perform(shot: Shot, local: number, p: number, time: number, cast
     place(hero, 0, z, 0);
     play(hero, take.layers, local, streetWalk && b > 8.05 ? "smug" : "determined");
     take.finish();
-    groundRig(hero.rig, 0, FEET);
+    if (streetWalk) C.steps.plant(hero.rig, take.distance, { ground: .025, sway: .12 });
+    else groundRig(hero.rig, 0, FEET);
     if (take.float) hero.rig.object.position.y += take.float * (2.65 + .13 * Math.sin(b*1.7));
     hero.rig.object.updateMatrixWorld(true);
     if (streetWalk) crowd.forEach((c, i) => {
@@ -150,7 +147,7 @@ export function perform(shot: Shot, local: number, p: number, time: number, cast
       play(c, layers, react ? local : time, react ? (id === "s12" ? "shocked" : "laugh") : id === "s08" ? "sad" : "neutral");
     });
     pros.forEach((q, i) => {
-      const x = PX - 7.5 + i * 5, stepTime = local - i * 0.075, stepIn = id === "s06" ? easeInOut(clamp01(stepTime / 0.6)) : ["s07", "s08", "s09", "s10", "s11", "s12", "s13"].includes(id) ? 1 : 0;
+      const x = PX - 7.5 + i * 5, stepTime = local - i * 0.075, stepIn = id === "s06" ? travelProgress(stepTime / .6, { start: .24, stop: .32 }) : ["s07", "s08", "s09", "s10", "s11", "s12", "s13"].includes(id) ? 1 : 0;
       place(q, x, BARRIER_Z - 3 - stepIn * 3, PI + (x - PX) * 0.03);
       const mood = id === "s08" || id === "s09" ? "sad" : id === "s12" || id === "s13" ? "shocked" : id === "s07" ? "furious" : "determined";
       const layers: Layer[] = [{ clip: C.idle, at: -i }];
@@ -162,8 +159,12 @@ export function perform(shot: Shot, local: number, p: number, time: number, cast
       } else if (id !== "s05") {
         layers.push({ clip: C.aim, at: id === "s06" ? 0.42 + i * 0.075 : -i * 0.1, fade: 0.25 });
       }
-      if (id === "s06") layers.push({ ...C.steps.layer(q.rig, stepIn * 3), weight: 1 - smooth((stepTime - 0.42) / 0.2) });
+      const walking = smooth(stepTime / .09) * (1 - smooth((stepTime - .48) / .14));
+      if (id === "s06") layers.push({ ...C.steps.layer(q.rig, stepIn * 3), weight: walking });
       play(q, layers, id === "s06" || id === "s08" ? local : time, mood);
+      if (id === "s06") C.steps.plant(q.rig, stepIn * 3, {
+        ground: .02, weight: walking, path: d => ({ pos: { x, z: BARRIER_Z - 3 - d }, heading: PI + (x - PX) * .03 }),
+      });
       if (q.laptop) useDevice(q.laptop, q.rig, { scale: 0.88 });
     });
   }
@@ -189,10 +190,13 @@ export function perform(shot: Shot, local: number, p: number, time: number, cast
     focus.set(PX, 8, VAULT.z + 8);
   }
   if (id === "s09") {
-    const u = progress(p), { pos, heading, length } = walkAlong(approach, u, { ahead: 2.3 });
+    const u = travelProgress(p), { pos, heading, length } = walkAlong(approach, u, { ahead: 2.3 });
     place(hero, pos.x, pos.z, heading);
     const weight = smooth(p / 0.1) * smooth((1 - p) / 0.12);
     play(hero, [{ clip: C.idle }, { ...C.jog.layer(hero.rig, u * length), weight }], local, "determined");
+    C.jog.plant(hero.rig, u * length, {
+      path: d => walkAlong(approach, d / length, { ahead: 2.3 }), ground: .02, weight,
+    });
     lookAt(hero.rig, V(TERMINAL.x, 3.2, TERMINAL.z), { weight: 0.55, body: 0.18 });
     s.flicker = 0.4; focus.set(hero.rig.object.position.x, 2.5, hero.rig.object.position.z);
   }

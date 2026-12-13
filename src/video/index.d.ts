@@ -8,6 +8,9 @@ export function easeInOut(x: number): number;
 export function easeOut(x: number): number;
 export function lerp(a: number, b: number, t: number): number;
 
+/** BlockRig extra. Progress at normalized time with smooth acceleration and braking. */
+export function travelProgress(t: number, o?: { start?: number; stop?: number }): number;
+
 // ---- timeline
 export type Word = { word: string; start: number; end: number };
 export type StoryShot = {
@@ -400,13 +403,19 @@ export function solidBoxes(roots: THREE.Object3D[], o?: { center?: THREE.Vector3
 export function segmentHits(boxes: SolidBox[], a: THREE.Vector3, b: THREE.Vector3, ignore?: Set<THREE.Object3D> | null, near?: number, far?: number): SolidBox | null;
 /** A walking path from `from` to `to` around tables, chairs and walls (A* on a floor grid, straightened). */
 export function walkPath(from: THREE.Vector3, to: THREE.Vector3, o?: { obstacles?: THREE.Object3D[]; boxes?: SolidBox[]; radius?: number; cell?: number; margin?: number; low?: number; high?: number; ignore?: THREE.Object3D[] }): THREE.Vector3[];
-/** Where along a path a walker is at t (0..1): its position and heading (rotation.y for a rig facing +Z), turning smoothly. */
 /** BlockRig extra. Reuse one R15 cycle and pass the distance traveled in world studs to layer. */
 export function walkCycle(options?: { jog?: boolean }): {
   clip: import("../index.js").Clip;
   stride(rig: import("../index.js").Rig): number;
+  /** BlockRig extra. Apply once after poseAt. Path samples use distance in studs. */
+  plant(rig: import("../index.js").Rig, distance: number, options?: {
+    ground?: number | ((x: number, z: number) => number);
+    path?: (distance: number) => { pos: {x: number; z: number}; heading: number };
+    weight?: number; sway?: number;
+  }): void;
   layer(rig: import("../index.js").Rig, distance: number): Layer;
 };
+/** Position and heading along a path at t (0..1), turning smoothly. */
 export function walkAlong(path: THREE.Vector3[], t: number, o?: { ahead?: number }): { pos: THREE.Vector3; heading: number; length: number };
 /** Plan every shot's camera up front (once, before frames render), so every render tab gets the same cameras. */
 export function planShots(shots: { id: string; intent: ShotIntent | null; sceneAt: (p: number) => ShotScene; keys?: number[] }[], o?: { keys?: number[]; aspect?: number }): Map<string, ReturnType<typeof planShot>>;
