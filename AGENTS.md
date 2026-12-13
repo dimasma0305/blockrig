@@ -101,6 +101,7 @@ Keep this table current. **Parity** means it behaves like Roblox. **Approximatio
 | FaceControls, gaze and accessory motion | `actingBeat`, `followThrough` | **Extra**. Timed acting on top of animated joints and optional dynamic heads. Loose accessories pivot around a local attachment. |
 | Weather effects inspired by `ParticleEmitter.LockedToPart = false` | `createPrecipitation` | **Extra**. World-space rain, snow and flat ground rings, or an explicit local cloud. |
 | Camera.FieldOfView (vertical degrees) | `cameraPath` uses vertical angles or fits a span in studs. `matchCut`, `cameraKick`, `whipPan` and `guardCamera` with `protectLens` are opt-in shot direction. | Extra |
+| Lighting.GlobalShadows and DepthOfFieldEffect | `renderQuality` adjusts shadow maps, occlusion sampling and depth-of-field resolution for a render. | Extra |
 | Story video helpers: timeline, staging check, surfaces, cameras, lighting looks, boards | `blockrig/video` | **Extra** |
 | `DepthOfFieldEffect.FocusDistance` | `subjectFocus`, `rackFocus` and `post.focus` select camera distance in studs | **Extra**. The post renderer uses a smooth falloff in place of a hard `InFocusRadius`. |
 | `AudioCompressor` sidechain ducking | `speechGain` lowers the background using measured line timings | **Extra**. Fixed reduction with lookahead. |

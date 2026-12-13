@@ -15,21 +15,23 @@ import { SoftShadows } from "@react-three/drei";
 import { useRobloxCast, type RobloxCast } from "./cast/roblox";
 import { T, weatherAt, daylightAt } from "./story";
 import { buildCast } from "./cast/characters";
+import { renderQuality, type RenderQuality } from "blockrig/video";
 import { buildWorld } from "./world/World";
 import { perform } from "./direction/performance";
 import { cameraFor } from "./direction/camera";
 
 // roblox: Roblox items (default once downloaded); collide: log staging problems per frame (npm run collide)
-export type VideoProps = { debug?: boolean; roblox?: boolean; collide?: boolean; post?: boolean };
+export type VideoProps = { debug?: boolean; roblox?: boolean; collide?: boolean; post?: boolean; quality?: RenderQuality };
 
-function Scene({ lib, rb, rapier, post = true }: { lib: AssetLibrary; rb: RobloxCast | null; rapier: any; post?: boolean }) {
+function Scene({ lib, rb, rapier, post = true, quality }: { lib: AssetLibrary; rb: RobloxCast | null; rapier: any; post?: boolean; quality?: RenderQuality }) {
   const frame = useCurrentFrame(), time = frame / T.FPS;
   // ambient occlusion, bloom, ACES, and the cinematic look: depth of field, a warm film grade, a vignette
   // (blockrig/remotion/post); { post: false } renders without
-  const fx = usePost(POST_DEFAULTS, post);
+  const budget = useMemo(() => renderQuality(quality), [quality]);
+  const fx = usePost({ ...POST_DEFAULTS, ...budget.post }, post);
   const { camera, gl, scene } = useThree() as any;
   // straight to the canvas with the kit look (ACES Filmic) and soft shadows (an EffectComposer blanks Remotion's frames)
-  const world = useMemo(() => { applyLook(gl); return buildWorld(gl, scene, lib, rb); }, [gl, scene, lib, rb]);
+  const world = useMemo(() => { applyLook(gl); return buildWorld(gl, scene, lib, rb, budget.shadows); }, [gl, scene, lib, rb, budget]);
   const cast = useMemo(() => buildCast(rb), [rb]);
   const aura = useMemo(() => T.SHOTS.some(s => s.aura != null) ? heroAura() : null, []);
   useEffect(() => () => aura?.dispose(), [aura]);
@@ -110,7 +112,7 @@ function useRapier(enabled: boolean) {
   return r;
 }
 
-export const Video: React.FC<VideoProps> = ({ debug, roblox, collide, post }) => {
+export const Video: React.FC<VideoProps> = ({ debug, roblox, collide, post, quality }) => {
   const { width, height } = useVideoConfig();
   // downloaded models, skies and textures: loaded before the canvas mounts (delayRender holds the render), because
   // ThreeCanvas only redraws on frame changes, not on state changes inside it
@@ -119,10 +121,10 @@ export const Video: React.FC<VideoProps> = ({ debug, roblox, collide, post }) =>
   const rapier = useRapier(!!collide);
   return (
     <AbsoluteFill style={{ background: "#0b0d14" }}>
-      {lib && rb !== undefined && rapier !== undefined && <ThreeCanvas width={width} height={height} shadows dpr={1}
+      {lib && rb !== undefined && rapier !== undefined && <ThreeCanvas key={quality ?? "high"} width={width} height={height} shadows dpr={1}
         gl={{ antialias: post === false, outputColorSpace: THREE.SRGBColorSpace, preserveDrawingBuffer: true }}
         camera={{ fov: 50, near: 0.3, far: 2000, position: [0, 10, 30] }}>
-        <Scene lib={lib} rb={rb} rapier={rapier} post={post !== false} />
+        <Scene quality={quality} lib={lib} rb={rb} rapier={rapier} post={post !== false} />
       </ThreeCanvas>}
       <Lightning />
       <Vignette strength={0.45} />

@@ -11,6 +11,25 @@ import * as THREE from "three";
 
 export const LOOK = { toneMapping: THREE.ACESFilmicToneMapping, exposure: 0.9, shadowMap: THREE.PCFShadowMap, env: 0.3, fill: 0.3, avatar: 0.05, sun: 1.6 };
 
+// https://create.roblox.com/docs/reference/engine/classes/Lighting#GlobalShadows
+// https://create.roblox.com/docs/reference/engine/classes/DepthOfFieldEffect
+// Roblox does not specify WebGL sample counts or buffer sizes. Keep artistic
+// parameters independent of the renderer budget, including on draft previews.
+const quality = new Map([
+  ["draft",     [2, 1024, "Performance", true, .25]],
+  ["high",      [3, 2048, "Medium",      true, .5]],
+  ["cinematic", [3, 3072, "Medium",     false, .75]],
+  ["ultra",     [4, 3072, "Ultra",      false, 1]],
+]);
+
+/** BlockRig extra. Per-render options for createCascades and usePost.
+ * Choose once before building the world. Omit for the original high preset. */
+export function renderQuality(level = "high") {
+  if (!quality.has(level)) throw new RangeError("Expected draft, high, cinematic or ultra");
+  const [cascades, mapSize, aoQuality, aoHalfRes, dofScale] = quality.get(level);
+  return { shadows: {cascades, mapSize}, post: {aoQuality, aoHalfRes, dofScale} };
+}
+
 /** Tone mapping, exposure and shadow type of the look. Logs the GPU once per tab (headless Chrome can fall back to a
  *  slow integrated GPU) and reports a lost WebGL context. */
 export function applyLook(gl) {

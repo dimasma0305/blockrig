@@ -3,6 +3,7 @@
 // Haven HDRI skies and PBR textures; Kenney clouds; birds and an animated dog from poly.pizza. Only the effects
 // that must follow the camera (rain, splashes, lightning, fog, wet ground) and the sun for shadows are code.
 // Each location sits far from the others so two never share a frame.
+import type { CascadeOptions } from "blockrig/video";
 import * as THREE from "three";
 import { createLighting, createWeather, applyFog, rng, LOOK, type AssetLibrary, type Weather, type Daylight } from "../kit";
 import { HOUSES } from "./assets";
@@ -37,7 +38,7 @@ function strip(lib: Lib, tex: string, w: number, d: number, studs: number, y = 0
   m.position.y = y - h / 2; m.receiveShadow = true; m.userData.label = tex === "concrete" ? "sidewalk" : tex === "grass" ? "lawn" : tex; return m;
 }
 
-export function buildWorld(gl: THREE.WebGLRenderer, scene: THREE.Scene, lib: Lib, rb: RobloxCast | null = null) {
+export function buildWorld(gl: THREE.WebGLRenderer, scene: THREE.Scene, lib: Lib, rb: RobloxCast | null = null, shadows: CascadeOptions = {}) {
   const root = new THREE.Group(); root.name = "World";
   const r = rng(7), wet: { mat: THREE.MeshStandardMaterial; rough: number }[] = [];
   const wettable = (m: THREE.MeshStandardMaterial) => { wet.push({ mat: m, rough: m.roughness }); return m; };
@@ -198,7 +199,7 @@ export function buildWorld(gl: THREE.WebGLRenderer, scene: THREE.Scene, lib: Lib
       scene.backgroundIntensity = (skyName === "storm" ? 0.55 : 1) * (1 + flash * 2.5); scene.environmentIntensity = LOOK.env * ((skyName === "storm" ? 0.6 : 1) * (inside ? 0.6 : 1));
       lighting.update({ time: o.daylight, overcast, flash, focus: inside ? focus : (o.camera as THREE.PerspectiveCamera).position.clone().setY(0) });
       // sun shadows to the horizon: cascaded shadow maps (kit/cascades.ts) instead of one box around the camera
-      cascades ??= createCascades(scene, o.camera as THREE.PerspectiveCamera, { maxFar: 700 }); cascades.update(lighting.sun);
+      cascades ??= createCascades(scene, o.camera as THREE.PerspectiveCamera, { ...shadows, maxFar: 700 }); cascades.update(lighting.sun);
       gl.toneMappingExposure = LOOK.exposure * o.daylight.exposure * (inside ? 1.05 : 1);
       applyFog(scene, w, new THREE.Color(o.daylight.horizon).lerp(new THREE.Color("#7d8796"), overcast), inside ? 0.001 : 0.0009); // clear days stay crisp to the horizon (reference); weather adds its own haze
       for (const g of wet) { g.mat.roughness = g.rough + (0.12 - g.rough) * w.wet; g.mat.envMapIntensity = 1 + 1.5 * w.wet; }

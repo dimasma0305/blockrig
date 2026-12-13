@@ -33,7 +33,7 @@ The local full render is `examples/ctf/out/ctf-performance.mp4`. Compare it with
 - [x] Camera clearance, whip pans, match cuts and timed speed ramps.
 - [ ] Bounce approximation, contact shadows, occlusion, screen and local reflections, atmosphere and volumetric light.
 - [ ] PBR surfaces, skin and foliage transmission approximation, exposure and grading.
-- [ ] Draft, high, cinematic and ultra settings, GPU timings and renderer limits.
+- [x] Draft, high, cinematic and ultra settings, GPU timings and renderer limits.
 
 ### Terminal insert
 
@@ -52,6 +52,25 @@ The template uses the path on the opening, drift and recoil on the storm and a n
 The camera regressions are in test/camera-motion.test.js. All 322 tests passed with and without snapshot updates. The template passed type checking, its opening still and 144 staging samples. CTF passed the story checks, all 125 chase frames and 382 samples across the cut.
 
 Local files `examples/ctf/out/ctf-camera.mp4` and `examples/ctf/out/ctf-camera-comparison.mp4` show the new cut and a synchronized comparison with the focus cut. Inspect at 18.36 s for the reaction and 30.55 s for the match. Checked the closing bars at the last frame before the drop. Exactly 707 video packets changed across the five revised shots, with the remaining shots identical to the focus cut and the audio identical to the rain cut. The 2,290-frame scan was clean.
+
+### Render presets
+
+Use `npm run render -- --quality cinematic --hq` in CTF or the template. Quality selects shadow maps, ambient occlusion and depth-of-field sampling. The separate HQ flag chooses lossless intermediate captures and CRF 16. An explicit quality name selects a separate output and cache. Omitting it retains the original high settings and paths.
+
+Measured with four render tabs at 1080 × 1920 on a GeForce RTX 4060 Laptop GPU through Chrome ANGLE D3D11. Each value is frames per second **after the first frame**. The plaza sample used frames 1035–1118 in one shared browser. The terminal sample used 1240–1378 in a fresh browser per preset in reverse order. Both used JPEG quality 95. The timings include browser capture and omit final encoding.
+
+| Preset | Shadow maps | Occlusion | Focus resolution per axis | Plaza | Terminal |
+|---|---|---|---|---:|---:|
+| Draft | 2 × 1024² | Performance, half | 25% | 21.84 | 37.00 |
+| High | 3 × 2048² | Medium, half | 50% | 25.11 | 31.99 |
+| Cinematic | 3 × 3072² | Medium, full | 75% | 19.34 | 32.79 |
+| Ultra | 4 × 3072² | Ultra, full | 100% | 23.03 | 28.83 |
+
+Startup took 4.5–7.6 seconds. With one short sample per combination, variation can reverse the ranking. The shared browser logged a tab already closed during teardown after all four samples. The separate terminal runs completed without that warning. To repeat, run `VARIANTS=ultra,cinematic,high,draft node ../../src/cli/bench.mjs 1240 139` in Git Bash from examples/ctf.
+
+Compare `examples/ctf/out/ctf-post-presets.mp4` and `examples/ctf/out/ctf-post-detail.png`. At frame 1277 the key edges and hand are softest in draft, and the difference between cinematic and ultra is small. Use cinematic for review of the fine edges. These are rasterized shadow maps and screen-space occlusion. The RTX device accelerates WebGL without enabling hardware ray tracing. Fine occlusion outside the image and physically traced indirect light remain unavailable.
+
+The presets passed all 325 library tests, template type checking, an Ultra opening still, the CTF story and voice checks, and 144 template and 382 CTF staging samples. The ten-shot cache comparison above refers to the camera checkpoint before these opt-in presets.
 
 ## 3. World and scale
 

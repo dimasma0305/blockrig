@@ -63,13 +63,15 @@ export function createPost(gl, scene, camera, w, h, opts = POST_DEFAULTS) {
   composer.addPass(new EffectPass(camera, new SanitizeEffect()));
   const ao = new N8AOPostPass(scene, camera, w, h);
   Object.assign(ao.configuration, { aoRadius: o.aoRadius, distanceFalloff: 1.2, intensity: o.ao, halfRes: true, depthAwareUpsampling: true, color: new THREE.Color(0, 0, 0), aoSamples: 12, denoiseSamples: 8, denoiseRadius: 10 });
-  ao.setQualityMode("Medium"); ao.configuration.halfRes = true;
+  ao.setQualityMode(o.aoQuality ?? "Medium");
+  ao.configuration.halfRes = o.aoHalfRes ?? true;
+  ao.enabled = o.ao > 0;
   composer.addPass(ao);
   composer.addPass(new EffectPass(camera, new SanitizeEffect()));
   const bloom = new BloomEffect({ intensity: o.bloom, luminanceThreshold: o.bloomThreshold, luminanceSmoothing: 0.25, mipmapBlur: false });
   const tone = new ToneMappingEffect({ mode: ToneMappingMode.ACES_FILMIC });
   // depth of field: sharp on what the camera looks at (focus() per frame), soft before and behind it
-  const dof = new DepthOfFieldEffect(camera, { focusDistance: 8, focusRange: 4, bokehScale: o.dof, resolutionScale: 0.5 });
+  const dof = new DepthOfFieldEffect(camera, { focusDistance: 8, focusRange: 4, bokehScale: o.dof, resolutionScale: o.dofScale ?? 0.5 });
   const dofPass = new EffectPass(camera, dof); dofPass.enabled = o.dof > 0; composer.addPass(dofPass);
   const grade = new GradeEffect(), vignette = new VignetteEffect({ offset: 0.3, darkness: o.vignette });
   grade.uniforms.get("amount").value = o.grade;
@@ -98,8 +100,7 @@ export function createPost(gl, scene, camera, w, h, opts = POST_DEFAULTS) {
     render(seconds = 0) {
       const tm = gl.toneMapping; gl.toneMapping = THREE.NoToneMapping;
       const now = performance.now; performance.now = () => seconds * 1000;
-      try { if (!warm) { composer.render(); warm = true; } composer.render(); } finally { performance.now = now; }
-      gl.toneMapping = tm;
+      try { if (!warm) { composer.render(); warm = true; } composer.render(); } finally { performance.now = now; gl.toneMapping = tm; }
     },
     dispose() { composer.dispose(); },
   };
@@ -110,7 +111,7 @@ export function usePost(o = POST_DEFAULTS, enabled = true) {
   const { gl, scene, camera } = useThree();
   // the video's own size, not the canvas's measured size (it can still be 0 on a tab's first frames)
   const { width, height, fps } = useVideoConfig(), frame = useCurrentFrame();
-  const post = useMemo(() => (enabled ? createPost(gl, scene, camera, width, height, o) : null), [gl, scene, camera, width, height, enabled]);
+  const post = useMemo(() => (enabled ? createPost(gl, scene, camera, width, height, o) : null), [gl, scene, camera, width, height, enabled, o.msaa, o.aoQuality, o.aoHalfRes, o.dofScale]);
   useEffect(() => () => post?.dispose(), [post]);
   useFrame(() => { if (post) post.render(frame / fps); else gl.render(scene, camera); }, 1);
   return post;

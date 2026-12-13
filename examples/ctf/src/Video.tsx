@@ -13,6 +13,7 @@ import { usePost, POST_DEFAULTS } from "./kit/post";
 import { T, WIN_BPM, daylightAt, weatherAt } from "./story";
 import { buildCast } from "./cast/characters";
 import { stillwater } from "./world/Stillwater";
+import { renderQuality, type RenderQuality } from "blockrig/video";
 import { buildWorld } from "./world/World";
 import { perform } from "./direction/performance";
 import { eyeFlare } from "./direction/Impact";
@@ -32,14 +33,15 @@ function captionTop(id: string, time: number) {
 
 // collide: log staging problems per frame (npm run collide)
 // roblox: Roblox hair and faces (the default once downloaded: Roblox allows its items in videos)
-export type VideoProps = { debug?: boolean; collide?: boolean; roblox?: boolean; post?: boolean };
+export type VideoProps = { debug?: boolean; collide?: boolean; roblox?: boolean; post?: boolean; quality?: RenderQuality };
 
-function Scene({ lib, rapier, rb, post = true }: { lib: AssetLibrary; rapier: any; rb: RobloxCast | null; post?: boolean }) {
+function Scene({ lib, rapier, rb, post = true, quality }: { lib: AssetLibrary; rapier: any; rb: RobloxCast | null; post?: boolean; quality?: RenderQuality }) {
   const frame = useCurrentFrame(), time = frame / T.FPS;
-  const fx = usePost({ ...POST_DEFAULTS, grade: 0.32, vignette: 0 }, post);
+  const budget = useMemo(() => renderQuality(quality), [quality]);
+  const fx = usePost({ ...POST_DEFAULTS, ...budget.post, grade: 0.32, vignette: 0 }, post);
   const { camera, gl, scene } = useThree() as any;
   const cast = useMemo(() => buildCast(rb), [rb]);
-  const world = useMemo(() => buildWorld(gl, scene, lib, humanScale(cast.hero.rig)), [gl, scene, lib, cast]);
+  const world = useMemo(() => buildWorld(gl, scene, lib, humanScale(cast.hero.rig), budget.shadows), [gl, scene, lib, cast, budget]);
   const aura = useMemo(() => T.SHOTS.some(s => s.aura != null) ? heroAura({ bpm: WIN_BPM }) : null, []);
   useEffect(() => () => aura?.dispose(), [aura]);
   const { shot, local, p } = T.shotAt(time);
@@ -141,7 +143,7 @@ function useRapier(enabled: boolean) {
   return r;
 }
 
-export const Video: React.FC<VideoProps> = ({ debug, collide, roblox, post }) => {
+export const Video: React.FC<VideoProps> = ({ debug, collide, roblox, post, quality }) => {
   const { width, height, fps } = useVideoConfig();
   const time = useCurrentFrame() / fps, { shot, local } = T.shotAt(time);
   const beat = shot.id === "s15" ? local * WIN_BPM / 60 : -1;
@@ -153,10 +155,10 @@ export const Video: React.FC<VideoProps> = ({ debug, collide, roblox, post }) =>
   return (
     <AbsoluteFill style={{ background: "#060a1e" }}>
       <AbsoluteFill style={{ filter: ink ? "grayscale(1) contrast(4) invert(1)" : iris ? `grayscale(${iris}) contrast(${1 + iris * 0.5})` : undefined }}>
-      {lib && rapier !== undefined && rb !== undefined && <ThreeCanvas width={width} height={height} shadows dpr={1}
+      {lib && rapier !== undefined && rb !== undefined && <ThreeCanvas key={quality ?? "high"} width={width} height={height} shadows dpr={1}
         gl={{ antialias: post === false, outputColorSpace: THREE.SRGBColorSpace, preserveDrawingBuffer: true }}
         camera={{ fov: 50, near: 0.05, far: 1200, position: [0, 10, 30] }}>
-        <Scene lib={lib} rapier={rapier} rb={rb} post={post !== false} />
+        <Scene quality={quality} lib={lib} rapier={rapier} rb={rb} post={post !== false} />
       </ThreeCanvas>}
       </AbsoluteFill>
       {iris > 0 && <AbsoluteFill>

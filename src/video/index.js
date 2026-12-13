@@ -23,7 +23,7 @@ export { createKeyTrack, reachHand } from "./hands.js";
 export { walkPath, walkAlong } from "./walk.js";
 export { keepApart, bodyRadius } from "./space.js";
 export { surfaceOf, restOn } from "./surfaces.js";
-export { LOOK, applyLook, avatarAmbient, TIMES, daylight, mixDaylight, createLighting, HAZE, applyHaze, sunbeam } from "./lighting.js";
+export { LOOK, renderQuality, applyLook, avatarAmbient, TIMES, daylight, mixDaylight, createLighting, HAZE, applyHaze, sunbeam } from "./lighting.js";
 export { paintedMouth, paintedFace, fitEyewear, faceState, MOUTH_SIZE } from "./mouth.js";
 export { liveFace, mouthSet, gazeToward, MOUTH_FALLBACK } from "./face.js";
 export { buildRobloxMap, partGeometry, facePlane, materialLook, swallowingUnions, trimUnion } from "./robloxMap.js";

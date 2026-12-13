@@ -9,6 +9,7 @@
 //   - each segment is encoded as soon as its shot is drawn, while the browser draws the next shots;
 //   - the final MP4 is the cached segments joined without re-encoding, plus the soundtrack (seconds).
 //   blockrig render [--debug] [--no-roblox] [--only s03,s05] [--fresh] [--hq]
+//     --quality NAME  draft, high, cinematic or ultra in videos that take a quality prop
 //     --hq            lossless intermediate frames, H.264 CRF 16, separate -hq.mp4
 //     --only s03,s05  re-render just these shots, and reuse every other shot's latest segment even if the code
 //                     changed (when you know your change only touched these shots)
@@ -39,10 +40,11 @@ const T0 = Date.now(), times = [], lap = (what, t) => times.push(`${what} ${((Da
 const story = JSON.parse(fs.readFileSync("src/generated/story.json", "utf8"));
 const debug = has("--debug"), roblox = !has("--no-roblox") && fs.existsSync("assets/roblox/cast.json");
 const only = (after("--only") ?? "").split(",").filter(Boolean), fresh = has("--fresh");
-const format = frameFormat(has("--hq")), ext = format.capture.imageFormat;
+const quality = has("--quality") ? after("--quality") ?? "" : undefined;
+const format = frameFormat(has("--hq"), quality), ext = format.capture.imageFormat;
 const edit = musicEdit(args, story);
 const out = `out/${story.slug}${roblox ? "" : "-cc0"}${debug ? "-debug" : ""}${format.suffix}${edit?.suffix ?? ""}.mp4`;
-const inputProps = { debug, roblox }, props = withStory(inputProps); // props: what the video gets (with the story data)
+const inputProps = { debug, roblox, ...(quality ? {quality} : {}) }, props = withStory(inputProps); // props: what the video gets (with the story data)
 // 4 tabs in the one shared browser: measured on an RTX 4060 laptop (blockrig/src/cli/bench.mjs, SHARED=1), 4 tabs draw 15
 // frames/s and start in 7.5 s, 8 tabs 10-11 frames/s and 10 s (full render under the same load: 107 s vs 167 s).
 // remotion.config.ts keeps 8 for the plain Remotion CLI, which starts a fresh browser each time.

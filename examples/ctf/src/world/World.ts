@@ -1,5 +1,6 @@
 // A tree-lined shopping street and the Vault plaza across town.
 // Built once; update(state, time, focus) poses everything for one frame from the story state.
+import type { CascadeOptions } from "blockrig/video";
 import * as THREE from "three";
 import { domeMaterial, hologramMaterial, glyphAtlas, beam, burst, glow, searchlight, tick } from "./vfx";
 import { STREET, LANES, BAKERY, SCHOOL, HERO_STREET, PX, VAULT, TERMINAL, KEYBOARD, BARRIER_Z } from "./layout";
@@ -33,7 +34,7 @@ function holo(parent: THREE.Object3D, tex: THREE.Texture, w: number, h: number, 
   const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), hologramMaterial(tex, colour)); m.position.set(x, y, z); m.rotation.y = ry; parent.add(m); return m;
 }
 
-export function buildWorld(renderer: THREE.WebGLRenderer, scene: THREE.Scene, lib: AssetLibrary, m = humanScale(5.1)) {
+export function buildWorld(renderer: THREE.WebGLRenderer, scene: THREE.Scene, lib: AssetLibrary, m = humanScale(5.1), shadows: CascadeOptions = {}) {
   const root = new THREE.Group(), r = rng(7), atlas = glyphAtlas();
   applyLook(renderer);
   const lighting = createLighting({ sky: false, shadowSize: 32, shadowMap: 2048 });
@@ -372,7 +373,7 @@ export function buildWorld(renderer: THREE.WebGLRenderer, scene: THREE.Scene, li
     // Lift the shade under the shop awnings and keep sunlight off the white uniforms at full strength.
     const light = storm ? daylight : { ...daylight, sunIntensity: 2.6, fill: 1.4 };
     lighting.update({ time: light, flash, focus });
-    cascades ??= createCascades(CSM, scene, env.camera as THREE.PerspectiveCamera, { maxFar: 205 });
+    cascades ??= createCascades(CSM, scene, env.camera as THREE.PerspectiveCamera, { ...shadows, maxFar: 205 });
     cascades.update(lighting.sun, [root, ...env.people]);
     scene.background = scene.environment = lib.sky(storm ? "storm" : "day");
     scene.backgroundIntensity = (storm ? 0.18 : 1.13) * (1 + 2 * flash);

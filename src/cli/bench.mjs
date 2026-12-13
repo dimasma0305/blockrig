@@ -20,13 +20,19 @@ const roblox = fs.existsSync("assets/roblox/cast.json");
 const shared = process.env.SHARED ? await openBrowser("chrome", { browserExecutable, chromiumOptions }) : undefined;
 const variants = (process.env.VARIANTS ?? "base,nopost,c4,c12,q80").split(",");
 const V = { base: {}, c1: { concurrency: 1 }, c2: { concurrency: 2 }, c8: { concurrency: 8 }, nopost: { props: { post: false } }, c4: { concurrency: 4 }, c6: { concurrency: 6 }, c12: { concurrency: 12 }, c16: { concurrency: 16 }, q80: { quality: 80 }, png: { format: "png" } };
+// Compare the same frames with production concurrency and one quality prop per run.
+for (const quality of ["draft","high","cinematic","ultra"]) V[quality] = {concurrency: 4, props: {quality}};
 for (const name of variants) {
   const v = V[name]; const inputProps = withStory({ roblox, debug: false, ...(v.props ?? {}) });
   const composition = await selectComposition({ serveUrl, id: "Story", browserExecutable, chromiumOptions, inputProps, puppeteerInstance: shared });
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "bench-"));
   const t0 = Date.now(); let first = 0;
   await renderFrames({ composition, serveUrl, inputProps, outputDir: dir, frameRange: [from, from + count - 1], imageFormat: v.format ?? "jpeg", jpegQuality: v.quality ?? 95, concurrency: v.concurrency ?? 8,
-    browserExecutable, chromiumOptions, puppeteerInstance: shared, timeoutInMilliseconds: 180000, onStart: () => {}, onFrameUpdate: (done) => { if (done === 1) first = Date.now(); } });
+    browserExecutable, chromiumOptions, puppeteerInstance: shared, timeoutInMilliseconds: 180000,
+    onBrowserLog: ({text}) => {
+      if (text.startsWith("GPU ") && !v.gpu) { console.log(text); v.gpu = true; }
+      if (/CONTEXT LOST|Shader Error/.test(text)) console.error(text);
+    }, onStart: () => {}, onFrameUpdate: (done) => { if (done === 1) first = Date.now(); } });
   const t1 = Date.now();
   console.log(`${name.padEnd(7)} startup ${((first - t0) / 1000).toFixed(1)} s, then ${((count - 1) / ((t1 - first) / 1000)).toFixed(2)} frames/s (${((t1 - t0) / 1000).toFixed(1)} s total)`);
   fs.rmSync(dir, { recursive: true, force: true });

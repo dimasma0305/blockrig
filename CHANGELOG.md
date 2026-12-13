@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **CTF render settings.** `renderQuality` sets the shadow, ambient occlusion and focus detail together. Template and CTF exports can select draft, high, cinematic or ultra with `--quality` and use separate output and cache paths. Existing videos keep their original sampling defaults.
+
 - **CTF crane and chase.** `cameraPath` carries motion through intermediate framings, `cameraKick` ties recoil to shield hits, `whipPan` joins the reaction and `matchCut` places the winner in the narrowing frame. `guardCamera` can test for clipping at the near-plane corners with `protectLens`. Changing `guardShot` sampling density now rebuilds its cached corrections.
 
 - **CTF terminal insert.** `rackFocus` and the optional fourth argument to `post.focus` transfer focus between two subjects independently of camera aim. The template uses the same pull on the bedroom reaction. The close-up exposed block hands covering the keys, so `reachHand` now accepts a contact point on the hand.

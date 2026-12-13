@@ -164,6 +164,12 @@ export function restOn(top: number, what: string, material?: number): number;
 
 // ---- lighting
 export type Daylight = { top: string; horizon: string; ground: string; sun: string; sunIntensity: number; sunDir: [number, number, number]; fill: number; exposure: number; stars: number };
+export type RenderQuality = "draft" | "high" | "cinematic" | "ultra";
+/** BlockRig extra. Shadow and post sampling settings for a whole render. */
+export function renderQuality(level?: RenderQuality): {
+  shadows: {cascades: number; mapSize: number};
+  post: {aoQuality: "Performance" | "Medium" | "Ultra"; aoHalfRes: boolean; dofScale: number};
+};
 export const LOOK: { toneMapping: THREE.ToneMapping; exposure: number; shadowMap: THREE.ShadowMapType; env: number; fill: number; avatar: number; sun: number };
 export function applyLook(gl: THREE.WebGLRenderer): void;
 export function avatarAmbient(obj: THREE.Object3D, amount?: number): void;
