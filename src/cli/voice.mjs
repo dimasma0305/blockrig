@@ -3,6 +3,7 @@
 //   VOICE_ENGINE=chatterbox (expressive, offline on a GPU; see make_voice_chatterbox.py) | kokoro (open model, offline) | edge (Microsoft neural voice, online;
 //   ask the user first) | sapi (Windows' built-in voice, offline placeholder). Default: story.voice.engine, else sapi.
 import fs from "node:fs";
+import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { compose, loopOf, scored, writeWav } from "./music.mjs";
 import { familyOf, loopSeconds, SCORE_THEMES } from "./music-score.mjs";
@@ -39,6 +40,17 @@ if (musicOnly) {
   if (!fs.existsSync(`${outDir}/timings.json`)) throw new Error("no voice yet: run npm run voice first");
   timings.clips = JSON.parse(fs.readFileSync(`${outDir}/timings.json`, "utf8")).clips;
 } else {
+  // Cached JS takes are already trimmed and faded, with word cues relative
+  // to the trimmed audio. Reapplying both operations drifts those cues.
+  const previous=fs.existsSync(outDir+"/timings.json") ? JSON.parse(fs.readFileSync(outDir+"/timings.json","utf8")) : {};
+  const digest=f=>createHash("sha256").update(fs.readFileSync(f)).digest("hex");
+  const cached=new Map();
+  if(engine==="chatterbox-js" && previous.engine===engine){
+    for(const [id,clip] of Object.entries(previous.clips??{})){
+      const file=outDir+"/"+id+".wav";
+      if(fs.existsSync(file)) cached.set(id,{hash:digest(file),clip});
+    }
+  }
   // Chatterbox loads a large model, so every line is voiced in one run of its own Python environment
   if (engine === "chatterbox") {
     const lines = story.shots.filter((s) => s.narration).map((s) => ({ id: s.id, text: s.say || s.narration, emotion: s.emotion, speaker: s.speaker, out: `${outDir}/${s.id}.wav` }));
@@ -88,7 +100,11 @@ if (musicOnly) {
       const info = JSON.parse(fs.readFileSync(out + ".json", "utf8"));
       timings.clips[s.id] = { duration: info.duration, words: estimateWords(s.narration, info.phrases, info.duration), estimated: true };
     }
-    Object.assign(timings.clips[s.id], trimClip(out, timings.clips[s.id].words));
+    const prev=cached.get(s.id);
+    if(prev && prev.hash===digest(out)){
+      const {duration,sourceWords,words}=prev.clip;
+      Object.assign(timings.clips[s.id],{duration,words:sourceWords??words});
+    }else Object.assign(timings.clips[s.id], trimClip(out, timings.clips[s.id].words));
     console.log(`${s.id}  ${timings.clips[s.id].duration.toFixed(2)}s  ${s.narration}`);
   }
 }
@@ -114,3 +130,4 @@ timings.music = sections.map((m) => {
 timings.total = total;
 fs.writeFileSync(`${outDir}/timings.json`, JSON.stringify(timings, null, 1));
 console.log(`total ${total.toFixed(2)}s, music: ${timings.music.map((m) => `${m.theme} ${m.from.toFixed(1)}-${m.to.toFixed(1)}`).join(", ")}`);
+if(!musicOnly && fs.existsSync("docs/delivery.json")) await import("./direct.mjs");

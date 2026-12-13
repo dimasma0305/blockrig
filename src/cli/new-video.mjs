@@ -23,6 +23,9 @@ function copy(rel) {
 }
 fs.mkdirSync(to, { recursive: true });
 for (const e of fs.readdirSync(from)) copy(e);
+// Keep the opt-in file, leave take-specific voice direction with its story.
+if (fs.existsSync(path.join(to,"docs/delivery.json"))) fs.writeFileSync(path.join(to,"docs/delivery.json"),"{}
+");
 if (inRepo) {
   const tpl = path.relative(to, from).split(path.sep).join("/");
   fs.writeFileSync(path.join(to, "AGENTS.md"), `# AGENTS.md: "${title}" (made from examples/template)

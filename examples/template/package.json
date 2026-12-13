@@ -13,6 +13,7 @@
     "docs": "blockrig docs",
     "setup-voice": "blockrig setup-voice",
     "voice": "blockrig docs && blockrig voice",
+    "direct": "blockrig direct",
     "beats": "blockrig docs && blockrig beats",
     "assets": "blockrig assets",
     "roblox": "blockrig roblox",

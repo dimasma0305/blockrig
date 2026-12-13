@@ -108,10 +108,11 @@ size: 1080x1920
 ### s08 · plaza
 > Nothing worked!
 
+- say: NOTHING worked?!
 - captions: *NOTHING* WORKED.
 - action: dome flickers and holds; drones drop; the pros slump
 - sfx: error@0.48s x0.45
-- emotion: panic
+- emotion: shocked
 - camera: finish the pan on the lead professional and push into the reaction as the team slumps
 - faces: pros=sad
 - weather: storm; lightning 0.05
@@ -160,7 +161,7 @@ size: 1080x1920
 ### s12 · plaza
 > The flag was in a comment!
 
-- say: The flag was in a COMMENT?!
+- say: The FLAG was in a comment?!
 - captions: THE *FLAG* | WAS IN A *COMMENT*.
 - action: the dome shatters into hexes, the Vault opens, glyph confetti bursts, the crowd's jaws drop
 - sfx: glass@0.08s x0.28, boom@0.39s x0.2
@@ -178,14 +179,14 @@ size: 1080x1920
 - say: Now I'm rank ONE!
 - captions: *NOW* I'M | RANK *ONE*.
 - action: the sky scoreboard flips; the hero's tag pops up as #1; wind up, jump and land on bent knees
-- sfx: pop@0.42s x0.7, ding@0.8s x0.8
+- sfx: pop@0.29s x0.7, ding@0.41s x0.8
 - emotion: excited
 - camera: low angle on the hero, scoreboard behind
 - faces: hero=grin
 - weather: clear
 - time: day
 - mood: triumph
-- aura: 0.8
+- aura: 0.41
 - min: 1.5
 
 ### s14 · street

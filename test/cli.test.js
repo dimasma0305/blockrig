@@ -14,7 +14,7 @@ const run = (args, cwd = root) => spawnSync(process.execPath, [cli, ...args], { 
 
 test("blockrig: help lists every pipeline command; an unknown command fails", async () => {
   const help = run(["help"]); assert.equal(help.status, 0);
-  for (const c of ["docs", "voice", "beats", "check", "stills", "collide", "render", "make", "preview", "assets", "roblox", "pack", "new"]) assert.ok(help.stdout.includes("  " + c + " "), c);
+  for (const c of ["docs", "voice", "direct", "beats", "check", "stills", "collide", "render", "make", "preview", "assets", "roblox", "pack", "new"]) assert.ok(help.stdout.includes("  " + c + " "), c);
   const bad = run(["nope"]); assert.equal(bad.status, 1); assert.match(bad.stderr, /unknown command "nope"/);
   assert.ok(JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8")).bin.blockrig === "src/cli/index.js", "package.json bin");
 });
@@ -32,4 +32,37 @@ test("blockrig: every command file exists; the video's packages load from the pr
     assert.equal((await fromProject("fake-pkg")).hello, "from the project");
     await assert.rejects(() => fromProject("not-installed-anywhere-xyz"), /not installed in this video project/);
   } finally { process.chdir(was); fs.rmSync(tmp, { recursive: true, force: true }); }
+});
+
+test("blockrig direct: replay from dry audio, skip stale markers and restore the source", async t=>{
+  if(spawnSync("ffmpeg",["-version"]).status!==0) return t.skip("ffmpeg unavailable");
+  const {encodeWav}=await import("blockrig/voice");
+  const tmp=fs.mkdtempSync(path.join(os.tmpdir(),"blockrig-direction-"));
+  t.after(()=>fs.rmSync(tmp,{recursive:true,force:true}));
+  const file=f=>path.join(tmp,f), dry=file("assets/audio/s01.wav"), output=file("assets/audio/directed/s01.wav");
+  fs.mkdirSync(file("assets/audio"),{recursive:true});
+  fs.mkdirSync(file("docs"));
+  const original=Buffer.from(encodeWav(new Float32Array(48000).fill(.25),48000));
+  fs.writeFileSync(dry,original);
+  const data={clips:{s01:{duration:1,words:[{word:"go",start:.1,end:.8}]}}};
+  const timing=file("assets/audio/timings.json");
+  fs.writeFileSync(timing,JSON.stringify(data));
+  function apply(plan){
+    fs.writeFileSync(file("docs/delivery.json"),JSON.stringify(plan));
+    const result=run(["direct"],tmp);
+    assert.equal(result.status,0,result.stderr);
+    return JSON.parse(fs.readFileSync(timing));
+  }
+  const stale={s01:{sha256:"old",starts:[.2],emphasis:{go:2}}};
+  assert.equal(apply(stale).clips.s01.words[0].start,.1);
+  const report=JSON.parse(fs.readFileSync(file("out/delivery.json")));
+  assert.equal(report.s01.matched,false);
+  stale.s01.sha256=report.s01.sha256;
+  const first=apply(stale), audio=fs.readFileSync(output);
+  assert.equal(first.clips.s01.words[0].start,.2);
+  assert.notDeepEqual(audio,original);
+  assert.deepEqual(apply(stale),first);
+  assert.deepEqual(fs.readFileSync(output),audio);
+  assert.deepEqual(apply({}),data);
+  assert.deepEqual(fs.readFileSync(dry),original);
 });

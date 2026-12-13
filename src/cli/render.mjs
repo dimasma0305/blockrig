@@ -207,7 +207,12 @@ if (!fs.existsSync(audio) || fresh) {
       mix[i] *= k; mix[i + 1] *= k;
     }
   }
-  for (const s of shots) { const f = path.resolve("assets", `audio/${s.id}.wav`); if (timings.clips?.[s.id] && fs.existsSync(f)) add(f, s.start / fps, (s.end - s.start) / fps + 0.5, 1); }
+  for(const s of T.SHOTS){
+    if(!s.audio) continue;
+    const f=path.resolve("assets",s.audio);
+    if(timings.clips[s.id].directed && !fs.existsSync(f)) throw new Error(s.id+": missing directed take, run blockrig direct");
+    if(fs.existsSync(f)) add(f,s.start,s.dur+.5,1);
+  }
   const raw = path.join(CACHE, "soundtrack.f32"); fs.writeFileSync(raw, Buffer.from(mix.buffer));
   ffmpeg(["-y", "-v", "error", "-f", "f32le", "-ar", String(RATE), "-ac", "2", "-i", raw, "-c:a", "aac", "-b:a", "192k", audio]);
   fs.rmSync(raw);

@@ -29,7 +29,7 @@ export type StoryFile = {
   title: string; slug: string; fps: number; width: number; height: number;
   voice?: { gapSeconds?: number; duckDb?: number; [k: string]: unknown }; music?: { theme: string; fromShot: string }[]; shots: StoryShot[]; cast?: CastRow[];
 };
-export type Timings = { clips: Record<string, { duration: number; words: Word[] }>; music: { file: string | null; from: number; to: number; theme: string; loop?: boolean; gain?: number }[]; total: number };
+export type Timings = { clips: Record<string, { duration: number; words: Word[]; directed?: boolean; sourceWords?: Word[] }>; music: { file: string | null; from: number; to: number; theme: string; loop?: boolean; gain?: number }[]; total: number };
 export type Shot = StoryShot & {
   /** Measured seconds of narration, excluding the hold after a line. */
   audioDuration?: number;

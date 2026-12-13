@@ -27,6 +27,8 @@ for (const s of story.shots) {
     if (m.pitch > 0) clips.push({ id: s.id, pitch: m.pitch, mood: moodOf(s), speaker: s.speaker, yin: m.yin ?? 1 });
   }
   if (c) problems.push(...wordTimeProblems(s.id, c));
+  if (c?.directed && !fs.existsSync("assets/audio/directed/"+s.id+".wav"))
+    problems.push(s.id+": missing directed take, run blockrig direct");
 }
 // pitches measured before BlockRig's YIN fix read ~7% low: compare like with like
 const fixed = clips.filter((c) => c.yin >= 2), old = clips.filter((c) => c.yin < 2);

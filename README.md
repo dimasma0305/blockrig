@@ -118,6 +118,7 @@ ESM with TypeScript types. `three` is the only required peer dependency; the Rem
 |---|---|---|
 | text | `spellNumbers`, `normalizeWords`, `matchScore` | Did the take say the line ("$5,000" = "five thousand dollars", homophones)? |
 | takes | `moodOf`, `emotionSettings`, `voiceOf`, `judgeTake`, `alignWords` | One voice per speaker in every mood (no pitch shifting); takes judged on words, then pitch, then length. |
+| delivery | `directSpeech`, `whisperWords` | BlockRig extra. `directSpeech(pcm, 48000, words, {emphasis: {last: -2}})` adjusts word levels and can move a pause without changing clip length. The JS voice pipeline uses the timestamped Whisper model. In the template, edit `docs/delivery.json` and run `npm run direct` on existing takes. |
 | beats | `detectBeats` | BlockRig extra. `detectBeats(monoPCM, 24000)` estimates constant tempo, grid and attacks in seconds or returns null. In a video run `npm run beats -- s01` to analyse the music under one shot, or omit the shot for whole cues. |
 | audio, mix | `medianPitch`, `trimToSpeech`, `addPauses`, `encodeWav`, `speechGain` | Pitch, trimming, pauses and background ducking. Set `- duckDb: 4` under Voice in `docs/audio.md` to lower music, effects and ambience by 4 dB during narration (BlockRig extra). |
 | checks | `pace`, `pitchReport`, `wordTimeProblems`, `musicSections` | Pace (~160 wpm), pitch outliers, caption times, music sections. |

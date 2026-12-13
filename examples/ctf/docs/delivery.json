@@ -1,0 +1,15 @@
+{
+  "s01": {"sha256": "971d49dcce314329b6683bacd4ccdf7b979ef0306b3d8ba0e179bbf1a05ebe9f", "starts": [0.02, 0.11, 0.305, 0.7, 1.2, 1.46], "emphasis": {"everybody": 1.2, "CTF": 0.8}},
+  "s02": {"sha256": "3fe48e4e08d12e4bf9326e174811269503522f99b87174e996eee739e180a7c7", "starts": [0.018, 0.16, 0.28, 0.565, 0.838, 1, 1.18, 1.33, 1.45], "emphasis": {"bakery": 0.55, "flag": 1.3, "receipts": 1}},
+  "s03": {"sha256": "55367b536283397fc4ac5c3f853dfc5992f6f46555c44bf31aa08374edcf57c4", "starts": [0.02, 0.18, 0.42, 0.744, 1.164, 1.46], "emphasis": {"SQL": 1.1, "before": -0.6, "multiplication": 0.65}},
+  "s04": {"sha256": "f4d9ce5a871fce098a73e5ad710ee5e049a865b0a4fe2ad8cc9fe7725c70880e", "starts": [0.012, 0.145, 0.526, 1.166], "emphasis": {"And": -0.4, "me": 0.5, "rank": -0.8, "last": -2.35}},
+  "s05": {"sha256": "58a2122f9eabf2b77d785ac64b2d6f359c47107778c901e25b0d4dadd858501e", "starts": [0.01, 0.198, 0.36, 0.475, 0.748, 1.363, 1.61, 2.12, 2.45, 2.74, 2.924], "emphasis": {"tonight": -0.6, "final": 0.65, "one": 1.3, "vault": 1.25}, "moves": [{"from": 2.396, "to": 2.034, "duration": 0.056}]},
+  "s06": {"sha256": "22732976eef10e2db5ff53387a46cba11cd1c966c2539c4adf92f615b25efeec", "starts": [0.01, 0.122, 0.365, 0.67], "emphasis": {"pros": 0.8, "everything": 1.35}},
+  "s07": {"sha256": "1bdc8f85ae83442479249e3a530c7da5845cda7a2b3a3c04a6252b2aaffbe9e5", "starts": [0.007, 0.945, 1.21, 1.765, 1.876, 2.495], "emphasis": {"zero-days": -1.3, "tables": -0.65, "an": -1.8, "actual": 0.6, "botnet": 1.35}, "moves": [{"from": 2.1, "to": 1.713, "duration": 0.25}]},
+  "s08": {"sha256": "784e3c71d3c463c4098c9b8f73b2131bbc3c3ddd80941d12ddd281e1224b5cc2", "starts": [0.002, 0.418], "emphasis": {"nothing": 0.4, "worked": -0.65}},
+  "s09": {"sha256": "ad2ff4c9589545d373126520b0db9d214d2e0e0fe2ea97ae11ffb3b3ef5a03c3", "starts": [0.018, 0.51, 0.58, 0.757, 0.902, 1.12, 1.236, 1.5], "emphasis": {"So": -1, "one": 0.95, "nobody": 1.25}},
+  "s10": {"sha256": "d30b3b33b589d45b1c34b5d95166c991a09b92c2d30a44f89df15f0056995d75", "starts": [0.02, 0.158, 0.884, 1.285, 1.49], "emphasis": {"I": -1, "viewed": -1, "the": -1.2, "page": 0.3, "source": 1.55}, "moves": [{"from": 1.1, "to": 0.788, "duration": 0.215}]},
+  "s12": {"sha256": "24ac7e0b095cdc751bbb4e7c0133221b6e2506326868ba05a2a006ebeb1fde06", "starts": [0.022, 0.124, 0.411, 0.54, 0.616, 0.715], "emphasis": {"the": -0.55, "flag": 0.7, "comment": 1.15}},
+  "s13": {"sha256": "512d1ef62493935a6de29fe564fcf3726afbe783107280967fd7cc36ca5640ce", "starts": [0.005, 0.16, 0.29, 0.41], "emphasis": {"now": -0.65, "rank": 0.3, "one": 1.8}},
+  "s14": {"sha256": "f98a08ec6dff08f1715ee1ab71c59d438d2bc143c4b3e3779c23fd5bee5162bc", "starts": [0.012, 0.09, 0.406, 0.59, 0.71, 1.335, 1.559, 1.67, 1.97], "emphasis": {"And": -0.8, "everybody": 0.6, "source": 1.2, "first": 1.4}}
+}

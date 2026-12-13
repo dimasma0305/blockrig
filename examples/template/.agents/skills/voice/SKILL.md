@@ -13,7 +13,7 @@ Takes are kept while a line's text, voice sample, mood settings and pauses are u
 
 The scripts only run the models (Chatterbox, Kokoro, Whisper, ffmpeg). Every decision is BlockRig's
 (`blockrig/voice`, tested there): the mood of a line (`moodOf`, `EMOTIONS`), which voice speaks it (`voiceOf`),
-whether a take is good (`judgeTake`: words, then pitch, then length), the caption word times (`alignWords`), pauses
+whether a take is good (`judgeTake`: words, then pitch, then length), the caption word times (`whisperWords` for the JS decoder, `alignWords` for normal word starts), pauses
 at punctuation (`addPauses`), trimming (`trimToSpeech`), pace and pitch checks (`pace`, `pitchReport`) and music
 sections. The docs are compiled and checked by `compileStory` (`blockrig/video`). When a voice problem shows up, fix
 it there with a test, not only in these scripts. Takes record `yin: 2` (BlockRig's YIN; the old tracker read ~7%
@@ -106,6 +106,10 @@ dislike the voice, make numbered samples of the same line (vary voice, pitch, ex
 pick. To compare with a reference video, put its script in out/ref (git-ignored) and render it with each option at
 the reference's length.
 
+## Directing recorded lines
+
+Use `npm run direct` after changing `docs/delivery.json`. The JS voice pipeline also runs it when the file exists. Each shot accepts an `emphasis` object keyed by spoken word in dB. The report in `out/delivery.json` gives the SHA-256 digest of each selected source clip. Include that digest as `sha256` for take-specific `starts` (one per spoken word in seconds) or `moves` (a list of pause edits). An edit such as `{"from":2.1,"to":1.713,"duration":0.25}` moves 250 ms of digitally silent samples from the gap at 2.1 s to an existing breath near 1.713 s. Starts refer to the source. Edits run in order and move the words with them. Review by ear. The effect writes separate WAVs, preserves shot lengths and skips old markers when a take changes. Clear the shot entry and run again to restore its source.
+
 ## Music
 
 Synthesized in `blockrig/src/cli/music.mjs` (no downloads, nothing to credit). Set sections in docs/audio.md (`- s04: suspense`);
@@ -162,7 +166,7 @@ their speed made our hook too fast, so being understood comes first (clarity bar
 A comma is a short breath, "..." or a full stop inside a line a beat. Fast and flat takes often run straight
 through them, so after choosing a take the voice script makes every comma at least `commaPause` (0.22 s) and every
 inner "..."/"."/"!"/"?" at least `stopPause` (0.4 s) of real silence (measured from loudness, not Whisper's word
-gaps), cut at the quietest point between the words, and re-times the words for captions. The voice log shows
+gaps), cut inside a sustained quiet span between the words, and re-times the words for captions. The voice log shows
 "+N pause". Write the pause you want into the line: "In this town, it rains..." gets its breath; "In this town it
 rains" does not. Tune both in docs/audio.md (`commaPause`, `stopPause`).
 

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **CTF split “actual” and the hero reacted late to “last”.** `whisperWords` reads the JS model's trailing word boundaries. `addPauses` uses sustained breaths and `trimToSpeech` bounds word cues. `directSpeech` and `blockrig direct` produce separate takes with word emphasis, corrected onsets and relocated silence. The timeline and renderer use the same copies. Cached JS takes retain their fades and timestamps.
+
 - **Vault shield timing.** CTF beams changed direction independently of their ripples and the last volley had no contacts. `strikeTrack` ties each arrival to its beam, local light and `shockAt` wave. `particleBurst` adds world-sized GPU trails, `forkedBolt` lights the strike point and `shardFall` leaves fragments on the floor.
 
 - **CTF beat accents.** `poseEcho` samples actual earlier rigid poses without retaining previous frames. `post.impact()` adds an optional pass for tapered peripheral streaks, colour separation, contrast, an expanding ripple or heat distortion.

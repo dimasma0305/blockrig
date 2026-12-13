@@ -16,6 +16,12 @@ Keep the same young narrator throughout. Let the joke at school land dryly, then
 - stopPause: 0.34
 - panic: exaggeration 1.12, cfg 0.38, gain 1.5
 
+## Delivery
+
+Keep the narrator's timbre. Let the voice fall away after “And me?” and hold the silence before “last”. Build through the three attacks. Give “actual” one uninterrupted breath. Put the hesitation after “viewed” so that “the page source” reads as one thought. Let “comment” and then “one” carry the payoff. Match the reaction cues to the spoken words.
+
+Run `npm run direct` to apply `docs/delivery.json` to the local recordings. Starts and silence edits in seconds are specific to the measured takes. Recheck them on replacement audio. Emphasis is in dB. Keep the approved victory recording and every shot length.
+
 ## Music
 
 Use `npm run beats -- s15` to separate the initial impact from the repeating bass pattern. See `out/beats.json` for the local grid in seconds. Add the section start for video time. A null attack marks a predicted beat without a nearby hit. Keep the track and check by ear when a section has no clear pulse.

@@ -32,6 +32,10 @@ Engines (`npm run setup-voice` installs the offline ones):
 
 Each shot's `emotion:` in story.md picks how the narrator says it (see the voice skill's table); a line ending in "!" without one is `panic`.
 
+## Delivery
+
+Keep the opening dry and matter-of-fact. Bring out “rains” in the setup, let “truth” trail off and stress “she” just before the punchline. `npm run direct` reads `docs/delivery.json` and processes the existing voice clips. Adjust each shot's `emphasis` by word in dB and listen in context. An empty object restores the original takes. Optional `starts` mark each word in seconds on a specific source take. Pair them with its `sha256` from the delivery report so new takes use their own timing.
+
 ## Music
 
 Use `npm run beats` to measure the pulse of the music before timing accents. See `out/beats.json` for the local grid in seconds. Add the section start for video time. A null attack marks a predicted beat without a nearby hit. Keep the track and check by ear when a section has no clear pulse.

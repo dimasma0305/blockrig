@@ -46,6 +46,9 @@ export function wordTimeProblems(id, clip) {
   const out = [], ws = clip?.words ?? [];
   let last = -1;
   for (const w of ws) { if (w.start < last - 1e-3) { out.push(`${id}: word times go backwards at "${w.word}"`); break; } last = w.start; }
+  const invalid=ws.find(w=>!Number.isFinite(w.start) || w.start<0 ||
+    (w.end!=null && (!Number.isFinite(w.end) || w.end<w.start || (clip.directed && w.end>clip.duration+.001))));
+  if(invalid) out.push(`${id}: invalid word boundaries at "${invalid.word}"`);
   if (ws.length && ws.at(-1).start > clip.duration + 0.05) out.push(`${id}: a caption word starts after the clip ends`);
   return out;
 }

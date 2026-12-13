@@ -1,3 +1,4 @@
+import { breaths, gapAt } from "./delivery.js";
 // Audio maths on mono Float32 PCM (-1..1), no dependencies: pitch, where the speech is, and real pauses at
 // punctuation. Fixes from the logs:
 //   - "sad sounds like another voice": every take's median pitch is measured (YIN) and kept near the narrator's
@@ -58,7 +59,9 @@ export function trimToSpeech(x, sr, words = [], o = {}) {
   const fi = Math.min(y.length >> 1, Math.round(fadeIn * sr)), fo = Math.min(y.length >> 1, Math.round(fadeOut * sr));
   for (let k = 0; k < fi; k++) y[k] *= Math.sin((k / fi) * Math.PI / 2) ** 2;
   for (let k = 0; k < fo; k++) y[y.length - 1 - k] *= Math.sin((k / fo) * Math.PI / 2) ** 2;
-  return { x: y, from, to, duration: +(y.length / sr).toFixed(3), words: words.map((w) => ({ ...w, start: Math.max(0, +(w.start - from).toFixed(3)), end: Math.max(0, +(w.end - from).toFixed(3)) })) };
+  const duration=+(y.length/sr).toFixed(3);
+  const bound=t=>Math.min(duration,Math.max(0,+(t-from).toFixed(3)));
+  return { x: y, from, to, duration, words: words.map(w=>({...w,start:bound(w.start),end:bound(w.end)})) };
 }
 
 /** The pause a word asks for after it: a stop, "!" "?" or "..." -> stopPause; a comma, colon, semicolon or dash -> commaPause. */
@@ -70,24 +73,25 @@ export function pauseAfter(word, { commaPause = 0.22, stopPause = 0.4 } = {}) {
 
 /**
  * Punctuation is timing: after every comma at least `commaPause` and after every inner stop at least `stopPause` of
- * real silence (measured from loudness, not word gaps), cut in at the quietest point between the two words. Word
+ * real silence (measured from loudness, not word gaps), cut into a sustained breath between words. Word
  * edges from speech recognition can be off by a tenth of a second, so it searches a little wider, and it only ever
  * cuts into real silence: if the words run together it adds nothing (a cut inside a word is an audible glitch).
  * 6 ms fades either side of every insert. Returns `{ x, words, added }` (the word times after a cut move with it).
  */
 export function addPauses(x, sr, words, o = {}) {
-  const hop = Math.round(0.01 * sr), quiet = 0.03 * peakOf(x), cuts = [];
-  words.forEach((w, i) => {
-    if (i + 1 >= words.length) return;
-    const need = pauseAfter(w.word, o); if (!need) return;
-    const a = Math.max(0, Math.round((w.end - 0.15) * sr)), b = Math.min(x.length, Math.round((words[i + 1].start + 0.25) * sr));
-    let best = Infinity, at = Math.round(((w.end + words[i + 1].start) / 2) * sr);
-    for (let s = a; s < Math.max(a + 1, b - hop); s += hop) { const e = rmsAt(x, s, hop); if (e < best) { best = e; at = s + (hop >> 1); } }
-    if (best >= quiet) return;
-    let l = at, r = at; while (l - hop > 0 && rmsAt(x, l - hop, hop) < quiet) l -= hop; while (r + hop < x.length && rmsAt(x, r, hop) < quiet) r += hop;
-    const have = (r - l) / sr; if (have < need) cuts.push({ at, add: need - have });
-  });
-  if (!cuts.length) return { x, words, added: 0 };
+  const gaps=breaths(x,sr), cuts=[], adjusted=words.map(w=>({...w}));
+  for(let i=0;i+1<words.length;i++){
+    const w=words[i], next=words[i+1], need=pauseAfter(w.word,o);
+    if(!need) continue;
+    const gap=gapAt(gaps,(w.end+next.start)/2,.18);
+    if(!gap || gap.from<=adjusted[i].start || gap.to>=next.end || gap.to-gap.from>=need) continue;
+    const at=Math.round((gap.from+gap.to)*.5*sr);
+    if(cuts.length && at<=cuts.at(-1).at) continue;
+    adjusted[i].end=gap.from;
+    adjusted[i+1].start=gap.to;
+    cuts.push({at,add:Math.round((need-(gap.to-gap.from))*sr)/sr});
+  }
+  if(!cuts.length) return {x,words,added:0};
   const total = cuts.reduce((t, c) => t + Math.round(c.add * sr), 0), y = new Float32Array(x.length + total);
   const fade = Math.round(0.006 * sr), xf = Float32Array.from(x);
   for (const c of cuts) for (let k = 0; k < fade; k++) { const g = k / fade; if (c.at - 1 - k >= 0) xf[c.at - 1 - k] *= g; if (c.at + k < xf.length) xf[c.at + k] *= g; }
@@ -95,7 +99,7 @@ export function addPauses(x, sr, words, o = {}) {
   for (const c of cuts) { y.set(xf.subarray(src, c.at), dst); dst += c.at - src + Math.round(c.add * sr); src = c.at; }
   y.set(xf.subarray(src), dst);
   const shift = (t) => t + cuts.filter((c) => c.at / sr <= t).reduce((s, c) => s + c.add, 0);
-  return { x: y, words: words.map((w) => ({ ...w, start: +shift(w.start).toFixed(3), end: +shift(w.end).toFixed(3) })), added: cuts.length };
+  return { x: y, words: adjusted.map((w) => ({ ...w, start: +shift(w.start).toFixed(3), end: +shift(w.end).toFixed(3) })), added: cuts.length };
 }
 
 /** 16-bit PCM WAV bytes (mono) for Float32 samples. */

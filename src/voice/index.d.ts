@@ -17,6 +17,12 @@ export function trimToSpeech(x: Float32Array, sr: number, words?: Word[], o?: { 
 export type PauseOpts = { commaPause?: number; stopPause?: number };
 export function pauseAfter(word: string, o?: PauseOpts): number;
 export function addPauses(x: Float32Array, sr: number, words: Word[], o?: PauseOpts): { x: Float32Array; words: Word[]; added: number };
+/** BlockRig extra. Adjust pauses and emphasis on a copy of a mono take. */
+export function directSpeech(samples: Float32Array, sr: number, source: Word[], opts?: {
+  starts?: readonly number[]; moves?: readonly {from: number; to: number; duration: number}[]; emphasis?: Record<string,number>;
+}): {x: Float32Array; words: Word[]; gain: number};
+/** BlockRig extra. End-aligned timestamps of whisper-small.en_timestamped in the JS pipeline. */
+export function whisperWords(text: string, chunks: { text: string; timestamp: [number | null,number | null] }[], x: Float32Array, sr: number): Word[];
 export function encodeWav(x: Float32Array, sr: number): Uint8Array;
 
 // ---- takes
@@ -41,7 +47,7 @@ export function estimateWords(text: string, phrases: { start: number; end: numbe
 export function speechGain(shots: readonly { start: number; audioDuration?: number }[], duckDb?: number): (seconds: number) => number;
 export function pace(shots: { narration?: string; minSeconds?: number }[], total: number, o?: { target?: number; fast?: number; slow?: number }): { words: number; seconds: number; silent: number; wpm: number; problem?: string };
 export function pitchReport(clips: { id: string; pitch: number; mood?: string; speaker?: string }[], voices?: Record<string, unknown>): { medians: Record<string, number>; outliers: { id: string; voice: string; pitch: number; median: number; off: number }[]; problems: string[]; notes: string[] };
-export function wordTimeProblems(id: string, clip: { duration: number; words?: Word[] } | undefined): string[];
+export function wordTimeProblems(id: string, clip: { duration: number; words?: Word[]; directed?: boolean } | undefined): string[];
 /** The music under a video whose docs list none ("quirky-arp-dream"). */
 export const DEFAULT_MUSIC: string;
 export function musicSections(story: { fps?: number; voice?: { gapSeconds?: number }; shots: { id: string; minSeconds?: number }[]; music?: { theme: string; fromShot: string }[] }, durations: Record<string, number>): { total: number; sections: { theme: string; index: number; silent: boolean; from: number; to: number }[] };

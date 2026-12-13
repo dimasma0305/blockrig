@@ -21,7 +21,7 @@ import crypto from "node:crypto";
 const { pipeline, env } = await fromProject("@huggingface/transformers");
 const { KokoroTTS } = await fromProject("kokoro-js");
 import { loadChatterbox, SR } from "./chatterbox.mjs";
-import { emotionSettings, moodOf, voiceOf as voiceFor, judgeTake, maxTakeSeconds, medianPitch, alignWords, addPauses, encodeWav, pitchReport } from "blockrig/voice";
+import { emotionSettings, moodOf, voiceOf as voiceFor, judgeTake, maxTakeSeconds, medianPitch, whisperWords, addPauses, encodeWav, pitchReport } from "blockrig/voice";
 import { fromProject } from "../project.mjs";
 
 env.cacheDir = path.join(os.homedir(), ".cache", "transformers-js");
@@ -96,7 +96,7 @@ async function voiceLine(L, refPitch, round = 0) {
     if (j.ok) break;
   }
   // breaths at commas and stops, in the shipped 48 kHz file
-  const shipped = readPcm(L.out, 48000), b = addPauses(shipped, 48000, alignWords(L.text, best.heard.chunks ?? [], best.dur), PAUSES);
+  const shipped = readPcm(L.out, 48000), b = addPauses(shipped, 48000, whisperWords(L.text, best.heard.chunks ?? [], shipped, 48000), PAUSES);
   if (b.added) writeWav(L.out, b.x, 48000);
   const duration = b.x.length / 48000;
   fs.writeFileSync(L.out + ".json", JSON.stringify({ duration: +duration.toFixed(3), engine: "chatterbox-js", voice: voiceOf(L), emotion: mood, match: +best.match.toFixed(3), pitch: +best.hz.toFixed(1), yin: 2, key: takeKey(L), words: b.words }));

@@ -1,0 +1,8 @@
+{
+  "s01": {"sha256": "821fb099cc64b43427efe51c0db8bfbf384e196b269453f94a7ee36fc9a075ce", "starts": [0.02, 0.124, 0.322, 0.98, 1.1, 1.4, 1.74, 2.08, 2.48], "emphasis": {"rains": 1, "lies": 0.7}},
+  "s02": {"sha256": "5f40d16cc16761f9fc769aeaa979b07f18075a626710afed67aff47068a2fb21", "starts": [0.02, 0.166, 0.42, 0.745, 0.96, 1.08, 1.28, 1.44], "emphasis": {"cookies": 1.1}},
+  "s03": {"sha256": "ef34670de047200897017dd9b03ffd2830e327e890b1d1793b6d415378225506", "starts": [0.01, 0.155, 0.72, 1.289], "emphasis": {"said": -0.8, "not": 0.9, "me": 1.35}},
+  "s05": {"sha256": "ab17a8fe594862af9c35361da534bec08db833aa9209e38ccb8dedf9b9ca498e", "starts": [0.01, 0.14, 0.287, 0.746], "emphasis": {"whole": 0.65, "knew": 1.1}},
+  "s06": {"sha256": "fddc0712e2b6c2829b75d88488916a871e4a40a36d4bb44cc8daf92e9af9a15e", "starts": [0.02, 0.14, 0.325, 0.45, 0.66], "emphasis": {"truth": -1.65}},
+  "s07": {"sha256": "e4f6619e27f2b8cbddc4c9c3306e838f1897eb525d7ce723171ccfe8a4ca79ca", "starts": [0.02, 0.35, 0.625, 0.928, 1.396, 2.1, 2.36], "emphasis": {"only": 0.6, "she": 1.5}}
+}

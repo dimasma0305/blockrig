@@ -152,7 +152,8 @@ Listening notes from the baseline (integrated loudness -16.9 LUFS, true peak -3.
 - [x] Time footsteps, bass lighting, speed changes, tracking, selective motion and wind.
 - [x] Impact frames, afterimages, speed lines and chromatic accents.
 - [x] Preserve the slow walk and smirk. Shape the drop with an anticipatory head dip, crowd attention and a sustained final pose.
-- [ ] Emotional delivery, pauses and emphasis. Location ambience, surface steps, spatial sound, reverb, impacts, transitions, ducking and silence.
+- [x] Emotional delivery, pauses and emphasis.
+- [ ] Location ambience, surface steps, spatial sound, reverb, impacts, transitions, ducking and silence.
 - [ ] Hook, foreshadowing, professional rivals' failed attempts, reactions, comedic timing, shot variety, transitions, readable captions and reveal.
 
 ### Music timing
@@ -194,6 +195,16 @@ Both runs of all 372 tests passed without snapshot changes. Twelve focused tests
 The cinematic HQ pass drew 1,106 frames across s05–s13 in 154.5 seconds on the RTX 4060 Laptop. Frame QA passed over the 2,290-frame export. Compared packet hashes with the echo cut. All video before and after the plaza is unchanged and the audio matches the rain baseline. See `out/ctf-strike.mp4`, `out/ctf-strike-comparison.mp4`, `out/ctf-strike-qa.json` and `out/strike-review.jpg` under CTF. Reviewed the 460-frame comparison extract `out/strike-highlights.mp4` including its audio. Re-encoding that extract leaves the full exports untouched.
 
 The attack narration still has a 251 ms inserted silence splitting “actual”. An isolated listening comparison in `out/pause-experiment.wav` moves this break between sentences while keeping the duration. Check the caption and voice alignment in the next pass.
+
+### Performance and word timing
+
+The JS recognizer's word timestamps trailed the sounds. In the earlier CTF cut, a stop inserted inside “actual” broke a word in two. The new `whisperWords` aligns the specific timestamped model's output, and `addPauses` looks for sustained breath gaps. The fallback for uncertain segmentation is an estimate. A cached JS take skips repeated trimming and fading. `directSpeech` shapes words with short fades and can move inserted digital silence to another breath. It leaves the source file and sample count intact. Fixed edits use the source digest. Listen again and mark new starts after changing the take.
+
+Reviewed the 13 CTF and six template lines by ear and checked the waveform and a second offline transcription. Before direction, eight CTF and four template final word ends extended beyond the recordings. All 19 now have ordered, bounded cues. “Last” lands at 1.166 s in s04, down from 1.509 s. The 250 ms pause now follows “tables”. In s10 the hesitation follows “viewed”. In s13 the glow and chime meet “one” at 0.41 s. The old take for “And me?” won its audition. Of five trial readings, the new s08 and s12 performances gave the clearest contrast between defeat and disbelief. They use the same narrator. Both fit the existing shot minimums. Every shot boundary and music section matches the strike cut and the victory WAV hash is unchanged.
+
+Local review material includes `out/delivery-compare.wav` (old then new per line), `out/delivery-verify.json`, the CTF `out/delivery-audition.wav` and the original clips under `out/voice-strike-base`. These assets stay local. The template and CTF passed story checks and TypeScript. Reviewed the template opening and denial and CTF frames 505, 978 and 1601. The staging passes covered 144 and 382 samples. All 378 library tests passed on both runs, with unchanged snapshots. Sixteen voice and delivery tests also passed with Three r128. Regenerated README images and excluded only the unrelated IK noise at 68 dB PSNR.
+
+The full HQ pass rebuilt all 2,290 frames in 208 seconds of rendering at 11 fps. Reviewed 16 frames across all shots and listened through the 38.17 s export. The earlier reaction is visible at 8.42 s. The s13 median luma rises from 61 to 74 as the light starts earlier. Frame and exposure checks passed. The local files under `examples/ctf/out/` are `ctf-delivery.mp4`, `ctf-delivery-comparison.mp4` (strike left, new audio and picture right), `delivery-review.jpg` and `ctf-delivery-qa.json`. The sound effects and location sound still need their own pass.
 
 ## 5. Verification and performance
 
