@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Storm transitions.** The template street disappeared for a frame per render tab on changes to the sky. `createSkyCache` converts loaded panoramas before the main draw. `lightningAt` shares the gradual CTF flash and weaker second pulse with the template to avoid cuts during lightning.
+
 - **Exported sound.** Opt in with `docs/mix-check.json` for loudness, decoded sample peaks, true peak and music sync in `blockrig qa`. A missing audio stream, silence, overload or measured beat drift fails the standalone check. Weak matches need review.
 
 - **CTF split “actual” and the hero reacted late to “last”.** `whisperWords` reads the JS model's trailing word boundaries. `addPauses` uses sustained breaths and `trimToSpeech` bounds word cues. `directSpeech` and `blockrig direct` produce separate takes with word emphasis, corrected onsets and relocated silence. The timeline and renderer use the same copies. Cached JS takes retain their fades and timestamps.

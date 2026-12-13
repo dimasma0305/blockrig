@@ -56,6 +56,7 @@ function Scene({ lib, rapier, rb, post = true, quality }: { lib: AssetLibrary; r
     transmission: { skin: cast.all.flatMap(({ rig }) => [rig.parts.Head, rig.parts.LeftHand, rig.parts.RightHand].filter(Boolean)) },
   }), [gl, scene, lib, cast, budget]);
   const assetIssues = useMemo(() => rapier ? world.audit() : [], [world, rapier]);
+  useEffect(() => () => world.skies.dispose(), [world]);
   const contacts = useMemo(() => contactShadows(cast.all.map(q => q.rig)), [cast]);
   useEffect(() => () => contacts.dispose(), [contacts]);
   const wetFloor = useMemo(() => {

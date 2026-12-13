@@ -3,7 +3,7 @@
 // Haven HDRI skies and PBR textures; Kenney clouds; birds and an animated dog from poly.pizza. Weather, foliage motion,
 // contact shadows and street details come from BlockRig.
 // Each location sits far from the others so two never share a frame.
-import { lightShaft, type CascadeOptions } from "blockrig/video";
+import { createSkyCache, lightShaft, type CascadeOptions } from "blockrig/video";
 import * as THREE from "three";
 import { createLighting, createWeather, applyFog, rng, LOOK, type AssetLibrary, type Weather, type Daylight } from "../kit";
 import { HOUSES } from "./assets";
@@ -240,6 +240,7 @@ export function buildWorld(gl: THREE.WebGLRenderer, scene: THREE.Scene, lib: Lib
   const weather = createWeather({ cover, ground:.02 }); root.add(weather.root); weather.root.userData.noCollide = true;
   const cloudRain = createWeather({ cover, area: 3.2, top: 8, drops: 500, splashes: 120, flakes: 1 }); root.add(cloudRain.root); cloudRain.root.userData.noCollide = true;
   const rainCloud = lib.model("cloud", { scale: 6, shadows: false }); rainCloud.visible = false; rainCloud.userData.noCollide = true; root.add(rainCloud);
+  const skies=createSkyCache(gl);
   const pmrem = new THREE.PMREMGenerator(gl), envs: Record<string, THREE.Texture> = {};
   const env = (name: string) => (envs[name] ??= pmrem.fromEquirectangular(lib.sky(name)).texture);
 
@@ -257,7 +258,7 @@ export function buildWorld(gl: THREE.WebGLRenderer, scene: THREE.Scene, lib: Lib
     });
   }
   return {
-    root, audit, lib, lawn, heroHouse: heroHouse!, houses, bedSpot, bedView, roomBox, plan, roadHalf, sidewalkHalf, dog, sidewalkY: 0.35,
+    root, skies, audit, lib, lawn, heroHouse: heroHouse!, houses, bedSpot, bedView, roomBox, plan, roadHalf, sidewalkHalf, dog, sidewalkY: 0.35,
     update(o: { location: string; weather: Weather; daylight: Daylight; time: number; local: number; traffic?: number; rigs: readonly import("blockrig").Rig[]; camera: THREE.Camera; cloudAt?: THREE.Vector3 | null; ownLight?: boolean }) {
       const inside = o.location === "bedroom";
       focus.copy((LOCATIONS as any)[o.location] ?? LOCATIONS.street);
@@ -275,7 +276,7 @@ export function buildWorld(gl: THREE.WebGLRenderer, scene: THREE.Scene, lib: Lib
       }
       const { flash } = weather.update(w, o.time, o.local, o.camera);
       const skyName = overcast > 0.45 ? "storm" : skyFor(o.daylight);
-      scene.background = lib.sky(skyName); if (!o.ownLight) scene.environment = env(skyName); // ownLight: a LightRig preset lights this shot (kit/lightRig.tsx)
+      scene.background = skies.get(lib.sky(skyName)); if (!o.ownLight) scene.environment = env(skyName); // ownLight: a LightRig preset lights this shot (kit/lightRig.tsx)
       scene.backgroundIntensity = (skyName === "storm" ? 0.55 : 1) * (1 + flash * 2.5); scene.environmentIntensity = LOOK.env * ((skyName === "storm" ? 0.6 : 1) * (inside ? 0.6 : 1));
       lighting.update({ time: o.daylight, overcast, flash,
         bounce: inside ? undefined : {color:"#dfc9aa",strength:.25}, focus: inside ? focus : (o.camera as THREE.PerspectiveCamera).position.clone().setY(0) });

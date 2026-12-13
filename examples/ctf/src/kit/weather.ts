@@ -2,7 +2,7 @@
 // lightning. BlockRig anchors particles to world coordinates. Every frame renders the
 // same no matter the order. Pick a preset per shot in docs/story.md ("weather: storm") or pass numbers.
 import * as THREE from "three";
-import { createPrecipitation, rng } from "blockrig/video";
+import { createPrecipitation, lightningAt, rng } from "blockrig/video";
 
 export type Weather = {
   rain: number;      // 0..1 drops
@@ -42,20 +42,7 @@ export const mixWeather = (a: Weather, b: Weather, t: number): Weather => ({
   wet: a.wet + (b.wet - a.wet) * t, wind: a.wind + (b.wind - a.wind) * t, lightning: t < 0.5 ? a.lightning : b.lightning,
 });
 
-/** Lightning brightness 0..1 at `local` seconds into the shot: a bright double flicker that decays. */
-export function lightningAt(strikes: number[], local: number) {
-  let f = 0;
-  for (const s of strikes) {
-    const d = local - s;
-    // Ease into the bolt and let a smaller echo light the rain. An instant white overlay read as a cut.
-    if (d < -0.12 || d > 0.9) continue;
-    const rise = Math.max(0, 1 + d / 0.12);
-    const bolt = d < 0 ? rise * rise * (3 - 2 * rise) : Math.exp(-d * 8);
-    const echo = Math.exp(-(((d - 0.17) / 0.055) ** 2));
-    f = Math.max(f, 0.55 * bolt + 0.14 * echo);
-  }
-  return f;
-}
+export { lightningAt };
 
 export type WeatherFX = {
   root: THREE.Group;

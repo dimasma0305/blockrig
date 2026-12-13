@@ -164,3 +164,31 @@ export function sunbeam(from, to, { color = "#ffc27a", intensity = 550, angle = 
   });
   return g;
 }
+
+// https://create.roblox.com/docs/reference/engine/classes/Sky
+// https://threejs.org/docs/pages/WebGLCubeRenderTarget.html#method:fromEquirectangularTexture
+/** BlockRig extra. Prepare a six-face sky from a loaded panorama before the
+ * main draw. Converting inside a scene render can leave objects missing for
+ * one frame per tab during a sky change. One cache per renderer. The caller
+ * owns the input textures and calls dispose() when the world is retired. */
+export function createSkyCache(renderer) {
+  const entries=new Map();
+  return {
+    get(source){
+      const height=source.image?.height;
+      if(!Number.isInteger(height) || height<1) throw new Error("Sky needs a loaded panorama");
+      const prior=entries.get(source);
+      if(prior && prior.version===source.version) return prior.target.texture;
+      const target=new THREE.WebGLCubeRenderTarget(height);
+      try{target.fromEquirectangularTexture(renderer,source);}
+      catch(error){target.dispose();throw error;}
+      prior?.target.dispose();
+      entries.set(source,{target,version:source.version});
+      return target.texture;
+    },
+    dispose(){
+      for(const entry of entries.values()) entry.target.dispose();
+      entries.clear();
+    },
+  };
+}

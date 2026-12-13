@@ -1,6 +1,23 @@
 import * as THREE from "three";
 import { clamp01, rng, smooth } from "./motion.js";
 
+// https://create.roblox.com/docs/reference/engine/classes/Lighting
+/** BlockRig extra. Seekable lightning brightness for scene lights and overlays.
+ * Strike times and the sample time are seconds from the same origin. */
+export function lightningAt(strikes, local) {
+  let f = 0;
+  for (const s of strikes) {
+    const d = local - s;
+    // Ease into the bolt and let a smaller echo light the rain. An instant white overlay read as a cut.
+    if (d < -0.12 || d > 0.9) continue;
+    const rise = Math.max(0, 1 + d / 0.12);
+    const bolt = d < 0 ? rise * rise * (3 - 2 * rise) : Math.exp(-d * 8);
+    const echo = Math.exp(-(((d - 0.17) / 0.055) ** 2));
+    f = Math.max(f, 0.55 * bolt + 0.14 * echo);
+  }
+  return f;
+}
+
 // https://create.roblox.com/docs/reference/engine/classes/Beam#Attachment1
 /** BlockRig extra. Each cue specifies arrival time in seconds. Drive the head
  * and tail of a visible path with fractions along Attachment0 -> Attachment1.

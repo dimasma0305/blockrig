@@ -6,7 +6,7 @@ import { vaultEffects } from "./Volley";
 import { domeMaterial, hologramMaterial, glow, tick } from "./vfx";
 import { STREET, LANES, BAKERY, SCHOOL, HERO_STREET, PX, VAULT, TERMINAL, KEYBOARD, BARRIER_Z } from "./layout";
 import { CSM } from "three/examples/jsm/csm/CSM.js";
-import { createCascades, lightShaft, beveledBox, keyBank, windowBlinds, streetTrim, vehiclePass, tileRelief, auditAssets, exposureMultiplier, wetSurface, rainCover, wetGlass, treeCanopy, treeWind, grassPatch, dustMotes, humanScale, Plan, rect, circle, rng } from "blockrig/video";
+import { createSkyCache, createCascades, lightShaft, beveledBox, keyBank, windowBlinds, streetTrim, vehiclePass, tileRelief, auditAssets, exposureMultiplier, wetSurface, rainCover, wetGlass, treeCanopy, treeWind, grassPatch, dustMotes, humanScale, Plan, rect, circle, rng } from "blockrig/video";
 import { applyLook, createLighting, createWeather, LOOK, type Daylight, type Weather, type AssetLibrary } from "../kit";
 import { SHOPS, SKYSCRAPERS } from "./assets";
 
@@ -46,6 +46,7 @@ export function buildWorld(renderer: THREE.WebGLRenderer, scene: THREE.Scene, li
   }
   const root = new THREE.Group(), r = rng(7);
   applyLook(renderer);
+  const skies=createSkyCache(renderer);
   const lighting = createLighting({ sky: false, shadowSize: 32, shadowMap: 2048 });
   root.add(lighting.root);
   let cascades: ReturnType<typeof createCascades> | undefined;
@@ -490,7 +491,8 @@ export function buildWorld(renderer: THREE.WebGLRenderer, scene: THREE.Scene, li
       ? {color:"#88b9ed",strength:.44} : {color:"#ead8bd",strength:.31} });
     cascades ??= createCascades(CSM, scene, env.camera as THREE.PerspectiveCamera, { ...shadows, transmission: { ...shadows.transmission, foliage: trees }, maxFar: 205 });
     cascades.update(lighting.sun, [root, ...env.people]);
-    scene.background = scene.environment = lib.sky(storm ? "storm" : "day");
+    scene.environment = lib.sky(storm ? "storm" : "day");
+    scene.background = skies.get(scene.environment);
     scene.backgroundIntensity = (storm ? 0.18 : 1.13) * (1 + 2 * flash);
     scene.environmentIntensity = LOOK.env * (storm ? 0.7 : 1.7);
     haze.color.set(daylight.horizon);
@@ -543,5 +545,5 @@ export function buildWorld(renderer: THREE.WebGLRenderer, scene: THREE.Scene, li
       paving: { lit: true },
     });
   }
-  return { root, update, screen, receipt, plan, barriers, audit };
+  return { root, skies, update, screen, receipt, plan, barriers, audit };
 }

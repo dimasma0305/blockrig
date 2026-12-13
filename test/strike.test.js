@@ -1,7 +1,7 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import * as T from "three";
-import { strikeTrack, shockAt, particleBurst, shardFall, forkedBolt } from "blockrig/video";
+import { lightningAt, strikeTrack, shockAt, particleBurst, shardFall, forkedBolt } from "blockrig/video";
 
 const V=(...v)=>new T.Vector3(...v);
 test("CTF Beam reaches Attachment1 exactly as the ripple and spark start, including simultaneous hits",()=>{
@@ -92,4 +92,15 @@ test("Template storm Beam branches keep their endpoints and shape across cuts",(
   arc.update(2); assert.ok(!mesh.visible);
   arc.update(.02); assert.equal(mesh.material.opacity,fade);
   arc.dispose();
+});
+
+test("Template: lightning illuminates the rain without a one-frame white cut, even on reverse seeks",()=>{
+  const strikes=[.25,.9], sample=t=>lightningAt(strikes,t);
+  assert.equal(sample(0),0);
+  assert.equal(sample(2),0);
+  assert.ok(sample(.25)>.54 && sample(.25)<.56);
+  assert.ok(sample(.42)>sample(.37));
+  for(let f=120;f>0;f--) assert.ok(Math.abs(sample(f/60)-sample((f-1)/60))<.12);
+  assert.equal(sample(.25),lightningAt([.25],.25));
+  assert.equal(sample(.9),lightningAt([.9],.9));
 });

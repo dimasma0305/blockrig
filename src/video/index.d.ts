@@ -186,6 +186,8 @@ export function renderQuality(level?: RenderQuality): {
   post: {aoQuality: "Performance" | "Medium" | "Ultra"; aoHalfRes: boolean; dofScale: number};
 };
 export const LOOK: { toneMapping: THREE.ToneMapping; exposure: number; shadowMap: THREE.ShadowMapType; env: number; fill: number; avatar: number; sun: number };
+/** BlockRig extra. Convert a loaded panorama to a sky cube before rendering. */
+export function createSkyCache(renderer: THREE.WebGLRenderer): {get(source: THREE.Texture): THREE.CubeTexture; dispose(): void};
 export function applyLook(gl: THREE.WebGLRenderer): void;
 export function avatarAmbient(obj: THREE.Object3D, amount?: number): void;
 export const TIMES: Record<string, Daylight>;
@@ -516,6 +518,8 @@ export function strikeTrack<E extends {time: number}>(events: readonly E[], opts
 export function shockAt(camera: THREE.PerspectiveCamera | THREE.OrthographicCamera, point: THREE.Vector3, age: number,
   opts?: {speed?: number; life?: number; strength?: number}): {time: number; center: [number,number]; radius: number; ring: number; heat: number} | undefined;
 interface TimedEffect<M extends THREE.Mesh> {root: M; update(seconds: number): void; dispose(): void}
+/** BlockRig extra. Smoothed flash strength from strike times and shot time in seconds. */
+export function lightningAt(strikes: readonly number[], local: number): number;
 /** BlockRig extra. Fixed endpoints in parent space, update with strike age. */
 export function forkedBolt(from: THREE.Vector3, to: THREE.Vector3, opts?: {
   segments?: number; branches?: number; seed?: number; width?: number; color?: THREE.ColorRepresentation;
