@@ -11,9 +11,8 @@ import { LOCATIONS, type World } from "../world/World";
 const PI = Math.PI;
 // The opening bed measures 94 BPM. Leave spare contacts after the cut
 // so the walk carries through it at speed even when the voice is retimed.
-const halfBeat = 30/94;
-const contacts = 3 + Math.ceil((SHOTS.find(s => s.id === "s01")?.dur ?? 0) / halfBeat);
-const openingWalk = footfallTrack(Array.from({ length: contacts }, (_,i) => i*halfBeat), { movingStart:true });
+import { openingContacts } from "./cues.js";
+const openingWalk = footfallTrack(openingContacts(SHOTS.find(s => s.id === "s01")?.dur ?? 0), { movingStart:true });
 export function place(p: Person, x: number, z: number, rotY: number, y = 0) { p.rig.object.visible = true; p.rig.object.position.set(x, y, z); p.rig.object.rotation.set(0, rotY, 0); }
 /** Pose a person from clip layers at local time t, set the face, and stand them on the ground (or seat them). */
 export function act(p: Person, layers: Layer[], t: number, face: string | undefined, ground = 0, contacts = FEET, beat: Parameters<typeof actingBeat>[2] = {}) {

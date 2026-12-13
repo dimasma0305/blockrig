@@ -29,7 +29,8 @@ export type StoryFile = {
   title: string; slug: string; fps: number; width: number; height: number;
   voice?: { gapSeconds?: number; duckDb?: number; [k: string]: unknown }; music?: { theme: string; fromShot: string }[]; shots: StoryShot[]; cast?: CastRow[];
 };
-export type Timings = { clips: Record<string, { duration: number; words: Word[]; directed?: boolean; sourceWords?: Word[] }>; music: { file: string | null; from: number; to: number; theme: string; loop?: boolean; gain?: number }[]; total: number };
+export type Foley = {file:string; quiet:{from:number; to:number; fade?:number}[]; key:string};
+export type Timings = { foley?: Foley; clips: Record<string, { duration: number; words: Word[]; directed?: boolean; sourceWords?: Word[] }>; music: { file: string | null; from: number; to: number; theme: string; loop?: boolean; gain?: number }[]; total: number };
 export type Shot = StoryShot & {
   /** Measured seconds of narration, excluding the hold after a line. */
   audioDuration?: number;
@@ -46,6 +47,7 @@ export interface Timeline {
   CAPTIONS: Caption[];
   captionAt(time: number): Caption | null;
   MUSIC: Timings["music"];
+  FOLEY?: Foley;
 }
 export function createTimeline(story: StoryFile, timings?: Timings | null): Timeline;
 export function seedOf(str: string): number;
@@ -541,6 +543,8 @@ export function poseEcho(source: THREE.Object3D, opts?: {spacing?: number; depth
   update(seconds: number, strength: number, pose: (seconds: number) => void): void;
   dispose(): void;
 };
+/** BlockRig extra. Find half-cycle contacts in [0,duration) on a monotone gait clock. */
+export function stepTimes(duration: number, cyclesAt: (seconds: number) => number): number[];
 /** BlockRig extra. Fit a monotone travel curve through alternating plant times in seconds, starting on the left. */
 export function footfallTrack(times: readonly number[], opts?: {movingStart?: boolean}): {
   (seconds: number): number;

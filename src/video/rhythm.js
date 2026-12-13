@@ -78,3 +78,28 @@ export function accentTrack(cues,{attack=.04,release=.26}={}) {
     return peak;
   };
 }
+
+// https://create.roblox.com/docs/reference/engine/classes/KeyframeMarker
+/** BlockRig extra. Invert a continuous nondecreasing gait clock (full
+ * cycles at a time in seconds) at every half-cycle in [0,duration).
+ * A stationary clock is silent. Plateaus use the first contact only. */
+export function stepTimes(duration,cyclesAt){
+  if(!Number.isFinite(duration) || duration<=0) throw new RangeError("Expected a positive duration");
+  const start=cyclesAt(0)*2, end=cyclesAt(duration)*2;
+  if(!Number.isFinite(start) || !Number.isFinite(end) || end<start || !Number.isSafeInteger(Math.ceil(end)) ||
+      !Number.isSafeInteger(Math.ceil(start))) throw new RangeError("Expected increasing finite cycles");
+  if(start===end) return [];
+  const times=[];
+  for(let step=Math.ceil(start);step<=end;step++){
+    let lo=0,hi=duration;
+    if(step===start) hi=0;
+    for(let j=0;j<40 && hi>lo;j++){
+      const mid=(lo+hi)/2, value=cyclesAt(mid)*2;
+      if(!Number.isFinite(value)) throw new RangeError("Invalid gait clock");
+      if(value<step) lo=mid;
+      else hi=mid;
+    }
+    if(hi<duration) times.push(hi);
+  }
+  return times;
+}

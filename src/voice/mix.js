@@ -29,3 +29,36 @@ export function speechGain(shots, duckDb = 0) {
     return low + (1 - low) * u * u * (3 - 2 * u);
   };
 }
+
+// https://create.roblox.com/docs/reference/engine/classes/AudioEmitter#SetDistanceAttenuation
+/** BlockRig extra. Equal-power left/right gain from a screen pan (-1..1)
+ * and listener distance in studs. A soft distance curve for story Foley,
+ * independent of the engine's emitter defaults. */
+export function spatialGain(pan=0,distance=0){
+  if(!Number.isFinite(pan) || Math.abs(pan)>1 || !Number.isFinite(distance) || distance<0)
+    throw new RangeError("Expected a pan in [-1,1] and nonnegative distance");
+  const angle=(pan+1)*Math.PI/4, level=1/Math.hypot(1,distance/8);
+  return [level*Math.cos(angle),level*Math.sin(angle)];
+}
+
+// https://create.roblox.com/docs/reference/engine/classes/AudioFader#Volume
+/** BlockRig extra. Duck music and effects under speech and fade into
+ * deliberate quiet intervals. Input times are absolute video seconds.
+ * The strongest cut wins where the fades overlap. */
+export function backgroundGain(shots,duckDb=0,quiet=[]){
+  const speech=speechGain(shots,duckDb);
+  if(!quiet.length) return speech;
+  const windows=quiet.map(({from,to,fade=.08})=>{
+    if(![from,to,fade].every(Number.isFinite) || from<0 || to<=from || fade<=0)
+      throw new RangeError("Expected a positive fade and increasing quiet interval");
+    return {from,to,fade};
+  });
+  return time=>{
+    let gain=speech(time);
+    for(const w of windows){
+      const x=Math.max(w.from-time,time-w.to,0)/w.fade;
+      if(x<1) gain=Math.min(gain,x*x*(3-2*x));
+    }
+    return gain;
+  };
+}

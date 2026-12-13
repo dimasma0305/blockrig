@@ -153,7 +153,7 @@ Listening notes from the baseline (integrated loudness -16.9 LUFS, true peak -3.
 - [x] Impact frames, afterimages, speed lines and chromatic accents.
 - [x] Preserve the slow walk and smirk. Shape the drop with an anticipatory head dip, crowd attention and a sustained final pose.
 - [x] Emotional delivery, pauses and emphasis.
-- [ ] Location ambience, surface steps, spatial sound, reverb, impacts, transitions, ducking and silence.
+- [x] Location ambience, surface steps, spatial sound, reverb, impacts, transitions, ducking and silence.
 - [ ] Hook, foreshadowing, professional rivals' failed attempts, reactions, comedic timing, shot variety, transitions, readable captions and reveal.
 
 ### Music timing
@@ -204,7 +204,19 @@ Reviewed the 13 CTF and six template lines by ear and checked the waveform and a
 
 Local review material includes `out/delivery-compare.wav` (old then new per line), `out/ctf-voice-cuts.mp4` (four matched CTF excerpts with both mixes), `out/delivery-verify.json`, the CTF `out/delivery-audition.wav` and the original clips under `out/voice-strike-base`. These assets stay local. The template and CTF passed story checks and TypeScript. Reviewed the template opening and denial and CTF frames 505, 978 and 1601. The staging passes covered 144 and 382 samples. All 378 library tests passed on both runs, with unchanged snapshots. Sixteen voice and delivery tests also passed with Three r128. Regenerated README images and excluded only the unrelated IK noise at 68 dB PSNR.
 
-The full HQ pass rebuilt all 2,290 frames in 208 seconds of rendering at 11 fps. Reviewed 16 frames across all shots and listened through the 38.17 s export. The earlier reaction is visible at 8.42 s. The s13 median luma rises from 61 to 74 as the light starts earlier. Frame and exposure checks passed. The local files under `examples/ctf/out/` are `ctf-delivery.mp4`, `ctf-delivery-comparison.mp4` (strike left, new audio and picture right), `delivery-review.jpg` and `ctf-delivery-qa.json`. The sound effects and location sound still need their own pass.
+The full HQ pass rebuilt all 2,290 frames in 208 seconds of rendering at 11 fps. Reviewed 16 frames across all shots and listened through the 38.17 s export. The earlier reaction is visible at 8.42 s. The s13 median luma rises from 61 to 74 as the light starts earlier. Frame and exposure checks passed. The local files under `examples/ctf/out/` are `ctf-delivery.mp4`, `ctf-delivery-comparison.mp4` (strike left, new audio and picture right), `delivery-review.jpg` and `ctf-delivery-qa.json`. The location mix follows below.
+
+### Sound and movement
+
+The earlier export played a burst of generic key noises over the close-up. It had a wind bed in the plaza and no shoe contact. The optional effects plan now shares the route, footfall, impact and key times with the visual tracks. Each project supplies its own plan. `blockrig foley` composes the plan with existing shot cues in a 48 kHz stereo track. Pan and distance in studs are authored relative to the listener. Room, street and plaza tails are synthesized. There is no geometry-based sound occlusion. Studio updates background gain per frame. The offline mixer updates it per sample.
+
+Reviewed the solo effects, softened the shoe resonance and high-frequency rain, then listened through both mixes. In CTF, 81 directed cues include 15 shield contacts, 12 individual presses, four team steps, eight approach steps, a landing and eleven Street Walk plants. With the local R15 bodies, the step errors were below 0.00013 gait cycles. The shield and typing events were within half a sample of the visual cues. Both hands reached 0.022 studs of key travel. The template's 18 cues include 11 contacts on the 94 BPM walk, two thunder strikes and a local shower. The source victory WAV matched the earlier SHA-256 digest. Evening out the effects under speech uses the existing 4 dB duck in CTF. Brief drops in background level before the word "last", the chime and the music cut reduced decoded RMS from -41, -53 and -42 dBFS to below -72 dBFS.
+
+Both story and type checks passed, with 382 CTF and 144 template staging samples. Inspected frames 953, 1305 and 2094 in CTF and 120, 461 and 802 in the template. Both library runs passed 390 tests with no snapshot changes. Six sound tests also passed on Three r128. Regenerated the documentation pictures and discarded only the repeated IK raster noise at 68 dB PSNR. The new-project regression creates a copy, verifies that the previous story's direction is absent, adds and revises a cue and switches back to the original mix.
+
+The full cinematic CTF rebuild took 264 seconds at 8.7 fps and the template draft took 89 seconds at 9.7 fps under other load. Both exports passed frame, exposure and mix checks. CTF measured -16.49 LUFS and -3.06 dBTP, with zero measured offset at all 11 music cues. The template measured -17.17 LUFS and -3.03 dBTP. Compared the encoded audio packets to the two audio-only previews. Both matched exactly. Compared CTF to the sky cut and found identical Street Walk video packets across all 456 frames. Some other re-rendered shots had small image differences. Whole-film PSNR was 49.40 dB, with a 41.71 dB minimum on the vault break. Investigate repeatability separately in the performance pass.
+
+Reviewed each export by ear and on frame sheets. The local `out/` files are `ctf-sound.mp4` and `rain-knows-sound.mp4` in their respective projects. Companion files ending in `-sound-cuts.mp4` alternate matched old and new excerpts. See `-sound-qa.json`, `-sound-check.json`, `-sound-review.jpg` and `foley.json`. CTF also has `foley-sync.json` and `ctf-sound-pauses.json`.
 
 ## 5. Verification and performance
 

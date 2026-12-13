@@ -54,9 +54,6 @@ Themes are synthesized in code (blockrig/src/cli/music.mjs; `npx blockrig music`
 
 Run `npx blockrig qa out/rain-knows.mp4`. The optional `docs/mix-check.json` enables audio review. Use `{}` for levels or add `beats` keyed by shot with cue times in seconds from the cut. Check `audio` in `out/qa.json`. Positive offsets mean late music. Review weak matches by ear. Overrides with `--track` skip cue comparisons during rendering.
 
-## Sound effects (planned)
+## Sound effects
 
-| Shot | Effect |
-|---|---|
-| s04 | thunder crack on each lightning strike, rain loop |
-| s05–s06 | rain loop, fading out in s06 |
+Use `npm run render -- --audio-only` to hear `out/rain-knows-mix.m4a`. This story uses `scripts/foley.mjs` for a passing car and concrete steps in the opening, interior room tone, thunder timed to both flashes and a wide shower that fades on the confession. The last shower stays next to the sister. New projects start with this optional track disabled.

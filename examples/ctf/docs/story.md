@@ -58,7 +58,7 @@ size: 1080x1920
 
 - captions: AND *ME*? | RANK... *LAST*.
 - action: the hero alone on the pavement, the rank tag above them pops up with the number #8,000,000,000; glance up, then slump on the last word
-- sfx: error@1.53s x0.4
+- sfx: error@1.22s x0.4
 - emotion: sad
 - camera: close on the hero, pull up to reveal the tag
 - faces: hero=sad
@@ -97,7 +97,7 @@ size: 1080x1920
 - say: Zero-days. Rainbow tables. An actual botnet!
 - captions: ZERO-DAYS. | *RAINBOW* TABLES. | AN ACTUAL *BOTNET*.
 - action: packet beams and a rainbow beam hit the dome, impacts ripple; a swarm of drones dives in; sparks
-- sfx: zip@0.1s, impact@0.5s x0.65, zip@0.48 x0.7
+- sfx: zip@0s x0.39, zip@0.48 x0.29, swish@3.05s x0.48
 - emotion: excited
 - camera: track across the beams, recoil on the dome hits and whip into the failed attempt
 - faces: pros=furious
@@ -126,7 +126,7 @@ size: 1080x1920
 - say: So, I tried the one thing nobody did.
 - captions: SO I *TRIED* | THE *ONE* THING | *NOBODY* DID.
 - action: the hero picks up speed, turns through the gap in the crowd and settles in front of the terminal
-- sfx: whoosh@0.38 x0.55
+- sfx: whoosh@0.38 x0.23
 - emotion: serious
 - camera: follow the turn from above, slow at the gap and descend behind the hero toward the terminal
 - faces: hero=determined
@@ -140,7 +140,6 @@ size: 1080x1920
 - say: I viewed... the page source.
 - captions: I *VIEWED* | THE PAGE *SOURCE*.
 - action: the hero's hand on the keyboard (IK), the screen fills with HTML
-- sfx: keys@0.1 x0.65
 - emotion: flat
 - camera: side insert on the moving hands at the keyboard
 - weather: rain
@@ -195,7 +194,6 @@ size: 1080x1920
 - say: And everybody in this world... checks the source first.
 - captions: AND *EVERYBODY* | IN THIS *WORLD* | CHECKS THE *SOURCE* | FIRST.
 - action: back on the street, everyone checks the result on their laptops, screens glowing green
-- sfx: keys@0.1 x0.5
 - emotion: smug
 - camera: crane up to the scoreboard, then snap back to the hero and match his face into the first stride
 - qa: cut

@@ -9,6 +9,7 @@
 //   - each segment is encoded as soon as its shot is drawn, while the browser draws the next shots;
 //   - the final MP4 is the cached segments joined without re-encoding, plus the soundtrack (seconds).
 //   blockrig render [--debug] [--no-roblox] [--only s03,s05] [--fresh] [--hq]
+//     --audio-only    mix out/<slug>-mix.m4a without launching a browser
 //     --quality NAME  draft, high, cinematic or ultra in videos that take a quality prop
 //     --hq            lossless intermediate frames, H.264 CRF 16, separate -hq.mp4
 //     --only s03,s05  re-render just these shots, and reuse every other shot's latest segment even if the code
@@ -26,7 +27,7 @@ import crypto from "node:crypto";
 import { execFileSync, spawn } from "node:child_process";
 const { selectComposition, renderFrames, ensureBrowser, openBrowser } = await fromProject("@remotion/renderer");
 import { createTimeline } from "blockrig/video";
-import { speechGain } from "blockrig/voice";
+import { backgroundGain } from "blockrig/voice";
 import { musicEdit } from "./music-edit.mjs";
 import { frameFormat } from "./frame-format.mjs";
 import { getBundle, withStory } from "./bundle.mjs";
@@ -61,7 +62,79 @@ const walk = (d) => (fs.existsSync(d) ? fs.readdirSync(d, { withFileTypes: true 
 const visualAssets = sha(...walk("assets").filter((f) => !/[\\/]audio[\\/].*\.(wav|mp3|json)$|[\\/]roblox[\\/](locations|needs|pack-links|pack-round)/.test(f)).sort().map((f) => { const s = fs.statSync(f); return `${f}|${s.size}|${s.mtimeMs}`; }));
 const audioKey = sha(...walk("assets/audio").sort().map((f) => { const s = fs.statSync(f); return `${f}|${s.size}|${s.mtimeMs}`; }));
 
-let t = Date.now();
+// ---- each shot's frames, from the same timeline the video uses (whole frames per shot)
+const timings = JSON.parse(fs.readFileSync("assets/audio/timings.json", "utf8"));
+const T = createTimeline(story, timings);
+const shots = T.SHOTS.map((s) => ({ id: s.id, start: s.startFrame, end: s.endFrame }));
+const fps = T.FPS, total = T.TOTAL_FRAMES;
+let t;
+// ---- the soundtrack, mixed from the same timeline the video uses (voice clips on their shots at full volume, music
+// sections at 0.13, about 14 dB under the narration, as blockrig/remotion Soundtrack plays them). ffmpeg decodes each clip and encodes the result; the
+// mix itself is a sum in Node, at exact sample offsets. ffmpeg's amix over many delayed inputs hung on some runs (1 in 4
+// on the template, for hours on a 49-input video) and with a fixed-length pad gave a different length on some runs.
+const duckDb = story.voice?.duckDb ?? 0;
+const audio = path.join(CACHE, `audio-${sha(audioKey, edit, shots.map(s => [s.id, s.start, s.end]), total, fps, 5, T.FOLEY ?? null, duckDb, story.shots.map((s) => s.sfx ?? ""), JSON.stringify(story.ambience ?? []), sfxVersion())}.m4a`);
+if (!fs.existsSync(audio) || fresh) {
+  t = Date.now();
+  const RATE = 48000, at = (sec) => Math.round(sec * RATE), mix = new Float32Array(at(total / fps) * 2);
+  const decode = (f) => { const b = ffmpeg(["-v", "error", "-i", f, "-f", "f32le", "-ar", String(RATE), "-ac", "2", "pipe:1"]); return new Float32Array(b.buffer, b.byteOffset, b.length / 4); };
+  const add = (f, from, len, volume) => { const x = decode(f), o = at(from) * 2, n = Math.min(x.length, at(len) * 2, mix.length - o); for (let i = 0; i < n; i++) mix[o + i] += x[i] * volume; };
+  // a looped music section (scored themes): the loop repeated for the section, faded in 0.05 s and out 0.6 s, as Soundtrack plays it
+  const addLoop = (f, from, len, volume) => { const x = decode(f), o = at(from) * 2, n = Math.min(at(len) * 2, mix.length - o), fi = at(0.05) * 2, fo = at(0.6) * 2; for (let i = 0; i < n; i++) mix[o + i] += x[i % x.length] * volume * Math.min(1, i / fi, (n - i) / fo); };
+  for (const [i, m] of (timings.music ?? []).entries()) {
+    const from = Math.round(m.from * fps) / fps, len = Math.max(1, Math.round((m.to - m.from) * fps)) / fps;
+    if (edit?.index === i) {
+      if (edit.file) {
+        const b = ffmpeg(["-v", "error", "-ss", String(edit.offset), "-i", edit.file, "-t", String(len),
+          "-af", `afade=t=in:d=0.01,afade=t=out:st=${Math.max(0, len - 0.18)}:d=0.18`,
+          "-f", "f32le", "-ar", String(RATE), "-ac", "2", "pipe:1"]);
+        const samples = new Float32Array(b.buffer, b.byteOffset, b.length / 4);
+        if (samples.length < (len - 1 / fps) * RATE * 2) throw new Error("The selected music excerpt is shorter than the section");
+        const start = at(from) * 2;
+        for (let j = 0; j < samples.length && start + j < mix.length; j++) mix[start + j] += samples[j] * 0.25;
+      }
+      continue;
+    }
+    const f = m.file && path.resolve("assets", m.file);
+    if (f && fs.existsSync(f)) (m.loop ? addLoop : add)(f, from, len, 0.13 * (m.gain ?? 1));
+  }
+  // sound effects (blockrig/src/cli/sfx.mjs): each shot's cues ("- sfx: whoosh@0.2") at their level, and the
+  // ambience beds ("## Ambience" in docs/audio.md) looped from their shot to the next bed
+  if(T.FOLEY){
+    add(path.resolve("assets",T.FOLEY.file),0,T.TOTAL,1);
+  }else{
+    const cues = sfxCues(story, shots, fps), files = ensureSfx([...cues.map((c) => c.name), ...(story.ambience ?? []).map((a) => a.name).filter((n) => n !== "none")]);
+    for (const c of cues) add(files[c.name], c.at, 4, SFX[c.name].volume * c.gain);
+    for (const a of ambienceSections(story, shots, fps, total / fps)) addLoop(files[a.name], a.from, a.to - a.from, a.volume ?? SFX[a.name].volume);
+  }
+  // Lower only the background bus. Both channels get the same gain at each sample.
+  if (duckDb > 0 || T.FOLEY?.quiet.length) {
+    const gain = backgroundGain(T.SHOTS, duckDb, T.FOLEY?.quiet);
+    for (let i = 0; i < mix.length; i += 2) {
+      const k = gain(i / (2 * RATE));
+      mix[i] *= k; mix[i + 1] *= k;
+    }
+  }
+  for(const s of T.SHOTS){
+    if(!s.audio) continue;
+    const f=path.resolve("assets",s.audio);
+    if(timings.clips[s.id].directed && !fs.existsSync(f)) throw new Error(s.id+": missing directed take, run blockrig direct");
+    if(fs.existsSync(f)) add(f,s.start,s.dur+.5,1);
+  }
+  const raw = path.join(CACHE, "soundtrack.f32"); fs.writeFileSync(raw, Buffer.from(mix.buffer));
+  ffmpeg(["-y", "-v", "error", "-f", "f32le", "-ar", String(RATE), "-ac", "2", "-i", raw, "-c:a", "aac", "-b:a", "192k", audio]);
+  fs.rmSync(raw);
+  lap("soundtrack", t);
+} else times.push("soundtrack (cached)");
+
+if (has("--audio-only")) {
+  const target = out.replace(/\.mp4$/, "-mix.m4a");
+  fs.copyFileSync(audio, target);
+  console.log(target);
+  process.exit(0);
+}
+
+t = Date.now();
 const { serveUrl, hash: code, reused } = await getBundle(); // code: the bundle without the story data
 lap(reused ? "bundle (cached)" : "bundle", t);
 const browserExecutable = fs.existsSync(".browser-path") ? fs.readFileSync(".browser-path", "utf8").trim() : null;
@@ -70,13 +143,8 @@ const chromiumOptions = { gl: "angle" };
 // one browser for the whole render: every render run reuses it (and its GPU process), instead of launching its own
 const browser = await openBrowser("chrome", { browserExecutable, chromiumOptions });
 const composition = await selectComposition({ serveUrl, id: "Story", browserExecutable, chromiumOptions, inputProps: props, puppeteerInstance: browser });
-const fps = composition.fps, total = composition.durationInFrames;
+if (composition.durationInFrames !== total || composition.fps !== fps) throw new Error(`composition ${composition.durationInFrames} frames at ${composition.fps} fps, timeline ${total} at ${fps}: rebuild (npm run docs)`);
 
-// ---- each shot's frames, from the same timeline the video uses (whole frames per shot)
-const timings = JSON.parse(fs.readFileSync("assets/audio/timings.json", "utf8"));
-const T = createTimeline(story, timings);
-if (T.TOTAL_FRAMES !== total || T.FPS !== fps) throw new Error(`timeline ${T.TOTAL_FRAMES} frames at ${T.FPS} fps, composition ${total} at ${fps}: rebuild (npm run docs)`);
-const shots = T.SHOTS.map((s) => ({ id: s.id, start: s.startFrame, end: s.endFrame }));
 const settings = { w: composition.width, h: composition.height, fps, CRF, inputProps, v: 4 };
 // what every shot can see of the story: its settings (cast, look, voice...) and what the video reads across shots
 // (any shot naming a light preset turns soft shadows on everywhere). Add here anything Video.tsx reads across shots.
@@ -163,61 +231,6 @@ for (const run of runs) {
 }
 fs.writeFileSync(latestFile, JSON.stringify(latest, null, 1));
 await browser.close({ silent: true });
-
-// ---- the soundtrack, mixed from the same timeline the video uses (voice clips on their shots at full volume, music
-// sections at 0.13, about 14 dB under the narration, as blockrig/remotion Soundtrack plays them). ffmpeg decodes each clip and encodes the result; the
-// mix itself is a sum in Node, at exact sample offsets. ffmpeg's amix over many delayed inputs hung on some runs (1 in 4
-// on the template, for hours on a 49-input video) and with a fixed-length pad gave a different length on some runs.
-const duckDb = story.voice?.duckDb ?? 0;
-const audio = path.join(CACHE, `audio-${sha(audioKey, edit, shots.map(s => [s.id, s.start, s.end]), total, fps, 4, duckDb, story.shots.map((s) => s.sfx ?? ""), JSON.stringify(story.ambience ?? []), sfxVersion())}.m4a`);
-if (!fs.existsSync(audio) || fresh) {
-  t = Date.now();
-  const RATE = 48000, at = (sec) => Math.round(sec * RATE), mix = new Float32Array(at(total / fps) * 2);
-  const decode = (f) => { const b = ffmpeg(["-v", "error", "-i", f, "-f", "f32le", "-ar", String(RATE), "-ac", "2", "pipe:1"]); return new Float32Array(b.buffer, b.byteOffset, b.length / 4); };
-  const add = (f, from, len, volume) => { const x = decode(f), o = at(from) * 2, n = Math.min(x.length, at(len) * 2, mix.length - o); for (let i = 0; i < n; i++) mix[o + i] += x[i] * volume; };
-  // a looped music section (scored themes): the loop repeated for the section, faded in 0.05 s and out 0.6 s, as Soundtrack plays it
-  const addLoop = (f, from, len, volume) => { const x = decode(f), o = at(from) * 2, n = Math.min(at(len) * 2, mix.length - o), fi = at(0.05) * 2, fo = at(0.6) * 2; for (let i = 0; i < n; i++) mix[o + i] += x[i % x.length] * volume * Math.min(1, i / fi, (n - i) / fo); };
-  for (const [i, m] of (timings.music ?? []).entries()) {
-    const from = Math.round(m.from * fps) / fps, len = Math.max(1, Math.round((m.to - m.from) * fps)) / fps;
-    if (edit?.index === i) {
-      if (edit.file) {
-        const b = ffmpeg(["-v", "error", "-ss", String(edit.offset), "-i", edit.file, "-t", String(len),
-          "-af", `afade=t=in:d=0.01,afade=t=out:st=${Math.max(0, len - 0.18)}:d=0.18`,
-          "-f", "f32le", "-ar", String(RATE), "-ac", "2", "pipe:1"]);
-        const samples = new Float32Array(b.buffer, b.byteOffset, b.length / 4);
-        if (samples.length < (len - 1 / fps) * RATE * 2) throw new Error("The selected music excerpt is shorter than the section");
-        const start = at(from) * 2;
-        for (let j = 0; j < samples.length && start + j < mix.length; j++) mix[start + j] += samples[j] * 0.25;
-      }
-      continue;
-    }
-    const f = m.file && path.resolve("assets", m.file);
-    if (f && fs.existsSync(f)) (m.loop ? addLoop : add)(f, from, len, 0.13 * (m.gain ?? 1));
-  }
-  // sound effects (blockrig/src/cli/sfx.mjs): each shot's cues ("- sfx: whoosh@0.2") at their level, and the
-  // ambience beds ("## Ambience" in docs/audio.md) looped from their shot to the next bed
-  const cues = sfxCues(story, shots, fps), files = ensureSfx([...cues.map((c) => c.name), ...(story.ambience ?? []).map((a) => a.name).filter((n) => n !== "none")]);
-  for (const c of cues) add(files[c.name], c.at, 4, SFX[c.name].volume * c.gain);
-  for (const a of ambienceSections(story, shots, fps, total / fps)) addLoop(files[a.name], a.from, a.to - a.from, a.volume ?? SFX[a.name].volume);
-  // Lower only the background bus. Both channels get the same gain at each sample.
-  if (duckDb > 0) {
-    const gain = speechGain(T.SHOTS, duckDb);
-    for (let i = 0; i < mix.length; i += 2) {
-      const k = gain(i / (2 * RATE));
-      mix[i] *= k; mix[i + 1] *= k;
-    }
-  }
-  for(const s of T.SHOTS){
-    if(!s.audio) continue;
-    const f=path.resolve("assets",s.audio);
-    if(timings.clips[s.id].directed && !fs.existsSync(f)) throw new Error(s.id+": missing directed take, run blockrig direct");
-    if(fs.existsSync(f)) add(f,s.start,s.dur+.5,1);
-  }
-  const raw = path.join(CACHE, "soundtrack.f32"); fs.writeFileSync(raw, Buffer.from(mix.buffer));
-  ffmpeg(["-y", "-v", "error", "-f", "f32le", "-ar", String(RATE), "-ac", "2", "-i", raw, "-c:a", "aac", "-b:a", "192k", audio]);
-  fs.rmSync(raw);
-  lap("soundtrack", t);
-} else times.push("soundtrack (cached)");
 
 // ---- join: the segments as they are (no re-encode) + the soundtrack
 t = Date.now();

@@ -67,7 +67,7 @@ export function createTimeline(story, timings) {
   const captionAt = (time) => CAPTIONS.find((c) => time >= c.start && time < c.end) ?? null;
 
   const MUSIC = timings?.music ?? [];
-  return { story, FPS, WIDTH, HEIGHT, SHOTS, TOTAL, TOTAL_FRAMES, shotAt, byId, CAPTIONS, captionAt, MUSIC };
+  return { story, FPS, WIDTH, HEIGHT, SHOTS, TOTAL, TOTAL_FRAMES, shotAt, byId, CAPTIONS, captionAt, MUSIC, ...(timings?.foley ? {FOLEY:timings.foley} : {}) };
 }
 
 /** Shot id -> the speaker tag of each dialogue shot (`speaker:` in the shot list) whose speaker is in `roster`. */

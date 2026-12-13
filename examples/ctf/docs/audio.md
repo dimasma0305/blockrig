@@ -40,11 +40,14 @@ Run `npx blockrig qa out/ctf-cinematic-hq.mp4`. The optional `docs/mix-check.jso
 
 ## Sound effects
 
-The shot cues in `story.md` use synthesized effects for the rank tags, typing, beams, impacts and glass.
+Run `npm run render -- --audio-only` to hear the final mix in `out/ctf-mix.m4a`. The tag, beam launch, transition and glass cues in `story.md` share a stereo effects track with `scripts/foley.mjs`. See `out/foley.json` for timing.
+
+Follow the pros and the approach across wet concrete, with a long tail in the plaza. Let each beam ring out from its point of arrival. Bring the rain closer and quieter at the keyboard. Use the two hands' press times for individual taps. Clear the background before "last", the vault chime and the first stride. Put the closing steps on dry asphalt under the existing victory recording.
 
 ## Ambience
 
 - s01: city
 - s05: wind
+- s10: none
 - s14: city
 - s15: none

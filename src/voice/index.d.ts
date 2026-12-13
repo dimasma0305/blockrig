@@ -44,6 +44,9 @@ export function estimateWords(text: string, phrases: { start: number; end: numbe
 
 // ---- checks
 /** BlockRig extra. Music, ambience and effects gain at a time in seconds. */
+/** BlockRig extras. Pan a mono source and shape the background independently of speech. */
+export function spatialGain(pan?: number, distance?: number): [number,number];
+export function backgroundGain(shots: readonly { start: number; audioDuration?: number }[], duckDb?: number, quiet?: readonly {from:number; to:number; fade?:number}[]): (seconds: number) => number;
 export function speechGain(shots: readonly { start: number; audioDuration?: number }[], duckDb?: number): (seconds: number) => number;
 export function pace(shots: { narration?: string; minSeconds?: number }[], total: number, o?: { target?: number; fast?: number; slow?: number }): { words: number; seconds: number; silent: number; wpm: number; problem?: string };
 export function pitchReport(clips: { id: string; pitch: number; mood?: string; speaker?: string }[], voices?: Record<string, unknown>): { medians: Record<string, number>; outliers: { id: string; voice: string; pitch: number; median: number; off: number }[]; problems: string[]; notes: string[] };

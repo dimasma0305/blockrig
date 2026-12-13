@@ -9,12 +9,8 @@ function surface(az: number, el: number) {
     VAULT.z + Math.cos(az)*Math.cos(el)*VAULT.radius);
 }
 // Source lanes 0-3 are laptops. Higher lanes are drone indices plus four.
-export const HITS = [
-  [.15,0,-.21,.26], [.32,1,-.12,.39], [.5,3,.42,.34], [.7,2,.14,.23],
-  [.9,0,-.08,.29], [1.1,1,.17,.41], [1.3,2,.21,.25], [1.6,2,.17,.37],
-  [1.79,3,.32,.29], [1.99,0,-.14,.35], [2.21,2,.09,.29], [2.42,4,.38,.62],
-  [2.63,3,.34,.26], [2.84,25,.21,.58], [3.05,2,.16,.36],
-].map(([time,lane,az,el])=>({time,lane,p:surface(az,el),rainbow:lane===2 && time>1}));
+import { arrivals } from "../direction/cues.js";
+export const HITS = arrivals.map(([time,lane,az,el])=>({time,lane,p:surface(az,el),rainbow:lane===2 && time>1}));
 export const volley=strikeTrack(HITS,{travel:.15,tail:.34,life:1.2});
 
 export function shieldShock(camera: THREE.PerspectiveCamera, seconds: number) {

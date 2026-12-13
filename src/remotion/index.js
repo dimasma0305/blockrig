@@ -9,7 +9,7 @@ import { AbsoluteFill, Sequence, spring, staticFile, useCurrentFrame, useVideoCo
 import { Audio } from "@remotion/media";
 import { rng } from "../video/motion.js";
 import { ZONES } from "../video/zones.js";
-import { speechGain } from "../voice/mix.js";
+import { backgroundGain } from "../voice/mix.js";
 
 export { ZONES };
 /** Where captions sit, as a fraction of the frame height. */
@@ -45,8 +45,9 @@ export function Captions({ captions, top = CAPTION_TOP, highlight = "#ffd60a", s
 // musicVolume 0.13: the music about 14 dB under the narration (12-18 dB is the guideline; 0.2 measured about 10 dB)
 export function Soundtrack({ timeline, musicVolume = 0.13, voiceVolume = 1 }) {
   const { SHOTS, MUSIC, FPS } = timeline;
-  const gain = speechGain(SHOTS, timeline.story?.voice?.duckDb);
+  const gain = backgroundGain(SHOTS, timeline.story?.voice?.duckDb, timeline.FOLEY?.quiet);
   return h(Fragment, null,
+    timeline.FOLEY && h(Audio, { src: staticFile(timeline.FOLEY.file), volume: f=>gain(f/FPS) }),
     ...SHOTS.filter((s) => s.audio).map((s) => h(Sequence, { key: s.id, from: s.startFrame, durationInFrames: s.endFrame - s.startFrame + 30, name: `voice ${s.id}` }, h(Audio, { src: staticFile(s.audio), volume: voiceVolume }))),
     ...MUSIC.filter((m) => m.file).map((m, i) => {
       const from = Math.round(m.from * FPS), frames = Math.max(1, Math.round((m.to - m.from) * FPS));

@@ -1,6 +1,7 @@
 // Story clips as BlockRig keyframe clips (original). Axes are the character's own: arms/legs +X swing forward,
 // knee bend = -X, elbow bend = +X, RightUpperArm +Z / LeftUpperArm -Z out to the side, torso -X leans forward,
 // Neck +X looks up. Add a clip here for every new action a shot needs, and check it in the PoseLab composition.
+import { flight } from "../direction/cues.js";
 import { walkCycle } from "blockrig/video";
 import { clips as base } from "blockrig";
 
@@ -70,7 +71,7 @@ export const celebrate = {
     jumpKey(0.15, 0, 0.63, -0.48, -0.25),
     ...Array.from({ length: 17 }, (_, i) => {
       const u = i / 16, arc = 4 * u * (1 - u);
-      return jumpKey(0.25 + u * 0.52, 1.13 * arc, 0.06, 1.22 + 1.61 * Math.sin(Math.min(1, 3 * u) * Math.PI / 2), 0.08 * arc, 0.58 * arc);
+      return jumpKey(0.25 + u * flight, 1.13 * arc, 0.06, 1.22 + 1.61 * Math.sin(Math.min(1, 3 * u) * Math.PI / 2), 0.08 * arc, 0.58 * arc);
     }),
     jumpKey(0.86, 0, 0.48, 2.05, -0.18),
     jumpKey(0.98, 0, 0.09, 2.35, 0.02),

@@ -8,4 +8,4 @@ export { EMOTIONS, EMOTION_NAMES, LOUD_EMOTIONS, moodOf, emotionSettings, voiceO
 export { pace, pitchReport, wordTimeProblems, musicSections, DEFAULT_MUSIC } from "./checks.js";
 export { detectBeats } from "./beats.js";
 export { directSpeech, whisperWords } from "./delivery.js";
-export { speechGain } from "./mix.js";
+export { speechGain, backgroundGain, spatialGain } from "./mix.js";

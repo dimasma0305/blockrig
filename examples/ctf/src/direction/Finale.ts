@@ -7,7 +7,8 @@ import { WIN_BPM } from "../story";
 // Use detected attacks in the recording between them, with passing steps on subdivisions.
 const period = 60/WIN_BPM;
 export const RETURN = 8*period;
-export const contacts = [0, .665, 1.51, 4*period, 2.865, 3.675, RETURN, 5.015, 5.84, 6.645, 7.195];
+import { contacts } from "./cues.js";
+export { contacts };
 export const streetWalk = footfallTrack(contacts, {movingStart:true});
 export const rimHit = accentTrack([
   {time:0, strength:.61}, {time:contacts[3], strength:.35}, {time:RETURN},

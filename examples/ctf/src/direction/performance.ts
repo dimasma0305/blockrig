@@ -8,7 +8,8 @@ import type { WorldState } from "../world/World";
 import { finalePerformance, streetWalk as winnerTravel, gust, RETURN } from "./Finale";
 import { laneStart, createKeyTrack, reachHand, actingBeat, seedOf, poseAt, groundRig, FEET, type Layer, lookAt, talkBeats, placeTag, useDevice, walkAlong, V, smooth } from "blockrig/video";
 import * as C from "../cast/clips";
-import { clamp01, easeInOut, easeOut, speedRamp, travelProgress } from "blockrig/video";
+import { approach, approachProgress, handCues, stepDelay, formation, jumpStart } from "./cues.js";
+import { clamp01, easeInOut, easeOut } from "blockrig/video";
 import { BAKERY, SCHOOL, HERO_STREET, PX, VAULT, TERMINAL, KEYBOARD, BARRIER_Z, STREET, LANES } from "../world/layout";
 import { SHOTS, WIN_BPM, wordsOf } from "../story";
 
@@ -30,24 +31,17 @@ export function act(p: Person, layers: Layer[], t: number, expr?: string, animat
     preserveLift: layers.some(l => l.clip === C.celebrate || l.clip === C.jog.clip || l.clip === C.cheer),
   });
 }
-// Keep both bends inside the open strip beside the barrier. Approach the typing mark facing the terminal.
-const approach = [V(PX + 9, 0, BARRIER_Z + 3), V(PX + 8.2, 0, BARRIER_Z + 0.9),
-  V(PX + 0.5, 0, BARRIER_Z + 0.9), V(TERMINAL.x, 0, TERMINAL.z + 1.6)];
-
 // Alternating bursts with a reading pause, followed by the final tap on "source".
 const keyPosition = (key: number) => V(TERMINAL.x + KEYBOARD.x(key), KEYBOARD.top, TERMINAL.z + KEYBOARD.z(key));
-const lastPress = wordsOf("s10").find(w => /^source/i.test(w.word))?.start ?? 1.82;
-const handTracks = (["Left", "Right"] as const).map((side, i) => {
-  const keys = i ? [19, 31, 20, 30, 32, 20] : [23, 13, 24, 12, 23, 13];
-  const times = i ? [.06, .22, .39, .69, .84, 1] : [0, .15, .32, .59, .76, .91];
-  return { side, sample: createKeyTrack(keys.map((key, j) => ({ key, at: times[j] * lastPress })), keyPosition) };
-});
+const handTracks = handCues(wordsOf("s10")).map(({ side, presses }) => ({
+  side, sample: createKeyTrack(presses, keyPosition),
+}));
 
 export function emptyState(): WorldState {
   return { keys: [], attackTime: -1, receipt: 0, sql: 0, schoolGlitch: 0, alarm: 0, flicker: 0, shatter: 0, sources: [], drones: 0, dronesFall: 0, vaultOpen: 0, reveal: -1, heroRank: "last", screen: 0, screenReveal: 0, streetSource: 0 };
 }
 
-export const approachProgress = (p: number) => travelProgress(speedRamp(p, [{at:.43,width:.18,speed:.59}]));
+export { approachProgress };
 
 export function perform(shot: Shot, local: number, p: number, time: number, cast: Cast): { state: WorldState; focus: THREE.Vector3 } {
   const s = emptyState(), { hero, baker, kids, pros, crowd, all } = cast;
@@ -171,7 +165,7 @@ export function perform(shot: Shot, local: number, p: number, time: number, cast
       } : {});
     });
     pros.forEach((q, i) => {
-      const x = PX - 7.5 + i * 5, stepTime = local - i * 0.075, stepIn = id === "s06" ? travelProgress(stepTime / .6, { start: .24, stop: .32 }) : ["s07", "s08", "s09", "s10", "s11", "s12", "s13"].includes(id) ? 1 : 0;
+      const x = PX - 7.5 + i * 5, stepTime = local - i * stepDelay, stepIn = id === "s06" ? formation(stepTime) : ["s07", "s08", "s09", "s10", "s11", "s12", "s13"].includes(id) ? 1 : 0;
       place(q, x, BARRIER_Z - 3 - stepIn * 3, PI + (x - PX) * 0.03);
       const mood = id === "s08" || id === "s09" ? "sad" : id === "s12" || id === "s13" ? "shocked" : id === "s07" ? "furious" : "determined";
       const layers: Layer[] = [{ clip: C.idle, at: -i }];
@@ -254,7 +248,7 @@ export function perform(shot: Shot, local: number, p: number, time: number, cast
     if (id === "s12") play(hero, [{ clip: C.idle }, { clip: C.cheer, at: 0.16, fade: 0.2 }], local, "laugh");
     else {
       s.heroRank = local >= rank ? "one" : "last";
-      play(hero, [{ clip: C.idle }, { clip: C.celebrate, at: Math.max(0, payoff - 0.51), fade: 0.12 }], local, local < rank ? "happy" : "grin", { cue: payoff, reaction: .5 });
+      play(hero, [{ clip: C.idle }, { clip: C.celebrate, at: jumpStart(payoff), fade: 0.12 }], local, local < rank ? "happy" : "grin", { cue: payoff, reaction: .5 });
       talkBeats(hero.rig, words, local, { amount: 0.7 });
     }
     focus.set(PX, 5, VAULT.z + 10);

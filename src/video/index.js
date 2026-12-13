@@ -20,7 +20,7 @@ export { screenSurface, fitToScreen } from "./screens.js";
 export { humanScale, robloxProp, decalPoster } from "./props.js";
 export { shoot, planShot, planShots, scoreShot, shotIssues, cameraIntent, SHOT_TYPES } from "./shoot.js";
 export { solidBoxes, segmentHits } from "./obstacles.js";
-export { footfallTrack, accentTrack } from "./rhythm.js";
+export { stepTimes, footfallTrack, accentTrack } from "./rhythm.js";
 export { walkCycle } from "./gait.js";
 export { createKeyTrack, reachHand } from "./hands.js";
 export { walkPath, walkAlong } from "./walk.js";

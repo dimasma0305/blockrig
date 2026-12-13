@@ -235,3 +235,12 @@ another pitch: `- girl-next-door: girl`, `- grandpa: old-man`, `- grandma: old-w
 slower (their `tempo`). Use these before hand-picking a Kokoro voice. make_voice.mjs voices each speaker's lines with its own sample, and the pitch checks (here
 and in `npm run check`) compare a line only with the same speaker's other lines. Re-voice just those lines with
 `VOICE_ONLY=<their ids>`. Lines spoken by the hero as a kid stay in the narrator's voice (the narrator is him).
+
+## Sound and movement
+
+Use `scripts/foley.mjs` for this video's sound direction. Its default export receives the timeline and timings. Return `null` to keep the original mix. For location sound return `{events, quiet}`. Reuse animation markers in a shared JS file. For a continuous walk, `stepTimes(duration, t => distanceAt(t)/stride)` returns contacts in shot seconds. Skip a contact already held on the cut.
+
+- Each event takes a `shot` ID, `at` in seconds from that cut and a `sound` of step, key, shield, paper, motor, thunder, room or rain. Start with `gain: .15`. Optional `duration` and edge `fade` use seconds. A tail can cross shots. Give each take an integer `seed` for stable variations when reordering events.
+- Steps accept `material` of Concrete, Asphalt, Grass, WoodPlanks or Metal, and `wet` from 0 to 1. Set `pan` from -1 to 1 and `distance` in studs, or supply a start and end pair for motion. Choose `space` of room, street or plaza and `send` for reverb.
+- Each quiet interval uses absolute `from` and `to` seconds with a positive `fade` on either side. This mutes music, effects and ambience while preserving narration.
+- Run `npm run foley`. Check `out/foley.json` and listen to `assets/audio/foley.wav`. Include existing story cues only once. Audition the combined mix with `npm run render -- --audio-only` before spending time on pictures. Check the final MP4 again after export.

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **CTF steps and timing.** The typing sound missed the keys, the storm had little depth and footsteps were absent. The optional `blockrig foley` command combines project cues and existing effects in one stereo track for Studio and export. `stepTimes` finds foot plants through speed changes. `spatialGain` sets pan and distance and `backgroundGain` opens quiet intervals under the narration. Preview the actual mix with `blockrig render --audio-only`. Fixed the syntax error in `blockrig new` and cleared story-specific sound cues on creation.
+
 - **Storm transitions.** The template street disappeared for a frame per render tab on changes to the sky. `createSkyCache` converts loaded panoramas before the main draw. `lightningAt` shares the gradual CTF flash and weaker second pulse with the template to avoid cuts during lightning.
 
 - **Exported sound.** Opt in with `docs/mix-check.json` for loudness, decoded sample peaks, true peak and music sync in `blockrig qa`. A missing audio stream, silence, overload or measured beat drift fails the standalone check. Weak matches need review.

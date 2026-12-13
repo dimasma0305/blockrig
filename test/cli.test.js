@@ -14,7 +14,7 @@ const run = (args, cwd = root) => spawnSync(process.execPath, [cli, ...args], { 
 
 test("blockrig: help lists every pipeline command; an unknown command fails", async () => {
   const help = run(["help"]); assert.equal(help.status, 0);
-  for (const c of ["docs", "voice", "direct", "beats", "check", "stills", "collide", "render", "make", "preview", "assets", "roblox", "pack", "new"]) assert.ok(help.stdout.includes("  " + c + " "), c);
+  for (const c of ["docs", "voice", "direct", "foley", "beats", "check", "stills", "collide", "render", "make", "preview", "assets", "roblox", "pack", "new"]) assert.ok(help.stdout.includes("  " + c + " "), c);
   const bad = run(["nope"]); assert.equal(bad.status, 1); assert.match(bad.stderr, /unknown command "nope"/);
   assert.ok(JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8")).bin.blockrig === "src/cli/index.js", "package.json bin");
 });
@@ -65,4 +65,41 @@ test("blockrig direct: replay from dry audio, skip stale markers and restore the
   assert.deepEqual(fs.readFileSync(output),audio);
   assert.deepEqual(apply({}),data);
   assert.deepEqual(fs.readFileSync(dry),original);
+});
+
+test("blockrig new clears the previous film's delivery and Foley, and supports adding a cached stem",()=>{
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),"blockrig-story-"));
+  const read=p=>JSON.parse(fs.readFileSync(path.join(dir,p),"utf8"));
+  const write=(p,s)=>fs.writeFileSync(path.join(dir,p),s);
+  try{
+    const created=run(["new",dir,"Sound check"]);
+    assert.equal(created.status,0,created.stderr);
+    assert.deepEqual(read("docs/delivery.json"),{});
+    for(const sub of ["src/generated","assets/audio"]) fs.mkdirSync(path.join(dir,sub),{recursive:true});
+    write("src/generated/story.json",JSON.stringify({fps:60,shots:[{id:"intro",minSeconds:1}]}));
+    const data="assets/audio/timings.json", script="scripts/foley.mjs";
+    write(data,'{"clips":{}}');
+    const prepare=()=>{
+      const r=run(["foley"],dir);
+      assert.equal(r.status,0,r.stderr);
+      return r.stdout;
+    };
+    prepare();
+    assert.equal(read(data).foley,undefined);
+    const cue=at=>write(script,'export default async () => ({events:[{shot:"intro",at:'+at+',sound:"key"}]});');
+    cue(.1);
+    prepare();
+    const stem=read(data).foley;
+    assert.ok(fs.statSync(path.join(dir,"assets",stem.file)).size>48_000);
+    assert.equal(read("out/foley.json").events[0].sample,4800);
+    assert.match(prepare(),/unchanged/);
+    cue(.2);
+    prepare();
+    assert.notEqual(read(data).foley.key,stem.key);
+    write(script,"export default () => null;");
+    prepare();
+    assert.deepEqual(read(data),{clips:{}});
+  }finally{
+    fs.rmSync(dir,{recursive:true,force:true});
+  }
 });
