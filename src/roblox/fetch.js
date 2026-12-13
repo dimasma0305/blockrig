@@ -19,6 +19,7 @@
 //   default                   { "kind": "default" }                             Roblox's default blocky avatar (from the
 //                                                                               Roblox install + its 15 body meshes)
 //   map                       { "assetId": 317197851, "kind": "map" }           a Creator Store model: a map or a prop
+//   decalPack                 { "assetId": 6557969904, "kind": "decalPack" }    index a model and load selected decals
 //   decal                     { "assetId": 14899077551, "kind": "decal" }       an image (a poster, a mouth shape)
 //   animation                 { "assetId": 507770677, "kind": "animation", "loop": false }   an animation or emote
 // Roblox items belong to Roblox and their creators: keep the downloaded files out of git.
@@ -35,6 +36,27 @@ import { describeMap } from "../pack/map.js";
 
 const zstd = (b) => (zlib.zstdDecompressSync ? zlib.zstdDecompressSync(b) : b);
 const isImage = (b) => (b[1] === 0x50 && b[2] === 0x4e) || (b[0] === 0xff && b[1] === 0xd8);
+
+/** BlockRig extra. Preserve each Decal's place in the model, including repeated names.
+ * https://create.roblox.com/docs/reference/engine/classes/Decal
+ * Prefer ColorMapContent and accept Texture from older Studio exports. */
+function decalIndex(base, roots) {
+  const images = new Map();
+  function visit(node, parent) {
+    const p = node.props, label = parent + (p.Name || node.className);
+    if (node.className === "Decal") {
+      const id = [p.ColorMapContent, p.ColorMap, p.TextureContent, p.Texture].map(assetId)
+        .find(n => Number.isSafeInteger(n) && n > 0);
+      if (id) {
+        if (!images.has(id)) images.set(id, { item: `${base}/${id}`, textureId: id, paths: [] });
+        images.get(id).paths.push(label);
+      }
+    }
+    for (const child of node.children) visit(child, label + "/");
+  }
+  for (const root of roots) visit(root, "");
+  return [...images.values()];
+}
 
 /** The Roblox client's content folder (the newest install), where its default avatar files live, or null. */
 export function robloxContentDir() {
@@ -231,6 +253,28 @@ export async function fetchRoblox({ assets = "assets", dir = "roblox", manifest,
       continue;
     }
     const itemKey = `${base}/item`;
+    if (it.kind === "decalPack") {
+      // A user-supplied Studio export lives alongside the cache, outside the replaceable item folder.
+      const model = [file(base + ".rbxm"), file(base + ".rbxmx")].find(f => fs.existsSync(f));
+      if (!model && !want(itemKey, it.assetId)) continue;
+      const index = decalIndex(base, parseRbxm(fs.readFileSync(model ?? file(itemKey)), { zstd }));
+      fs.mkdirSync(file(base), { recursive: true });
+      fs.writeFileSync(file(`${base}/index.json`), JSON.stringify(index, null, 2));
+      const source = path.join(assets, "reactions.json");
+      const reactions = fs.existsSync(source) ? JSON.parse(fs.readFileSync(source, "utf8")) : {};
+      const selected = new Set(Object.values(reactions).map(r => r?.item).filter(k => typeof k === "string" && k.startsWith(base + "/")));
+      const byItem = new Map(index.map(entry => [entry.item, entry.textureId]));
+      for (const key of selected) {
+        const id = byItem.get(key);
+        if (!id) throw new Error(`${key} is absent from ${base}/index.json`);
+        const imageKey = `${base}/img-${id}`;
+        if (!want(imageKey, id)) continue;
+        if (!isImage(fs.readFileSync(file(imageKey)))) { log(`${key}: expected a decal image`); continue; }
+        cast[key] = { kind: "decal", image: rel(imageKey) };
+      }
+      log(`${base}: ${index.length} unique decal images, ${selected.size} selected. See ${file(base + "/index.json")}`);
+      continue;
+    }
     if (!want(itemKey, it.assetId, it.format)) continue;
     if (it.kind === "decal") {
       // an image from the Creator Store: the asset is the image, or (most decals) a Decal model whose Texture is it

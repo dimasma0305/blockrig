@@ -216,6 +216,7 @@ fitToScreen(chatPanel, screenSurface(laptop, towardViewer));             // cont
 ```
 
 - **Roblox's default avatar** (`"kind": "default"`) comes from the Roblox install (`content/avatar`: the R15 character, the classic head mesh, the default face and the R15 clothing compositing meshes) plus its 15 body meshes. `avatarRig` builds every character from it (or from a body bundle) with `strict: true`: a part that isn't a Roblox mesh is an error, not a drawn stand-in.
+- **Decal collections** (BlockRig extra). A manifest entry such as `"altiWyre": { "kind": "decalPack", "assetId": 6557969904 }` indexes a Creator Store model. Choose [a reaction from the local index](examples/template/docs/visuals.md#cast) and repeat the download for its texture.
 - **Unions** (CSG) in maps and props draw as their real shapes: `decodeCsgMesh` reads PartOperationAsset MeshData (CSGMDL 2, 4 and 5).
 - **Asset delivery needs your sign-in.** Each round downloads what it has links for and prints a script for a signed-in tab on assetdelivery.roblox.com, which posts the missing links to `npx blockrig roblox receive` (127.0.0.1 only). Nothing reads cookies.
 

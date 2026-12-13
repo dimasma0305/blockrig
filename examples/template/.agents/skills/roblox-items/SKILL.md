@@ -46,6 +46,8 @@ the drawn stand-in automatically (src/cast/presets.ts). For a slot that differs 
 
 ## 4. Download (rounds)
 
+For a Creator Store model of face decals such as [AltiWyre's Face Pack](../../../docs/visuals.md#cast), use `kind: "decalPack"`. Run the download rounds for the model, pick an exact `item` from the local pack index for each desired reaction, then run the rounds for those textures. Keep all creator files local. Check FaceBoard before using an expression.
+
 1. `npx blockrig roblox receive` in the background (the receiver on 127.0.0.1:8799).
 2. `npx blockrig roblox`: downloads what it has links for and writes `assets/roblox/needs.json`.
 3. In the browser pane on an assetdelivery.roblox.com page, run the browser step for the needs (the script the CLI

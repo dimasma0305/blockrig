@@ -54,7 +54,13 @@ Every character needs: a body shape, drawn Shirt/Pants, hair or headwear, and on
 
 **Comic reactions.** [The reaction list](../assets/reactions.json) maps story names to Roblox accessories or Creator Store decals in [the manifest](../assets/manifest.json). Use `- faces: hero=gasp, sister=deadpan` in a shot. A decal replaces the visible accessories for that expression. A missing item uses the listed Roblox fallback, then neutral. A dynamic head uses its own FaceControls vocabulary. Keep the downloaded files in the ignored Roblox folder.
 
-Run `npm run stills -- --comp FaceBoard 6 7 8 9 10 11 12 13 14 15 16 17` to check the reactions on the hero (6–11) and sister (12–17). Resolve red missing labels before using a reaction in a shot.
+**[AltiWyre's Face Pack](https://create.roblox.com/store/asset/6557969904/AltiWyres-Face-Pack)** is a Creator Store model. Its manifest key is `altiWyre`. Keep the model, index and texture images under the ignored `assets/roblox/` folder.
+
+1. Run `npm run roblox` with the signed-in browser workflow. A Studio export saved to `assets/roblox/altiWyre.rbxm` or `assets/roblox/altiWyre.rbxmx` also works as the model input.
+2. Look through `assets/roblox/altiWyre/index.json`. Each entry lists the original paths and a stable `item` value of the form `altiWyre/<textureId>`. Copy the exact value into a reaction's `item` in `assets/reactions.json`. Keep its fallback. Duplicate names can refer to different textures.
+3. Run `npm run roblox` again for the selected images, then `npm run docs`. A Studio export contains texture references, so the images still need the browser step. Check the selected face on both leads and credit AltiWyre. Do not reupload the model.
+
+Run `npm run stills -- --comp FaceBoard 6 7 8 9 10 11 12 13 14 15 16 17` to check the starter reactions on the hero (6–11) and sister (12–17). Resolve red missing labels before using a reaction in a shot.
 
 Run `npm run stills -- --comp FaceBoard 0 1 2 3 4 5` with the downloaded cast. Compare the same head at the same scale across four expressions per frame. Frames 0–2 show the hero and 3–5 the sister. A shared face can work for related moods. For a visible change, choose two distinct sets or give the second beat a different pose. Keep the two leads' fringes above their eyes. Raise the starter hair slightly and turn off its cast shadow so both eyes stay visible. Use the open smile for the hero's grin. On the starter faces, lower the blush sticker onto the cheeks. Keep the sister's anger mark for the strongest reaction. In the denial close-up, move from `embarrassed` to `grin` as he says “not”.
 

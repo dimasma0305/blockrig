@@ -27,6 +27,8 @@ npm run make      # all of it (docs, voice if none, check, stills, collide) -> o
 npm run pack -- bundle:<id> <name>   # a whole Roblox pack by id (also user:<name>, outfit:<id>, asset:<id>)
 ```
 
+[AltiWyre's Face Pack](docs/visuals.md#cast) is registered as `altiWyre`. Run `npm run roblox` to index the model, then choose decals for the cast from the local index.
+
 With real Roblox items (dynamic heads with expressions, anime face accessories, hair, shirts, pants, and free
 Toolbox maps for the house and bedroom), signed in to Roblox in the browser pane: `npm run roblox` (see the assets
 skill). Renders then use them by default (`--no-roblox` for an all-original/CC0 cut). Roblox allows its avatars and
