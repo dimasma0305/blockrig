@@ -6,13 +6,20 @@ BlockRig exists to make **Roblox-style story videos** (narrated vertical shorts)
 - **`blockrig/video`, the rest of the video** (`src/video/`). Roblox maps, the staging check, the layout plan, ground layers, story-doc checks, voice-timed shots and captions, frame-pure posing, camera recipes, lighting looks and drawn boards: the parts every video needs, tested once here instead of copied into each video.
 - **`blockrig/voice`, the narration decisions** (`src/voice/`). Number-aware take matching, moods, per-speaker voices, take judging, pitch, pauses at punctuation, trimming, pace and music sections. The speech models stay in the video's scripts.
 
-Videos are made from `examples/template` (its own `AGENTS.md` and `.agents/skills` run the pipeline: story → voice → assets → stills → collide → render).
-
 The rule for every change that touches something Roblox has is:
 
 > **Do it the way Roblox does it.** Find the Roblox mechanism first (engine class, property, formula, file format) and implement *that*, with Roblox's names, units, axes and defaults. Only invent something when Roblox has no equivalent. Then make it opt-in and label it as a BlockRig extra.
 
 A change that "looks right" but works differently from Roblox is a bug, even if it renders fine. That covers maps too: `Part.Shape`, `WedgePart`, `NormalId` faces, `Material` enum values and `MeshPart.Size` follow Roblox.
+
+## Required video workflow
+
+Use [examples/template](examples/template/) as the **single source of truth** for video templates, shared starter assets and production skills. These rules apply to new videos, revisions to existing videos and work on the template itself, from any working directory in this repo.
+
+1. Before starting, read and follow [the template instructions](examples/template/AGENTS.md) and the [viral-short skill](examples/template/.agents/skills/viral-short/SKILL.md), even when the user doesn't name a skill.
+2. Before each stage, including revisions, review and rendering, **read and apply every relevant skill** from [the template's skills directory](examples/template/.agents/skills/). Open each skill's `SKILL.md` there so older project copies can't override the shared workflow.
+3. Create every new video from `examples/template` by running `npm run new -- ../my-video "My Video"` there, substituting the project's folder and title. Never use another example video as the starter.
+4. For existing videos, also read the project's own `AGENTS.md` and `docs/feedback.md` when present. Keep story, cast, assets and output in the target project. Put reusable starter improvements and skill updates in `examples/template` so future videos inherit them.
 
 ## Scope
 
