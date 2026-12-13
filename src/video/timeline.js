@@ -19,8 +19,9 @@ export const shotClock = (shot, local) => shot.seed + local;
 /**
  * @param {object} story `{ fps, width, height, voice?: { gapSeconds }, shots: [{ id, narration, captions?, speaker?, minSeconds?, ... }] }`
  * @param {object} [timings] `{ clips: { [shotId]: { duration, words: [{ word, start, end }] } }, music: [...] }`
+ * @param {{captionWords?: boolean}} [options] Include measured word starts on each caption in absolute seconds.
  */
-export function createTimeline(story, timings) {
+export function createTimeline(story, timings, {captionWords=false}={}) {
   const FPS = story.fps, WIDTH = story.width, HEIGHT = story.height;
   const clips = timings?.clips ?? {};
   const gap = story.voice?.gapSeconds ?? 0.12;
@@ -56,9 +57,10 @@ export function createTimeline(story, timings) {
     const ws = clips[shot.id]?.words ?? Array.from({ length: n }, (_, i) => ({ word: "", start: (i * (shot.dur - gap)) / Math.max(1, n), end: 0 }));
     let wi = 0;
     const caps = (shot.captions ?? []).map((c) => {
-      const w = ws[wi];
+      const w = ws[wi], begin=wi;
       wi += words(c.text);
-      return { text: c.text, highlight: c.highlight ?? "", start: shot.start + (w ? w.start : 0), end: shot.end, shot: shot.id, speaker: shot.speaker ?? null };
+      const wordStarts=captionWords ? ws.slice(begin,wi).map(v=>shot.start+v.start) : undefined;
+      return { ...(wordStarts ? {wordStarts} : {}), text: c.text, highlight: c.highlight ?? "", start: shot.start + (w ? w.start : 0), end: shot.end, shot: shot.id, speaker: shot.speaker ?? null };
     });
     caps.forEach((c, k) => { if (k + 1 < caps.length) c.end = caps[k + 1].start; });
     CAPTIONS.push(...caps);

@@ -75,11 +75,11 @@ ESM with TypeScript types. `three` is the only required peer dependency; the Rem
 
 | Module | Exports | Does |
 |---|---|---|
-| timeline | `createTimeline`, `speakersOf`, `seedOf`, `shotClock` | Shots (whole frames) and captions from the story and the measured voice. `shotClock` gives a shot its own clock, so a moved shot renders the same. |
+| timeline | `createTimeline`, `captionLayout`, `speakersOf`, `seedOf`, `shotClock` | Shots (whole frames) and captions from the story and the measured voice. `shotClock` gives a shot its own clock, so a moved shot renders the same. |
 | shoot | `cameraIntent`, `planShots`, `planShot`, `shoot`, `scoreShot`, `shotIssues`, `SHOT_TYPES` | Automatic shots: a camera note becomes an intent, and the library finds the camera for the whole shot ([Shots and staging](#shots-and-staging)). |
 | frame | `checkFraming`, `rigSubject`, `frame`, `screenOf`, `ZONES`, `captionBand` | Is every face in view, turned to the camera, clear of the captions and not hidden? Places a camera so faces land at a chosen height inside the app's margins. |
 | walk, space, obstacles | `walkPath`, `walkAlong`, `walkCycle`, `stepTimes`, `footfallTrack`, `accentTrack`, `keepApart`, `bodyRadius`, `solidBoxes`, `segmentHits` | Walks that go around tables and chairs, people who never stand inside each other, and the solid boxes both use. |
-| camera motion | `cameraPath`, `matchCut`, `cameraKick`, `whipPan`, `guardCamera`, `guardShot` | BlockRig extras. Pass increasing keys with `t`, `pos`, `target` and either vertical `fov` or `span` in studs to `cameraPath(keys, t)`. Use `matchCut(cam, head, {y: .35})` to align subjects, `cameraKick(cam, t-hit)` for recoil or `whipPan(cam, "out", remaining)` before a cut and `"in"` with elapsed seconds after it. Guard with `protectLens: true` to check near-plane corners. |
+| camera motion | `cameraPath`, `matchCut`, `cameraKick`, `whipPan`, `guardCamera`, `guardShot` | BlockRig extras. Pass increasing keys with `t`, `pos`, `target` and either vertical `fov` or `span` in studs to `cameraPath(keys, t)`. Use `matchCut(cam, head, {y: .35})` to align subjects, `cameraKick(cam, t-hit)` for recoil or `whipPan(cam, "out", remaining)` before a cut and `"in"` with elapsed seconds after it. Guard with `protectLens: true` to check near-plane corners. Pass `{cuts: [.6]}` to `guardShot` to plan each side of a cut separately. |
 | camera | `pushIn`, `orbit`, `orbitPath`, `move`, `follow`, `overShoulder`, `tracking`, `drift`, `dutch`, `lowAngle`, `topDown`, `V`, `applyCamera`, `subjectFocus`, `rackFocus` | Camera recipes and seeded shake. For a continuous turn use the BlockRig extra `orbitPath(subject, keys, time)` with timed angle and radius keys. BlockRig extras `post.focus(target, camera, heads)` and `rackFocus(camera, a, b, p)` keep a group sharp or shift focus between subjects. |
 | motion | `rng`, `easeInOut`, `easeOut`, `smooth`, `lerp`, `clamp01`, `travelProgress` | Seeded randomness, easing and the BlockRig extra `travelProgress(p)` for smooth starts and stops. |
 | hands | `reachHand`, `createKeyTrack` | BlockRig extras for contact with props. Use `reachHand(rig, "Left", target)` after posing, or sample timed key presses with `createKeyTrack(presses, keyPosition)(t)`. |
@@ -162,6 +162,8 @@ const plans = planShots(shots.map((s) => ({ id: s.id, intent: cameraIntent(s.cam
 applyCamera(camera, plans.get(shot.id)(p), frame);
 checkFraming(camera, subjects, { occluders: [world.root] });   // [] or "xor: hidden", "hero: under the captions", ...
 ```
+
+**Caption timing.** With `createTimeline(story, timings, {captionWords: true})`, each phrase carries its word starts. The BlockRig extra `captionLayout(cap, measure, {time, holdHighlight: true})` fits two lines and delays a final highlighted word. Measure widths at 100 px. In Remotion use `useCaptionLayout(T, font, {holdHighlight: true})` with a loaded font and share the layout between `Captions` and the probe's `captionBoxes`.
 
 **Sound effects.** In the template, return `{events: [{shot: "s01", at: .4, sound: "step", material: "Asphalt", space: "street", pan: -.3, distance: 6, gain: .18}]}` from `scripts/foley.mjs`. Run `npm run foley` for the stereo stem or `npm run render -- --audio-only` to hear the mix. These BlockRig extras use `spatialGain(pan, studs)` and `backgroundGain(shots, duckDb, quiet)`.
 

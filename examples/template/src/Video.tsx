@@ -2,10 +2,12 @@
 // glitch cuts, captions), the soundtrack, and the debug overlay when { debug: true }.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AbsoluteFill, useCurrentFrame, useVideoConfig, delayRender, continueRender, cancelRender } from "remotion";
+import { useCaptionLayout } from "blockrig/remotion";
+import { captionFont } from "./kit/Captions";
 import { ThreeCanvas } from "@remotion/three";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
-import { applyLook, Captions, CAPTION_TOP, Soundtrack, Vignette, FlashCut, LightningFlash, DebugOverlay, applyCamera, shotClock, useAssetLibrary, type AssetLibrary } from "./kit";
+import { applyLook, Captions, Soundtrack, Vignette, FlashCut, LightningFlash, DebugOverlay, applyCamera, shotClock, useAssetLibrary, type AssetLibrary } from "./kit";
 import { applyHaze, HAZE, guardShot, rigSubject, heroAura, subjectLights } from "blockrig/video";
 import { ASSETS } from "./world/assets";
 import { createProbe, loadRapier } from "./kit/collide";
@@ -23,7 +25,7 @@ import { cameraFor } from "./direction/camera";
 // roblox: Roblox items (default once downloaded); collide: log staging problems per frame (npm run collide)
 export type VideoProps = { debug?: boolean; roblox?: boolean; collide?: boolean; post?: boolean; quality?: RenderQuality };
 
-function Scene({ lib, rb, rapier, post = true, quality }: { lib: AssetLibrary; rb: RobloxCast | null; rapier: any; post?: boolean; quality?: RenderQuality }) {
+function Scene({ lib, captionBoxes, rb, rapier, post = true, quality }: { captionBoxes?: import("blockrig/video").CaptionBox[]; lib: AssetLibrary; rb: RobloxCast | null; rapier: any; post?: boolean; quality?: RenderQuality }) {
   const frame = useCurrentFrame(), time = frame / T.FPS;
   // ambient occlusion, bloom, ACES, and the cinematic look: depth of field, a warm film grade, a vignette
   // (blockrig/remotion/post); { post: false } renders without
@@ -127,8 +129,7 @@ function Scene({ lib, rb, rapier, post = true, quality }: { lib: AssetLibrary; r
   const lastProbe = useRef<any>(null);
   const probe = useMemo(() => { lastProbe.current?.free?.(); lastProbe.current = rapier ? createProbe(rapier, world.root) : null; return lastProbe.current; }, [rapier, world, shot.id]);
   // while a caption is on screen, a watched face inside its band is a problem too ("caption-over-face")
-  const captionBand: [number, number] | undefined = T.captionAt(time) ? [CAPTION_TOP - 0.03, CAPTION_TOP + 0.07] : undefined;
-  if (probe) console.log("COLLIDE " + JSON.stringify({ frame, shot: shot.id, issues: probe.check(camera, cast.all, { captions: captionBand }).concat(frame === 0 ? assetIssues : []) }));
+  if (probe) console.log("COLLIDE " + JSON.stringify({ frame, shot: shot.id, issues: probe.check(camera, cast.all, { captionBoxes }).concat(frame === 0 ? assetIssues : []) }));
   return (
     <>
       <primitive object={thunder.arc.root} />
@@ -161,6 +162,8 @@ function useRapier(enabled: boolean) {
 
 export const Video: React.FC<VideoProps> = ({ debug, roblox, collide, post, quality }) => {
   const { width, height } = useVideoConfig();
+  const caption = T.captionAt(useCurrentFrame()/T.FPS);
+  const layout = useCaptionLayout(T, captionFont, { holdHighlight: caption?.shot === "s03" });
   // downloaded models, skies and textures: loaded before the canvas mounts (delayRender holds the render), because
   // ThreeCanvas only redraws on frame changes, not on state changes inside it
   const lib = useAssetLibrary(ASSETS);
@@ -168,15 +171,15 @@ export const Video: React.FC<VideoProps> = ({ debug, roblox, collide, post, qual
   const rapier = useRapier(!!collide);
   return (
     <AbsoluteFill style={{ background: "#0b0d14" }}>
-      {lib && rb !== undefined && rapier !== undefined && <ThreeCanvas key={quality ?? "high"} width={width} height={height} shadows dpr={1}
+      {layout !== undefined && lib && rb !== undefined && rapier !== undefined && <ThreeCanvas key={quality ?? "high"} width={width} height={height} shadows dpr={1}
         gl={{ antialias: post === false, outputColorSpace: THREE.SRGBColorSpace, preserveDrawingBuffer: true }}
         camera={{ fov: 50, near: 0.3, far: 2000, position: [0, 10, 30] }}>
-        <Scene quality={quality} lib={lib} rb={rb} rapier={rapier} post={post !== false} />
+        <Scene captionBoxes={layout?.boxes} quality={quality} lib={lib} rb={rb} rapier={rapier} post={post !== false} />
       </ThreeCanvas>}
       <Lightning />
       <Vignette strength={0.45} />
       <FlashCut timeline={T} shots={["s04"]} />
-      <Captions captions={T.CAPTIONS} />
+      <Captions captions={T.CAPTIONS} layout={layout} />
       <Soundtrack timeline={T} />
       {debug ? <DebugOverlay timeline={T} /> : null}
     </AbsoluteFill>

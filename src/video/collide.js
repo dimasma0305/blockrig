@@ -105,7 +105,14 @@ export function createProbe(R, root) {
           const d = head.clone().sub(cam), dist = d.length(), h = ray(cam, d.normalize(), dist - 0.9, head);
           if (h) out.push({ kind: "hidden", who: c.name, what: h.name, amount: +(dist - h.toi).toFixed(1) });
         }
-        if (watched && o.captions) {
+        if (watched && o.captionBoxes) {
+          const x=(1+ndc.x)/2, y=(1-ndc.y)/2;
+          // Test the central part of the face, leaving the hair and chin free.
+          const r=Math.min(.055,.27*camera.projectionMatrix.elements[5]/(2*cam.distanceTo(head)));
+          if(o.captionBoxes.some(b=>x+r/camera.aspect>=b.left && x-r/camera.aspect<=b.right &&
+            y+r>=b.top && y-r<=b.bottom))
+            out.push({kind:"caption-over-face",who:c.name,what:"captions",amount:+y.toFixed(2)});
+        } else if (watched && o.captions) {
           const f = (1 - ndc.y) / 2; // 0 = top of the frame
           if (f >= o.captions[0] && f <= o.captions[1]) out.push({ kind: "caption-over-face", who: c.name, what: "captions", amount: +f.toFixed(2) });
         }

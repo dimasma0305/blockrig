@@ -9,7 +9,7 @@ import { createTimeline, parseWeather, mixWeather, daylight, mixDaylight, type S
 // built from older data renders the current story: a re-voice or a story edit needs no new bundle. Studio and the
 // CLI use the files imported above.
 const live = (getInputProps() as { storyData?: { story: unknown; timings: unknown } }).storyData;
-export const T = createTimeline((live?.story ?? story) as unknown as StoryFile, (live?.timings ?? timings) as unknown as Timings);
+export const T = createTimeline((live?.story ?? story) as unknown as StoryFile, (live?.timings ?? timings) as unknown as Timings, {captionWords:true});
 export const { FPS, WIDTH, HEIGHT, SHOTS, TOTAL_FRAMES } = T;
 
 const split = (v: string | undefined) => (v ?? "").split("->").map((x) => x.trim()).filter(Boolean);

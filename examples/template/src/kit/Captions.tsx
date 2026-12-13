@@ -3,7 +3,8 @@
 import { loadFont } from "@remotion/google-fonts/Montserrat";
 import { Captions as BaseCaptions, CAPTION_TOP } from "blockrig/remotion";
 
-const { fontFamily } = loadFont("normal", { weights: ["800"], subsets: ["latin"] });
+export const captionFont = loadFont("normal", { weights: ["800"], subsets: ["latin"] });
 
+const { fontFamily } = captionFont;
 export { CAPTION_TOP };
 export const Captions = (p: Parameters<typeof BaseCaptions>[0]) => <BaseCaptions fontFamily={fontFamily} {...p} />;

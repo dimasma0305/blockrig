@@ -38,7 +38,11 @@ export type Shot = StoryShot & {
   /** 0..999 from the shot id: for clocks and randomness that stay the same wherever the shot sits */
   seed: number;
 };
-export type Caption = { text: string; highlight: string; start: number; end: number; shot: string; speaker: string | null };
+export type CaptionBox = {left:number; right:number; top:number; bottom:number};
+export type CaptionLayout = {lines:string[]; boxes:CaptionBox[]; size:number; center:number; top:number};
+export type CaptionOptions = {width?:number; height?:number; size?:number; top?:number; speaker?:string; time?:number; holdHighlight?:boolean};
+export function captionLayout(caption: {text:string; highlight?:string; wordStarts?:number[]}, measure:(text:string)=>number, options?:CaptionOptions): CaptionLayout;
+export type Caption = { wordStarts?: number[]; text: string; highlight: string; start: number; end: number; shot: string; speaker: string | null };
 export type SpeakerTag = { name: string; colour: string };
 export interface Timeline {
   story: StoryFile; FPS: number; WIDTH: number; HEIGHT: number; SHOTS: Shot[]; TOTAL: number; TOTAL_FRAMES: number;
@@ -49,7 +53,7 @@ export interface Timeline {
   MUSIC: Timings["music"];
   FOLEY?: Foley;
 }
-export function createTimeline(story: StoryFile, timings?: Timings | null): Timeline;
+export function createTimeline(story: StoryFile, timings?: Timings | null, options?: {captionWords?:boolean}): Timeline;
 export function seedOf(str: string): number;
 /** Seconds into the shot plus its seed: animation that looks the same wherever the shot sits. */
 export function shotClock(shot: Shot, local: number): number;
@@ -121,7 +125,7 @@ export function shakeOffset(t: number, amount: number, seed?: number, out?: THRE
 export function shotChoice(name: string, count: number, ok: (i: number) => boolean): number;
 export function withChoices<T>(c: { votes?: Map<string, boolean[][]>; fixed?: Map<string, number> }, fn: () => T): T;
 export function resolveChoices(votes: Map<string, boolean[][]>): Map<string, number>;
-export function guardShot<C extends Cam>(key: string, p: number, sample: (q: number) => { cam: C; opts?: Parameters<typeof guardCamera>[1] }, o?: { samples?: number }): C & { guarded?: string[] };
+export function guardShot<C extends Cam>(key: string, p: number, sample: (q: number) => { cam: C; opts?: Parameters<typeof guardCamera>[1] }, o?: { samples?: number; cuts?: readonly number[] }): C & { guarded?: string[] };
 export type ScreenRect = { corners: THREE.Vector3[]; centre: THREE.Vector3; normal: THREE.Vector3; width: number; height: number };
 export function screenRect(device: THREE.Object3D): ScreenRect;
 /** A Cam with a device's whole screen in the safe frame: from yaw / pitch off its normal, filling `fill`, pushing in `push` over p. */
@@ -363,7 +367,7 @@ export interface Probe {
   colliders: number;
   solidAt(at: THREE.Vector3, exceptModel?: string | null): string | null;
   /** `captions`: the caption band as fractions of the frame height from the top, e.g. [0.62, 0.78] */
-  check(camera: THREE.PerspectiveCamera, people: Probed[], o?: { captions?: [number, number] }): Issue[];
+  check(camera: THREE.PerspectiveCamera, people: Probed[], o?: { captions?: [number, number]; captionBoxes?: CaptionBox[] }): Issue[];
 }
 /** `R`: the `@dimforge/rapier3d-compat` namespace, initialised. */
 export function createProbe(R: any, root: THREE.Object3D): Probe;

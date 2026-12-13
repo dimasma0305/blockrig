@@ -2,6 +2,8 @@
 // glitch cuts, scanlines and a vignette; captions; narration and music; the debug overlay when { debug: true }.
 import { useEffect, useMemo, useState } from "react";
 import { AbsoluteFill, useCurrentFrame, useVideoConfig, delayRender, continueRender, cancelRender } from "remotion";
+import { useCaptionLayout } from "blockrig/remotion";
+import { captionFont } from "./kit/Captions";
 import { ThreeCanvas } from "@remotion/three";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
@@ -20,8 +22,8 @@ import { buildWorld } from "./world/World";
 import { perform } from "./direction/performance";
 import { gust, rimHit, impact, rush, echoHit } from "./direction/Finale";
 import { eyeFlare } from "./direction/Impact";
-import { cameraFor } from "./direction/camera";
-import { applyCamera, captionBand, guardShot, rigSubject, shotClock, heroAura, eclipseAura, smooth, humanScale, subjectLights } from "blockrig/video";
+import { cameraFor, insertAt } from "./direction/camera";
+import { applyCamera, guardShot, rigSubject, shotClock, heroAura, eclipseAura, smooth, humanScale, subjectLights } from "blockrig/video";
 
 // In wide shots the crowd fills the lower third. Use the same band for the captions and the staging check.
 const runCaptions = T.CAPTIONS.filter(c => c.shot === "s09");
@@ -29,7 +31,7 @@ const ending = T.CAPTIONS.filter(c => c.shot === "s14");
 function captionTop(id: string, time: number) {
   if (id === "s10" || id === "s13") return 0.74; // clear the hands at the terminal and the crouch before the jump
   // As he passes the barrier the professionals enter from the top. Change bands only between phrases.
-  if (id === "s09") return time >= runCaptions[1]?.start && time < runCaptions[2]?.start ? .635 : .1;
+  if (id === "s09") return time >= runCaptions[1]?.start && time < runCaptions[2]?.start ? .628 : .085;
   if (id === "s14" && time >= ending[2]?.start) return 0.1;
   return ["s05", "s07", "s08", "s12"].includes(id) ? 0.14 : CAPTION_TOP;
 }
@@ -38,7 +40,7 @@ function captionTop(id: string, time: number) {
 // roblox: Roblox hair and faces (the default once downloaded: Roblox allows its items in videos)
 export type VideoProps = { debug?: boolean; collide?: boolean; roblox?: boolean; post?: boolean; quality?: RenderQuality };
 
-function Scene({ lib, rapier, rb, post = true, quality }: { lib: AssetLibrary; rapier: any; rb: RobloxCast | null; post?: boolean; quality?: RenderQuality }) {
+function Scene({ lib, captionBoxes, rapier, rb, post = true, quality }: { captionBoxes?: import("blockrig/video").CaptionBox[]; lib: AssetLibrary; rapier: any; rb: RobloxCast | null; post?: boolean; quality?: RenderQuality }) {
   const frame = useCurrentFrame(), time = frame / T.FPS;
   const budget = useMemo(() => renderQuality(quality), [quality]);
   const fx = usePost({ ...POST_DEFAULTS, ...budget.post, grade: 0.32, vignette: 0 }, post);
@@ -93,13 +95,14 @@ function Scene({ lib, rapier, rb, post = true, quality }: { lib: AssetLibrary; r
   // guardShot samples the whole shot once, then poses the requested frame last.
   let pose!: ReturnType<typeof perform>;
   const chase = shot.id === "s09";
+  const insert = insertAt(shot)/shot.dur;
   const view = guardShot("ctf:" + shot.id + ":" + shot.location + ":" + shot.dur + ":" + !!rb, p, q => {
     const at = q * shot.dur;
     pose = perform(shot, at, q, shotClock(shot, at), cast);
     const people = cast.all.map(c => c.rig.object).filter(o => o.visible);
     const cam = cameraFor(shot, q, at, cast, world.screen);
-    return { cam, opts: { protectLens: chase || shot.id === "s01", solids: moon || flying ? [] : [world.root], people, faces: finale ? [] : shot.id === "s08" ? [rigSubject(cast.pros[2].rig)] : subjects() } };
-  }, { samples: chase ? 32 : 12 });
+    return { cam, opts: { protectLens: chase || shot.id === "s01", solids: moon || flying ? [] : [world.root], people, faces: finale ? [] : (shot.id === "s08" || (shot.id === "s12" && q >= insert)) ? [rigSubject(cast.pros[2].rig)] : subjects() } };
+  }, { samples: chase ? 32 : 12, cuts: insert>0 && insert<1 ? [insert] : [] });
   applyCamera(camera, { ...view, fps: T.FPS }, Math.round(clock * T.FPS));
   camera.updateMatrixWorld(true);
   echo.update(local, walk ? .36*echoHit(local) : 0, t => {
@@ -170,8 +173,7 @@ function Scene({ lib, rapier, rb, post = true, quality }: { lib: AssetLibrary; r
   useEffect(() => () => probe?.free(), [probe]);
   if (probe) {
     const people = flying ? [{name: cast.hero.name, rig: cast.hero.rig, airborne: true}] : cast.all;
-    const captions = T.captionAt(time) ? captionBand(captionTop(shot.id, time)) : undefined;
-    console.log("COLLIDE " + JSON.stringify({ frame, shot: shot.id, issues: probe.check(camera, people, { captions }).concat(frame === 0 ? assetIssues : []) }));
+    console.log("COLLIDE " + JSON.stringify({ frame, shot: shot.id, issues: probe.check(camera, people, { captionBoxes }).concat(frame === 0 ? assetIssues : []) }));
   }
   return (
     <>
@@ -211,6 +213,8 @@ export const Video: React.FC<VideoProps> = ({ debug, collide, roblox, post, qual
   const { width, height, fps } = useVideoConfig();
   const time = useCurrentFrame() / fps, { shot, local } = T.shotAt(time);
   const beat = shot.id === "s15" ? local * WIN_BPM / 60 : -1;
+  const layout = useCaptionLayout(T, captionFont, { top:shot.id==="s12" && local>=insertAt(shot) ? .677 : captionTop(shot.id,time),
+    size: shot.id==="s09" ? 83 : undefined, holdHighlight:["s04","s12","s13"].includes(shot.id) });
   const ink = beat >= 8 && beat < 8.06 && shot.location !== "street";
   const iris = shot.id === "s14" ? smooth((local - shot.dur + 0.49) / 0.48) : 0;
   const lib = useAssetLibrary(ASSETS); // downloaded models and textures, loaded before the canvas mounts
@@ -219,10 +223,10 @@ export const Video: React.FC<VideoProps> = ({ debug, collide, roblox, post, qual
   return (
     <AbsoluteFill style={{ background: "#060a1e" }}>
       <AbsoluteFill style={{ filter: ink ? "grayscale(1) contrast(4) invert(1)" : iris ? `grayscale(${iris}) contrast(${1 + iris * 0.5})` : undefined }}>
-      {lib && rapier !== undefined && rb !== undefined && <ThreeCanvas key={quality ?? "high"} width={width} height={height} shadows dpr={1}
+      {layout !== undefined && lib && rapier !== undefined && rb !== undefined && <ThreeCanvas key={quality ?? "high"} width={width} height={height} shadows dpr={1}
         gl={{ antialias: post === false, outputColorSpace: THREE.SRGBColorSpace, preserveDrawingBuffer: true }}
         camera={{ fov: 50, near: 0.05, far: 1200, position: [0, 10, 30] }}>
-        <Scene quality={quality} lib={lib} rapier={rapier} rb={rb} post={post !== false} />
+        <Scene captionBoxes={layout?.boxes} quality={quality} lib={lib} rapier={rapier} rb={rb} post={post !== false} />
       </ThreeCanvas>}
       </AbsoluteFill>
       {iris > 0 && <AbsoluteFill>
@@ -232,7 +236,7 @@ export const Video: React.FC<VideoProps> = ({ debug, collide, roblox, post, qual
       {shot.id === "s11" && <Scanlines alpha={0.025} />}
       <Vignette strength={0.26} />
       <GlitchCut timeline={T} shots={["s05", "s07", "s10", "s12"]} />
-      <Captions captions={T.CAPTIONS} top={captionTop(shot.id, time)} />
+      <Captions captions={T.CAPTIONS} layout={layout} />
 
       <Soundtrack timeline={T} />
       {debug ? <DebugOverlay timeline={T} /> : null}

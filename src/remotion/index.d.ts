@@ -1,10 +1,11 @@
-import type { Caption, Timeline, SpeakerTag } from "../video/index.js";
+import type { CaptionLayout, CaptionOptions, Caption, Timeline, SpeakerTag } from "../video/index.js";
 
 export const ZONES: { captions: [number, number]; buttons: { x: [number, number]; y: [number, number] }; bottom: number; top: number };
 export const CAPTION_TOP: number;
 // Components are typed loosely so the library needs no React types; they return Remotion / React elements.
 type Component<P> = (props: P) => any;
-export const Captions: Component<{ captions: Caption[]; top?: number; highlight?: string; size?: number; speakers?: Record<string, SpeakerTag>; fontFamily?: string }>;
+export function useCaptionLayout(timeline: Timeline, font: {fontFamily:string; waitUntilDone:()=>Promise<unknown>}, options?: Pick<CaptionOptions,"top"|"size"|"holdHighlight"> & {speakers?:Record<string,SpeakerTag>}): CaptionLayout | null | undefined;
+export const Captions: Component<{ captions: Caption[]; layout?: CaptionLayout | null; top?: number; highlight?: string; size?: number; speakers?: Record<string, SpeakerTag>; fontFamily?: string }>;
 export const Soundtrack: Component<{ timeline: Timeline; musicVolume?: number; voiceVolume?: number }>;
 export const Vignette: Component<{ strength?: number }>;
 export const Scanlines: Component<{ alpha?: number }>;

@@ -62,6 +62,7 @@ export function perform(shot: Shot, local: number, p: number, time: number, cast
   const rank = words.find(w => /^rank/i.test(w.word))?.start ?? 0.8;
   const payoff = words[words.length - 1]?.start ?? shot.dur * 0.72;
 
+  if(street && (id !== "s04" || local < payoff)) s.heroRank="hidden";
   if (street && id !== "s14" && id !== "s15") {
     // townsfolk walking both ways along the pavements: one lane per direction (layout.ts LANES) and one speed per
     // lane, so nobody walks through anybody (npm run collide checks it)
@@ -173,14 +174,14 @@ export function perform(shot: Shot, local: number, p: number, time: number, cast
         const drop = id === "s08" ? smooth((local - i * 0.08) / 0.45) : 1;
         layers.push({ clip: C.aim, weight: 1 - drop }, { clip: C.slump, timePosition: drop, weight: drop });
       } else if (id === "s12" || id === "s13") {
-        layers.push({ clip: C.gasp, at: id === "s12" ? .1 + i * .06 : -i * .05, fade: .16 });
+        layers.push({ clip: C.disbelief, at: id === "s12" ? .1 + i * .06 : -i * .05, fade: .16 });
       } else if (id !== "s05") {
         layers.push({ clip: C.aim, at: id === "s06" ? 0.42 + i * 0.075 : -i * 0.1, fade: 0.25 });
       }
       const walking = smooth(stepTime / .09) * (1 - smooth((stepTime - .48) / .14));
       if (id === "s06") layers.push({ ...C.steps.layer(q.rig, stepIn * 3), weight: walking });
       const surprise = id === "s12", failed = id === "s08";
-      const cue = (surprise ? .1 : payoff) + i * .06;
+      const cue = surprise ? payoff+.29+Math.abs(i-2)*.095 : payoff+i*.06;
       play(q, layers, id === "s06" || failed || surprise ? local : time,
         surprise && local < cue ? "determined" : mood, surprise || failed ? {
           cue, reaction: surprise ? .85 : -.55, target: V(PX - 1.5, surprise ? 4 : 8, TERMINAL.z), attention: surprise ? .8 : .27,
@@ -189,7 +190,17 @@ export function perform(shot: Shot, local: number, p: number, time: number, cast
       if (id === "s06") C.steps.plant(q.rig, stepIn * 3, {
         ground: .02, weight: walking, path: d => ({ pos: { x, z: BARRIER_Z - 3 - d }, heading: PI + (x - PX) * .03 }),
       });
-      if (q.laptop) useDevice(q.laptop, q.rig, { scale: 0.88 });
+      if (surprise) {
+        const delay=local-cue;
+        const doubleTake=smooth((delay+.04)/.18)-smooth((delay-.24)/.2);
+        q.rig.nudgeJoint("Neck", .14*doubleTake, (i===2 ? -.39 : .24)*smooth((delay-.17)/.23), .12*doubleTake);
+        q.rig.nudgeJoint("UpperTorso", -.16*doubleTake, 0, 0);
+        // Let the laptop sink with both wrists when the news lands.
+        for (const side of ["Left", "Right"])
+          q.rig.nudgeJoint(side+"UpperArm", -.21*smooth((delay+.07)/.26), 0, 0);
+        q.rig.object.updateMatrixWorld(true);
+      }
+      if (q.laptop) useDevice(q.laptop, q.rig, { scale: 0.88, drop: surprise ? .28 : .3 });
     });
   }
   if (id === "s05") { place(hero, PX + 9, BARRIER_Z + 3, PI); play(hero, [{ clip: C.lookUp }], time, "neutral"); focus.set(PX, 10, VAULT.z); }
@@ -261,7 +272,8 @@ export function perform(shot: Shot, local: number, p: number, time: number, cast
     if (id === "s14" && shot.dur - local < 0.54) continue;
     if (id === "s15" || (q === hero && id === "s10")) continue; // tight over-shoulder insert
     const won = q === hero && s.heroRank === "one";
-    const from = q === hero && (id === "s04" || id === "s13") ? rank : -1;
+    if (q === hero && street && id !== "s04" && id !== "s14") continue;
+    const from = q === hero ? (id === "s04" ? payoff-.045 : id === "s13" ? rank : -1) : -1;
     placeTag(won ? cast.winner : q.tag, q.rig, local, { from });
   }
   return { state: s, focus };

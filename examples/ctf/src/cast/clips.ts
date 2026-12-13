@@ -48,6 +48,12 @@ export const cheer = loop("cheer", 0.5, [
 ]);
 // The original cheer is the fallback if the catalog applause is unavailable.
 export const applaud = { ...cheer, name: "applaud" };
+// Both wrists support the laptop while the head snaps toward the winner.
+export const disbelief = hold("disbelief", {
+  LeftUpperArm: [.48,0,-.1], RightUpperArm: [.48,0,.1],
+  LeftLowerArm: [.91,0,.32], RightLowerArm: [.91,0,-.32],
+  UpperTorso: [.06,0,.02], Neck: [.06,0,-.045],
+});
 export const gasp = hold("gasp", { LeftUpperArm: [1.0, 0, -0.55], RightUpperArm: [1.0, 0, 0.55], LeftLowerArm: [1.6, 0, 0.4], RightLowerArm: [1.6, 0, -0.4], UpperTorso: [0.2, 0, 0], Neck: [0.25, 0, 0], LeftUpperLeg: [-0.15, 0, 0] });
 export const handOver = {
   name: "handOver", priority: "Action", loop: false, length: 0.9,
@@ -88,4 +94,4 @@ export const panic = loop("panic", 0.5, [
   [0.25, { LeftUpperArm: [2.4, 0, -0.8], RightUpperArm: [2.4, 0, 0.8], LeftLowerArm: [0.9, 0, 0], RightLowerArm: [0.9, 0, 0], Neck: [0.2, -0.25, 0] }],
   [0.5, { LeftUpperArm: [2.6, 0, -0.6], RightUpperArm: [2.6, 0, 0.6], LeftLowerArm: [0.6, 0, 0], RightLowerArm: [0.6, 0, 0], Neck: [0.2, 0.25, 0] }],
 ]);
-export const ALL: Record<string, any> = { idle, run, victory, walk, jog: jog.clip, crowdIdle, lookUp, slump, smug, aim, type, cheer, applaud, gasp, handOver, celebrate, armsCrossed, point, shrug, sit, panic };
+export const ALL: Record<string, any> = { idle, run, victory, walk, jog: jog.clip, crowdIdle, lookUp, slump, smug, aim, type, cheer, applaud, gasp, disbelief, handOver, celebrate, armsCrossed, point, shrug, sit, panic };

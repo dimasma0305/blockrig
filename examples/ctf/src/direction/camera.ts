@@ -3,24 +3,32 @@ import { approachProgress } from "./performance";
 import { finaleCamera } from "./Finale";
 // One camera recipe per shot (position, look-at, lens, shake), eased over the shot. Targets follow the cast.
 import * as THREE from "three";
-import { WIN_BPM } from "../story";
+import { WIN_BPM, wordsOf } from "../story";
 import type { Cast } from "../cast/characters";
 import type { Shot } from "../kit";
-import { orbitPath, easeInOut, easeOut, lerp, V, frame, cameraPath, matchCut, cameraKick, drift, whipPan, screenShot, impactShake, type Cam } from "blockrig/video";
+import { smooth, fovPunch, orbitPath, easeInOut, easeOut, lerp, V, frame, cameraPath, matchCut, cameraKick, drift, whipPan, screenShot, impactShake, type Cam } from "blockrig/video";
 import { BAKERY, SCHOOL, HERO_STREET, PX, VAULT, TERMINAL } from "../world/layout";
 
 const mix = (a: THREE.Vector3, b: THREE.Vector3, t: number) => a.clone().lerp(b, t);
 const head = (rig: any) => rig.jointPosition("Neck", new THREE.Vector3()).add(V(0, 0.6, 0));
 
+export function insertAt(shot: Shot) {
+  if(shot.id==="s14") return Math.max(0,shot.dur-.54);
+  if(shot.id!=="s12") return Infinity;
+  const words=wordsOf(shot.id);
+  return (words[words.length-1]?.start??shot.dur*.72)+.2;
+}
+
 export function cameraFor(shot: Shot, p: number, local: number, cast: Cast, screen: THREE.Mesh): Cam {
   const e = easeInOut(p), o = easeOut(p), { hero } = cast;
   switch (shot.id) {
     case "s01": return cameraPath([
-      { t: 0, pos: V(-5, 32, 32), target: V(3, 35, -166), fov: 47 },
-      { t: .53, pos: V(-1, 18, 23), target: V(1, 14, -62), fov: 52 },
+      { t: 0, pos: V(-4, 34, 32), target: V(0, 39, -166), fov: 33 },
+      { t: .28, pos: V(-2, 29, 29), target: V(0, 34, -144), fov: 35 },
+      { t: .69, pos: V(.6, 12, 22), target: V(0, 9, -53), fov: 54 },
       { t: 1, pos: V(1.4, 5, 17), target: V(0, 4, -24), fov: 50 },
     ], p);
-    case "s02": return { pos: mix(V(3.2, 3.9, 3.5), V(4.1, 3.8, 2.4), e), target: V(BAKERY.x, 3.68, BAKERY.z + 0.35), fov: 46, shake: 0 };
+    case "s02": return { pos: mix(V(3.2, 3.9, 3.5), V(4.1, 3.8, 2.4), e), target: V(BAKERY.x-.62*e, 3.68, BAKERY.z + 0.35), fov: 46-6*e, shake: 0 };
     case "s03": return frame(cast.kids.map(k => head(k.rig)), { from: V(1, -0.06, 0.12), faceY: 0.42, size: 0.118, fov: 55, wide: lerp(1.16, 1.08, e) });
     case "s04": {
       const h = head(hero.rig);
@@ -37,6 +45,7 @@ export function cameraFor(shot: Shot, p: number, local: number, cast: Cast, scre
       for (const [i,hit] of HITS.entries()) view = cameraKick(view,local-hit.time,{
         amount:i===2 ? 1.45 : .55, roll:(i%2 ? -1 : 1)*(i===2 ? .036 : .013), duration:.21,
       });
+      view.fov -= fovPunch(local,HITS[7].time,{amount:3,decay:.38}) + fovPunch(local,HITS[11].time,{amount:5,decay:.46});
       return whipPan(view,"out",shot.dur-local);
     }
     case "s08": {
@@ -62,14 +71,24 @@ export function cameraFor(shot: Shot, p: number, local: number, cast: Cast, scre
       { t: .57, angle: -1.47, radius: 4.07, height: 4.53, aim: 2.84, fov: 43, roll: -.018 },
       { t: 1, angle: -1.33, radius: 3.7, height: 5.84, aim: 3.12, fov: 43, roll: 0 },
     ], p);
-    case "s11": return screenShot(screen, { p, push: 0.12, pitch: 0, fill: 0.95, fov: 32 });
-    case "s12": return { pos: mix(V(PX + 5, 3.5, TERMINAL.z + 9), V(PX + 16, 14, TERMINAL.z + 34), o), target: V(PX, 7, VAULT.z + 6), fov: 52, shake: impactShake(local, 0.08, { amount: 0.18 }) };
+    case "s11": return screenShot(screen, { p:smooth((local-.21)/.33), push:.115, pitch:0, fill:.96, fov:32, at:[.46,.43], safe:{x:[.04,.88],y:[.16,.72]} });
+    case "s12": {
+      // Cut to the same rival we met at the end of the volley.
+      const reaction=local-insertAt(shot);
+      if(reaction>=0){
+        const q=smooth(reaction/.57);
+        return frame([head(cast.pros[2].rig)], {
+          from:V(.32-.16*q,.2,-1),faceY:.365,size:.205,fov:45,wide:1.32-.32*q,body:1.12,
+        });
+      }
+      return { pos: mix(V(PX + 5, 3.5, TERMINAL.z + 9), V(PX + 16, 14, TERMINAL.z + 34), o), target: V(PX, 7, VAULT.z + 6), fov: 52, shake: impactShake(local, 0.08, { amount: 0.18 }) };
+    }
     case "s13": {
       const h = hero.rig.object.position.clone().setY(4.7);
       return { pos: h.clone().add(V(0.72, 0.16, lerp(6.1, 5.85, e))), target: h.clone().add(V(0, 0.5, 0)), fov: 79, shake: 0 };
     }
     case "s15": return finaleCamera(cast, shot.location ?? 'moon', local * WIN_BPM / 60);
-    case "s14": if (shot.dur - local < 0.54) {
+    case "s14": if (local >= insertAt(shot)) {
       const remain = (shot.dur - local) / 0.54;
       const h = head(hero.rig);
       const close = { pos: h.clone().add(V(0.55, -0.18, 3.6 + remain)), target: h, fov: 42, roll: -0.09 * remain, shake: 0 };

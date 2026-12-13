@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **CTF reverse angle.** `guardShot` now accepts normalized cut times to keep corrections from the outgoing angle out of the incoming one. CTF hides the rank through the pause, highlights the winning line on the chime and cuts to the returning professional's reaction.
+
+- **CTF captions gave away the last-place joke.** Opt into `captionWords` on `createTimeline` and hold the final highlight for its spoken cue. `captionLayout` and the Remotion `useCaptionLayout` hook fit measured phrases inside the app margins. `createProbe` checks both lines and speaker tags through `captionBoxes`.
+
 - **CTF steps and timing.** The typing sound missed the keys, the storm had little depth and footsteps were absent. The optional `blockrig foley` command combines project cues and existing effects in one stereo track for Studio and export. `stepTimes` finds foot plants through speed changes. `spatialGain` sets pan and distance and `backgroundGain` opens quiet intervals under the narration. Preview the actual mix with `blockrig render --audio-only`. Fixed the syntax error in `blockrig new` and cleared story-specific sound cues on creation.
 
 - **Storm transitions.** The template street disappeared for a frame per render tab on changes to the sky. `createSkyCache` converts loaded panoramas before the main draw. `lightningAt` shares the gradual CTF flash and weaker second pulse with the template to avoid cuts during lightning.

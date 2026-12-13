@@ -6,7 +6,7 @@ import { vaultEffects } from "./Volley";
 import { domeMaterial, hologramMaterial, glow, tick } from "./vfx";
 import { STREET, LANES, BAKERY, SCHOOL, HERO_STREET, PX, VAULT, TERMINAL, KEYBOARD, BARRIER_Z } from "./layout";
 import { CSM } from "three/examples/jsm/csm/CSM.js";
-import { createSkyCache, createCascades, lightShaft, beveledBox, keyBank, windowBlinds, streetTrim, vehiclePass, tileRelief, auditAssets, exposureMultiplier, wetSurface, rainCover, wetGlass, treeCanopy, treeWind, grassPatch, dustMotes, humanScale, Plan, rect, circle, rng } from "blockrig/video";
+import { smooth, createSkyCache, createCascades, lightShaft, beveledBox, keyBank, windowBlinds, streetTrim, vehiclePass, tileRelief, auditAssets, exposureMultiplier, wetSurface, rainCover, wetGlass, treeCanopy, treeWind, grassPatch, dustMotes, humanScale, Plan, rect, circle, rng } from "blockrig/video";
 import { applyLook, createLighting, createWeather, LOOK, type Daylight, type Weather, type AssetLibrary } from "../kit";
 import { SHOPS, SKYSCRAPERS } from "./assets";
 
@@ -16,7 +16,7 @@ export type WorldState = {
   attackTime: number; alarm: number; flicker: number; shatter: number;
   sources: THREE.Vector3[];
   drones: number; dronesFall: number; vaultOpen: number; reveal: number;
-  heroRank: "last" | "one"; screen: number; screenReveal: number; streetSource: number;
+  heroRank: "hidden" | "last" | "one"; screen: number; screenReveal: number; streetSource: number;
 };
 
 const canvasTex = (w: number, h: number, draw: (g: CanvasRenderingContext2D) => void) => {
@@ -226,9 +226,16 @@ export function buildWorld(renderer: THREE.WebGLRenderer, scene: THREE.Scene, li
   holo(bakery, signTex, 6, 1.5, "#ffc35c", 1.95, 8.26, 0, -Math.PI / 2);
   const receiptTex = canvasTex(512, 640, (g) => {
     g.fillStyle = "#101d36"; g.fillRect(0, 0, 512, 640);
-    ["RECEIPT #0x2A", "--------------", "1x sourdough   3.50", "1x croissant   2.10", "--------------", "TOTAL          5.60", "", "flag{fr3sh_br3ad}"].forEach((l, i) => neonText(g, l, 26, 62 + i * 71, 38, l.startsWith("flag") ? "#39ff88" : "#ffffff", "left"));
+    neonText(g, "BAKERY", 256, 74, 78, "#fff2bc");
+    neonText(g, "RECEIPT  0x2A", 256, 145, 46, "#a1bdcb");
+    neonText(g, "Bread     3.50", 28, 238, 50, "#ffffff", "left");
+    neonText(g, "Roll      2.10", 28, 305, 50, "#ffffff", "left");
+    g.fillStyle="#516879"; g.fillRect(26,354,460,4);
+    neonText(g, "TOTAL     5.60", 28, 404, 50, "#ffffff", "left");
+    g.fillStyle="#103833"; g.fillRect(18,470,476,142);
+    neonText(g, "flag{bread}", 256, 540, 73, "#7dffb5");
   });
-  const receipt = holo(bakery, receiptTex, 1.12, 1.4, "#39ff88", -1.64, top + 0.91, 0.82, -Math.PI / 2 + 0.5);
+  const receipt = holo(bakery, receiptTex, 1.52, 1.9, "#39ff88", -1.64, top + 1.23, 1.03, -Math.PI / 2 + 0.5);
 
   // ---- school: building, a glitching sign, the SQL hologram ----
   const school = new THREE.Group(); school.position.set(SCHOOL.x, 0, SCHOOL.z); school.userData.label = "school"; street.add(school);
@@ -273,21 +280,24 @@ export function buildWorld(renderer: THREE.WebGLRenderer, scene: THREE.Scene, li
 
   // ---- rooftop scoreboard ----
   const boardTex = canvasTex(1024, 640, () => {});
-  const drawBoard = (heroRank: "last" | "one") => boardTex.userData.redraw((g: CanvasRenderingContext2D) => {
-    g.fillStyle = "#101d36"; g.fillRect(0, 0, 1024, 640);
-    neonText(g, "WORLD CTF SCOREBOARD", 512, 60, 52, "#ffd60a");
-    const rows = heroRank === "one" ? [["#1", "you", "1337"], ["#2", "0xDEAD", "1336"], ["#3", "r00tkit", "1200"], ["#4", "nullbyte", "1150"]] : [["#1", "0xDEAD", "1336"], ["#2", "r00tkit", "1200"], ["#3", "nullbyte", "1150"], ["...", "", ""], ["#8,000,000,000", "you", "0"]];
-    g.fillStyle = "#385270"; g.fillRect(36, 104, 952, 3);
-    rows.forEach(([a, b, c], i) => {
-      const you = b === "you", won = heroRank === "one", y = 162 + i * 101;
-      const col = you ? (won ? "#60ffac" : "#ff8591") : "#e6f1ff";
-      g.fillStyle = you ? (won ? "#123f3f" : "#4e1e37") : i % 2 ? "#182a46" : "#122139";
-      g.fillRect(36, y-44, 952, 89);
-      if (you) { g.fillStyle = col; g.fillRect(36, y-44, 11, 89); }
-      neonText(g, a, 66, y, 48, col, "left");
-      neonText(g, b, 553, y, you ? 55 : 48, col);
-      neonText(g, c, 947, y, 48, col, "right");
-    });
+  const drawBoard = (heroRank: WorldState["heroRank"]) => boardTex.userData.redraw((g: CanvasRenderingContext2D) => {
+    const won=heroRank==="one", accent=won ? "#74ffd0" : "#ff7391";
+    g.fillStyle="#071729"; g.fillRect(0,0,1024,640);
+    g.fillStyle="#fcd95c"; g.fillRect(42,47,16,76);
+    neonText(g,"WORLD CTF",94,92,104,"#ffde73","left");
+    neonText(g,"LIVE",963,97,51,"#a5e6ff","right");
+    // Keep the actual rank hidden until the narrator finishes the pause.
+    g.fillStyle=won ? "#083e3d" : "#421d35"; g.fillRect(36,158,952,192);
+    g.fillStyle=accent; g.fillRect(36,158,12,192);
+    neonText(g,"YOU",87,262,102,"#f6f8ff","left");
+    neonText(g,won ? "#1" : heroRank==="hidden" ? "#???" : "LAST",932,262,154,accent,"right");
+    for(const [i,name] of ["0xDEAD","r00tkit","nullbyte"].entries()){
+      const y=408+i*86;
+      if(i%2===0){g.fillStyle="#12263c";g.fillRect(36,y-40,952,78);}
+      neonText(g,"#"+(i+(won?2:1)),160,y,54,"#ffdc6b","left");
+      neonText(g,name,305,y,54,"#ecf7ff","left");
+      neonText(g,["1336","1200","1150"][i],812,y,53,"#accde6","right");
+    }
   });
   drawBoard("last"); let boardState = "last";
   const frame = std("#354359");
@@ -421,8 +431,28 @@ export function buildWorld(renderer: THREE.WebGLRenderer, scene: THREE.Scene, li
     g.fillStyle = "#03060c"; g.fillRect(0, 0, 1024, 640);
     if (mode < 1) { neonText(g, "VAULT // LOGIN", 512, 220, 72, "#19e3c4"); g.strokeStyle = "#19e3c4"; g.lineWidth = 4; g.strokeRect(262, 330, 500, 80); neonText(g, "password: ________", 512, 370, 40, "#8fb3c9"); return; }
     neonText(g, "view-source:vault.final", 24, 34, 30, "#8fb3c9", "left");
-    SRC.forEach((l, i) => { const hot = l.includes("flag{"); const glowOn = hot && reveal > 0; neonText(g, l, 28, 90 + i * 48, hot && glowOn ? 40 : 34, hot ? (glowOn ? "#39ff88" : "#3d7a52") : l.includes("<") ? "#ff8fc4" : "#c9d1d9", "left"); });
-    if (reveal > 0) { g.strokeStyle = `rgba(57,255,136,${Math.min(1, reveal * 2)})`; g.lineWidth = 5; g.strokeRect(14, 90 + 8 * 48 - 28, 996, 56); }
+    // Leave the solution off-screen during typing. On the chime the
+    // selection expands into an enlarged view of the wrapped comment.
+    const zoom=smooth((reveal-.48)/.42);
+    g.save();
+    g.translate(0,-100*zoom);
+    SRC.forEach((l,i)=>{
+      if(i===8 && reveal<.56) return;
+      const hot=i===8;
+      neonText(g,l,28,90+i*48,34,hot?"#8bfabd":"#e483b3","left");
+    });
+    g.restore();
+    if(zoom>0){
+      g.globalAlpha=zoom;
+      g.fillStyle="#020e16ed";g.fillRect(0,0,1024,640);
+      neonText(g,"VIEW SOURCE   /   LINE 09",72,87,46,"#afd2db","left");
+      g.fillStyle="#073b32";g.fillRect(46,153,932,421);
+      g.fillStyle="#52ff9a";g.fillRect(46,153,12,421);
+      neonText(g,"<!-- flag{",95,240,84,"#73feb0","left");
+      neonText(g,"it_was_in_the_source",95,367,73,"#ffffff","left");
+      neonText(g,"} -->",95,487,84,"#73feb0","left");
+      g.globalAlpha=1;
+    }
   });
   drawScreen(0, 0); let screenState = "0:0";
   const lid = boxAt(term, 2.14, 1.39, 0.08, 0, 3.53, -0.15, std("#202b3f", { metalness: 0.42 }), true, .023);

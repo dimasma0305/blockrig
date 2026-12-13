@@ -20,7 +20,7 @@ size: 1080x1920
 > In this world, everybody plays CTF.
 
 - captions: IN THIS *WORLD*, | EVERYBODY PLAYS *CTF*.
-- action: crane down past the sky scoreboard into the tree-lined street; people walk, rank tags floating over them
+- action: open on a mystery rank for YOU and crane down past the sky scoreboard into the tree-lined street; people walk, rank tags floating over them
 - emotion: flat
 - camera: sweep sideways past the scoreboard, then drop between the shopfronts to street level
 - weather: clear
@@ -60,7 +60,7 @@ size: 1080x1920
 - action: the hero alone on the pavement, the rank tag above them pops up with the number #8,000,000,000; glance up, then slump on the last word
 - sfx: error@1.22s x0.4
 - emotion: sad
-- camera: close on the hero, pull up to reveal the tag
+- camera: hold on the hero through the pause and reveal the tag on "last"
 - faces: hero=sad
 - weather: clear
 - time: day
@@ -150,7 +150,7 @@ size: 1080x1920
 
 - action: silent beat: the screen scrolls and one green comment line lights up: <!-- flag{it_was_in_the_source} -->
 - sfx: ding@0.32s x0.75
-- camera: screen close-up, slow push
+- camera: push into the selected comment on the chime, then hold it to read
 - faces: hero=shocked
 - weather: drizzle
 - time: storm
@@ -165,7 +165,8 @@ size: 1080x1920
 - action: the dome shatters into hexes, the Vault opens, glyph confetti bursts, the crowd's jaws drop
 - sfx: glass@0.08s x0.28, boom@0.39s x0.2
 - emotion: shocked
-- camera: wide pull-back from the opening Vault
+- camera: pull back from the opening Vault, then cut to the lead pro doing a double take on "comment"
+- qa: cut
 - faces: hero=laugh, pros=shocked, crowd=shocked
 - weather: rain -> clear
 - time: storm -> day

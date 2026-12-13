@@ -4,10 +4,11 @@
 // (React.createElement), frame-pure. Peer dependencies: react, remotion, @remotion/media (the video already has them).
 // Fonts are the video's choice: load one (e.g. @remotion/google-fonts/Montserrat) and pass its fontFamily.
 // BlockRig extra.
-import { createElement as h, Fragment } from "react";
-import { AbsoluteFill, Sequence, spring, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
+import { createElement as h, Fragment, useState, useEffect } from "react";
+import { AbsoluteFill, Sequence, spring, staticFile, useCurrentFrame, useVideoConfig, delayRender, continueRender, cancelRender } from "remotion";
 import { Audio } from "@remotion/media";
 import { rng } from "../video/motion.js";
+import { captionLayout } from "../video/caption-layout.js";
 import { ZONES } from "../video/zones.js";
 import { backgroundGain } from "../voice/mix.js";
 
@@ -15,16 +16,64 @@ export { ZONES };
 /** Where captions sit, as a fraction of the frame height. */
 export const CAPTION_TOP = ZONES.captions[0];
 
+/** BlockRig extra. Wait for the video font before measuring lines. Use
+ * the same plan in Captions and the staging probe. Supply the stable font
+ * returned by loadFont, outside the video component. */
+export function useCaptionLayout(timeline,font,options={}){
+  const t=useCurrentFrame()/timeline.FPS;
+  const [ready,setReady]=useState(null);
+  useEffect(()=>{
+    const handle=delayRender("Measuring captions");
+    let active=true;
+    font.waitUntilDone().then(()=>{
+      if(!active) return;
+      const g=document.createElement("canvas").getContext("2d");
+      g.font="800 100px "+font.fontFamily;
+      setReady({font,measure:s=>g.measureText(s).width});
+      active=false;
+      continueRender(handle);
+    }).catch(error=>{if(active) cancelRender(error);});
+    return ()=>{if(active) continueRender(handle);active=false;};
+  },[font]);
+  if(ready?.font!==font) return undefined;
+  const cap=timeline.captionAt(t);
+  return cap ? captionLayout(cap,ready.measure,{
+    width:timeline.WIDTH,height:timeline.HEIGHT,...options,time:t,
+    speaker:options.speakers?.[cap.shot]?.name,
+  }) : null;
+}
+
 /**
  * Word-synced captions: white with a thick black outline, one highlighted word, popping in on the caption's first
  * word. `speakers`: shot id -> `{ name, colour }`, shown as a small tag above dialogue lines (speakersOf).
  */
-export function Captions({ captions, top = CAPTION_TOP, highlight = "#ffd60a", size = 104, speakers, fontFamily = "Montserrat, 'Arial Black', sans-serif" }) {
+export function Captions({ captions, layout, top = CAPTION_TOP, highlight = "#ffd60a", size = 104, speakers, fontFamily = "Montserrat, 'Arial Black', sans-serif" }) {
   const frame = useCurrentFrame(), { fps } = useVideoConfig(), t = frame / fps;
   const cap = captions.find((c) => t >= c.start && t < c.end);
   if (!cap) return null;
   const s = spring({ frame: frame - Math.round(cap.start * fps), fps, config: { damping: 12, stiffness: 220, mass: 0.6 } });
   const words = cap.text.split(" "), who = speakers?.[cap.shot];
+  if(layout){
+    const px=layout.size;
+    let index=0;
+    const line=(str,i)=>h("div",{key:i,style:{whiteSpace:"nowrap",lineHeight:1.05}},
+      ...str.split(" ").map((w,j)=>{
+        const start=cap.wordStarts?.[index++] ?? cap.start;
+        const hot=cap.highlight && w.replace(/[^A-Z0-9']/gi,"").toUpperCase()===cap.highlight.toUpperCase();
+        return h("span",{key:j,style:{color:hot && t>=start ? highlight : "#fff"}},(j?" ":"")+w);
+      }));
+    return h(AbsoluteFill,{style:{pointerEvents:"none"}},
+      h("div",{style:{
+        position:"absolute",top:layout.top*100+"%",left:layout.center*100+"%",textAlign:"center",
+        transform:"translateX(-50%) scale("+( .93+.07*Math.min(1,s) )+")",transformOrigin:"top",
+        fontFamily,fontWeight:800,fontSize:px,color:"#fff",paintOrder:"stroke fill",
+        WebkitTextStroke:Math.round(px*.127)+"px #08090e",textShadow:"0 "+px*.065+"px 0 rgba(0,0,0,.58)",
+      }},
+      who && h("div",{style:{height:px*.82,whiteSpace:"nowrap"}},
+        h("span",{style:{display:"inline-block",fontSize:px*.42,lineHeight:1.32,borderRadius:px*.11,
+          background:who.colour,padding:"0 .32em",WebkitTextStroke:0,textShadow:"none",verticalAlign:"top"}},who.name)),
+      ...layout.lines.map(line)));
+  }
   return h(AbsoluteFill, { style: { alignItems: "center", pointerEvents: "none" } },
     h("div", { style: {
       position: "absolute", top: `${top * 100}%`, width: "88%", textAlign: "center",

@@ -374,6 +374,10 @@ test("video: a seated character isn't 'inside' its own chair, and captions over 
   cam.lookAt(0, 6.5, 0);
   const caps = probe.check(cam, [{ name: "me", rig }], { captions: [0.6, 0.8] });
   assert.ok(caps.some((i) => i.kind === "caption-over-face"), JSON.stringify(caps));
+  const covers=boxes=>probe.check(cam,[{name:"me",rig}],{captionBoxes:boxes}).some(i=>i.kind==="caption-over-face");
+  const tag={left:.06,right:.18,top:.6,bottom:.8};
+  assert.ok(!covers([tag]),"a short speaker tag clear of the face is fine");
+  assert.ok(covers([tag,{...tag,left:.42,right:.58}]),"CTF second line on the face");
   assert.ok(!probe.check(cam, [{ name: "me", rig }]).some((i) => i.kind === "caption-over-face"), "only when captions are given");
   probe.free();
 });

@@ -6,6 +6,7 @@ export { rng, clamp01, smooth, easeInOut, easeOut, lerp, travelProgress } from "
 export { rainCover } from "./rainCover.js";
 export { wetGlass } from "./wetGlass.js";
 export { createPrecipitation } from "./precipitation.js";
+export { captionLayout } from "./caption-layout.js";
 export { createTimeline, speakersOf, seedOf, shotClock } from "./timeline.js";
 export { V, move, pushIn, orbit, orbitPath, cameraPath, matchCut, cameraKick, whipPan, follow, lowAngle, topDown, overShoulder, tracking, drift, dutch, applyCamera, shakeOffset, subjectFocus, rackFocus } from "./camera.js";
 export { guardCamera, guardShot } from "./guard.js";

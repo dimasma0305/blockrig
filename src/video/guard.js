@@ -196,15 +196,33 @@ export function guardCamera(cam, o = {}) {
  * @param {string} key the shot (id and length: a re-timed shot is sampled again)
  * @param {number} p this frame's progress through the shot (0..1)
  * @param {(q: number) => { cam: any, opts?: any }} sample
- * @param {{ samples?: number }} [o] samples per shot (default 48; more for a long, fast move)
+ * BlockRig extra. Optional cuts in normalized shot time start new camera
+ * moves. A reverse angle must never inherit a detour from the previous setup.
+ * @param {{ samples?: number, cuts?: number[] }} [o] samples per continuous move (default 48)
  */
-export function guardShot(key, p, sample, { samples = 48 } = {}) {
+export function guardShot(key, p, sample, { samples = 48, cuts = [] } = {}) {
+  let start=0, end=1;
+  if(cuts.length){
+    let previous=0;
+    for(const cut of cuts){
+      if(!Number.isFinite(cut) || cut<=previous || cut>=1)
+        throw new RangeError("Expected ascending cuts inside (0,1)");
+      if(cut<=p) start=cut;
+      else if(end===1) end=cut;
+      previous=cut;
+    }
+    key=JSON.stringify([key,start,end]);
+  }
+  const progress=(p-start)/(end-start);
+  // Sample just inside the outgoing angle. The final requested pose is
+  // always sampled at its original p, even at the exact cut.
+  const at=u=>u===1 && end<1 ? end-(end-start)*1e-8 : start+(end-start)*u;
   const n = Math.max(2, Math.ceil(samples));
   let plan = PLANS.get(key);
   if (!plan || plan.n !== n) {
     // the choices the camera helpers make (choice.js: screenShot's angle) are voted on by every sample, then fixed
     // for the whole shot, and the samples taken again with them
-    const take = () => { const S = []; for (let i = 0; i <= n; i++) { const { cam, opts } = sample(i / n); const g = guardCamera(cam, { ...opts }); S.push({ cam, opts, g }); } return S; };
+    const take = () => { const S = []; for (let i = 0; i <= n; i++) { const { cam, opts } = sample(at(i / n)); const g = guardCamera(cam, { ...opts }); S.push({ cam, opts, g }); } return S; };
     const votes = new Map(); let S = withChoices({ votes }, take), fixed = null;
     if (votes.size) { fixed = resolveChoices(votes); S = withChoices({ fixed }, take); }
     // a detour (higher, to a side) is chosen once for the whole shot: per frame, one frame went left of a wall and the
@@ -242,7 +260,7 @@ export function guardShot(key, p, sample, { samples = 48 } = {}) {
     if (PLANS.size > 400) PLANS.clear();
     PLANS.set(key, plan);
   }
-  const { cam } = plan.fixed ? withChoices({ fixed: plan.fixed }, () => sample(p)) : sample(p), u = Math.min(1, Math.max(0, p)) * plan.n, i = Math.min(plan.n - 1, Math.floor(u)), f = u - i;
+  const { cam } = plan.fixed ? withChoices({ fixed: plan.fixed }, () => sample(p)) : sample(p), u = Math.min(1, Math.max(0, progress)) * plan.n, i = Math.min(plan.n - 1, Math.floor(u)), f = u - i;
   const pos = cam.pos.clone().add(plan.dp[i].clone().lerp(plan.dp[i + 1], f)), target = cam.target.clone().add(plan.dt[i].clone().lerp(plan.dt[i + 1], f));
   return plan.guarded.length ? { ...cam, pos, target, guarded: plan.guarded } : cam;
 }

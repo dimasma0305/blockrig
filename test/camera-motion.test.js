@@ -70,3 +70,19 @@ test("CTF guardShot revisits the crowd crossing when the chase asks for denser s
   film.guardShot("run",0,sample,{samples:4});
   assert.equal(seen.has(.25),true);
 });
+
+test("CTF reaction insert: camera corrections stop at the reverse angle, even on a reverse seek",()=>{
+  const seen=[];
+  const sample=q=>{seen.push(q);return {cam};};
+  const take=p=>film.guardShot("reverse-angle",p,sample,{samples:4,cuts:[.4,.91]});
+  take(.4);
+  assert.ok(seen.every(q=>q>=.4 && q<.91));
+  assert.equal(seen.at(-1),.4);
+  seen.length=0;
+  take(.37);
+  assert.ok(seen.every(q=>q>=0 && q<.4));
+  assert.equal(seen.at(-1),.37);
+  take(.91);
+  assert.equal(seen.at(-1),.91);
+  assert.throws(()=>film.guardShot("bad-angle",.4,sample,{cuts:[.5,.4]}),RangeError);
+});

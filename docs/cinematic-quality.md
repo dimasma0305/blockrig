@@ -154,7 +154,7 @@ Listening notes from the baseline (integrated loudness -16.9 LUFS, true peak -3.
 - [x] Preserve the slow walk and smirk. Shape the drop with an anticipatory head dip, crowd attention and a sustained final pose.
 - [x] Emotional delivery, pauses and emphasis.
 - [x] Location ambience, surface steps, spatial sound, reverb, impacts, transitions, ducking and silence.
-- [ ] Hook, foreshadowing, professional rivals' failed attempts, reactions, comedic timing, shot variety, transitions, readable captions and reveal.
+- [x] Hook, foreshadowing, professional rivals' failed attempts, reactions, comedic timing, shot variety, transitions, readable captions and reveal.
 
 ### Music timing
 
@@ -217,6 +217,18 @@ Both story and type checks passed, with 382 CTF and 144 template staging samples
 The full cinematic CTF rebuild took 264 seconds at 8.7 fps and the template draft took 89 seconds at 9.7 fps under other load. Both exports passed frame, exposure and mix checks. CTF measured -16.49 LUFS and -3.06 dBTP, with zero measured offset at all 11 music cues. The template measured -17.17 LUFS and -3.03 dBTP. Compared the encoded audio packets to the two audio-only previews. Both matched exactly. Compared CTF to the sky cut and found identical Street Walk video packets across all 456 frames. Some other re-rendered shots had small image differences. Whole-film PSNR was 49.40 dB, with a 41.71 dB minimum on the vault break. Investigate repeatability separately in the performance pass.
 
 Reviewed each export by ear and on frame sheets. The local `out/` files are `ctf-sound.mp4` and `rain-knows-sound.mp4` in their respective projects. Companion files ending in `-sound-cuts.mp4` alternate matched old and new excerpts. See `-sound-qa.json`, `-sound-check.json`, `-sound-review.jpg` and `foley.json`. CTF also has `foley-sync.json` and `ctf-sound-pauses.json`.
+
+### Readability and the reverse angle
+
+The opening board used to give away the last-place joke on the first frame. A closer pass now asks where YOU rank. The bakery receipt shows a small green flag that anticipates the terminal. The new measured captions leave the app controls clear. The final highlighted word can wait for its own cue. In s04 "RANK..." now holds alone from 0.526 to 1.166 seconds, then the tag and the reaction land. Both projects opt into caption words. The template holds "ME!" on the denial.
+
+The s07 camera tightens at two major contacts. The old s11 screen already showed the answer during typing. The selected comment now arrives with the chime and holds at a larger size. In s12 a reverse angle returns to the same lead rival as s08. The laptop comes down in both hands, the eyes widen and the head turns to the winner. Separate camera plans isolate the vault wide from the reaction, and the street crane from the smirk. The slow Street Walk choreography remains intact.
+
+The first staging run found six caption overlaps in s09 and s12 after the checks began measuring both lines and testing projected faces. The second camera setup cleared the face but left the laptop in front of the mouth. Reviewed the lowered wrist poses at frames 1526 and 1553. The final passes checked 382 CTF and 144 template frames with no staging findings. These are samples. The caption probe uses estimated central face regions on watched characters. It cannot tell whether an expression reads well.
+
+Both library runs passed 394 tests with no snapshot changes. Twenty caption and camera tests also passed on Three r128. The only regenerated README difference was the same 68 dB IK raster noise, excluded. Both stories passed checks, TypeScript and still renders. The template draft rendered 862 frames in 67 seconds, with identical audio to the previous cut. Reviewed all seven shots and listened to the export.
+
+The CTF cinematic HQ rebuild rendered all 2,290 frames in 182 seconds on the project RTX browser. Inspected 30 frames including the pause, comment enlargement, reverse cut and the rival's double take. Listened to the whole 38.17-second export. Both exports passed frame, exposure and audio checks. CTF retained all audio packets and zero measured offset on eleven music cues. The redrawn scoreboard also appears behind Street Walk. Local review files are `ctf-story.mp4` and `rain-knows-story.mp4` with companion `-story-comparison.mp4`, `-story-review.jpg`, `-story-check.json` and `-story-qa.json` files in each project's `out/`. The comparison shows the sound cut on the left.
 
 ## 5. Verification and performance
 
