@@ -38,11 +38,14 @@ All downloads: `src/world/assets.ts` (names → files), `assets/manifest.json` (
 | road | `asphalt`, with painted lane lines | Poly Haven `asphalt_02` |
 | sidewalks | `concrete` | Poly Haven `brushed_concrete` |
 | buildings, props, cars | their own Kenney colour maps | Kenney |
-| plaza floor | slate tiles with wet reflections | code |
+| plaza floor | slate tiles with soft reflections of the nearest competitors and their laptops | code |
+| terminal glass | faint reflected hands across the glass during typing, clear for the flag insert | code |
+
+Cast soft, separate shadows under each shoe. Let concrete bounce warm light under faces on the street, with a cooler blue return from the wet plaza. Keep the screen reflection dim enough to read the pink code.
 
 ## Weather and time
 
-Use Poly Haven's Kloofendal sky on the street and Overcast Soil for the storm at the Vault. The clouds light the buildings and reflect in the glass. Rain and lightning peak during the attack. Use BlockRig's seeded precipitation over the plaza, with the splash plane at the tile height of 0.02 studs. Pans reveal the scene through the falling drops. The light warms through s12 as the rain stops. Cut back to blue sky for the victory. Keep the crown of each street and plaza tree lit by the sun with layered foliage and cascaded shadows.
+Use Poly Haven's Kloofendal sky on the street and Overcast Soil for the storm at the Vault. The clouds light the buildings and reflect in the glass. Four searchlights sweep through the mist on either side of the dome. Rain and lightning peak during the attack. Use BlockRig's seeded precipitation over the plaza, with the splash plane at the tile height of 0.02 studs. Pans reveal the scene through the falling drops. The light warms through s12 as the rain stops. Cut back to blue sky for the victory. Keep the crown of each street and plaza tree lit by the sun with layered foliage and cascaded shadows.
 
 ## Scale
 

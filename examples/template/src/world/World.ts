@@ -3,7 +3,7 @@
 // Haven HDRI skies and PBR textures; Kenney clouds; birds and an animated dog from poly.pizza. Only the effects
 // that must follow the camera (rain, splashes, lightning, fog, wet ground) and the sun for shadows are code.
 // Each location sits far from the others so two never share a frame.
-import type { CascadeOptions } from "blockrig/video";
+import { lightShaft, type CascadeOptions } from "blockrig/video";
 import * as THREE from "three";
 import { createLighting, createWeather, applyFog, rng, LOOK, type AssetLibrary, type Weather, type Daylight } from "../kit";
 import { HOUSES } from "./assets";
@@ -134,6 +134,13 @@ export function buildWorld(gl: THREE.WebGLRenderer, scene: THREE.Scene, lib: Lib
   if (plan.place("stopSign", circle(roadHalf + 1.2, 4, 0.6, 8), { except: ["sidewalkR"] })) street.add(at(lib.model("stopSign", { height: metres(2.5) }), roadHalf + 1.2, 0.35, 4, Math.PI));
   if (!heroHouse) throw new Error("the hero's lot has no house: see the plan (PlanLab)");
 
+  const porch = lightShaft({length:7.8,radius:2.7,color:"#ffcd8d"});
+  const lamp = heroHouse.door.clone().add(new THREE.Vector3(-.75,6.6,0));
+  const step = lamp.clone().add(new THREE.Vector3(-2.4,-6,0));
+  const fixture = new THREE.Mesh(new THREE.SphereGeometry(.19,12,8),new THREE.MeshBasicMaterial({color:"#ffda92"}));
+  fixture.position.copy(lamp); fixture.userData.noCollide = true;
+  street.add(fixture,porch.root);
+
   // clouds drifting high up, and birds gliding in loops
   const clouds = Array.from({ length: 14 }, (_, i) => { const c = lib.model("cloud", { scale: 10 + r() * 12, shadows: false }); c.userData.home = new THREE.Vector3((r() - 0.5) * 360, 70 + r() * 45, (r() - 0.5) * 360); c.userData.noCollide = true; root.add(c); return c; });
   const birds = Array.from({ length: 5 }, (_, i) => { const b = lib.model("bird", { width: 2.6, shadows: false }); b.userData.phase = i * 1.3; b.userData.noCollide = true; root.add(b); return b; });
@@ -197,12 +204,14 @@ export function buildWorld(gl: THREE.WebGLRenderer, scene: THREE.Scene, lib: Lib
       const skyName = overcast > 0.45 ? "storm" : skyFor(o.daylight);
       scene.background = lib.sky(skyName); if (!o.ownLight) scene.environment = env(skyName); // ownLight: a LightRig preset lights this shot (kit/lightRig.tsx)
       scene.backgroundIntensity = (skyName === "storm" ? 0.55 : 1) * (1 + flash * 2.5); scene.environmentIntensity = LOOK.env * ((skyName === "storm" ? 0.6 : 1) * (inside ? 0.6 : 1));
-      lighting.update({ time: o.daylight, overcast, flash, focus: inside ? focus : (o.camera as THREE.PerspectiveCamera).position.clone().setY(0) });
+      lighting.update({ time: o.daylight, overcast, flash,
+        bounce: inside ? undefined : {color:"#dfc9aa",strength:.25}, focus: inside ? focus : (o.camera as THREE.PerspectiveCamera).position.clone().setY(0) });
       // sun shadows to the horizon: cascaded shadow maps (kit/cascades.ts) instead of one box around the camera
       cascades ??= createCascades(scene, o.camera as THREE.PerspectiveCamera, { ...shadows, maxFar: 700 }); cascades.update(lighting.sun);
       gl.toneMappingExposure = LOOK.exposure * o.daylight.exposure * (inside ? 1.05 : 1);
       applyFog(scene, w, new THREE.Color(o.daylight.horizon).lerp(new THREE.Color("#7d8796"), overcast), inside ? 0.001 : 0.0009); // clear days stay crisp to the horizon (reference); weather adds its own haze
       for (const g of wet) { g.mat.roughness = g.rough + (0.12 - g.rough) * w.wet; g.mat.envMapIntensity = 1 + 1.5 * w.wet; }
+      porch.update(lamp, step, o.time, overcast*.24);
       // clouds drift with the wind; birds glide in slow loops (hidden in rain)
       for (const c of clouds) { const h = c.userData.home; c.position.set(((h.x + o.time * (2 + w.wind * 6) + 180) % 360) - 180, h.y, h.z); c.visible = !inside; }
       birds.forEach((b, i) => {

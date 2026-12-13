@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **CTF plaza light.** Contact washed out under the team in the rain. `contactShadows` follows each shoe, `localReflection` adds the people and barriers on wet tiles and hands in the display, and `lightShaft` scatters light in mist. The optional `bounce` in `createLighting().update` returns some sun from the ground.
+
 - **CTF render settings.** `renderQuality` sets the shadow, ambient occlusion and focus detail together. Template and CTF exports can select draft, high, cinematic or ultra with `--quality` and use separate output and cache paths. Existing videos keep their original sampling defaults.
 
 - **CTF crane and chase.** `cameraPath` carries motion through intermediate framings, `cameraKick` ties recoil to shield hits, `whipPan` joins the reaction and `matchCut` places the winner in the narrowing frame. `guardCamera` can test for clipping at the near-plane corners with `protectLens`. Changing `guardShot` sampling density now rebuilds its cached corrections.

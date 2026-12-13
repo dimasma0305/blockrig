@@ -176,10 +176,29 @@ export function avatarAmbient(obj: THREE.Object3D, amount?: number): void;
 export const TIMES: Record<string, Daylight>;
 export function daylight(name: string | undefined): Daylight;
 export function mixDaylight(a: Daylight, b: Daylight, t: number): Daylight;
+/** BlockRig extra. A ray-marched shaft in the air. Position in parent coordinates, dimensions in studs. */
+export function lightShaft(o?: {length?: number; radius?: number; color?: THREE.ColorRepresentation}): {
+  root: THREE.Mesh;
+  update(from: THREE.Vector3, toward: THREE.Vector3, seconds: number, intensity?: number): void;
+  dispose(): void;
+};
+/** BlockRig extra. Put the +Z face of mesh on the receiver. Render before the main view. */
+export function localReflection(o: {width: number; height: number; resolution?: number; blur?: number}): {
+  mesh: THREE.Mesh;
+  update(gl: THREE.WebGLRenderer, camera: THREE.PerspectiveCamera, roots: readonly THREE.Object3D[],
+    opts?: {strength?: number; ripple?: number; seconds?: number}): void;
+  dispose(): void;
+};
+/** BlockRig extra. Add root in world space and update after posing every rig. */
+export function contactShadows(rigs: readonly import("../index.js").Rig[]): {
+  root: THREE.InstancedMesh;
+  update(opts?: {ground?: number | ((x: number, z: number) => number); opacity?: number}): void;
+  dispose(): void;
+};
 export type Lighting = {
   root: THREE.Group; sun: THREE.DirectionalLight; hemi: THREE.HemisphereLight; sky: THREE.Mesh;
   /** Apply a time of day (blend two with `mixDaylight`), overcast amount and lightning flash; focus = where shadows matter. */
-  update(o: { time: Daylight; overcast?: number; flash?: number; focus?: THREE.Vector3 }): void;
+  update(o: { time: Daylight; overcast?: number; flash?: number; focus?: THREE.Vector3; bounce?: {color: THREE.ColorRepresentation; strength?: number} }): void;
 };
 /** BlockRig extra. Full-frame eclipse backdrop, animated wings and fragments. */
 export function eclipseAura(o?: { bpm?: number; seed?: number }): {

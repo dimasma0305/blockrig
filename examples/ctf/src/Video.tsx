@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { AbsoluteFill, useCurrentFrame, useVideoConfig, delayRender, continueRender, cancelRender } from "remotion";
 import { ThreeCanvas } from "@remotion/three";
-import { useThree } from "@react-three/fiber";
+import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { CAPTION_TOP, Captions, Soundtrack, Vignette, Scanlines, GlitchCut, LightningFlash, DebugOverlay, useAssetLibrary, type AssetLibrary } from "./kit";
 import { ASSETS } from "./world/assets";
@@ -13,7 +13,8 @@ import { usePost, POST_DEFAULTS } from "./kit/post";
 import { T, WIN_BPM, daylightAt, weatherAt } from "./story";
 import { buildCast } from "./cast/characters";
 import { stillwater } from "./world/Stillwater";
-import { renderQuality, type RenderQuality } from "blockrig/video";
+import { contactShadows, localReflection, renderQuality, type RenderQuality } from "blockrig/video";
+import { PX, STREET } from "./world/layout";
 import { buildWorld } from "./world/World";
 import { perform } from "./direction/performance";
 import { eyeFlare } from "./direction/Impact";
@@ -42,6 +43,15 @@ function Scene({ lib, rapier, rb, post = true, quality }: { lib: AssetLibrary; r
   const { camera, gl, scene } = useThree() as any;
   const cast = useMemo(() => buildCast(rb), [rb]);
   const world = useMemo(() => buildWorld(gl, scene, lib, humanScale(cast.hero.rig), budget.shadows), [gl, scene, lib, cast, budget]);
+  const contacts = useMemo(() => contactShadows(cast.all.map(q => q.rig)), [cast]);
+  useEffect(() => () => contacts.dispose(), [contacts]);
+  const wetFloor = useMemo(() => {
+    const layer = localReflection({ width: 54, height: 46, resolution: quality === "draft" ? 192 : 448, blur: 1.45 });
+    layer.mesh.rotation.x = -Math.PI/2;
+    layer.mesh.position.set(PX, .023, 1);
+    return layer;
+  }, [quality]);
+  useEffect(() => () => wetFloor.dispose(), [wetFloor]);
   const aura = useMemo(() => T.SHOTS.some(s => s.aura != null) ? heroAura({ bpm: WIN_BPM }) : null, []);
   useEffect(() => () => aura?.dispose(), [aura]);
   const { shot, local, p } = T.shotAt(time);
@@ -89,6 +99,24 @@ function Scene({ lib, rapier, rb, post = true, quality }: { lib: AssetLibrary; r
   // Keep the same panorama through a shot, including the clearing rain in s12.
   const storm = weatherAt(shot, 0).rain > 0;
   world.update(pose.state, clock, pose.focus, { weather: weatherAt(shot, p), daylight: daylightAt(shot, p), storm: storm || moon || flying, local, camera, people: cast.all.map(q => q.rig.object) });
+  const glass = useMemo(() => localReflection({ width: 2, height: 1.25, resolution: 512, blur: .8 }), []);
+  useEffect(() => () => glass.dispose(), [glass]);
+  const reflected = useMemo(() => [world.barriers,...cast.all.flatMap(q => q.laptop
+    ? [q.rig.object,q.laptop] : [q.rig.object])], [cast,world]);
+  const wet = weatherAt(shot,p).wet;
+  contacts.root.visible = !(moon || flying);
+  contacts.update({ground: x => x > PX - 65 ? .02 : Math.abs(x) > STREET.roadHalf ? .245 : .025});
+  useFrame(() => {
+    const floor = ["s05","s06","s07","s08","s09","s12"].includes(shot.id);
+    wetFloor.update(gl,camera,reflected, {
+      strength: floor ? .42 * wet : 0, ripple: wet, seconds: clock,
+    });
+    // Keep text legible on the square-on reveal. Only the typing view catches the hands.
+    world.screen.getWorldPosition(glass.mesh.position);
+    world.screen.getWorldQuaternion(glass.mesh.quaternion);
+    glass.mesh.translateZ(.003);
+    glass.update(gl,camera,[cast.hero.rig.object],{strength: shot.id === "s10" ? .14 : 0});
+  }, -1);
   const targets = shot.id === "s10" ? [pose.focus] : heads;
   water?.update(beat);
   flare.update(cast.hero.rig.head, moon || flying ? beat : -1);
@@ -118,6 +146,9 @@ function Scene({ lib, rapier, rb, post = true, quality }: { lib: AssetLibrary; r
       {water && <primitive object={water.root} />}
       {eclipse && <primitive object={eclipse.root} />}
       <primitive object={flare.mesh} />
+      <primitive object={contacts.root} />
+      <primitive object={glass.mesh} />
+      <primitive object={wetFloor.mesh} />
       {aura && <primitive object={aura.root} />}
       <primitive object={world.root} />
       <primitive object={cast.winner} />

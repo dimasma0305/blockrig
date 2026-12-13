@@ -137,18 +137,6 @@ export function glow(colour: string, size: number, opacity = 0.8) {
   s.scale.set(size, size, 1); return s;
 }
 
-// ---- searchlight: an additive cone fading along its length ----
-export function searchlight(colour = "#b8f3ff", length = 120, radius = 10) {
-  const g = new THREE.ConeGeometry(radius, length, 24, 1, true); g.translate(0, -length / 2, 0); g.rotateX(Math.PI);
-  const mat = new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
-    uniforms: { uColor: { value: new THREE.Color(colour) } },
-    vertexShader: `varying float vAlong; void main(){ vAlong = position.y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
-    fragmentShader: `uniform vec3 uColor; varying float vAlong; void main(){ float a = 0.10 * smoothstep(${length.toFixed(1)}, 0.0, vAlong); gl_FragColor = vec4(uColor * a, a); }`,
-  });
-  const m = new THREE.Mesh(g, mat); m.frustumCulled = false; return m;
-}
-
 /** set uTime on every shader material under a root */
 export function tick(root: THREE.Object3D, time: number) {
   root.traverse((o: any) => { const m = o.material; if (m && m.uniforms && m.uniforms.uTime) m.uniforms.uTime.value = time; });

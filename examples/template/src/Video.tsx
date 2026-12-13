@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AbsoluteFill, useCurrentFrame, useVideoConfig, delayRender, continueRender, cancelRender } from "remotion";
 import { ThreeCanvas } from "@remotion/three";
-import { useThree } from "@react-three/fiber";
+import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { applyLook, Captions, CAPTION_TOP, Soundtrack, Vignette, FlashCut, LightningFlash, DebugOverlay, applyCamera, shotClock, useAssetLibrary, type AssetLibrary } from "./kit";
 import { applyHaze, HAZE, guardShot, rigSubject, heroAura, subjectLights } from "blockrig/video";
@@ -15,7 +15,7 @@ import { SoftShadows } from "@react-three/drei";
 import { useRobloxCast, type RobloxCast } from "./cast/roblox";
 import { T, weatherAt, daylightAt } from "./story";
 import { buildCast } from "./cast/characters";
-import { renderQuality, type RenderQuality } from "blockrig/video";
+import { contactShadows, localReflection, renderQuality, type RenderQuality } from "blockrig/video";
 import { buildWorld } from "./world/World";
 import { perform } from "./direction/performance";
 import { cameraFor } from "./direction/camera";
@@ -33,6 +33,15 @@ function Scene({ lib, rb, rapier, post = true, quality }: { lib: AssetLibrary; r
   // straight to the canvas with the kit look (ACES Filmic) and soft shadows (an EffectComposer blanks Remotion's frames)
   const world = useMemo(() => { applyLook(gl); return buildWorld(gl, scene, lib, rb, budget.shadows); }, [gl, scene, lib, rb, budget]);
   const cast = useMemo(() => buildCast(rb), [rb]);
+  const contacts = useMemo(() => contactShadows(cast.all.map(q => q.rig)), [cast]);
+  useEffect(() => () => contacts.dispose(), [contacts]);
+  const wetFloor = useMemo(() => {
+    const layer = localReflection({ width: 6, height: 64, resolution: quality === "draft" ? 192 : 448, blur: 1.45 });
+    layer.mesh.rotation.x = -Math.PI/2;
+    layer.mesh.position.set(world.roadHalf + 3, world.sidewalkY + .003, world.lawn.z);
+    return layer;
+  }, [quality, world]);
+  useEffect(() => () => wetFloor.dispose(), [wetFloor]);
   const aura = useMemo(() => T.SHOTS.some(s => s.aura != null) ? heroAura() : null, []);
   useEffect(() => () => aura?.dispose(), [aura]);
   const { shot, local, p } = T.shotAt(time);
@@ -56,6 +65,11 @@ function Scene({ lib, rb, rapier, post = true, quality }: { lib: AssetLibrary; r
   aura?.update(shot.aura == null || !cast.hero.rig.object.visible ? -1 : local - shot.aura, {
     position: cast.hero.rig.object.position, camera,
   });
+  contacts.update();
+  const wet = shot.location === "street" ? weatherAt(shot, p).wet : 0;
+  useFrame(() => wetFloor.update(gl, camera, cast.all.map(q => q.rig.object), {
+    strength: .42 * wet, ripple: wet, seconds: clock,
+  }), -1);
   const light = (shot as any).light as string | undefined; // docs/story.md "- light: golden": a lighting preset for this shot
   world.update({ location: shot.location ?? "street", weather: weatherAt(shot, p), daylight: daylightAt(shot, p), time: clock, local, camera, cloudAt: state.cloudAt, ownLight: !!(light && LIGHT_PRESETS[light]) });
   // warm haze in the air, thicker indoors (the cinematic look; the weather's own thicker fog wins). For sunlight
@@ -88,6 +102,8 @@ function Scene({ lib, rb, rapier, post = true, quality }: { lib: AssetLibrary; r
   if (probe) console.log("COLLIDE " + JSON.stringify({ frame, shot: shot.id, issues: probe.check(camera, cast.all, { captions: captionBand }) }));
   return (
     <>
+      <primitive object={contacts.root} />
+      <primitive object={wetFloor.mesh} />
       {aura && <primitive object={aura.root} />}
       {/* soft (PCSS) shadows for the whole video (soft-edged like the reference's sunlight); a shot's image-based light */}
       <SoftShadows size={18} samples={16} focus={0.6} />

@@ -57,7 +57,8 @@ Downloaded models bring their own textures (Kenney colour maps). Large surfaces 
 | Surface | Texture | Source |
 |---|---|---|
 | road | Kenney road tiles (markings included) | City Kit Roads |
-| sidewalks, front paths | `concrete` | Poly Haven `brushed_concrete` |
+| porch light | amber shaft through the rain at the front door | code |
+| sidewalks, front paths | `concrete` with soft foot shadows, warm bounce and wet reflections on the near sidewalk | Poly Haven `brushed_concrete` |
 | lawns, ground | `grass` | ambientCG `Grass004` |
 | bedroom floor | `planks` | Poly Haven `brown_planks_04` |
 | sky and reflections | HDRI per time of day | Poly Haven `kloofendal_48d_partly_cloudy_puresky` (day), `qwantani_dusk_2_puresky` (golden), `overcast_soil_puresky` (storm), `rogland_clear_night` (night) |

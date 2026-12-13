@@ -31,7 +31,7 @@ The local full render is `examples/ctf/out/ctf-performance.mp4`. Compare it with
 - [x] Focus pulls between subjects with independent camera motion.
 - [x] Continuous paths, subject framing, lens selection, parallax, handheld motion and physical impact shake.
 - [x] Camera clearance, whip pans, match cuts and timed speed ramps.
-- [ ] Bounce approximation, contact shadows, occlusion, screen and local reflections, atmosphere and volumetric light.
+- [x] Bounce approximation, contact shadows, occlusion, screen and local reflections, atmosphere and volumetric light.
 - [ ] PBR surfaces, skin and foliage transmission approximation, exposure and grading.
 - [x] Draft, high, cinematic and ultra settings, GPU timings and renderer limits.
 
@@ -71,6 +71,16 @@ Startup took 4.5–7.6 seconds. With one short sample per combination, variation
 Compare `examples/ctf/out/ctf-post-presets.mp4` and `examples/ctf/out/ctf-post-detail.png`. At frame 1277 the key edges and hand are softest in draft, and the difference between cinematic and ultra is small. Use cinematic for review of the fine edges. These are rasterized shadow maps and screen-space occlusion. The RTX device accelerates WebGL without enabling hardware ray tracing. Fine occlusion outside the image and physically traced indirect light remain unavailable.
 
 The presets passed all 325 library tests, template type checking, an Ultra opening still, the CTF story and voice checks, and 144 template and 382 CTF staging samples. The ten-shot cache comparison above refers to the camera checkpoint before these opt-in presets.
+
+### Contact, reflection and atmosphere
+
+The plaza lights washed out contact under the team. A single instanced layer now follows both soles of every standing actor. It uses the bind pose and posed bone transform, darkens nearer contacts, and samples slope where a terrain function is available. It approximates each sole with a soft patch. On an abrupt ledge it can extend past the edge. Diffuse ground light returns a fraction of the sun using incidence and a surface tint. It assumes uniform ground illumination over the shot.
+
+A mirrored view of the nearby actors, laptops and barriers appears on the wet plaza. The terminal also catches a faint reflection during typing, which turns off for the text reveal. The template uses the same reflection on its sidewalk. This is a planar pass with unlit, single-material copies and a world-space ripple. It omits complex materials and objects outside the supplied set. Background reflections still come from the sky. The shaft shader integrates density through a tapered volume in ten steps with a depth test at the far wall. Crossing geometry can occlude the whole ray. The example uses it in the sweeping searchlights and the template uses it at the porch.
+
+Reviewed 52 samples from the attack through the typing shot, then 23 more on the approach to the dome. The initial searchlights fell outside the frame and the reflections omitted the barriers. The next pass moved the lights closer, reduced the floor reflection and included the barrier stripes. The template passed type checking, 144 staging frames and stills of the walk, porch and sidewalk. CTF passed the story, voice, types and 382 staging frames. All 331 library tests at this checkpoint passed twice including snapshot regeneration. A separate Three.js r128 installation passed all 15 targeted tests for contact, cameras, reflections and presets. The image tests and video renders use the projects' installed renderer versions.
+
+Rendered all 2,290 frames without cache using the cinematic preset and HQ capture in 176.4 s (13.0 frames/s including browser startup). This is a production timing, not a controlled speed comparison. Local files are `examples/ctf/out/ctf-lighting.mp4` and `examples/ctf/out/ctf-lighting-comparison.mp4` versus the camera cut. Check 11.22 s for the searchlights, 13.52 s for wet contact and 21.67 s for the screen glare. The saved `lighting-feet.jpg` compares a 1:1 crop. The soundtrack packet hashes still match the rain cut.
 
 ## 3. World and scale
 

@@ -2,10 +2,10 @@
 // Built once; update(state, time, focus) poses everything for one frame from the story state.
 import type { CascadeOptions } from "blockrig/video";
 import * as THREE from "three";
-import { domeMaterial, hologramMaterial, glyphAtlas, beam, burst, glow, searchlight, tick } from "./vfx";
+import { domeMaterial, hologramMaterial, glyphAtlas, beam, burst, glow, tick } from "./vfx";
 import { STREET, LANES, BAKERY, SCHOOL, HERO_STREET, PX, VAULT, TERMINAL, KEYBOARD, BARRIER_Z } from "./layout";
 import { CSM } from "three/examples/jsm/csm/CSM.js";
-import { createCascades, treeCanopy, humanScale, Plan, rect, circle, rng } from "blockrig/video";
+import { createCascades, lightShaft, treeCanopy, humanScale, Plan, rect, circle, rng } from "blockrig/video";
 import { applyLook, createLighting, createWeather, LOOK, type Daylight, type Weather, type AssetLibrary } from "../kit";
 import { SHOPS, SKYSCRAPERS } from "./assets";
 
@@ -272,9 +272,16 @@ export function buildWorld(renderer: THREE.WebGLRenderer, scene: THREE.Scene, li
   tiles.rotation.x = -Math.PI / 2; tiles.position.set(0, 0.02, VAULT.z + 10); tiles.receiveShadow = true; plaza.add(tiles);
   const stripe = canvasTex(256, 64, (g) => { for (let i = -64; i < 256; i += 32) { g.fillStyle = "#ffd60a"; g.beginPath(); g.moveTo(i, 64); g.lineTo(i + 16, 64); g.lineTo(i + 48, 0); g.lineTo(i + 32, 0); g.fill(); } });
   stripe.wrapS = THREE.RepeatWrapping; stripe.repeat.set(4, 1);
-  for (let x = -26; x <= 26; x += 6.5) { if (Math.abs(x) < 3) continue; boxAt(plaza, 6, 1.1, 0.35, x, m(0.92) - 0.55, BARRIER_Z, new THREE.MeshStandardMaterial({ map: stripe, color: "#ffffff", roughness: 0.6 })); boxAt(plaza, 0.2, m(0.8), 0.2, x - 2.6, m(0.4), BARRIER_Z, std("#333")); boxAt(plaza, 0.2, m(0.8), 0.2, x + 2.6, m(0.4), BARRIER_Z, std("#333")); }
-  const lights: THREE.Mesh[] = [];
-  for (const [x, z] of [[-40, -10], [40, -10], [-30, 30], [30, 30]]) { const s = searchlight(); s.position.set(x, 0.5, z); plaza.add(s); lights.push(s); }
+  const barriers = new THREE.Group(); plaza.add(barriers);
+  for (let x = -26; x <= 26; x += 6.5) { if (Math.abs(x) < 3) continue; boxAt(barriers, 6, 1.1, 0.35, x, m(0.92) - 0.55, BARRIER_Z, new THREE.MeshStandardMaterial({ map: stripe, color: "#ffffff", roughness: 0.6 })); boxAt(barriers, 0.2, m(0.8), 0.2, x - 2.6, m(0.4), BARRIER_Z, std("#333")); boxAt(barriers, 0.2, m(0.8), 0.2, x + 2.6, m(0.4), BARRIER_Z, std("#333")); }
+  const lights = [[-24,-17],[24,-17],[-32,34],[32,34]].map(([x,z]) => {
+    const shaft = lightShaft({color:"#abdfff",length:79,radius:6});
+    const lamp = new THREE.Vector3(x, .54, z);
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(.52,.6,.5,12), std("#343e5c"));
+    base.position.set(x,.27,z); plaza.add(base,shaft.root);
+    const flare = glow("#98dfff",2.4,.7); flare.position.copy(lamp); plaza.add(flare);
+    return {shaft,lamp};
+  });
   // The Vault has a stepped crown, a glass curtain wall and a two-part door facing +Z.
   const vault = new THREE.Group(); vault.position.set(0, 0, VAULT.z); vault.userData.label = "vault"; plaza.add(vault);
   const steel = std("#415470", { roughness: 0.32, metalness: 0.45 });
@@ -372,7 +379,8 @@ export function buildWorld(renderer: THREE.WebGLRenderer, scene: THREE.Scene, li
     const { flash } = weather.update(env.weather, time, env.local, env.camera);
     // Lift the shade under the shop awnings and keep sunlight off the white uniforms at full strength.
     const light = storm ? daylight : { ...daylight, sunIntensity: 2.6, fill: 1.4 };
-    lighting.update({ time: light, flash, focus });
+    lighting.update({ time: light, flash, focus, bounce: storm
+      ? {color:"#88b9ed",strength:.44} : {color:"#ead8bd",strength:.31} });
     cascades ??= createCascades(CSM, scene, env.camera as THREE.PerspectiveCamera, { ...shadows, maxFar: 205 });
     cascades.update(lighting.sun, [root, ...env.people]);
     scene.background = scene.environment = lib.sky(storm ? "storm" : "day");
@@ -393,7 +401,11 @@ export function buildWorld(renderer: THREE.WebGLRenderer, scene: THREE.Scene, li
     s.hits.slice(-8).forEach((h, i) => du.uHit.value[i].set(h.p.x, h.p.y, h.p.z, time - (s.attackTime - h.t)));
     for (let i = s.hits.length; i < 8; i++) du.uHit.value[i].w = -99;
     du.uAlarm.value = s.alarm; du.uFlicker.value = s.flicker; du.uShatter.value = s.shatter; dome.visible = s.shatter < 0.999; domeGlow.material.opacity = 0.25 * (1 - s.shatter);
-    lights.forEach((l, i) => { l.rotation.set(0.5 + 0.25 * Math.sin(time * 0.5 + i), 0, 0); l.rotation.y = time * 0.3 + i * 1.6; l.rotation.order = "YXZ"; });
+    lights.forEach(({shaft,lamp},i) => {
+      const sweep = time*.43 + i*1.6;
+      const aim = lamp.clone().add(new THREE.Vector3(-Math.sign(lamp.x)*(.45 + .125*Math.sin(sweep)),1,.085*Math.cos(sweep)));
+      shaft.update(lamp,aim,time,storm ? .52 + .2*env.weather.fog : .045);
+    });
     // drones circle, dive at the dome, then drop
     drones.forEach((d, i) => {
       d.visible = s.drones > 0;
@@ -412,5 +424,5 @@ export function buildWorld(renderer: THREE.WebGLRenderer, scene: THREE.Scene, li
     pressKeys(s.keys);
     const key = `${s.screen}:${s.screenReveal}`; if (key !== screenState) { screenState = key; drawScreen(s.screen, s.screenReveal); }
   }
-  return { root, update, screen, receipt, plan };
+  return { root, update, screen, receipt, plan, barriers };
 }

@@ -107,13 +107,22 @@ export function createLighting({ shadowSize = 40, shadowMap = 4096, sky: showSky
   const focus0 = new THREE.Vector3(), white = new THREE.Color("#ffffff");
   return {
     root, sun, hemi, sky,
-    update({ time, overcast = 0, flash: f = 0, focus = focus0 }) {
+    update({ time, overcast = 0, flash: f = 0, focus = focus0, bounce }) {
       uniforms.uTop.value.set(time.top); uniforms.uHorizon.value.set(time.horizon); uniforms.uGround.value.set(time.ground); uniforms.uSun.value.set(time.sun);
       uniforms.uSunDir.value.set(...time.sunDir).normalize(); uniforms.uStars.value = time.stars; uniforms.uFlash.value = f * 0.9; uniforms.uOvercast.value = overcast;
       sky.position.copy(focus);
       hemi.color.set(time.top).lerp(white, 0.5); hemi.groundColor.set(time.ground); hemi.intensity = time.fill * LOOK.fill * (1 + 0.3 * overcast);
       sun.color.set(time.sun); sun.intensity = time.sunIntensity * LOOK.sun * (1 - 0.65 * overcast);
       sun.position.copy(focus).addScaledVector(uniforms.uSunDir.value, 120); sun.target.position.copy(focus); sun.target.updateMatrixWorld();
+      // BlockRig extra. Approximate the first diffuse reflection from a
+      // horizontal receiver. Ground radiance scales with sun incidence and
+      // albedo. Rebuild from this frame's light, without accumulating energy.
+      // https://create.roblox.com/docs/reference/engine/classes/Lighting#EnvironmentDiffuseScale
+      if (bounce && hemi.intensity > 0) {
+        const flux = Math.max(0, uniforms.uSunDir.value.y) * sun.intensity * (bounce.strength ?? .3);
+        const reflected = new THREE.Color(bounce.color).multiply(sun.color);
+        hemi.groundColor.add(reflected.multiplyScalar(flux / (Math.PI * hemi.intensity)));
+      }
       flash.intensity = f * 7;
     },
   };
