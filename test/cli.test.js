@@ -14,7 +14,7 @@ const run = (args, cwd = root) => spawnSync(process.execPath, [cli, ...args], { 
 
 test("blockrig: help lists every pipeline command; an unknown command fails", async () => {
   const help = run(["help"]); assert.equal(help.status, 0);
-  for (const c of ["docs", "voice", "direct", "foley", "beats", "check", "stills", "collide", "render", "make", "preview", "assets", "roblox", "pack", "new"]) assert.ok(help.stdout.includes("  " + c + " "), c);
+  for (const c of ["docs", "voice", "direct", "foley", "beats", "cinematic", "check", "stills", "collide", "render", "make", "preview", "assets", "roblox", "pack", "new"]) assert.ok(help.stdout.includes("  " + c + " "), c);
   const bad = run(["nope"]); assert.equal(bad.status, 1); assert.match(bad.stderr, /unknown command "nope"/);
   assert.ok(JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8")).bin.blockrig === "src/cli/index.js", "package.json bin");
 });
@@ -75,6 +75,7 @@ test("blockrig new clears the previous film's delivery and Foley, and supports a
     const created=run(["new",dir,"Sound check"]);
     assert.equal(created.status,0,created.stderr);
     assert.deepEqual(read("docs/delivery.json"),{});
+    assert.equal(read("package.json").scripts.cinematic,"blockrig cinematic");
     for(const sub of ["src/generated","assets/audio"]) fs.mkdirSync(path.join(dir,sub),{recursive:true});
     write("src/generated/story.json",JSON.stringify({fps:60,shots:[{id:"intro",minSeconds:1}]}));
     const data="assets/audio/timings.json", script="scripts/foley.mjs";
@@ -86,6 +87,9 @@ test("blockrig new clears the previous film's delivery and Foley, and supports a
     };
     prepare();
     assert.equal(read(data).foley,undefined);
+    write("src/generated/story.json",JSON.stringify({fps:60,shots:[{id:"intro",minSeconds:1,style:"cold-walk"}]}));
+    prepare();
+    assert.ok(read("out/foley.json").events.some(e=>e.sound==="step"));
     const cue=at=>write(script,'export default async () => ({events:[{shot:"intro",at:'+at+',sound:"key"}]});');
     cue(.1);
     prepare();

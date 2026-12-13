@@ -15,6 +15,10 @@ post effects). Drag to orbit, scroll to zoom; edit its props (`who`, `clip` or "
 comparison), the camera turns around the character. Check faces, hair, clothes, clips and the light there before a
 shot or a full render.
 
+## Compare the rendered alternatives
+
+Use `npm run cinematic -- --preview` in the current starter. Open the run's `index.html` and read `report.json` for the exact shot decisions and continuity notes. A lower loss is a prompt to check the picture. Inspect eyes, important props and lettering at export size and listen to delivery before approval.
+
 ## One command: `npm run make`
 
 Runs docs → voice (if none yet) → check → stills → collide and writes `out/report.html`: what passed, each problem with

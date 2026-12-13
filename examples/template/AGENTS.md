@@ -6,6 +6,8 @@ Reels) with **BlockRig** characters (`../..`), a 3D world in **three.js** (React
 This file and `.agents/skills/` are the one copy of the rules: videos in this repo (`../crypto`, `../opsec`, and
 new ones) point here from their own short AGENTS.md, so improve them here and every video gets it.
 
+Start new shots with [automatic direction](docs/cinematic.md). Remove the demo's `staging: directed` when replacing a shot. Run `npm run cinematic -- --preview` to inspect the paired frames. Use `npm run cinematic` for staging, HQ output and QA. Keep the story, assets and human review steps below.
+
 Use the classic Roblox `blocky` R15 body for human characters by default. Give them distinct hair, clothes, expressions and poses. Switch to a different torso and limb bundle only when requested.
 
 ## Where things are

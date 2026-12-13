@@ -1,7 +1,9 @@
 // The Rain Knows. Timings follow the measured shots, even after re-voicing.
 import {openingContacts} from "../src/direction/cues.js";
-export default function foley(T){
-  const events=[];
+export default function foley(T,_input,automatic){
+  const {events}=automatic();
+  if(!["s01","s02","s03","s04","s05","s06","s07"].every(id=>T.SHOTS.some(s=>s.id===id && s.staging==="directed")))
+    return events.length?{events}:null;
   const shot=id=>T.byId(id);
   const cue=(id,at,sound,gain,opts={})=>events.push({shot:id,at,sound,gain,...opts});
   const intro=shot("s01");

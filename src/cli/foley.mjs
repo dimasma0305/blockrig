@@ -3,7 +3,7 @@
 import fs from "node:fs";
 import {pathToFileURL} from "node:url";
 import {createHash} from "node:crypto";
-import {createTimeline} from "blockrig/video";
+import {createTimeline,directStory} from "blockrig/video";
 import {backgroundGain,spatialGain} from "blockrig/voice";
 import {SR,reverb} from "./music-synth.mjs";
 import {writeWav} from "./music.mjs";
@@ -106,7 +106,7 @@ async function prepare(){
   const {foley:previous,...input}=timings;
   const story=read("src/generated/story.json"), T=createTimeline(story,input);
   const script="scripts/foley.mjs";
-  const plan=fs.existsSync(script) ? await (await import(pathToFileURL(script).href)).default(T,input) : null;
+  const plan=fs.existsSync(script) ? await (await import(pathToFileURL(script).href)).default(T,input,()=>directStory(T,process.env.BLOCKRIG_CINEMA_PLAN ? read(process.env.BLOCKRIG_CINEMA_PLAN) : {})) : null;
   const save=()=>fs.writeFileSync(file,JSON.stringify(timings,null,1));
   if(plan==null){
     if(timings.foley){delete timings.foley;save();}

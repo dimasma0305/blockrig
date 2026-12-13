@@ -1,7 +1,8 @@
 // One camera recipe per shot (docs/story.md "camera" notes), built from the kit's recipes. Targets follow the
 // cast's joints, so a change in staging keeps the framing. Check each changed shot: npm run stills -- s03
 import * as THREE from "three";
-import { cameraPath, cameraKick, drift, orbitPath } from "blockrig/video";
+import {direction, fixFor} from "../story";
+import { editAt, cameraPath, cameraKick, drift, orbitPath } from "blockrig/video";
 import { V, move, follow, lowAngle, frame, type Cam, type Shot } from "../kit";
 import type { Cast } from "../cast/characters";
 import { LOCATIONS, type World } from "../world/World";
@@ -10,7 +11,21 @@ const head = (rig: any) => rig.jointPosition("Neck", new THREE.Vector3()).add(V(
 const chest = (rig: any) => rig.jointPosition("Neck", new THREE.Vector3()).add(V(0, -0.8, 0));
 
 export function cameraFor(shot: Shot, p: number, local: number, cast: Cast, world: World): Cam {
-  const cam = shotCamera(shot, p, local, cast, world);
+  const plan=direction.shots[shot.id], fix=fixFor(shot);
+  const auto=()=>{
+    const lead=cast[plan.lead], angle=lead.rig.object.rotation.y+.16*(p-.5);
+    const points=[head(lead.rig)];
+    if(plan.pair) points.push(head(lead===cast.hero?cast.sister.rig:cast.hero.rig));
+    const cam=frame(points,{from:V(Math.sin(angle),plan.elevation,Math.cos(angle)),fov:plan.fov,
+      faceY:.35,size:plan.crowd&&!plan.close?.057:plan.wide?.07:plan.close?.22:plan.pair?.107:.135});
+    if(plan.locked) return cam;
+    const edit=editAt(plan,local,shot.dur);
+    cam.pos.lerp(cam.target,edit.push);
+    return cameraKick(cam,local-plan.cue,{amount:.12*plan.power,roll:.013*plan.power,duration:.21});
+  };
+  const cam = plan.authored ? shotCamera(shot, p, local, cast, world) : auto();
+  cam.fov*=fix.zoom??1;
+  if(fix.yaw) cam.pos.sub(cam.target).applyAxisAngle(V(0,1,0),fix.yaw).add(cam.target);
   // a closed room (the Roblox bedroom): keep the camera inside its walls, or the frame goes blank
   if (shot.location === "bedroom" && world.roomBox) world.roomBox.clampPoint(cam.pos, cam.pos);
   return cam;

@@ -42,7 +42,7 @@ for (const group of [fixed, old]) {
 if (!timings.placeholder && timings.total) {
   const p = pace(story.shots, timings.total);
   if (p.silent) notes.push(`silent beats: ${p.silent.toFixed(1)} s (not counted in the pace)`);
-  notes.push(`pace: ${p.words} words in ${p.seconds.toFixed(1)} s of spoken shots = ${p.wpm.toFixed(0)} wpm overall (target ~160)`);
+  if(p.words) notes.push(`pace: ${p.words} words in ${p.seconds.toFixed(1)} s of spoken shots = ${p.wpm.toFixed(0)} wpm overall (target ~160)`);
   if (p.problem) problems.push(p.problem);
 }
 const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]));

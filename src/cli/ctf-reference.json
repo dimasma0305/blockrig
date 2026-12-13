@@ -1,0 +1,60 @@
+{
+  "stream": {
+    "width": 1080,
+    "height": 1920,
+    "r_frame_rate": "60/1",
+    "nb_frames": "3959"
+  },
+  "step": 24,
+  "measurements": 165,
+  "levels": {
+    "median": [
+      39,
+      64,
+      115
+    ],
+    "white": [
+      0,
+      0.002,
+      0.009
+    ],
+    "black": [
+      0,
+      0,
+      0
+    ],
+    "background": [
+      5.306,
+      7.783,
+      11.369
+    ],
+    "p90": [
+      139,
+      182,
+      210
+    ]
+  },
+  "shots": [
+    {"id":"s01","frames":122,"measurements":6,"levels":{"median":[84,121,138],"white":[0.004,0.011,0.012],"black":[0,0,0],"background":[5.249,10.776,11.337],"p90":[182,184,189]}},
+    {"id":"s02","frames":135,"measurements":5,"levels":{"median":[61,62,64],"white":[0.005,0.008,0.009],"black":[0,0,0],"background":[7.609,8.009,8.388],"p90":[170,171,172]}},
+    {"id":"s03","frames":156,"measurements":7,"levels":{"median":[132,135,137],"white":[0.004,0.011,0.011],"black":[0,0,0],"background":[9.745,11.899,12.206],"p90":[208,210,210]}},
+    {"id":"s04","frames":117,"measurements":5,"levels":{"median":[34,57,64],"white":[0.003,0.004,0.004],"black":[0,0,0],"background":[6.781,6.935,8.208],"p90":[152,163,163]}},
+    {"id":"s05","frames":212,"measurements":8,"levels":{"median":[107,110,112],"white":[0.003,0.008,0.017],"black":[0,0,0],"background":[8.369,9.72,12.27],"p90":[157,162,162]}},
+    {"id":"s06","frames":92,"measurements":4,"levels":{"median":[84,90,91],"white":[0.005,0.005,0.005],"black":[0,0,0],"background":[7.427,8.235,8.423],"p90":[121,145,147]}},
+    {"id":"s07","frames":204,"measurements":9,"levels":{"median":[87,93,118],"white":[0.005,0.007,0.008],"black":[0,0,0],"background":[7.326,9.225,9.536],"p90":[149,162,173]}},
+    {"id":"s08","frames":69,"measurements":3,"levels":{"median":[64,67,67],"white":[0.007,0.007,0.007],"black":[0,0,0],"background":[7.04,7.492,7.492],"p90":[161,162,162]}},
+    {"id":"s09","frames":125,"measurements":5,"levels":{"median":[55,56,59],"white":[0.001,0.001,0.003],"black":[0,0,0],"background":[5.452,6.475,6.617],"p90":[94,108,115]}},
+    {"id":"s10","frames":139,"measurements":6,"levels":{"median":[39,50,55],"white":[0,0,0.005],"black":[0,0,0],"background":[4.842,5.448,7.285],"p90":[139,165,183]}},
+    {"id":"s11","frames":78,"measurements":3,"levels":{"median":[52,54,54],"white":[0,0,0],"black":[0,0,0],"background":[4.037,4.382,4.382],"p90":[109,110,110]}},
+    {"id":"s12","frames":108,"measurements":4,"levels":{"median":[81,83,99],"white":[0.002,0.006,0.006],"black":[0,0,0],"background":[8.82,9.483,10.822],"p90":[161,163,196]}},
+    {"id":"s13","frames":90,"measurements":4,"levels":{"median":[62,73,81],"white":[0.001,0.004,0.004],"black":[0,0,0],"background":[8.142,10.195,10.41],"p90":[192,199,199]}},
+    {"id":"s14","frames":179,"measurements":8,"levels":{"median":[3,46,115],"white":[0.003,0.003,0.009],"black":[0,0,0.024],"background":[4.579,10.5,12.012],"p90":[129,166,186]}},
+    {"id":"s15","frames":912,"measurements":38,"levels":{"median":[39,57,78],"white":[0,0,0],"black":[0,0,0],"background":[5.106,6.367,10.599],"p90":[143,182,192]}},
+    {"id":"s16","frames":390,"measurements":16,"levels":{"median":[63,83,104],"white":[0,0,0],"black":[0,0,0],"background":[6.262,9.035,11.369],"p90":[149,204,210]}},
+    {"id":"s17","frames":195,"measurements":8,"levels":{"median":[34,46,51],"white":[0.001,0.001,0.004],"black":[0,0,0],"background":[5.171,6.491,8.167],"p90":[88,121,140]}},
+    {"id":"s18","frames":255,"measurements":11,"levels":{"median":[33,51,76],"white":[0,0,0.002],"black":[0,0,0],"background":[4.853,5.654,7.277],"p90":[197,200,218]}},
+    {"id":"s19","frames":129,"measurements":5,"levels":{"median":[38,46,47],"white":[0,0.004,0.006],"black":[0,0,0],"background":[5.684,5.778,6.248],"p90":[195,218,223]}},
+    {"id":"s20","frames":123,"measurements":5,"levels":{"median":[32,32,34],"white":[0.003,0.003,0.004],"black":[0,0,0],"background":[7.101,7.368,7.738],"p90":[192,196,197]}},
+    {"id":"s21","frames":129,"measurements":5,"levels":{"median":[41,43,46],"white":[0,0.003,0.003],"black":[0,0,0],"background":[7.309,7.856,8.132],"p90":[211,212,215]}}
+  ]
+}

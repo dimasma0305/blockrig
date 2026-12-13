@@ -6,6 +6,6 @@ export { numberWords, spellNumbers, normalizeWords, matchScore, wordCount, sylla
 export { medianPitch, speechBounds, trimToSpeech, pauseAfter, addPauses, encodeWav } from "./audio.js";
 export { EMOTIONS, EMOTION_NAMES, LOUD_EMOTIONS, moodOf, emotionSettings, voiceOf, STANDARD_VOICES, parseVoice, pitchLimit, maxTakeSeconds, judgeTake, alignWords, estimateWords } from "./takes.js";
 export { pace, pitchReport, wordTimeProblems, musicSections, DEFAULT_MUSIC } from "./checks.js";
-export { detectBeats } from "./beats.js";
+export { detectBeats, musicStructure } from "./beats.js";
 export { directSpeech, whisperWords } from "./delivery.js";
 export { speechGain, backgroundGain, spatialGain } from "./mix.js";

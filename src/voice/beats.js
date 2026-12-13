@@ -121,3 +121,22 @@ export function detectBeats(samples,rate,{minBpm=76,maxBpm=165}={}) {
   if(matched<4 || matched<beats.length*.4) return null;
   return {bpm:60/period,offset:phase,coverage:matched/beats.length,beats};
 }
+
+/** BlockRig extra. Compare two-beat RMS windows to detect changes of musical energy.
+ * Offline heuristic inspired by https://create.roblox.com/docs/reference/engine/classes/AudioAnalyzer#RmsLevel */
+export function musicStructure(samples,rate,grid=null){
+  if(!Number.isFinite(rate)||rate<=0) throw new RangeError("Invalid sample rate");
+  const width=Math.max(1,Math.round(rate*(grid?.bpm>0 ? 120/grid.bpm : .5)));
+  const parts=[];
+  for(let start=0;start<samples.length;start+=width){
+    const end=Math.min(start+width,samples.length);
+    let sum=0;
+    for(let i=start;i<end;i++) sum+=samples[i]*samples[i];
+    const rms=Math.sqrt(sum/(end-start));
+    const prev=parts.at(-1)?.rms??rms;
+    const kind=rms<.001||rms<prev*.62?"break":rms>prev*1.65?"drop":rms>prev*1.1?"build":"sustain";
+    const hit=kind==="drop" && grid?.beats.find(b=>b.attack!=null && Math.abs(b.attack-start/rate)<.14);
+    parts.push({kind,time:hit?hit.attack:start/rate,rms});
+  }
+  return parts;
+}

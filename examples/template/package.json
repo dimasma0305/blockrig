@@ -28,6 +28,7 @@
     "check": "blockrig docs && blockrig foley && blockrig check && tsc --noEmit",
     "render": "blockrig docs && blockrig foley && blockrig render",
     "make": "blockrig make",
+    "cinematic": "blockrig cinematic",
     "preview": "blockrig preview",
     "collide": "blockrig collide",
     "fast-gpu": "blockrig fast-gpu"

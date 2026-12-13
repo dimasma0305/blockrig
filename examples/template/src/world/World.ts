@@ -10,7 +10,7 @@ import { HOUSES } from "./assets";
 import { buildRobloxMap } from "blockrig/video";
 import { createCascades, type Cascades } from "../kit/cascades";
 import { Plan, rect, circle } from "blockrig/video";
-import { restOn, beveledBox, keyBank, windowBlinds, streetTrim, vehiclePass, auditAssets, exposureMultiplier, wetSurface, rainCover, wetGlass, treeCanopy, treeWind, grassPatch, dustMotes, driftCloud, humanScale } from "blockrig/video";
+import { chooseDressing, restOn, beveledBox, keyBank, windowBlinds, streetTrim, vehiclePass, auditAssets, exposureMultiplier, wetSurface, rainCover, wetGlass, treeCanopy, treeWind, grassPatch, dustMotes, driftCloud, humanScale } from "blockrig/video";
 import type { RobloxCast } from "../cast/roblox";
 
 // With the Roblox items (the default once downloaded): a free Toolbox room replaces the Kenney bedroom. Numbers are in the map's own studs (read
@@ -135,7 +135,10 @@ export function buildWorld(gl: THREE.WebGLRenderer, scene: THREE.Scene, lib: Lib
     if (r() < 0.6 && plan.place(`planter${side}${i}`, rect(s * (setback - 2), z + 5, 2.6, 2.6))) street.add(at(lib.model("planter", { scale: CITY * 0.7 }), s * (setback - 2), 0.2, z + 5, facing));
     // a parked car at the kerb, clear of the crossing and the other cars
     if (r() < 0.4) {
-      const car = lib.model(["sedan", "suv", "taxi"][Math.floor(r() * 3)], { width: metres(1.76) });
+      const width=metres(1.76), slot={x:width*1.02,y:metres(1.65+r()*.42),z:metres(5.25)};
+      const models=["sedan","suv","taxi"].map(id=>lib.model(id,{width}));
+      const car=chooseDressing(models.map(model=>({model,size:model.userData.size})),slot)?.model;
+      if(!car) continue;
       const size = car.userData.size, cx = s * (roadHalf - size.x / 2 - 0.32), cz = z + 9;
       if (s < 0 && plan.place(`car${side}${i}`, rect(cx, cz, size.x, size.z), { except: ["road"], color: "#e67e22" }))
         street.add(at(car, cx, 0.02, cz, r() < 0.5 ? 0 : Math.PI));
@@ -259,7 +262,7 @@ export function buildWorld(gl: THREE.WebGLRenderer, scene: THREE.Scene, lib: Lib
   }
   return {
     root, skies, audit, lib, lawn, heroHouse: heroHouse!, houses, bedSpot, bedView, roomBox, plan, roadHalf, sidewalkHalf, dog, sidewalkY: 0.35,
-    update(o: { audit?: import("blockrig/video").WeatherReview[]; location: string; weather: Weather; daylight: Daylight; time: number; local: number; traffic?: number; rigs: readonly import("blockrig").Rig[]; camera: THREE.Camera; cloudAt?: THREE.Vector3 | null; ownLight?: boolean }) {
+    update(o: { audit?: import("blockrig/video").WeatherReview[]; location: string; weather: Weather; daylight: Daylight; time: number; local: number; gloss?: number; traffic?: number; rigs: readonly import("blockrig").Rig[]; camera: THREE.Camera; cloudAt?: THREE.Vector3 | null; ownLight?: boolean }) {
       const inside = o.location === "bedroom";
       focus.copy((LOCATIONS as any)[o.location] ?? LOCATIONS.street);
       const w = inside ? { ...o.weather, rain: 0, snow: 0, wet: 0, fog: 0, lightning: [] } : o.weather;
@@ -284,7 +287,7 @@ export function buildWorld(gl: THREE.WebGLRenderer, scene: THREE.Scene, lib: Lib
       cascades ??= createCascades(scene, o.camera as THREE.PerspectiveCamera, { ...shadows, transmission: { ...shadows.transmission, foliage: trees }, maxFar: 700 }); cascades.update(lighting.sun);
       gl.toneMappingExposure = LOOK.exposure * o.daylight.exposure * exposureMultiplier(inside ? .07 : -.04);
       applyFog(scene, w, new THREE.Color(o.daylight.horizon).lerp(new THREE.Color("#7d8796"), overcast), inside ? 0.001 : 0.0009); // clear days stay crisp to the horizon (reference); weather adds its own haze
-      for (const apply of wet.values()) apply(w.wet);
+      for (const apply of wet.values()) apply(Math.min(1,w.wet*(o.gloss??1)));
       drive(o.traffic ?? -1);
       blinds?.set(.33 + .29 * Math.sin(o.time * .85));
       porch.update(lamp, step, o.time, overcast*.24);

@@ -25,7 +25,7 @@ fs.mkdirSync(to, { recursive: true });
 for (const e of fs.readdirSync(from)) copy(e);
 // Keep the opt-in file, leave take-specific voice direction with its story.
 if (fs.existsSync(path.join(to,"docs/delivery.json"))) fs.writeFileSync(path.join(to,"docs/delivery.json"),"{}\n");
-if (fs.existsSync(path.join(to,"scripts/foley.mjs"))) fs.writeFileSync(path.join(to,"scripts/foley.mjs"),"// Return {events, quiet} to add shot-local effects.\nexport default () => null;\n");
+// Keep the template's automatic sound direction. Its demo cues require authored staging.
 if (inRepo) {
   const tpl = path.relative(to, from).split(path.sep).join("/");
   fs.writeFileSync(path.join(to, "AGENTS.md"), `# AGENTS.md: "${title}" (made from examples/template)

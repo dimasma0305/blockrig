@@ -18,12 +18,13 @@
 //     --no-roblox     without Roblox items (they are used by default once npm run roblox downloaded them)
 // Prints where the time went (bundle, each render run in frames per second, audio, join).
 import fs from "node:fs";
+import {reelGain} from "./audio-qa.mjs";
 import {pictureKey,warmSize} from "./visual-cache.mjs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import os from "node:os";
 import crypto from "node:crypto";
-import { execFileSync, spawn } from "node:child_process";
+import { execFileSync, spawn, spawnSync } from "node:child_process";
 const { selectComposition, renderFrames, ensureBrowser, openBrowser } = await fromProject("@remotion/renderer");
 import { createTimeline } from "blockrig/video";
 import { backgroundGain } from "blockrig/voice";
@@ -43,7 +44,7 @@ const only = (after("--only") ?? "").split(",").filter(Boolean), fresh = has("--
 const quality = has("--quality") ? after("--quality") ?? "" : undefined;
 const format = frameFormat(has("--hq"), quality), ext = format.capture.imageFormat;
 const edit = musicEdit(args, story);
-const out = `out/${story.slug}${roblox ? "" : "-cc0"}${debug ? "-debug" : ""}${format.suffix}${edit?.suffix ?? ""}.mp4`;
+const out = `out/${story.slug}${roblox ? "" : "-cc0"}${debug ? "-debug" : ""}${format.suffix}${process.env.BLOCKRIG_CINEMA_PLAN ? "-directed" : ""}${edit?.suffix ?? ""}.mp4`;
 const inputProps = { debug, roblox, ...(quality ? {quality} : {}) }, props = withStory(inputProps); // props: what the video gets (with the story data)
 // 4 tabs in the one shared browser: measured on an RTX 4060 laptop (blockrig/src/cli/bench.mjs, SHARED=1), 4 tabs draw 15
 // frames/s and start in 7.5 s, 8 tabs 10-11 frames/s and 10 s (full render under the same load: 107 s vs 167 s).
@@ -72,7 +73,8 @@ let t;
 // mix itself is a sum in Node, at exact sample offsets. ffmpeg's amix over many delayed inputs hung on some runs (1 in 4
 // on the template, for hours on a 49-input video) and with a fixed-length pad gave a different length on some runs.
 const duckDb = story.voice?.duckDb ?? 0;
-const audio = path.join(CACHE, `audio-${sha(audioKey, edit, shots.map(s => [s.id, s.start, s.end]), total, fps, 5, T.FOLEY ?? null, duckDb, story.shots.map((s) => s.sfx ?? ""), JSON.stringify(story.ambience ?? []), sfxVersion())}.m4a`);
+const scoreOnly=!!props.cinematic && !edit && T.MUSIC.length>0 && !T.SHOTS.some(s=>s.audio);
+const audio = path.join(CACHE, `audio-${sha(audioKey, scoreOnly, edit, shots.map(s => [s.id, s.start, s.end]), total, fps, 5, T.FOLEY ?? null, duckDb, story.shots.map((s) => s.sfx ?? ""), JSON.stringify(story.ambience ?? []), sfxVersion())}.m4a`);
 if (!fs.existsSync(audio) || fresh) {
   t = Date.now();
   const RATE = 48000, at = (sec) => Math.round(sec * RATE), mix = new Float32Array(at(total / fps) * 2);
@@ -121,7 +123,16 @@ if (!fs.existsSync(audio) || fresh) {
     if(fs.existsSync(f)) add(f,s.start,s.dur+.5,1);
   }
   const raw = path.join(CACHE, "soundtrack.f32"); fs.writeFileSync(raw, Buffer.from(mix.buffer));
-  ffmpeg(["-y", "-v", "error", "-f", "f32le", "-ar", String(RATE), "-ac", "2", "-i", raw, "-c:a", "aac", "-b:a", "192k", audio]);
+  const input=["-f","f32le","-ar",String(RATE),"-ac","2","-i",raw];
+  let gain=0;
+  if(scoreOnly){
+    const scan=spawnSync("ffmpeg",["-nostdin","-hide_banner","-nostats",...input,"-af",
+      "loudnorm=I=-17:TP=-2:LRA=11:print_format=json","-f","null","pipe:1"],
+      {stdio:["ignore","ignore","pipe"],encoding:"utf8"}).stderr;
+    gain=reelGain(JSON.parse(scan.slice(scan.lastIndexOf("{"),scan.lastIndexOf("}")+1)));
+    console.log("Music-only gain "+gain.toFixed(2)+" dB");
+  }
+  ffmpeg(["-y","-v","error",...input,...(gain?["-af","volume="+gain+"dB"]:[]), "-c:a", "aac", "-b:a", "192k", audio]);
   fs.rmSync(raw);
   lap("soundtrack", t);
 } else times.push("soundtrack (cached)");
@@ -142,15 +153,16 @@ const browserExecutable = fs.existsSync(".browser-path") ? fs.readFileSync(".bro
 // (sound effects and ambience are only in the soundtrack: changing them re-mixes the audio, not the pictures)
 const shared = { ...story, voice: { ...story.voice, duckDb: undefined }, shots: undefined, ambience: undefined, anyLight: story.shots.some((s) => s.light) };
 const latestFile = path.join(SHOTS, "latest.json"), latest = fs.existsSync(latestFile) ? JSON.parse(fs.readFileSync(latestFile, "utf8")) : {};
+const variant=props.cinematic ? sha([inputProps,props.cinematic]) : JSON.stringify(inputProps);
 function plan(composition){
-  const settings = { w: composition.width, h: composition.height, fps, CRF, inputProps, v: 4 };
+  const settings = { w: composition.width, h: composition.height, fps, CRF, inputProps, cinematic:props.cinematic, v: 4 };
   return shots.map(shot=>{
     const s={...shot};
     const entry = { ...story.shots.find((x) => x.id === s.id), sfx: undefined, qa: undefined }, clip = timings.clips?.[s.id] ?? null;
     s.key = pictureKey(sha,code,shared,entry,clip,s,visualAssets,settings);
     s.file = path.join(SHOTS, `${s.key}.mp4`);
     // --only: other shots may reuse their latest segment if it covers the same frames
-    const prev = latest[`${s.id}|${JSON.stringify(inputProps)}`];
+    const prev = latest[`${s.id}|${variant}`];
     if (!fresh && only.length && !only.includes(s.id) && !fs.existsSync(s.file) && prev && prev.start===s.start && prev.frames === s.end - s.start && fs.existsSync(prev.file)) { s.file = prev.file; s.reusedOld = true; }
     s.cached = !fresh && !only.includes(s.id) && fs.existsSync(s.file);
     return s;
@@ -214,7 +226,7 @@ for (const run of runs) {
       for (let f = s.start; f < s.end; f++) { const p = get(f); if (!p) throw new Error(`frame ${f} missing`); files.push(p); }
       await encodeSegment(dir, files, s.file);
       encodeSeconds += (Date.now() - t1) / 1000;
-      latest[`${s.id}|${JSON.stringify(inputProps)}`] = { file: s.file, start:s.start, frames: s.end - s.start };
+      latest[`${s.id}|${variant}`] = { file: s.file, start:s.start, frames: s.end - s.start };
     } finally { encodeDone(); }
   })());
   await renderFrames({ composition, serveUrl, inputProps: props, outputDir: dir, frameRange: [a, b], ...format.capture, concurrency, browserExecutable, chromiumOptions, puppeteerInstance: browser, timeoutInMilliseconds: 180000,
@@ -258,7 +270,7 @@ const probe = execFileSync("ffprobe", ["-v", "error", "-show_entries", "format=d
 console.log(probe.trim());
 if (!/codec_type=audio/.test(probe)) console.log("warning: no audio stream (run npm run voice)");
 // ---- frame QA of what was just made (blockrig qa): cuts inside shots, flicker, black and frozen frames
-if (!debug) { try { execFileSync(process.execPath, [fileURLToPath(new URL("./qa.mjs", import.meta.url)), out, ...(edit ? ["--alternate-track"] : [])], { stdio: "inherit" }); } catch { console.log("qa found problems: see above and out/qa.json"); } }
+if (!debug) { try { execFileSync(process.execPath, [fileURLToPath(new URL("./qa.mjs", import.meta.url)), out, ...(edit ? ["--alternate-track"] : [])], { stdio: "inherit" }); } catch (error) { if(process.env.BLOCKRIG_CINEMA_PLAN) throw error; console.log("qa found problems: see above and out/qa.json"); } }
 if (roblox) console.log("Uses Roblox items (allowed in videos, monetized too). Keep assets/roblox out of git.");
 console.log(`\ntimes: ${times.join(" · ")} · total ${((Date.now() - T0) / 1000).toFixed(0)} s`);
 console.log(`${out}\nNext: pull a frame sheet from the MP4 (see the render skill) and look at it.`);

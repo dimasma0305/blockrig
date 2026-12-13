@@ -6,16 +6,18 @@ import { execFileSync } from "node:child_process";
 import { directSpeech, encodeWav } from "blockrig/voice";
 
 const read=file=>JSON.parse(fs.readFileSync(file,"utf8"));
+import {createTimeline,directStory} from "blockrig/video";
 const config=read("docs/delivery.json");
 const file="assets/audio/timings.json", timing=read(file), sr=48000;
 if(timing.placeholder) throw new Error("Run blockrig voice before directing a performance");
 const outputs=[], report={};
+const auto=process.argv.includes("--auto") ? directStory(createTimeline(read("src/generated/story.json"),timing)).delivery : {};
 for(const [id,clip] of Object.entries(timing.clips)){
   const source=clip.sourceWords??clip.words;
   delete clip.directed;
   delete clip.sourceWords;
   clip.words=source;
-  const plan=config[id];
+  const plan=Object.hasOwn(config,id)?config[id]:auto[id];
   if(!plan) continue;
   const input="assets/audio/"+id+".wav";
   const sha256=createHash("sha256").update(fs.readFileSync(input)).digest("hex");

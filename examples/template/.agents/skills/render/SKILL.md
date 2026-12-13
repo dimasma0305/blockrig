@@ -5,6 +5,8 @@ description: Render the final video and its share copies - npm run render (out/<
 
 # Render
 
+For automatic review and export in the current starter, run `npm run cinematic`. Check the run's GPU line, selected shots, staging and QA. Preserve the original movie for comparison. See [the workflow](../../../docs/cinematic.md) for locks and rollback.
+
 1. Run the review skill's checks first, including `npm run collide` (a full render takes minutes; a still takes seconds).
 2. `npm run render` → `out/<slug>.mp4` (1080×1920, 60 fps, H.264 CRF 18). Run it in the background. It prints an ffprobe summary (a missing audio stream means no voice yet) and where the time went.
    Renders are cached, so re-render freely:

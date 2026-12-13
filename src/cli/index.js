@@ -14,6 +14,7 @@ export const COMMANDS = {
   voice: ["voice.mjs", "narration (one clip per shot), word timings and music; --music-only keeps the narration"],
   direct: ["direct.mjs", "apply docs/delivery.json to existing voice clips without changing shot lengths"],
   foley: ["foley.mjs", "mix shot-local movement and location sound from scripts/foley.mjs into a stereo effects track"],
+  cinematic: ["cinematic.mjs", "review, refine, stage and render the story (--preview or --benchmark FILE)"],
   beats: ["beats.mjs", "estimate tempo and attack times for each music cue or one shot (beats s15) in out/beats.json"],
   music: ["music-preview.mjs", "list the music themes, or hear one: blockrig music happy (its loop in out/music-happy.wav)"],
   sfx: ["sfx.mjs", "list the sound effects, or hear one: blockrig sfx whoosh (out/sfx-whoosh.wav)"],

@@ -3,7 +3,7 @@
 import * as THREE from "three";
 import { shotAccent, actingBeat, seedOf, footfallTrack, poseAt, groundRig, FEET, ON_SEAT, type Layer } from "blockrig/video";
 import type { Shot } from "../kit";
-import { T, SHOTS } from "../story";
+import { T, SHOTS, direction } from "../story";
 import * as C from "../cast/clips";
 import { showExpression } from "../cast/reactions.js";
 import type { Cast, Person } from "../cast/characters";
@@ -43,6 +43,42 @@ export function perform(shot: Shot, local: number, p: number, cast: Cast, world:
   const lawn = world.lawn, sidewalkX = world.roadHalf + 3;
   const neighbourSpots = [new THREE.Vector3(sidewalkX + 1, 0, lawn.z - 12), new THREE.Vector3(sidewalkX + 2.5, 0, lawn.z - 9), new THREE.Vector3(-sidewalkX, 0, lawn.z - 6), new THREE.Vector3(-sidewalkX - 2, 0, lawn.z - 2)];
 
+  const plan=direction.shots[shot.id];
+  if(!plan.authored){
+    const lead=cast[plan.lead], other=lead===hero?sister:hero;
+    const room=shot.location==="bedroom", walking=plan.steps.length>1;
+    const travel=walking?footfallTrack(plan.steps,{movingStart:true})(local)*C.steps.stride(lead.rig):0;
+    const mark=room?world.bedSpot.seat:walking?new THREE.Vector3(sidewalkX,world.sidewalkY,lawn.z-28+travel):lawn;
+    const rotation=room?facing(mark,world.bedView.from):walking?0:-PI/2;
+    const side=room?mark.clone().lerp(world.bedView.from,.34).add(new THREE.Vector3(-1,0,0)):mark.clone().add(new THREE.Vector3(-1,0,-5));
+    place(lead,mark.x,mark.z,rotation-(plan.pair?.32:0));
+    const action=shot.action?.toLowerCase()??"";
+    const gesture=/point/.test(action)?C.point:/shrug/.test(action)?C.shrug:/gasp|shock/.test(action)?C.gasp:
+      plan.style==="comic-failure"?C.shrug:plan.style==="cinematic-victory"?C.celebrate:
+      plan.style==="superstar"?C.cheer:plan.style==="aura-farming"?C.armsCrossed:
+      plan.style==="emotional-reveal"?C.slump:C.idle;
+    const layers:Layer[]=walking?[C.steps.layer(lead.rig,travel)]:room?[{clip:C.sit}]:
+      [{clip:C.idle},...(gesture===C.idle?[]:[{clip:gesture,weight:gesture===C.slump?.34:1,at:Math.max(0,plan.cue-.19),fade:.19}])];
+    const expression=shot.faces?.[plan.lead]??(plan.lead==="hero"?shot.faces?.me:undefined)??(local>=plan.cue?plan.face:"neutral");
+    act(lead,layers,local,expression,room?world.bedSpot.top:mark.y,room?ON_SEAT:FEET,
+      {clock,cue:plan.cue,reaction:plan.power,target:plan.pair?side.clone().setY(4):undefined,attention:.36});
+    if(walking) C.steps.plant(lead.rig,travel,{audit,ground:mark.y});
+    const focus=lead.rig.jointPosition("Neck");
+    if(plan.pair){
+      place(other,side.x,side.z,facing(side,mark));
+      act(other,[{clip:C.idle}],local,faceOf(shot,other===hero?"hero":"sister"),room?0:lawn.y,FEET,
+        {clock,cue:plan.cue+.15,reaction:.48,target:focus,attention:.76});
+    }
+    if(plan.crowd && !room) neighbours.forEach((n,i)=>{
+      const spot=walking||plan.pair?neighbourSpots[i]:
+        lawn.clone().add(new THREE.Vector3(i<2?3.35:.75,0,(i%2?1:-1)*(i<2?3.25:7.4)));
+      const cue=plan.cue+.065*i;
+      place(n,spot.x,spot.z,facing(spot,mark));
+      act(n,[{clip:C.crowdIdle,at:-.4*i},{clip:i%3?C.cheer:C.point,at:cue,fade:.16}],local,
+        local<cue?"neutral":i%2?"happy":"shocked",walking||plan.pair?world.sidewalkY:lawn.y,FEET,{clock,cue,reaction:.64,target:focus,attention:.65});
+    });
+    return out;
+  }
   switch (shot.id) {
     case "s01": { // hero walks down the sunny sidewalk with the dog; neighbours chat
       const distance = openingWalk(local) * C.steps.stride(hero.rig), z = lawn.z - 40 + distance;

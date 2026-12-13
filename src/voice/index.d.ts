@@ -56,6 +56,7 @@ export const DEFAULT_MUSIC: string;
 export function musicSections(story: { fps?: number; voice?: { gapSeconds?: number }; shots: { id: string; minSeconds?: number }[]; music?: { theme: string; fromShot: string }[] }, durations: Record<string, number>): { total: number; sections: { theme: string; index: number; silent: boolean; from: number; to: number }[] };
 
 /** BlockRig extra. Times relative to sample zero, in seconds. No pulse returns null. */
+export function musicStructure(samples:ArrayLike<number>, sampleRate:number, grid?:ReturnType<typeof detectBeats>):{kind:"build"|"drop"|"break"|"sustain";time:number; rms:number}[];
 export function detectBeats(samples: ArrayLike<number>, sampleRate: number, options?: {minBpm?: number; maxBpm?: number}): {
   bpm: number;
   offset: number;

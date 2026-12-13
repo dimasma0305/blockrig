@@ -5,6 +5,10 @@ description: Stage the acting and frame the shots - performance.ts (who stands w
 
 # Acting and camera
 
+## Automatic staging
+
+Leave out `staging` for a new beat. Use the [seven styles](../../../docs/cinematic.md) and inspect the automatic blocking before writing a custom camera. Use `staging: directed` only with matching performance and camera recipes. Keep `locked: true` for shots that must skip trial corrections.
+
 ## Acting (src/direction/performance.ts)
 
 Per shot: `place(person, x, z, rotY)` then `act(person, layers, local, face, ground, contacts)`. Rigs face +Z;

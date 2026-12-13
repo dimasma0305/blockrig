@@ -2,7 +2,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
-import { detectBeats } from "blockrig/voice";
+import { detectBeats, musicStructure } from "blockrig/voice";
 import { createTimeline } from "blockrig/video";
 
 const load=file=>JSON.parse(fs.readFileSync(file,"utf8"));
@@ -24,7 +24,7 @@ for (const cue of timeline.MUSIC) {
   const pcm=execFileSync("ffmpeg",args,{maxBuffer:Math.ceil((1+end-start)*rate*4),timeout:120000});
   const samples=new Float32Array(pcm.buffer,pcm.byteOffset,pcm.byteLength/4);
   const grid=detectBeats(samples,rate);
-  const section={file:cue.file,start,end,grid};
+  const section={file:cue.file,start,end,grid,structure:musicStructure(samples,rate,grid)};
   sections.push(section);
   console.log(cue.theme+" @ "+start.toFixed(3)+"s — "+(grid?
     grid.bpm.toFixed(2)+" BPM, grid offset "+grid.offset.toFixed(3)+"s, "+

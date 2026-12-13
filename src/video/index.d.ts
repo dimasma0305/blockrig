@@ -46,6 +46,7 @@ export function travelProgress(t: number, o?: { start?: number; stop?: number })
 // ---- timeline
 export type Word = { word: string; start: number; end: number };
 export type StoryShot = {
+  staging?:string; style?:string; locked?:string | boolean; wardrobe?:string; prop?:string; continuity?:string;
   id: string; narration: string; captions?: { text: string; highlight?: string }[]; location?: string;
   action?: string; camera?: string; faces?: Record<string, string>; weather?: string; mood?: string; minSeconds?: number;
   /** who says the line in a dialogue shot (a cast key); the narrator when absent */
@@ -85,6 +86,19 @@ export interface Timeline {
   MUSIC: Timings["music"];
   FOLEY?: Foley;
 }
+export type CutDirection = {
+  style:string; lead:"hero"|"sister"; pair:boolean; crowd:boolean; authored:boolean; locked:boolean;
+  fov:number; elevation:number; push:number; face:string; power:number; beats:number[]; cue:number;
+  steps:number[]; shutters:number[]; wide:boolean; close:boolean;
+};
+export type MusicAnalysis = {start:number; end:number; grid?:{coverage:number; beats:{time:number; attack?:number|null}[]} | null; structure?:{kind:string; time:number}[]};
+/** BlockRig extras. Timed direction and scene dressing. */
+export function directStory(T:Timeline,options?:{sections?:MusicAnalysis[]}):{
+  shots:Record<string,CutDirection>; transitions:TransitionCue[]; notes:{shot:string;reason:string}[];
+  events:{shot:string;at:number;sound:string;gain:number;space:string}[]; delivery:Record<string,{emphasis:Record<string,number>}>;
+};
+export function editAt(plan:CutDirection,local:number,duration:number):{pulse:number;push:number;aura:number};
+export function chooseDressing<T extends {size:{x:number;y:number;z:number}}>(choices:T[],slot:{x:number;y:number;z:number}):T | undefined;
 export type TransitionCue = {
   /** Incoming shot id. Durations in seconds, default .14 before and .22 after the cut. */
   to: string; loop?: boolean; kind: "flare" | "dip" | "blink" | "wipe";

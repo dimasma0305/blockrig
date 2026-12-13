@@ -61,5 +61,6 @@ export { createVisualRefiner, faceDecalFit } from "./visual-fit.js";
 export { exposureMultiplier, tileRelief, wetSurface, fabricFinish } from "./finishes.js";
 export { createCascades, treeCanopy } from "./outdoors.js";
 export { subjectLights, SUBJECT_LIGHT } from "./rimlight.js";
+export { directStory, editAt, chooseDressing } from "./direction.js";
 export { shotAccent } from "./accent.js";
 export { lookAt, talkBeats, actingBeat, followThrough } from "./acting.js";

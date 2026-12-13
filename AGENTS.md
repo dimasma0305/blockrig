@@ -128,6 +128,7 @@ Keep this table current. **Parity** means it behaves like Roblox. **Approximatio
 | Street detail and motion | `streetTrim()`, `vehiclePass()`, `laneStart()` | **Extra**. Visual geometry and absolute-time staging in studs |
 | Set dressing and devices | `beveledBox()`, `keyBank()`, `windowBlinds()`, detailed laptop and `fabricFinish()` | **Extra**. No changes to Part geometry, default devices or Roblox clothing |
 | Surface detail and grading | `tileRelief()`, `wetSurface()`, cascade `transmission` and post `splitTone` | **Extra**. Procedural normal and roughness maps, direct sun wrap and a two-colour grade |
+| Video direction, music analysis and dressing | `directStory`, `editAt`, `musicStructure`, `chooseDressing` | **Extra**. Measured shot timing, offline RMS and local bounds inform the template. Automatic preview corrections live in the CLI. |
 | Story video helpers: timeline, staging check, surfaces, cameras, lighting looks, boards | `blockrig/video` | **Extra** |
 | `DepthOfFieldEffect.FocusDistance` | `subjectFocus`, `rackFocus` and `post.focus` select camera distance in studs | **Extra**. The post renderer uses a smooth falloff in place of a hard `InFocusRadius`. |
 | `TextLabel.TextBounds` and `TextService:GetTextBoundsAsync()` | `captionLayout`, `useCaptionLayout`, `createProbe` | **Extra**. Measure with the video font, balance two caption lines and compare their screen rectangles to projected faces. |

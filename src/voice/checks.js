@@ -13,7 +13,7 @@ export function pace(shots, total, { target = 160, fast = 190, slow = 130 } = {}
   const silent = shots.filter((s) => !s.narration).reduce((t, s) => t + Math.max(s.minSeconds ?? 0, 0.5), 0);
   const seconds = Math.max(1, total - silent), wpm = (60 * words) / seconds;
   const problem = wpm > fast ? `pace ${wpm.toFixed(0)} wpm is rushed (target ~${target}): lower "tempo" or raise "gap" in docs/audio.md`
-    : wpm < slow ? `pace ${wpm.toFixed(0)} wpm drags (target ~${target}): raise "tempo" or shorten "gap"/"min" holds` : undefined;
+    : words && wpm < slow ? `pace ${wpm.toFixed(0)} wpm drags (target ~${target}): raise "tempo" or shorten "gap"/"min" holds` : undefined;
   return { words, seconds, silent, wpm, problem };
 }
 

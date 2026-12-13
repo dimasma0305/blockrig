@@ -2,7 +2,7 @@
 // glitch cuts, captions), the soundtrack, and the debug overlay when { debug: true }.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AbsoluteFill, useCurrentFrame, useVideoConfig, delayRender, continueRender, cancelRender } from "remotion";
-import { motionSample, type WeatherReview } from "blockrig/video";
+import { editAt, motionSample, type WeatherReview } from "blockrig/video";
 import { useCaptionLayout } from "blockrig/remotion";
 import { captionFont } from "./kit/Captions";
 import { ThreeCanvas } from "@remotion/three";
@@ -17,12 +17,13 @@ import { usePost, POST_DEFAULTS } from "./kit/post";
 import { LightRig, LIGHT_PRESETS } from "./kit/lightRig";
 import { SoftShadows } from "@react-three/drei";
 import { useRobloxCast, type RobloxCast } from "./cast/roblox";
-import { T, weatherAt, daylightAt } from "./story";
+import { T, weatherAt, daylightAt, cinema, direction, fixFor } from "./story";
 import { buildCast, refineView } from "./cast/characters";
 import { forkedBolt, particleBurst, shockAt, fabricFinish, contactShadows, localReflection, renderQuality, type RenderQuality } from "blockrig/video";
 import { buildWorld } from "./world/World";
 import { perform } from "./direction/performance";
 import { shotAccent } from "blockrig/video";
+import { makePhones } from "./direction/phones";
 import { cameraFor } from "./direction/camera";
 
 // roblox: Roblox items (default once downloaded); collide: log staging problems per frame (npm run collide)
@@ -50,6 +51,8 @@ function Scene({ lib, captionBoxes, rb, rapier, post = true, quality }: { captio
   }); }, [gl, scene, lib, rb, cast, budget]);
   const assetIssues = useMemo(() => rapier ? world.audit() : [], [world, rapier]);
   useEffect(() => () => world.skies.dispose(), [world]);
+  const phones=useMemo(()=>Object.values(direction.shots).some(s=>s.crowd&&!s.authored)?makePhones(cast.neighbours):null,[cast]);
+  useEffect(()=>()=>phones?.dispose(),[phones]);
   const contacts = useMemo(() => contactShadows(cast.all.map(q => q.rig)), [cast]);
   useEffect(() => () => contacts.dispose(), [contacts]);
   const wetFloor = useMemo(() => {
@@ -59,12 +62,18 @@ function Scene({ lib, captionBoxes, rb, rapier, post = true, quality }: { captio
     return layer;
   }, [quality, world]);
   useEffect(() => () => wetFloor.dispose(), [wetFloor]);
-  const aura = useMemo(() => T.SHOTS.some(s => s.aura != null) ? heroAura() : null, []);
+  const aura = useMemo(() => T.SHOTS.some(s => s.aura != null || direction.shots[s.id].style==='aura-farming') ? heroAura() : null, []);
   useEffect(() => () => aura?.dispose(), [aura]);
   const { shot, local, p } = T.shotAt(time);
   // clocks and seeds from the shot itself (shotClock), not from where it sits in the video: a re-voiced line before it
   // moves the shot but leaves its frames identical, so the render cache can reuse it
   const clock = shotClock(shot, local);
+  const plan=direction.shots[shot.id], fix=fixFor(shot);
+  const roles=Object.keys(shot.faces);
+  const featured=roles.length || plan.authored ? roles : [plan.lead];
+  const edit=editAt(plan,local,shot.dur);
+  const pulse=plan.authored?0:edit.pulse;
+  const auraAt=shot.aura??(plan.style==="aura-farming" && !plan.locked?plan.cue:undefined);
   // blockrig/video guardShot (guardCamera for the whole shot): never inside a wall, a car or a person, nothing solid in
   // front of what it looks at, the faces the shot names (docs/story.md "faces:") pulled into the frame when they sit
   // just off its edge, and the same fix through the shot (per frame, a camera by a wall flipped between fixes).
@@ -74,14 +83,16 @@ function Scene({ lib, captionBoxes, rb, rapier, post = true, quality }: { captio
     state = perform(shot, q * shot.dur, q, cast, world, !!rapier);
     for (const c of cast.all) c.rig.object.updateMatrixWorld(true);
     const people = (cast as any).all?.filter((c: any) => c.rig.object.visible) ?? [];
-    const named = Object.keys((shot as any).faces ?? {}).map((id) => (cast as any)[id === "me" ? "hero" : id]).filter((c: any) => c?.rig.object.visible);
-    return { cam: shotAccent(shot, T.CAPTIONS, q * shot.dur).frame(cameraFor(shot, q, q * shot.dur, cast, world)), opts: { protectLens: true, solids: [world.root], people: people.map((c: any) => c.rig.object), faces: named.map((c: any) => rigSubject(c.rig)) } };
+    const named = featured.map((id) => (cast as any)[id === "me" ? "hero" : id]).filter((c: any) => c?.rig.object.visible);
+    const cam=cameraFor(shot, q, q * shot.dur, cast, world);
+    return { cam: plan.locked ? cam : shotAccent(shot, T.CAPTIONS, q * shot.dur).frame(cam), opts: { protectLens: true, solids: [world.root], people: people.map((c: any) => c.rig.object), faces: named.map((c: any) => rigSubject(c.rig)) } };
   });
   applyCamera(camera, { ...view, fps: T.FPS }, Math.round(clock * T.FPS));
   camera.updateMatrixWorld(true);
   for (const actor of cast.all) refineView(actor, camera, frame);
-  aura?.update(shot.aura == null || !cast.hero.rig.object.visible ? -1 : local - shot.aura, {
-    position: cast.hero.rig.object.position, camera,
+  phones?.update(plan,local,cast[plan.lead]);
+  aura?.update(auraAt == null || !cast[plan.lead].rig.object.visible ? -1 : local - auraAt, {
+    position: cast[plan.lead].rig.object.position, camera, strength:shot.aura!=null?1:edit.aura,
   });
   const thunder = useMemo(() => {
     const point = world.heroHouse.door.clone().add(new THREE.Vector3(-4.9, 6.15, -2.7));
@@ -95,20 +106,21 @@ function Scene({ lib, captionBoxes, rb, rapier, post = true, quality }: { captio
   useEffect(() => () => { thunder.arc.dispose(); thunder.sparks.dispose(); }, [thunder]);
   const strikes = weatherAt(shot,p).lightning;
   const latest = strikes.filter(t => t <= local + 1e-9).pop();
-  const age = shot.id === "s04" && latest !== undefined ? Math.max(0, local - latest) : -1;
+  const age = (shot.id === "s04" || !plan.authored) && latest !== undefined ? Math.max(0, local - latest) : -1;
   thunder.arc.update(age);
   thunder.sparks.update(age);
   fx?.impact(latest === strikes[0] ? shockAt(camera, thunder.point, age,
     { strength: .74, speed: 22, life: .44 }) : undefined);
   contacts.update();
   const wet = shot.location === "street" ? weatherAt(shot, p).wet : 0;
-  fx?.set({splitTone: .31+.37*wet,grade:.32+.07*wet});
+  fx?.set({splitTone: .31+.37*wet,grade:.32+.07*wet,bloom:.6+.28*pulse,dof:fix.softness??3});
   useFrame(() => wetFloor.update(gl, camera, cast.all.map(q => q.rig.object), {
     strength: .53 * wet, ripple: wet, puddles: wet * .86, seconds: clock,
   }), -1);
   const light = (shot as any).light as string | undefined; // docs/story.md "- light: golden": a lighting preset for this shot
   const weatherReview: WeatherReview[] | undefined = rapier ? [] : undefined;
-  world.update({ audit: weatherReview, rigs: cast.all.map(c => c.rig), traffic: shot.id === "s01" ? local : -1, location: shot.location ?? "street", weather: weatherAt(shot, p), daylight: daylightAt(shot, p), time: clock, local, camera, cloudAt: state.cloudAt, ownLight: !!(light && LIGHT_PRESETS[light]) });
+  world.update({ gloss:fix.gloss, audit: weatherReview, rigs: cast.all.map(c => c.rig), traffic: plan.authored && shot.id === "s01" ? local : -1, location: shot.location ?? "street", weather: weatherAt(shot, p), daylight: daylightAt(shot, p), time: clock, local, camera, cloudAt: state.cloudAt, ownLight: !!(light && LIGHT_PRESETS[light]) });
+  gl.toneMappingExposure*=2**(fix.ev??0);
   // warm haze in the air, thicker indoors (the cinematic look; the weather's own thicker fog wins). For sunlight
   // through windows in a room, add blockrig's sunbeam(from, to) to that place in src/world.
   applyHaze(scene, light === "indoor" ? HAZE.indoor : light === "night" ? HAZE.dim : HAZE.outdoor);
@@ -118,18 +130,29 @@ function Scene({ lib, captionBoxes, rb, rapier, post = true, quality }: { captio
   useEffect(() => () => lights.dispose(), [lights]);
   {
     const camPos = camera.getWorldPosition(new THREE.Vector3());
-    const named = Object.keys((shot as any).faces ?? {}).map((id) => (cast as any)[id === "me" ? "hero" : id]).filter((c: any) => c?.rig.object.visible);
+    const named = featured.map((id) => (cast as any)[id === "me" ? "hero" : id]).filter((c: any) => c?.rig.object.visible);
     const who = named.length ? named : ((cast as any).all ?? []).filter((c: any) => c.rig.object.visible && c.rig.object.getWorldPosition(new THREE.Vector3()).distanceTo(camPos) < 30);
     const heads = who.map((c: any) => c.rig.jointPosition("Neck", new THREE.Vector3()).add(new THREE.Vector3(0, 0.9, 0)));
     // Only the featured cast sets focus. Bystanders can still receive light in a prop insert.
-    if (shot.id === "s02" && shot.location === "bedroom") {
+    if (plan.authored && shot.id === "s02" && shot.location === "bedroom") {
       fx?.focus(cast.hero.rig.jointPosition("Neck"), camera, [], {
         from: cast.sister.rig.jointPosition("Neck"), progress: (p - .34) / .34, range: 2.1,
       });
     } else fx?.focus(view.target, camera, named.length ? heads : []);
     const night = (shot as any).time === "night" || light === "night";
-    lights.update(camera, heads, { night });
-    lights.rim.intensity *= 1 + .32 * shotAccent(shot, T.CAPTIONS, local).weight;
+    lights.update(camera, heads, { night, strength:fix.fill??1 });
+    lights.rim.intensity*=1+pulse*.38;
+    if(cinema?.review){
+      const faces=heads.map((h:THREE.Vector3,i:number)=>{
+        const center=h.clone().project(camera);
+        const depth=-h.clone().applyMatrix4(camera.matrixWorldInverse).z;
+        const radius=.33/(Math.max(.01,depth)*Math.tan(camera.fov*Math.PI/360));
+        const x=(1+center.x)/2, y=(1-center.y)/2, w=radius/camera.aspect;
+        return {name:who[i].name,left:x-w,right:x+w,top:y-radius,bottom:y+radius};
+      });
+      console.log("CINE "+JSON.stringify({frame,faces,captions:captionBoxes??[]}));
+    }
+    if(!plan.locked) lights.rim.intensity *= 1 + .32 * shotAccent(shot, T.CAPTIONS, local).weight;
   }
   // colliders are rebuilt for every shot from what is visible and where it stands then: props that move or show
   // only in some shots would otherwise leave ghost colliders from the first frame (npm run collide)
@@ -143,6 +166,7 @@ function Scene({ lib, captionBoxes, rb, rapier, post = true, quality }: { captio
       <primitive object={thunder.sparks.root} />
       <primitive object={contacts.root} />
       <primitive object={wetFloor.mesh} />
+      {phones && <primitive object={phones.root} />}
       {aura && <primitive object={aura.root} />}
       {/* soft (PCSS) shadows for the whole video (soft-edged like the reference's sunlight); a shot's image-based light */}
       <SoftShadows size={18} samples={16} focus={0.6} />
@@ -169,8 +193,9 @@ function useRapier(enabled: boolean) {
 
 export const Video: React.FC<VideoProps> = ({ debug, roblox, collide, post, quality }) => {
   const { width, height } = useVideoConfig();
-  const caption = T.captionAt(useCurrentFrame()/T.FPS);
-  const layout = useCaptionLayout(T, captionFont, { emphasis: true, holdHighlight: caption?.shot === "s03" });
+  const now=useCurrentFrame()/T.FPS, caption = T.captionAt(now);
+  const shot=T.shotAt(now).shot;
+  const layout = useCaptionLayout(T, captionFont, { top:fixFor(shot).top, emphasis: true, holdHighlight: direction.shots[shot.id].authored && caption?.shot === "s03" });
   // downloaded models, skies and textures: loaded before the canvas mounts (delayRender holds the render), because
   // ThreeCanvas only redraws on frame changes, not on state changes inside it
   const lib = useAssetLibrary(ASSETS);
@@ -185,9 +210,9 @@ export const Video: React.FC<VideoProps> = ({ debug, roblox, collide, post, qual
       </ThreeCanvas>}
       <Lightning />
       <Vignette strength={0.45} />
-      <ShotTransition timeline={T} cues={[
+      <ShotTransition timeline={T} cues={[...direction.transitions,...(T.SHOTS[0].staging==="directed"?[
         {to:T.SHOTS[0].id,kind:"flare",loop:true,before:.145,after:.19,colour:"#81deed",strength:.58},
-        { to: "s04", kind: "flare", before: .06, after: .12, strength: .58 }]} />
+        { to: "s04", kind: "flare", before: .06, after: .12, strength: .58 }] as const:[])]} />
       <Captions captions={T.CAPTIONS} layout={layout} />
       <Soundtrack timeline={T} />
       {debug ? <DebugOverlay timeline={T} /> : null}

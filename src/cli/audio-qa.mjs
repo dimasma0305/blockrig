@@ -4,6 +4,14 @@
 import {spawnSync,execFileSync} from "node:child_process";
 import path from "node:path";
 
+// BlockRig extra. Keep dynamics intact on a reel with no narration.
+// Preserve headroom for AAC and leave loud or unmeasurable stems alone.
+export function reelGain({input_i,input_tp}){
+  const integrated=Number(input_i),peak=Number(input_tp);
+  if(!Number.isFinite(integrated)||!Number.isFinite(peak)) return 0;
+  return Math.max(0,Math.min(-17-integrated,-2-peak,14));
+}
+
 const rate=8000;
 const round=v=>Math.round(v*10)/10;
 

@@ -3,6 +3,8 @@
 What the user asked for and what changed, newest first. Read this before changing anything, so a fix is not
 undone later. One line per item: date, what they said, what we did, where.
 
+- 2026-12-14 — Use the full CTF director’s cut as a read-only benchmark for the automatic production workflow. Evaluate rendered previews before accepting corrections. Carry direction, camera choices, crowd reactions, lighting and sound into newly generated projects.
+
 - 2026-12-14 — Direct the full CTF film shot by shot. Bring repeatable acting, camera, lighting, caption and sound improvements into BlockRig and the starter video. Preserve the approved plot and Street Walk.
 
 - 2026-12-14 — Replace the generic resting expression with character-specific Roblox faces. Compare softer, cheeky and cool looks on the classic body. Keep directed story reactions.

@@ -1,5 +1,6 @@
 // The timeline of this video: docs/story.md compiled to src/generated/story.json (npm run docs), placed on the
 // measured narration (assets/audio/timings.json, from npm run voice).
+import {directStory, type MusicAnalysis} from "blockrig/video";
 import { getInputProps } from "remotion";
 import story from "./generated/story.json";
 import timings from "../assets/audio/timings.json";
@@ -11,6 +12,11 @@ import { createTimeline, parseWeather, mixWeather, daylight, mixDaylight, type S
 const live = (getInputProps() as { storyData?: { story: unknown; timings: unknown } }).storyData;
 export const T = createTimeline((live?.story ?? story) as unknown as StoryFile, (live?.timings ?? timings) as unknown as Timings, {captionWords:true});
 export const { FPS, WIDTH, HEIGHT, SHOTS, TOTAL_FRAMES } = T;
+
+type Correction={ev?:number; fill?:number; zoom?:number; yaw?:number; softness?:number; top?:number; gloss?:number};
+export const cinema=(getInputProps() as {cinematic?:{review?:boolean; sections?:MusicAnalysis[]; fixes?:Record<string,Correction>}}).cinematic;
+export const direction=directStory(T,cinema);
+export const fixFor=(shot:Shot):Correction=>direction.shots[shot.id].locked ? {} : cinema?.fixes?.[shot.id]??{};
 
 const split = (v: string | undefined) => (v ?? "").split("->").map((x) => x.trim()).filter(Boolean);
 /** The shot's weather at progress p ("rain -> clear" blends across the middle of the shot). */

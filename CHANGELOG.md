@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Automatic direction.** New shot IDs could leave an empty stage and generated projects lost the starter's Foley. The BlockRig extras `directStory`, `editAt`, `musicStructure` and `chooseDressing` plan performances, edits, sound and set dressing. The template's `npm run cinematic` measures trial renders against a numeric profile of the 21-shot CTF cut, keeps improvements by shot and checks staging before a separate HQ export. Explicit staging and voice cues take priority. Silent reels no longer fail the `pace` check. A sudden halo at the beat looked like an extra cut. `editAt` eases in the automatic aura, and cinematic music-only exports get a measured, peak-limited gain adjustment.
+
 - **CTF performance.** Rigid listeners, static caption emphasis and camera moves that missed a revoiced word now have opt-in BlockRig extras. `actingBeat` layers stance and delayed free arms. `shotAccent` drives lens and light before staging. `captionLayout` keeps animated emphasis within the checked area. Multiword captions such as SIGNED UP now highlight as a phrase with emphasis enabled. `transitionAt` can bridge a looping cut. The template uses these options and the stereo foley cues `cloth`, `shutter`, `whoop` and `chime`.
 
 - **Resting faces.** The starter cast shared generic idle expressions and the noob preset forced a stock smile. The template now resolves `neutral` per character and adds seven AltiWyre reactions. `selectedDecals` includes pack alternatives for sixteen otherwise missing reaction items. High printed eyes could disappear under bangs. The BlockRig extra `faceDecalFit(rig, image)` accounts for transparent margins on full-face decals and leaves paired mouths on their original alignment.

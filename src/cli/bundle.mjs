@@ -37,7 +37,7 @@ export function importedFromOutside() {
 /** The story data: the shot list and the measured narration. src/story.ts reads it from input props when given. */
 export const STORY_DATA = ["src/generated/story.json", "assets/audio/timings.json"];
 /** Input props with the current story data (src/story.ts uses it instead of the copy built into the bundle). */
-export const withStory = (props = {}) => ({ ...props, storyData: { story: JSON.parse(fs.readFileSync(STORY_DATA[0], "utf8")), timings: JSON.parse(fs.readFileSync(STORY_DATA[1], "utf8")) } });
+export const withStory = (props = {}) => ({ ...(process.env.BLOCKRIG_CINEMA_PLAN ? {cinematic: JSON.parse(fs.readFileSync(process.env.BLOCKRIG_CINEMA_PLAN,"utf8"))} : {}), ...props, storyData: { story: JSON.parse(fs.readFileSync(STORY_DATA[0], "utf8")), timings: JSON.parse(fs.readFileSync(STORY_DATA[1], "utf8")) } });
 const same = (a, b) => path.resolve(a) === path.resolve(b);
 
 /**
