@@ -47,6 +47,7 @@ function LineupScene({ cast, start }: { cast: Cast; start: number }) {
     act(q, [{ clip: ALL.idle }], frame / fps, "neutral", cast.animations);
   });
   applyCamera(camera as THREE.PerspectiveCamera, { pos: V(0, 4.5, 52), target: V(0, 3, 0), fov: 36, shake: 0 }, frame);
+  for (const q of group) q.refinement.update(camera);
   return <>{group.map(q => <primitive key={q.name} object={q.rig.object} />)}</>;
 }
 export const Lineup: React.FC<{ roblox?: boolean }> = ({ roblox }) => {

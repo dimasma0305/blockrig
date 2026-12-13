@@ -4,7 +4,7 @@ import type {AssetLibrary} from "../kit";
 import {audience} from "./Fans";
 import {pieces,crest,lit,finish} from "./ShowPieces";
 
-export function stadium(lib:AssetLibrary,feed:THREE.Material){
+export function stadium(lib:AssetLibrary,feed:THREE.Material,face:Parameters<typeof audience>[1]){
   const {root,add,box,point,panel,model}=pieces(lib);
   const plan=new Plan();
   plan.place("stage",rect(0,-8,54,14));
@@ -41,7 +41,7 @@ export function stadium(lib:AssetLibrary,feed:THREE.Material){
     box(187,1,1,0,y,86,rig);
     box(187,.18,.1,0,y+.48,85.3,y<15?ice:heat);
   }
-  const field=audience(true); root.add(field.root);
+  const field=audience(true,face); root.add(field.root);
   const palace=add(new THREE.Group(),0,8.58,-9.04);
   palace.userData.noCollide=true;
   for(let i=0;i<6;i++){
@@ -95,6 +95,7 @@ export function stadium(lib:AssetLibrary,feed:THREE.Material){
     });
     for(const {burst,i} of spark)burst.update((t<3.4?t:t-3.55)-i*.14);
   },dispose(){
+    field.dispose();
     shafts.forEach(s=>s.light.dispose());
     spark.forEach(s=>s.burst.dispose());
   }};

@@ -10,7 +10,7 @@ import {T,wordsOf} from "../story";
 import {entryDesk,deskHeight} from "../world/EntryDesk";
 import {act,place} from "./performance";
 import {idle} from "../cast/clips";
-import {buildCast,type Cast} from "../cast/characters";
+import {buildCast,refineCast,type Cast} from "../cast/characters";
 import type {RobloxCast} from "../cast/roblox";
 import type {AssetLibrary} from "../kit";
 import {liveFeed,filmFans} from "../world/Fans";
@@ -28,16 +28,6 @@ function mic(){
   band.position.y=.44;g.add(stem,capsule,band);return g;
 }
 
-function sleepingFace(){
-  const group=new THREE.Group();
-  function line(a:THREE.Vector3,b:THREE.Vector3,c:THREE.Vector3,r:number){
-    group.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(a,b,c),12,r,6),finish("#210f22")));
-  }
-  for(const s of [-1,1])line(V(.14*s,.47,-.642),V(.254*s,.399,-.636),V(.393*s,.49,-.581),.024);
-  line(V(-.097,.262,-.627),V(0,.216,-.64),V(.097,.262,-.627),.013);
-  return group;
-}
-
 function sing(cast:Cast,t:number,microphone:THREE.Group){
   const {hero}=cast,r=hero.rig;
   const beat=(t-.29)*Math.PI*2*110.5/60;
@@ -45,7 +35,7 @@ function sing(cast:Cast,t:number,microphone:THREE.Group){
   const call=smooth((t-1.66)/.61)*(1-smooth((t-3.34)/.42));
   const waveBack=smooth((t-3.76)/.62)*(1-smooth((t-5.1)/.62));
   place(hero,0,5.8,.1+.22*Math.sin(2.58*t));
-  act(hero,[{clip:idle}],t,t<.44?"smug":t>5.55?"smug":"grin");
+  act(hero,[{clip:idle}],t,t<.44?"shades":t>5.55?"raisedbrow":"rockstar");
   const bend=.07+.19*bounce;
   for(const [i,name] of ["Left","Right"].entries()){
     r.setJoint(name+"UpperLeg",bend,0,(2*i-1)*.19);
@@ -68,7 +58,7 @@ function sing(cast:Cast,t:number,microphone:THREE.Group){
     const z=.48+Math.floor(i%10/2)*2.36;
     place(person,x,z,Math.atan2(-x,5.8-z));
     const q=person.rig,b=.5+.5*Math.sin(beat+i*2.16);
-    act(person,[{clip:idle}],t+i*.24,i%3===0?"grin":"laugh");
+    act(person,[{clip:idle}],t+i*.24,["toothy","laugh","beaming","rosy"][i%4]);
     q.setJoint("UpperTorso",.06,0,.16*Math.sin(beat+i));
     q.setJoint("Neck",.23+.12*b);
     q.setJoint("RightUpperArm",2.33+.38*b,0,.24);
@@ -79,7 +69,7 @@ function sing(cast:Cast,t:number,microphone:THREE.Group){
   });
 }
 
-function wakeUp(cast:Cast,t:number,eyes:THREE.Group,retry=false){
+function wakeUp(cast:Cast,t:number,retry=false){
   const {hero}=cast,rig=hero.rig;
   place(hero,0,0,0);
   const rise=smooth((t-.22)/.72);
@@ -88,8 +78,8 @@ function wakeUp(cast:Cast,t:number,eyes:THREE.Group,retry=false){
   const glance=retry?smooth((t-.88)/.4)*(1-smooth((t-1.42)/.39)):smooth((t-W.turn)/.35)*(1-smooth((t-W.reaction)/.31));
   const flop=retry?0:Math.sin(Math.PI*smooth((t-W.flop)/.52));
   const sink=Math.exp(-(((t-W.land)/.064)**2));
-  const thought=t<.12?"sad":t<.73?"shocked":t<1.55?"determined":"smug";
-  act(hero,[{clip:idle}],t,retry?thought:t<1.39?"shocked":t<3.19?"neutral":"sad");
+  const thought=t<.12?"sad":t<.73?"stunned":t<1.55?"determined":"raisedbrow";
+  act(hero,[{clip:idle}],t,retry?thought:t<W.eyes?"sleepy":t<1.39?"gasp":t<3.19?"doubtful":"sad");
   rig.setJoint("UpperTorso",.042*Math.sin(t*3.74)-.17*jolt-.23*glance,.36*glance);
   rig.setJoint("Neck",-.12-.24*glance+.13*jolt,.17*(1-sitting)+.82*glance,.08-.22*flop);
   for(const [i,side] of ["Left","Right"].entries()){
@@ -104,8 +94,6 @@ function wakeUp(cast:Cast,t:number,eyes:THREE.Group,retry=false){
   rig.object.position.add(V(0,support+.72-.065*sitting-.072*sink,.13).sub(rig.jointPosition("LowerTorso")));
   rig.object.userData.contact={ground:support,seated:true,x:0,z:.13};
   rig.object.updateMatrixWorld(true);
-  eyes.visible=!retry && t<W.eyes;
-  if(eyes.visible&&hero.faceSets)for(const set of Object.values(hero.faceSets))for(const o of set)o.visible=false;
 }
 
 function morningCam(t:number):Cam{
@@ -146,7 +134,7 @@ function register(cast:Cast,t:number,last:boolean):Cam{
   const {hero}=cast,rig=hero.rig;
   const lift=last?smooth((t-resolve+.16)/.43):0;
   place(hero,0,0,Math.PI);
-  act(hero,[{clip:idle}],t,last?(t<resolve?"neutral":"smug"):"determined");
+  act(hero,[{clip:idle}],t,last?(t<resolve?"determined":"raisedbrow"):"determined");
   rig.setJoint("UpperTorso",-.125+.16*lift,.055*lift);
   rig.setJoint("Neck",-.17+.31*lift+.035*Math.sin(t*4),.08-.23*lift,.07*lift);
   groundRig(rig,0,FEET);
@@ -209,8 +197,8 @@ export function AfterShow({captionBoxes,lib,rb,rapier,quality,post}:Props){
   const cast=useMemo(()=>buildCast(rb),[rb]),{hero}=cast;
   const feed=useMemo(()=>liveFeed(hero),[hero]);
   const phones=useMemo(()=>filmFans(cast.crowd,feed.screen),[cast,feed]);
-  const eyes=useMemo(sleepingFace,[]),microphone=useMemo(mic,[]);
-  const set=useMemo(()=>live?stadium(lib,feed.screen):home?estate(lib):desk?entryDesk(lib):bedroom(lib),[live,home,desk,lib,feed]);
+  const microphone=useMemo(mic,[]);
+  const set=useMemo(()=>live?stadium(lib,feed.screen,hero.face):home?estate(lib):desk?entryDesk(lib):bedroom(lib),[live,home,desk,lib,feed,hero]);
   useEffect(()=>()=>set.dispose(),[set]);
   useEffect(()=>()=>{phones.dispose();feed.dispose();},[phones,feed]);
   const fx=usePost({...POST_DEFAULTS,...renderQuality(quality).post,grade:.24},post);
@@ -219,8 +207,6 @@ export function AfterShow({captionBoxes,lib,rb,rapier,quality,post}:Props){
   scene.environment=lib.sky("day");scene.environmentIntensity=live ? .28 : .21;
   for(const a of cast.all)a.rig.object.visible=false;
   microphone.visible=live;
-  if(eyes.parent!==hero.rig.head)hero.rig.head.add(eyes);
-  eyes.visible=false;
   if(hero.headset)hero.headset.visible=!room;
   if(live)sing(cast,t,microphone);
   hero.tag.visible=false;
@@ -231,13 +217,14 @@ export function AfterShow({captionBoxes,lib,rb,rapier,quality,post}:Props){
     if(part)part.visible=showBody;
     if(part?.userData.outline)part.userData.outline.visible=showBody;
   }
-  if(room)wakeUp(cast,t,eyes,retry);
+  if(room)wakeUp(cast,t,retry);
   const view=live?stageCam(t):home?orbitPath(V(0,0,0),[
     {t:0,angle:.18,radius:86,height:19.5,aim:9.4,fov:66,roll:.024},
     {t:1.79,angle:.035,radius:47,height:7.3,aim:7.7,fov:61,roll:0},
     {t:3.25,angle:-.12,radius:22,height:12,aim:12.6,fov:49,roll:-.02},
   ],t):desk?register(cast,t,last):retry?retryCam(t):morningCam(t);
   applyCamera(camera,{...view,fps:T.FPS},frame);camera.updateMatrixWorld(true);
+  refineCast(cast,camera,shot.id);
   set.update(desk?(last?t+T.byId("s20").dur:t)-enter:retry?t+T.byId("s18").dur:t);
   const face=hero.rig.jointPosition("Neck");
   phones.update(live?t:-1,face,true);

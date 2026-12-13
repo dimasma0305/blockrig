@@ -12,6 +12,7 @@ Made from [`examples/template`](../template/README.md), so it works the same way
 cd examples/ctf
 npm install            # also links the library from ../.. (blockrig: file:../..)
 npm run roblox         # R15 avatar, clothing, hair, facial accessories and animation clips
+npm run faces          # register the selected AltiWyre decals with a configured Open Cloud key
 npm run assets         # Kenney kits and Poly Haven skies and textures (CC0) listed in assets/manifest.json
 # voice: plain Node, no Python (chatterbox-js; first run downloads ~1.6 GB of models)
 npm run voice          # narration from docs/story.md + docs/audio.md, timings, music

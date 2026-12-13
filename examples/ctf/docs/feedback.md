@@ -2,6 +2,8 @@
 
 What the user asked for and what changed, newest first.
 
+- 2026-12-14 — Bring the new Roblox expressions and automatic fitting from the template into the full film and ending. Keep the approved Street Walk, dream reveal, score and timing.
+
 - 2026-12-13 — Add narration and scenes after the dream. Give the last-place joke a second meaning and use reusable BlockRig transitions between locations.
 
 - 2026-12-13 — Make the entire competition, win and celebrity life a dream. Wake him in his ordinary bedroom before the contest starts.

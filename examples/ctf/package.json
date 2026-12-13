@@ -19,6 +19,8 @@
     "postvoice": "node scripts/victory-mix.mjs",
     "assets": "blockrig assets",
     "roblox": "blockrig roblox",
+    "faces": "blockrig roblox --open-cloud altiWyre",
+    "faces:setup": "blockrig roblox --open-cloud altiWyre --setup",
     "pack": "blockrig pack",
     "studio": "blockrig docs && blockrig foley && remotion studio",
     "stills": "blockrig docs && blockrig stills",

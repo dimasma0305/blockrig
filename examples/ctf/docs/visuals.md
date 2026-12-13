@@ -26,6 +26,12 @@ Use the Roblox R15 avatar with catalog hair, outfits and facial reactions. Keep 
 
 ## Cast
 
+Use the template's Roblox faces and AltiWyre Decals in `assets/reactions.json`. Give the hero a restrained look before the rank lands. Play nervous eyes, then tears, a gasp at the reveal and a raised-brow smirk on the Street Walk drop. Save sunglasses for the crowd surf and concert. Open the bedroom scene with Roblox `faceSleepy` and let the smirk return on the real entry. Vary the fans' reactions independently of their animation delays.
+
+The distant audience uses instanced Roblox reaction decals on the front of each block head. In s14 keep the aim point ahead of the camera and lift it with the crane, so the score reveal passes above the laptop crowd without dipping the lens through the caption band.
+
+Use BlockRig to fit bangs, cheek overlays and full-face decals before sampling the animation. Check the final camera after the pose echoes. Preserve the keyboard, laptop, handoff, microphone, phones and crowd catch by locking hands during those contacts.
+
 | Id | Body | Clothes | Hair / accessories | Accent | Rank tag |
 |---|---|---|---|---|---|
 | hero | blocky R15 | black hoodie with green trim, cargo pants | messy black hair, teal headset | teal | #8,000,000,000 (red) → #1 (gold) |

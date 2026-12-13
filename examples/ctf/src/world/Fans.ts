@@ -101,7 +101,7 @@ export function filmFans(fans:Person[],screen:THREE.Material){
 
 // The nearest ranks are the articulated cast. Further back, batch the seated
 // and standing rows, with independently timed arm arcs and tiny phone lights.
-export function audience(arena:boolean){
+export function audience(arena:boolean, face:Person["face"]){
   const root=new THREE.Group(),rand=rng(arena?143:266);
   root.userData.noCollide=true;
   const slots:number[][]=[];
@@ -131,10 +131,25 @@ export function audience(arena:boolean){
     light:pick(["#a2f9ff","#fff6e7","#ff91de","#ffd38a"]),
   }));
   const cube=new THREE.BoxGeometry();
-  const bodies=new THREE.InstancedMesh(cube,new THREE.MeshStandardMaterial({roughness:.82}),people.length*(arena?9:12));
+  const bodies=new THREE.InstancedMesh(cube,new THREE.MeshStandardMaterial({roughness:.82}),people.length*9);
   const lights=new THREE.InstancedMesh(cube,new THREE.MeshBasicMaterial({toneMapped:false}),people.length);
   bodies.frustumCulled=lights.frustumCulled=false;
   root.add(bodies,lights);
+  // Decals on the Front face. Batch identical expressions across the stands.
+  // https://create.roblox.com/docs/reference/engine/classes/Decal
+  const images=["beaming","rosy","widegrin","freckles"].map(key=>face?.images[key])
+    .filter((image):image is HTMLImageElement=>image instanceof HTMLImageElement);
+  const plane=new THREE.PlaneGeometry(1,1);
+  const expressions=images.map(image=>{
+    const map=new THREE.Texture(image);
+    map.colorSpace=THREE.SRGBColorSpace;
+    map.needsUpdate=true;
+    const mat=new THREE.MeshBasicMaterial({map,alphaTest:.35});
+    const batch=new THREE.InstancedMesh(plane,mat,Math.ceil(people.length/images.length));
+    batch.frustumCulled=false;
+    root.add(batch);
+    return batch;
+  });
   const flashMat=new THREE.SpriteMaterial({map:sparkle(),depthWrite:false,transparent:true,blending:THREE.AdditiveBlending,toneMapped:false});
   const flashes=arena ? [] : people.map(()=>{
     const flash=new THREE.Sprite(flashMat);
@@ -165,9 +180,14 @@ export function audience(arena:boolean){
       part(0,4.29,0,1.29,1.15,1.19,p.face);
       part(0,4.87,-.08,1.43,.57,1.39,p.hair);
       part(0,4.37,-.51,1.39,.79,.62,p.hair);
-      if(!arena){
-        for(const sign of [-1,1])part(.245*sign,4.35,.61,.084,.14,.04,"#211d35");
-        part(0,4.06,.61,.27,.105,.043,"#682331");
+      if(expressions.length){
+        const batch=expressions[i%expressions.length], slot=Math.floor(i/expressions.length);
+        obj.position.set(p.x+s*.602*h,y+4.17*h,p.z+c*.602*h);
+        obj.quaternion.copy(azimuth);
+        obj.scale.set(1.17*h,.92*h,1);
+        obj.updateMatrix();
+        batch.setMatrixAt(slot,obj.matrix);
+        batch.count=slot+1;
       }
       for(const sign of [-1,1]){
         const r=sign*(.31+.27*Math.sin(t*5.4+p.phase+sign));
@@ -188,8 +208,15 @@ export function audience(arena:boolean){
       obj.updateMatrix();lights.setMatrixAt(i,obj.matrix);
       lights.setColorAt(i,color.set(p.light).multiplyScalar(.88+6*k));
     });
+    for(const batch of expressions)batch.instanceMatrix.needsUpdate=true;
     bodies.instanceMatrix.needsUpdate=lights.instanceMatrix.needsUpdate=true;
     lights.instanceColor!.needsUpdate=true;
   }
-  return {root,update,count:slots.length};
+  return {root,update,count:slots.length,dispose(){
+    for(const batch of expressions){
+      batch.material.map?.dispose();batch.material.dispose();batch.dispose();
+    }
+    plane.dispose();cube.dispose();bodies.dispose();lights.dispose();
+    bodies.material.dispose();lights.material.dispose();flashMat.map?.dispose();flashMat.dispose();
+  }};
 }

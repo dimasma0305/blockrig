@@ -9,7 +9,10 @@
     "city-kit-suburban": {}
   },
   "textures": {
-    "fabric": { "id": "denim_fabric", "res": "1k" },
+    "fabric": {
+      "id": "denim_fabric",
+      "res": "1k"
+    },
     "asphalt": {
       "id": "asphalt_02",
       "res": "1k"
@@ -245,6 +248,131 @@
       "assetId": 71267870091365,
       "kind": "animation",
       "about": "Typing (catalog emote)"
+    },
+    "faceDizzy": {
+      "assetId": 10924889010,
+      "kind": "face",
+      "about": "Epic Dizzy Face (3D) (Headpets)"
+    },
+    "faceSleepy": {
+      "assetId": 11720215989,
+      "kind": "face",
+      "about": "Cute Sleepy Face (Blizzei)"
+    },
+    "faceBlush": {
+      "assetId": 10716153814,
+      "kind": "face",
+      "about": "Blush Sticker Filter (Blizzei): layered on for embarrassed"
+    },
+    "altiWyre": {
+      "kind": "decalPack",
+      "assetId": 6557969904,
+      "about": "AltiWyre's Face Pack by AltiWyre. Keep the model and decal images local."
+    },
+    "funDeadpan": {
+      "assetId": 17448968424,
+      "kind": "face",
+      "about": "Realistic Deadpan Stare Face [White] by e_dn"
+    },
+    "funGasp": {
+      "assetId": 12131900643,
+      "kind": "face",
+      "about": "Cartoony shocked Face by VitiGang"
+    },
+    "funShock": {
+      "assetId": 84292986256054,
+      "kind": "face",
+      "about": "Very Shocked 3D Face by Dremer's UGC Store"
+    },
+    "funGoofy": {
+      "assetId": 17645207276,
+      "kind": "face",
+      "about": "Shocked Goofy Face by Tycoon Company"
+    },
+    "funSob": {
+      "assetId": 17357597705,
+      "kind": "face",
+      "about": "Sobbing Crying Tears Sad Face by Tycoon Company"
+    },
+    "rxWidegrin": {
+      "assetId": 16380595417,
+      "kind": "decal",
+      "about": "Crazy Happy Face by supergabriel381"
+    },
+    "rxDoubtful": {
+      "assetId": 719949068,
+      "kind": "decal",
+      "about": "Derp Face by pwnchycat"
+    },
+    "rxStretch": {
+      "assetId": 8576316258,
+      "kind": "decal",
+      "about": "the funny face!!! by ReynDeveloper"
+    },
+    "rxGrimace": {
+      "assetId": 4017415482,
+      "kind": "decal",
+      "about": "Annoyed Face by 3_hongkong"
+    },
+    "rxPlotting": {
+      "assetId": 101757600245687,
+      "kind": "decal",
+      "about": "Conduct face by PahrizPSPR"
+    },
+    "rxPuffed": {
+      "assetId": 15440785500,
+      "kind": "decal",
+      "about": "Angry grin face by Luck_PainKiLLer"
+    },
+    "rxSidelong": {
+      "assetId": 929592476,
+      "kind": "decal",
+      "about": "Smug Face by Vhego"
+    },
+    "rxSideeye": {
+      "assetId": 119309809928956,
+      "kind": "decal",
+      "about": "Glaring side-eye David face by femmedenis"
+    },
+    "rxTwitch": {
+      "assetId": 1192312835,
+      "kind": "decal",
+      "about": "scared face by DOGS_THEYRESOCUTE"
+    },
+    "rxKnowing": {
+      "assetId": 7799307919,
+      "kind": "decal",
+      "about": "Funny face by LittleDev_0"
+    },
+    "rxSwagger": {
+      "assetId": 87186202577752,
+      "kind": "decal",
+      "about": "suspicious face by rakishafiansyah"
+    },
+    "rxScream": {
+      "assetId": 2521798094,
+      "kind": "decal",
+      "about": "Scared Face by ZProductionss"
+    },
+    "rxShout": {
+      "assetId": 1517225718,
+      "kind": "decal",
+      "about": "mad face by Bobbysayhi"
+    },
+    "rxStare": {
+      "assetId": 7460890346,
+      "kind": "decal",
+      "about": "Derpy Neutral Stare Face by FunnehDreamsCake2"
+    },
+    "rxSuspicious": {
+      "assetId": 90953334918447,
+      "kind": "decal",
+      "about": "smug smile by unknow_username555"
+    },
+    "rxFurious": {
+      "assetId": 85228447251247,
+      "kind": "decal",
+      "about": "Picsart_25-06-28_18-41-39-813 by qwrtyu0151"
     }
   },
   "hdri": {

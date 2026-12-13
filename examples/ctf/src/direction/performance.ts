@@ -1,5 +1,6 @@
 // Per-shot staging: where everyone stands, what they play, their faces, IK, tags and the world's state.
 // Everything is computed from the shot and the time, so any frame can be rendered on its own.
+import { showExpression } from "../cast/reactions.js";
 import {surf} from "./CrowdSurf";
 import {encore} from "./cues.js";
 import type {HandCheck} from "blockrig/video";
@@ -24,10 +25,7 @@ export function act(p: Person, layers: Layer[], t: number, expr?: string, animat
   const tracks = layers.map(layer => layer.timePosition !== undefined || layer.clip === C.celebrate
     ? layer : robloxLayer(layer, animations));
   poseAt(p.rig, tracks, t);
-  if (p.faceSets) { // Roblox face accessories: show the set for this emotion
-    const show = new Set(p.faceSets[expr ?? "neutral"] ?? p.faceSets.neutral ?? []);
-    for (const set of Object.values(p.faceSets)) for (const o of set) o.visible = show.has(o);
-  }
+  showExpression(p, expr);
   const x = Math.abs(p.rig.object.position.x);
   const pavement = x > STREET.roadHalf && x < STREET.buildingsAt;
   groundRig(p.rig, pavement ? 0.245 : 0, FEET, {
@@ -105,7 +103,7 @@ export function perform(shot: Shot, local: number, p: number, time: number, cast
   if (id === "s03") {
     kids.forEach((k, i) => {
       const gesture = i ? C.applaud : C.cheer;
-      play(k, [{ clip: C.idle }, { clip: gesture, at: 0.12 + i * 0.24, fade: 0.21 }], local, local < 0.7 ? "grin" : "laugh");
+      play(k, [{ clip: C.idle }, { clip: gesture, at: 0.12 + i * 0.24, fade: 0.21 }], local, local < 0.7 ? (i ? "raisedbrow" : "rosy") : (i ? "toothy" : "laugh"));
       const glance = smooth((local - 1.6) / 0.4) * smooth((2.75 - local) / 0.4);
       lookAt(k.rig, kids[1 - i].rig.object.position.clone().setY(4), { weight: 0.55 * glance });
     });
@@ -141,7 +139,7 @@ export function perform(shot: Shot, local: number, p: number, time: number, cast
       s.heroRank="one";
     }else{
       place(hero, 0, z, 0);
-      play(hero, take.layers, local, streetWalk && local >= RETURN ? "smug" : "determined",
+      play(hero, take.layers, local, streetWalk && local >= RETURN ? "raisedbrow" : "determined",
         streetWalk ? { cue: RETURN, reaction:.2 } : {});
       take.finish();
       if (streetWalk) C.steps.plant(hero.rig, take.distance, { audit, ground: .025, sway: .12 });
@@ -153,7 +151,7 @@ export function perform(shot: Shot, local: number, p: number, time: number, cast
         place(c, side*4.6, at, -side*1.26);
         const arrival = winnerTravel.timeAt((at - 6) / C.steps.stride(hero.rig));
         const cue = arrival - .55 + (i % 3) * .09;
-        play(c, [{clip:C.idle, at: -i*.17}], local, local < cue ? "neutral" : "shocked", {
+        play(c, [{clip:C.idle, at: -i*.17}], local, local < cue ? "neutral" : ["gasp","stunned","shocked"][i%3], {
           cue, reaction: .52, target: V(0,4.3,z), attention: .64 + .06 * (i % 4),
         });
       });
@@ -171,7 +169,7 @@ export function perform(shot: Shot, local: number, p: number, time: number, cast
       const layers: Layer[] = [{ clip: C.crowdIdle, at: -i * 0.6 },
         react ? { clip: reaction, at: delay, fade: 0.24, speed: 0.88 + (i % 4) * 0.08 }
           : { clip: C.lookUp, weight: 0.36 + 0.22 * Math.sin(1.8 * time + i) }];
-      const face = react && local >= delay ? (id === "s12" ? "shocked" : "laugh") : id === "s08" ? "sad" : "neutral";
+      const face = react && local >= delay ? (id === "s12" ? ["stunned","gasp","shocked"][i%3] : ["laugh","toothy","beaming","rosy"][i%4]) : id === "s08" ? "sad" : "neutral";
       play(c, layers, react ? local : time, face, react ? {
         cue: delay, reaction: .4 + .09 * (i % 4), target: V(PX, i % 3 ? 5 : 10, TERMINAL.z), attention: .58,
       } : {});
@@ -194,7 +192,7 @@ export function perform(shot: Shot, local: number, p: number, time: number, cast
       const surprise = id === "s12", failed = id === "s08";
       const cue = surprise ? payoff+.29+Math.abs(i-2)*.095 : payoff+i*.06;
       play(q, layers, id === "s06" || failed || surprise ? local : time,
-        surprise && local < cue ? "determined" : mood, surprise || failed ? {
+        surprise ? (local < cue ? "determined" : ["stare","gasp","stunned","shocked"][i]) : mood, surprise || failed ? {
           cue, reaction: surprise ? .85 : -.55, target: V(PX - 1.5, surprise ? 4 : 8, TERMINAL.z), attention: surprise ? .8 : .27,
         } : {});
       if (failed) q.rig.nudgeJoint("Neck", .47 * smooth((local - i * .08) / .45), -.12, -.08);
@@ -243,7 +241,7 @@ export function perform(shot: Shot, local: number, p: number, time: number, cast
   if (id === "s10" || id === "s11") {
     place(hero, TERMINAL.x, TERMINAL.z + 1.6, PI);
     const typing = id === "s10";
-    play(hero, typing ? [{ clip: C.type }] : [{ clip: C.type, weight: 0.6 }, { clip: C.gasp, weight: 0.5, fade: 0.2 }], local, typing ? "determined" : "shocked");
+    play(hero, typing ? [{ clip: C.type }] : [{ clip: C.type, weight: 0.6 }, { clip: C.gasp, weight: 0.5, fade: 0.2 }], local, typing ? "determined" : "gasp");
     if (typing) {
       lookAt(hero.rig, V(TERMINAL.x, 3.54, TERMINAL.z), { weight: 0.65, body: 0 });
       hero.rig.nudgeJoint("UpperTorso", -.15);

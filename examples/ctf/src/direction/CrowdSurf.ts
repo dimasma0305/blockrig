@@ -35,7 +35,7 @@ export function surf(cast:Cast,t:number,z0:number,place:Place,play:Play,checks:H
   const deck=5.21-.33*press+.13*swell+.59*wave;
   const floating=t>=E.leap;
   place(hero,0,z,0);
-  play(hero,[{clip:idle}],t, t<10.8?"smug":t<12.95?"grin":"smug");
+  play(hero,[{clip:idle}],t, t<10.8?"raisedbrow":t<12.95?"beaming":"shades");
   rig.setJoint("UpperTorso",-.08*ear+.13*open-.51*load+.06*jump,
     -.16-.32*ear+.38*open+.2*jump,.07*ear-.06*open+.055*salute);
   rig.setJoint("Neck",-.03+.14*ear+.2*open+.23*load-.26*jump-.12*settle+.14*salute,
@@ -91,7 +91,7 @@ export function surf(cast:Cast,t:number,z0:number,place:Place,play:Play,checks:H
     if(filming)place(person,-1.98,z0+4.33,Math.PI-.12);
     else place(person,x,fz,yaw);
     const walk=(supporting?1.61:row<6?1.29:row<8?0:1.46)*converge+.72*carry;
-    play(person,[{clip:idle},steps.layer(r,walk)],t,t<E.ear+delay?"shocked":i%3?"grin":"laugh");
+    play(person,[{clip:idle},steps.layer(r,walk)],t,t<E.ear+delay?["shocked","stunned","gasp"][i%3]:["beaming","laugh","toothy","rosy"][i%4]);
     const crouch=supporting ? .28*press : .09*up*(1+bounce);
     r.setJoint("UpperTorso",-.08*up+.08*jump,.09*bounce,.075*bounce*up);
     r.setJoint("Neck",.09+.21*jump+.13*arc,.11*Math.sin(t*3+i),.09*bounce);

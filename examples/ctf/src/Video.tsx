@@ -20,7 +20,7 @@ import { useRobloxCast, type RobloxCast } from "./cast/roblox";
 import { createProbe, loadRapier } from "./kit/collide";
 import { usePost, POST_DEFAULTS } from "./kit/post";
 import { T, WIN_BPM, daylightAt, weatherAt } from "./story";
-import { buildCast } from "./cast/characters";
+import { buildCast, refineCast } from "./cast/characters";
 import { stillwater } from "./world/Stillwater";
 import { poseEcho, fabricFinish, contactShadows, localReflection, renderQuality, type RenderQuality } from "blockrig/video";
 import { PX, STREET } from "./world/layout";
@@ -85,7 +85,8 @@ function Scene({ lib, captionBoxes, rapier, rb, post = true, quality }: { captio
   const finale = shot.id === "s15";
   const walk = finale && shot.location === "street";
   const surfing=walk && local>=encore.start;
-  const field=useMemo(()=>audience(false),[]);
+  const field=useMemo(()=>audience(false,cast.hero.face),[cast]);
+  useEffect(()=>()=>field.dispose(),[field]);
   const feed=useMemo(()=>liveFeed(cast.hero),[cast]);
   const phones=useMemo(()=>filmFans(cast.crowd.slice(4,12),feed.screen),[cast,feed]);
   useEffect(()=>()=>{phones.dispose();feed.dispose();},[phones,feed]);
@@ -119,13 +120,14 @@ function Scene({ lib, captionBoxes, rapier, rb, post = true, quality }: { captio
     pose = perform(shot, at, q, shotClock(shot, at), cast, !!rapier);
     const people = cast.all.map(c => c.rig.object).filter(o => o.visible);
     const cam = cameraFor(shot, q, at, cast, world.screen);
-    return { cam, opts: { protectLens: chase || shot.id === "s01", solids: moon || flying ? [] : [world.root], people, faces: finale ? [] : (shot.id === "s08" || (shot.id === "s12" && q >= insert)) ? [rigSubject(cast.pros[2].rig)] : subjects() } };
+    return { cam, opts: { protectLens: chase || shot.id === "s01", solids: moon || flying ? [] : [world.root], people, faces: finale || shot.id==="s14" ? [] : (shot.id === "s08" || (shot.id === "s12" && q >= insert)) ? [rigSubject(cast.pros[2].rig)] : subjects() } };
   }, { samples: chase ? 32 : 12, cuts: walk ? angles.map(t=>t/shot.dur).filter(q=>q<1) : insert>0 && insert<1 ? [insert] : [] });
   applyCamera(camera, { ...view, fps: T.FPS }, Math.round(clock * T.FPS));
   camera.updateMatrixWorld(true);
   echo.update(local, walk ? .36*echoHit(local) : 0, t => {
     pose = perform(shot, t, t/shot.dur, shotClock(shot,t), cast);
   });
+  refineCast(cast, camera, shot.id);
   field.update(surfing?local:-1,pose.confettiZ);
   phones.update(surfing?local:-1,pose.focus.clone().add(V(0,.68,0)));
   useFrame(()=>{

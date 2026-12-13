@@ -96,7 +96,11 @@ export function cameraFor(shot: Shot, p: number, local: number, cast: Cast, scre
       const close = { pos: h.clone().add(V(0.55, -0.18, 3.6 + remain)), target: h, fov: 42, roll: -0.09 * remain, shake: 0 };
       return matchCut(close,h,{y:.35 + .14 * easeInOut(remain)});
     }
-    return { pos: mix(V(0.5, 4.5, 17), V(0, 25, 16), easeInOut(Math.max(0, (p - 0.35) / 0.65))), target: mix(V(0, 3.2, 0), V(0, 40, -166), easeInOut(Math.max(0, (p - 0.35) / 0.65))), fov: 50, shake: 0 };
+    // Aim along the street at a constant depth. A distant target beyond the
+    // board made guardShot tilt down through the faces halfway up the crane.
+    const lift = smooth((p - .38) / .43);
+    return { pos: mix(V(.5,4.5,17), V(0,25,16), lift),
+      target: mix(V(0,3.45,6), V(0,25.85,6), lift), fov: 50, shake: 0 };
   }
   return { pos: V(HERO_STREET.x + 20, 12, 20), target: V(0, 4, 0), fov: 50, shake: 0 };
 }
