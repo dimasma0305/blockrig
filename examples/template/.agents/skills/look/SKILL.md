@@ -5,6 +5,8 @@ description: Design and build the cast - whole Roblox avatars from packs by id (
 
 # Look: characters that are never plain
 
+Use the [automatic character fit](../../../docs/visuals.md#cast) before adjusting individual offsets. Fit mounted Roblox meshes before capturing loose motion, and preserve intentional placements with locks. Run `npm run refine` when changing the cast.
+
 ## Choose a body and wardrobe
 
 Check the [template styles](../../../docs/visuals.md#cast) first. Keep the classic blocky Roblox R15 body and vary the outfit, face, hair and pose. Only use `npm run bodies` for alternate torso and limb bundles when requested. Compare the actors on BodyBoard and assign the chosen looks in `storyStyles`. Preserve the classic head for face decals. Recheck staging after a height change. Keep all Roblox downloads local.

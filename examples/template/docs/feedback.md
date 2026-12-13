@@ -3,6 +3,8 @@
 What the user asked for and what changed, newest first. Read this before changing anything, so a fix is not
 undone later. One line per item: date, what they said, what we did, where.
 
+- 2026-12-14 — Automatically fit Roblox hair, facial layers and headwear and protect facial visibility after posing. Apply the library's geometry checks to the template and log unresolved issues on review.
+
 - 2026-12-14 — Make a cute girl in the classic Roblox style. Mika pairs the pale hair and school colours in [the dance Short](https://www.youtube.com/shorts/U0XVupdn39s) with expressive eyes and ears inspired by [the forest Short](https://www.youtube.com/shorts/Z1dV2oEbYC8). Use the existing Roblox face accessories.
 
 - 2026-12-14 — Prefer the classic blocky Roblox body. Keep it for all five outfits and starter roles. Use alternate body bundles only on request.

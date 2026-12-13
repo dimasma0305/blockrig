@@ -3,7 +3,7 @@ import { AbsoluteFill, useCurrentFrame, useVideoConfig } from "remotion";
 import { ThreeCanvas } from "@remotion/three";
 import { useThree } from "@react-three/fiber";
 import * as THREE from "three";
-import { BODY_STYLES, styledPerson, type BodyStyle } from "../cast/characters";
+import { BODY_STYLES, styledPerson, refineView, type BodyStyle } from "../cast/characters";
 import { useRobloxCast, type RobloxCast } from "../cast/roblox";
 import { idle } from "../cast/clips";
 import { act, place } from "../direction/performance";
@@ -22,7 +22,7 @@ function Models({ rb }: { rb: RobloxCast }) {
   camera.rotation.set(0, 0, 0);
   camera.updateMatrixWorld();
   const cast = useMemo(() => cards.map(c => styledPerson(rb, c.style)), [rb]);
-  const { fps } = useVideoConfig(), t = useCurrentFrame() / fps;
+  const { fps } = useVideoConfig(), frame = useCurrentFrame(), t = frame / fps;
   const turn = Math.max(0, Math.min(1, (t - 1) / 3.5));
   return <>
     <hemisphereLight args={["#fff9f7", "#eccddd", 1.8]} />
@@ -56,6 +56,7 @@ function Models({ rb }: { rb: RobloxCast }) {
         joint("Neck", -.06, .2, 0);
         joint("LeftLowerArm", .32, 0, .06);
       }
+      refineView(p, camera, frame);
       return <primitive key={p.name} object={p.rig.object} />;
     })}
   </>;

@@ -77,7 +77,11 @@ export function presetPerson(row: CastRow | string, rb: RobloxCast | null = null
     const faces = r.faces === false ? undefined : { ...faceSets(rb, who), ...Object.fromEntries(Object.entries(r.faces ?? {}).map(([k, v]) => [k, v.map((n) => rb.faces[n]).filter(Boolean) as RobloxHair[]])) };
     // a face painted on a skin plate is worn on that skin; else the preset's own skin
     const plate = faces ? skinFor(faces, who) : undefined, platePainted = faces?.neutral?.some((f) => f.plate);
-    roblox = { avatar: defaultAvatar(rb), hair: r.hair ? rb.hair[r.hair] : undefined, shirt: r.shirt ? rb.clothing[r.shirt] : undefined, pants: r.pants ? rb.clothing[r.pants] : undefined, faces, decals: faces ? reactionDecals(rb) : undefined, skin: platePainted ? plate : p.skin };
+    const headwear = (p.accessories ?? []).flatMap(a => {
+      const item = a.roblox && rb.hair[a.roblox];
+      return item && item.attachment.name === "HatAttachment" ? [item] : [];
+    });
+    roblox = { headwear, avatar: defaultAvatar(rb), hair: r.hair ? rb.hair[r.hair] : undefined, shirt: r.shirt ? rb.clothing[r.shirt] : undefined, pants: r.pants ? rb.clothing[r.pants] : undefined, faces, decals: faces ? reactionDecals(rb) : undefined, skin: platePainted ? plate : p.skin };
   }
   const hairObj = p.hair ? hair(p.hair.style as HairStyle, p.hair.colour, { tie: p.hair.tie, seed: p.name.length }) : undefined;
   const q = person(p.id, {
@@ -90,6 +94,7 @@ export function presetPerson(row: CastRow | string, rb: RobloxCast | null = null
   for (const a of p.accessories ?? []) {
     // a downloaded catalog accessory (assets/manifest.json "roblox", npm run roblox) replaces the drawn stand-in
     const item = rb && a.roblox ? rb.hair[a.roblox] : undefined;
+    if (item && roblox?.headwear?.includes(item)) continue;
     if (item) { q.rig.addAccessory(item.mesh, { attachment: item.attachment, map: item.map, scale: item.scale, offset: item.offset }); continue; }
     const obj = accessory(a.kind, a.colour ?? accent); if (!obj) continue;
     if (a.attachment === "RightGripAttachment") q.rig.attachTo(obj, a.attachment, AT([0, 0, 0]));

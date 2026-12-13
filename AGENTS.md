@@ -112,6 +112,7 @@ Keep this table current. **Parity** means it behaves like Roblox. **Approximatio
 | BasePart.CastShadow, Lighting.EnvironmentDiffuseScale / EnvironmentSpecularScale, Atmosphere, SpotLight | `contactShadows`, `createLighting().update({bounce})`, `localReflection` and `lightShaft` approximate additional light transport. | Extra |
 | `Sky` | `createSkyCache()` | **Extra**. Prepare the six sides of a sky from a panorama before drawing the scene. |
 | `Lighting.ExposureCompensation` | `exposureMultiplier()` converts stops to linear light | Parity for multiplier and range |
+| `Humanoid:AddAccessory`, `Head.face` Decal and camera projection | `createVisualRefiner`, `faceDecalFit` | **Extra**. Post-weld fitting in head space and bounded R15 pose correction after animation. Measured face bands and simplified arm volumes approximate visibility. |
 | `Model:GetBoundingBox()`, `BasePart.CastShadow` | `auditAssets()` checks static models in their local axes, using art direction ranges in metres | **Extra**. Bounds use visible geometry and include instances |
 | `Beam`, `ParticleEmitter`, `Trail`, `PointLight` | `lightningAt()`, `strikeTrack()`, `shockAt()`, `particleBurst()`, `forkedBolt()`, `shardFall()` | **Extra**. Seekable path fractions, projected waves, GPU streaks, forked flashes and animated debris |
 | Stylized impact and pose history | `poseEcho()`, `post.impact()` | **Extra**. Re-sample rigid poses for depth-tested echoes and add a time-driven lens accent |

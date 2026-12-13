@@ -32,6 +32,12 @@ Keep the forked lightning and its falling sparks fixed at the edge of the house 
 
 ## Cast
 
+Keep the original classic body and Roblox faces. The template calls the BlockRig extras `faceDecalFit` and `createVisualRefiner` after dressing, before hair motion. Pass mounted meshes in `hair`, `headwear` and expression sets in `faces`. Mark blush stickers in `cheeks`. The refiner samples head-local triangles and texture alpha. It estimates eye height, seats crown accessories, lifts bangs and returns redundant overlays from `expression(name)` for the visible set to omit. Use `locks` for deliberately placed accessories. Keep the underlying assets unchanged.
+
+Sample a fresh pose each frame. Run `refineView(actor, camera, frame)` once after final camera placement. For a deliberate hand contact pass `{ lockedArms: ["Right"] }` as the fourth argument. Set `protectFace: false` for intentional face coverage. Head clearance still applies. Arm boxes and a head sphere approximate contact. R6 gets diagnostics only for arms. Side and rear views can have zero visible samples. The checks cannot guarantee every strand, facial style or camera angle is clear.
+
+Run `npm run refine` with the local Roblox cast to compare original welds and automatic fitting on Mika and BodyBoard in `out/refine/index.html`. Inspect `out/refine/report.json` for coverage fractions, sticker displacement in studs, joint changes in radians and remaining warnings. Static hair checks span expressions. Camera samples measure the current view. Use `PROPS='{"visualAudit":true}' LOGS=1 npm run stills -- s01` to inspect a shot. Add `"refine":false` to those props for an unadjusted baseline.
+
 | Id | Preset | Body | Clothes | Hair / accessories | Accent | Default face |
 |---|---|---|---|---|---|---|
 | hero | – | Roblox default blocky avatar, kid scale | teal hoodie "{ }", jeans | messy brown hair | teal #19e3c4 | happy |
@@ -82,7 +88,7 @@ The browser workflow still works without a key. Run `npm run roblox`, pick items
 
 Run `npm run stills -- --comp FaceBoard 6 7 8 9 10 11 12 13 14 15 16 17 18 19` to check the starter reactions on the hero (6–12) and sister (13–19). Resolve red missing labels before using a reaction in a shot.
 
-Run `npm run stills -- --comp FaceBoard 0 1 2 3 4 5` with the downloaded cast. Compare the same head at the same scale across four expressions per frame. Frames 0–2 show the hero and 3–5 the sister. A shared face can work for related moods. For a visible change, choose two distinct sets or give the second beat a different pose. Keep the two leads' fringes above their eyes. Raise the starter hair slightly and turn off its cast shadow so both eyes stay visible. Use the open smile for the hero's grin. On the starter faces, lower the blush sticker onto the cheeks. Keep the sister's anger mark for the strongest reaction. In the denial close-up, move from `embarrassed` to `grin` as he says “not”.
+Run `npm run stills -- --comp FaceBoard 0 1 2 3 4 5` with the downloaded cast. Compare the same head at the same scale across four expressions per frame. Frames 0–2 show the hero and 3–5 the sister. A shared face can work for related moods. For a visible change, choose two distinct sets or give the second beat a different pose. Keep the two leads' fringes above their eyes. Check automatic hair clearance with cast shadows off. Use the open smile for the hero's grin. Check that the blush sits below the eyes and appears only once. Keep the sister's anger mark for the strongest reaction. In the denial close-up, move from `embarrassed` to `grin` as he says “not”.
 
 ## Locations
 

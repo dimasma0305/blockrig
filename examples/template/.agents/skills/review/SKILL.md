@@ -5,6 +5,8 @@ description: Check a video before and after rendering - docs and voice checks, s
 
 # Review
 
+For character changes run `npm run refine` after loading local Roblox assets. Compare the paired stills and unresolved warnings in `out/refine/index.html`. Check the actual shot camera too, using the [cast review instructions](../../../docs/visuals.md#cast).
+
 ## Try it on one character first: the Sandbox
 
 `npm run studio` → Debug → **Sandbox**: one character on a small lit stage with the full look (sky, soft shadows,

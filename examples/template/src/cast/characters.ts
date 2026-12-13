@@ -9,12 +9,14 @@ import { avatarRig, defaultAvatar } from "blockrig/roblox";
 import { hoodie, tee, jeans, shorts, mikaUniform } from "./wardrobe";
 import { hair, baseballCap, glasses, outlined, AT, type HairStyle } from "./props";
 import { rng } from "blockrig/video";
-import { followThrough, avatarAmbient } from "blockrig/video";
+import { getInputProps } from "remotion";
+import { followThrough, avatarAmbient, createVisualRefiner, faceDecalFit, type VisualPoseOptions } from "blockrig/video";
 import type { RobloxCast, RobloxHead, RobloxHair, RobloxBody } from "./roblox";
 
-export type Person = { loose?: ReturnType<typeof followThrough>[]; rig: any; face: any; decal?: THREE.Mesh; layeredDecals?: Set<string>; name: string; dynamic?: boolean; faceSets?: Record<string, THREE.Object3D[]> };
+const visual = getInputProps() as { refine?: boolean; visualAudit?: boolean };
+export type Person = { refinement?: ReturnType<typeof createVisualRefiner>; expression?: string; loose?: ReturnType<typeof followThrough>[]; rig: any; face: any; decal?: THREE.Mesh; layeredDecals?: Set<string>; name: string; dynamic?: boolean; faceSets?: Record<string, THREE.Object3D[]> };
 /** Roblox catalog items for one character (local videos only): a dynamic head, hair, classic shirt and pants. */
-export type RobloxLook = { avatar?: RobloxBody | null; body?: RobloxBody; head?: RobloxHead; hair?: RobloxHair; shirt?: HTMLImageElement; pants?: HTMLImageElement; faces?: Record<string, RobloxHair[]>; decals?: Record<string, HTMLImageElement>; skin?: string };
+export type RobloxLook = { headwear?: RobloxHair[]; avatar?: RobloxBody | null; body?: RobloxBody; head?: RobloxHead; hair?: RobloxHair; shirt?: HTMLImageElement; pants?: HTMLImageElement; faces?: Record<string, RobloxHair[]>; decals?: Record<string, HTMLImageElement>; skin?: string };
 export type Cast = { hero: Person; sister: Person; neighbours: Person[]; all: Person[] };
 
 const skin = (c: string) => ({ HeadColor3: c, TorsoColor3: c, LeftArmColor3: c, RightArmColor3: c, LeftLegColor3: c, RightLegColor3: c });
@@ -35,22 +37,24 @@ export function person(name: string, o: {
       : createRig({ rigType: (o as any).rigType, shape: o.shape as any, scale: o.scale as any, bodyColors: o.bodyColors ?? skin(rb.skin ?? o.skin), clothing: { shirt: rb.shirt ?? o.shirt, pants: rb.pants ?? o.pants },
         bodyParts: rb.head ? { Head: { mesh: rb.head.mesh, size: rb.head.size, attachments: rb.head.attachments, map: rb.head.map ?? undefined } } : undefined, outline: 0.035, shadows: true } as any);
     const loose: ReturnType<typeof followThrough>[] = [];
+    const hairMeshes: THREE.Mesh[] = [], cheeks: THREE.Mesh[] = [];
+    const headwear = (rb.headwear ?? []).map(h => rig.addAccessory(h.mesh, { attachment: h.attachment, map: h.map, scale: h.scale, offset: h.offset }));
     if (rb.hair) {
       const h = rb.hair, item = rig.addAccessory(h.mesh, { attachment: h.attachment, map: h.map, scale: h.scale, offset: h.offset });
       item.castShadow = false;
-      loose.push(followThrough(item, { seed: o.seed, pivot: new THREE.Vector3().fromArray(h.attachment.cframe.pos), amount: .65 }));
+      hairMeshes.push(item);
     } else if (o.hair) {
       rig.attachTo(o.hair, "HairAttachment");
       loose.push(followThrough(o.hair, { seed: o.seed }));
     }
     if (o.back) rig.attachTo(o.back, "BodyBackAttachment", AT([0, 0, -0.32]));
     // face accessories (one set per emotion, e.g. angry = sharp eyes + anger vein): all attached, shown per shot by act()
-    let faceSets: Record<string, THREE.Object3D[]> | undefined;
+    let faceSets: Record<string, THREE.Mesh[]> | undefined;
     if (rb.faces && !rb.head) {
-      const made = new Map<RobloxHair, THREE.Object3D>();
+      const made = new Map<RobloxHair, THREE.Mesh>();
       faceSets = Object.fromEntries(Object.entries(rb.faces).map(([emotion, items]) => [emotion, items.filter(Boolean).map((f) => {
         // (a face plate's bare skin is made transparent when it loads, blockrig/roblox clearPlate: the head shows under the hair)
-        if (!made.has(f)) { const m = rig.addAccessory(f.mesh, { attachment: f.attachment, map: f.map, scale: f.scale, offset: f.offset }); m.visible = false; made.set(f, m); }
+        if (!made.has(f)) { const m = rig.addAccessory(f.mesh, { attachment: f.attachment, map: f.map, scale: f.scale, offset: f.offset }); m.visible = false; made.set(f, m); if (f.cheek) cheeks.push(m); }
         return made.get(f)!;
       })]));
     }
@@ -60,9 +64,15 @@ export function person(name: string, o: {
     // https://create.roblox.com/docs/reference/engine/classes/Decal
     const face = faceSets && rb.decals && Object.keys(rb.decals).length
       ? createFace({ images: rb.decals, size: 512 }) : null;
-    const decal = face ? rig.addFaceDecal(face, { arc: 2.25, height: 1.08, y: .53 }) : undefined;
+    const refinement = rig.parts.Head ? createVisualRefiner(rig, {
+      hair: hairMeshes, headwear, cheeks, faces: faceSets, apply: visual.refine !== false,
+    }) : undefined;
+    if (rb.hair) loose.push(followThrough(hairMeshes[0], {
+      seed: o.seed, pivot: new THREE.Vector3().fromArray(rb.hair.attachment.cframe.pos), amount: .65,
+    }));
+    const decal = face ? rig.addFaceDecal(face, refinement && visual.refine !== false ? faceDecalFit(rig) : {}) : undefined;
     if (decal) decal.visible = false;
-    return { rig, face, decal, layeredDecals, name, dynamic: !!rb.head, faceSets, loose };
+    return { rig, refinement, face, decal, layeredDecals, name, dynamic: !!rb.head, faceSets, loose };
   }
   // faces are Roblox's only (dynamic heads, face accessories, face Decals): without the Roblox items, no face is drawn
   const rig = createRig({ shape: o.shape as any, scale: o.scale as any, bodyColors: o.bodyColors ?? skin(o.skin), clothing: { shirt: o.shirt, pants: o.pants }, outline: 0.035, shadows: true });
@@ -71,7 +81,8 @@ export function person(name: string, o: {
   if (o.face) rig.attachTo(o.face, "FaceFrontAttachment", AT([0, -0.1, 0]));
   if (o.back) rig.attachTo(o.back, "BodyBackAttachment", AT([0, 0, -0.32]));
   avatarAmbient(rig.object);
-  return { rig, face: null, name, loose: o.hair ? [followThrough(o.hair, { seed: o.seed })] : [] };
+  const refinement = createVisualRefiner(rig, { apply: visual.refine !== false });
+  return { rig, refinement, face: null, name, loose: o.hair ? [followThrough(o.hair, { seed: o.seed })] : [] };
 }
 
 /** A plate with cookie crumbs (s02), held flat. */
@@ -98,11 +109,7 @@ export function faceSets(rb: RobloxCast | null, who: "boy" | "girl"): Record<str
   const F = (...names: string[]) => names.map((n) => rb?.faces[n]).filter(Boolean) as RobloxHair[];
   // one face (or a face plus an overlay, like a blush) per emotion; a missing item falls back to the next name
   const or = (...names: string[]) => { const f = names.map((n) => rb?.faces[n]).find(Boolean); return f ? [f] : []; };
-  // On the starter heads this sticker otherwise sits above the eyes.
-  const blush = F("faceBlush").map(item => {
-    const [x, y, z] = item.offset ?? [0, 0, 0];
-    return { ...item, offset: [x, y - .27, z] };
-  });
+  const blush = F("faceBlush").map(item => ({ ...item, cheek: true }));
   const boyFaces = (): Record<string, RobloxHair[]> => ({ neutral: F("faceAnime"), happy: F("faceFang"), grin: or("faceLaugh", "faceFang"), laugh: or("faceLaugh", "faceFang"), smug: F("faceFang"), wink: F("faceFang"),
     embarrassed: [...F("faceAnime"), ...blush], determined: F("faceRanker"), angry: F("faceRanker"), furious: [...F("faceRanker"), ...F("faceAngerVein")], shocked: F("facePotato"), scared: F("facePotato"),
     sad: F("faceCrying"), hurt: F("faceCrying"), sleepy: or("faceSleepy", "faceAnime"), dazed: or("faceDizzy", "facePotato") });
@@ -126,12 +133,12 @@ export const skinFor = (faces: Record<string, RobloxHair[]>, who: "boy" | "girl"
 // Opt-in outfits. The Roblox torso and limb bundle, classic head and wardrobe are separate choices.
 // https://create.roblox.com/docs/reference/engine/classes/HumanoidDescription
 export const BODY_STYLES = {
-  mika: { body: "blocky", who: "girl", hair: "foxGirlHair", lift: .08, outfit: "mika", height: .92, width: .76, head: 1, face: "happy" },
-  peach: { body: "blocky", who: "girl", hair: "sisterHair", lift: .29, outfit: "sister", height: .90, width: .75, head: 1, face: "embarrassed" },
-  skater: { body: "blocky", who: "boy", hair: "h6Hair", lift: .12, outfit: "hero", height: .96, width: .90, head: 1, face: "grin" },
-  pop: { body: "blocky", who: "girl", hair: "g5Hair", lift: .08, outfit: "n1", height: .91, width: .78, head: 1, face: "happy" },
-  midnight: { body: "blocky", who: "girl", hair: "n3Hair", lift: .12, outfit: "n3", height: 1.04, width: .91, head: .98, face: "happy" },
-  ace: { body: "blocky", who: "boy", hair: "h7Hair", lift: .06, outfit: "n0", height: 1.05, width: .95, head: 1, face: "neutral" },
+  mika: { body: "blocky", who: "girl", hair: "foxGirlHair", outfit: "mika", height: .92, width: .76, head: 1, face: "happy" },
+  peach: { body: "blocky", who: "girl", hair: "sisterHair", outfit: "sister", height: .90, width: .75, head: 1, face: "embarrassed" },
+  skater: { body: "blocky", who: "boy", hair: "h6Hair", outfit: "hero", height: .96, width: .90, head: 1, face: "grin" },
+  pop: { body: "blocky", who: "girl", hair: "g5Hair", outfit: "n1", height: .91, width: .78, head: 1, face: "happy" },
+  midnight: { body: "blocky", who: "girl", hair: "n3Hair", outfit: "n3", height: 1.04, width: .91, head: .98, face: "happy" },
+  ace: { body: "blocky", who: "boy", hair: "h7Hair", outfit: "n0", height: 1.05, width: .95, head: 1, face: "neutral" },
 } as const;
 export type BodyStyle = keyof typeof BODY_STYLES;
 type CastStyles = Partial<Record<"hero" | "sister" | `neighbour${0|1|2|3}`, BodyStyle>>;
@@ -146,25 +153,19 @@ export function styledPerson(rb: RobloxCast, style: BodyStyle, name: string = st
   const { shirt, pants } = style === "mika" ? mikaUniform() :
     { shirt: rb.clothing[s.outfit + "Shirt"], pants: rb.clothing[s.outfit + "Pants"] };
   if (!hair || !shirt || !pants || !faces[s.face]?.length) throw new Error(`Missing Roblox wardrobe or face for ${style}. Run npm run roblox.`);
-  const [x, y, z] = hair.offset ?? [0, 0, 0];
-  if (style === "mika" && rb.faces.faceBlush) {
-    const blush = faces.embarrassed.find(f => f.mesh === rb.faces.faceBlush.mesh);
+  const headwear: RobloxHair[] = [];
+  if (style === "mika") {
+    if (!rb.hair.whiteFoxEars) throw new Error("Mika needs whiteFoxEars. Run npm run roblox.");
+    headwear.push(rb.hair.whiteFoxEars);
+    const blush = faces.embarrassed.find(f => f.cheek);
     if (blush) {
-      // The happy eyes extend lower than the sharp ones, so the blush sits lower too.
-      const [bx, by, bz] = blush.offset ?? [0, 0, 0];
-      faces.happy = [...faces.happy, { ...blush, offset: [bx, by - .105, bz] }];
+      faces.happy = [...faces.happy, blush];
       if (rb.decals[reactions.pout.item] && rb.faces.faceSharpEyes) faces.pout = [...faces.pout, blush];
     }
   }
   const actor = person(name, { outline: style === "mika" ? .015 : .035, skin: skinFor(faces, s.who), shirt, pants,
     scale: { height: s.height, width: s.width, depth: s.width, head: s.head },
-    roblox: { avatar, body, hair: { ...hair, offset: [x, y + s.lift, z] }, faces, decals: reactionDecals(rb) } });
-  if (style === "mika") {
-    // https://create.roblox.com/docs/reference/engine/classes/Accessory
-    const ears = rb.hair.whiteFoxEars;
-    if (!ears) throw new Error("Mika needs whiteFoxEars. Run npm run roblox.");
-    actor.rig.addAccessory(ears.mesh, { attachment: ears.attachment, scale: ears.scale, offset: ears.offset, map: ears.map });
-  }
+    roblox: { avatar, body, hair, headwear, faces, decals: reactionDecals(rb) } });
   return actor;
 }
 
@@ -173,11 +174,7 @@ export function buildCast(rb: RobloxCast | null = null, styles: CastStyles = sto
   const avatar = defaultAvatar(rb), decals = rb ? reactionDecals(rb) : undefined;
   const look = (who: "boy" | "girl", hair: string, shirt: string, pants: string, body?: string): RobloxLook | undefined =>
     rb ? (() => { const faces = faceSets(rb, who);
-      // These two starter catalog hairstyles otherwise cover the eyes on close-ups.
-      const item = rb.hair[hair], lift = hair === "sisterHair" ? .26 : hair === "heroHair" ? .2 : 0;
-      const [x, y, z] = item?.offset ?? [0, 0, 0];
-      const fitted = item && lift ? { ...item, offset: [x, y + lift, z] } : item;
-      return { avatar, body: body ? rb.bodies[body] : undefined, hair: fitted, shirt: rb.clothing[shirt], pants: rb.clothing[pants], faces, decals, skin: skinFor(faces, who) }; })() : undefined;
+      return { avatar, body: body ? rb.bodies[body] : undefined, hair: rb.hair[hair], shirt: rb.clothing[shirt], pants: rb.clothing[pants], faces, decals, skin: skinFor(faces, who) }; })() : undefined;
   // kids: the same avatar at Roblox's smallest body scales (BodyHeightScale 0.9, BodyWidthScale 0.75)
   const kid = { shape: "classic", scale: { height: 0.9, width: 0.75, depth: 0.75 } };
   const hero = rb && styles.hero ? styledPerson(rb, styles.hero, "hero") : person("hero", { ...kid, skin: "#f1c27d", shirt: hoodie("#1fa392", "#ffffff", "{ }"), pants: jeans("#2f4f7f", "#f2f2f2", "#19e3c4"), hair: hair("messy", "#5a3a22", { seed: 4 }), expression: "happy", seed: 2, roblox: look("boy", "heroHair", "heroShirt", "heroPants") });
@@ -196,4 +193,21 @@ export function buildCast(rb: RobloxCast | null = null, styles: CastStyles = sto
     });
   });
   return { hero, sister, neighbours, all: [hero, sister, ...neighbours] };
+}
+
+/** Final pass after story motion, contacts and camera placement. */
+export function refineView(p: Person, camera: THREE.Camera, frame: number, options?: VisualPoseOptions) {
+  if (!p.refinement || !p.rig.object.visible) return;
+  const report = p.refinement.update(camera, options);
+  if (visual.visualAudit) {
+    const { accessories, cheeks, issues } = p.refinement.fit;
+    const cheek = cheeks[p.expression ?? "neutral"];
+    const log = (data: object) => console.log("VISUAL " + JSON.stringify({ name: p.name, frame, face: p.expression, ...data },
+      (_, v) => typeof v === "number" ? +v.toFixed(4) : v));
+    for (const item of accessories) log({ accessory: item });
+    if (cheek) log({ cheek });
+    for (const arm of report.arms) if (arm.before.cost) log({ arm });
+    log({ samples: report.samples, blocked: report.blocked, issues: [...issues, ...report.issues] });
+  }
+  return report;
 }

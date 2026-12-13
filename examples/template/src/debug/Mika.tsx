@@ -3,7 +3,7 @@ import { AbsoluteFill, useCurrentFrame, useVideoConfig } from "remotion";
 import { ThreeCanvas } from "@remotion/three";
 import { useThree } from "@react-three/fiber";
 import * as THREE from "three";
-import { styledPerson } from "../cast/characters";
+import { styledPerson, refineView } from "../cast/characters";
 import { useRobloxCast, type RobloxCast } from "../cast/roblox";
 import { Rooftop } from "./Rooftop";
 import { idle } from "../cast/clips";
@@ -37,6 +37,7 @@ function Portrait({ rb }: { rb: RobloxCast }) {
   camera.position.set(1.3*turn, 3.25+1.32*close, 12.2 - 5.1*close);
   camera.lookAt(0, 3+1.44*close, 0);
   camera.updateMatrixWorld();
+  refineView(p, camera, frame);
   return <>
     <hemisphereLight args={["#fff5fb", "#ffc1dc", 1.26]} />
     <directionalLight position={[4, 7, 6]} color="#fff3dc" intensity={2.15} />

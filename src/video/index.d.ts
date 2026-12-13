@@ -1,4 +1,35 @@
 import type * as THREE from "three";
+import type { Rig } from "../index.js";
+
+/** BlockRig extra. A classic cylindrical decal sized to the mounted Head. */
+export function faceDecalFit(rig: Rig): { arc: number; radius: number; height: number; y: number };
+export interface VisualFitOptions {
+  hair?: THREE.Mesh[]; headwear?: THREE.Mesh[]; faces?: Record<string, THREE.Mesh[]>; cheeks?: THREE.Mesh[];
+  /** Disable corrections for comparison, or preserve individual authored placements. */
+  apply?: boolean; locks?: THREE.Mesh[];
+  /** Fractions of Head height, then radians per joint. */
+  maxLift?: number; maxCheekShift?: number; maxTurn?: number;
+}
+export interface VisualPoseOptions { lockedArms?: ("Left" | "Right")[]; protectFace?: boolean }
+export interface ArmScore { hidden: number; penetration: number; cost: number }
+export interface VisualReport {
+  samples: number; blocked: number; issues: string[];
+  arms: { side: string; before: ArmScore; after: ArmScore; swing: number; bend: number }[];
+}
+/** BlockRig extra. Fit once before followThrough. Select an expression, sample the
+ * authored pose afresh, then update once with the final camera each frame. */
+export function createVisualRefiner(rig: Rig, options?: VisualFitOptions): {
+  fit: {
+    accessories: { name: string; before: number; after: number; shift: number }[];
+    cheeks: Record<string, { painted?: boolean; before: number; after: number; shift: number }>;
+    issues: string[];
+  };
+  /** Fit a newly mounted hairstyle once, including hidden wardrobe alternatives. */
+  addHair(mesh: THREE.Mesh): void;
+  /** Returns redundant overlays to omit from this expression's visible set. */
+  expression(name: string): THREE.Mesh[];
+  update(camera: THREE.Camera, options?: VisualPoseOptions): VisualReport;
+};
 
 // ---- motion
 export function rng(seed: number): () => number;

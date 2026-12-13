@@ -17,7 +17,7 @@ import { rigFromPack } from "blockrig/pack";
 import { usePost, POST_DEFAULTS } from "../kit/post";
 import { LightRig, LIGHT_PRESETS } from "../kit/lightRig";
 import { ASSETS } from "../world/assets";
-import { buildCast, HAIR } from "../cast/characters";
+import { buildCast, HAIR, refineView } from "../cast/characters";
 import { ALL } from "../cast/clips";
 import { act, place } from "../direction/performance";
 import { useRobloxCast, type RobloxCast } from "../cast/roblox";
@@ -68,6 +68,8 @@ function Stage({ lib, rb, packs, p }: { lib: AssetLibrary; rb: RobloxCast | null
   for (const q of built.all) q.rig.object.visible = q === who;
   const hs = built.hairs.get(who), keys = Object.keys(hs?.pool ?? {});
   const hairKey = p.hair === "cycle" ? keys[Math.floor(t / 2) % Math.max(1, keys.length)] : p.hair;
+  const selected = hs?.pool[hairKey];
+  if (selected instanceof THREE.Mesh) who.refinement?.addHair(selected);
   if (hs) { for (const o of hs.own) o.visible = !hs.pool[hairKey]; for (const [k, o] of Object.entries(hs.pool)) o.visible = k === hairKey; }
   const names = Object.keys(ALL), ci = p.clip === "all" ? Math.floor(t / CLIP_SECONDS) % names.length : Math.max(0, names.indexOf(p.clip));
   const face = p.face === "cycle" ? FACES[Math.floor(t / 1.2) % FACES.length] : p.face;
@@ -93,6 +95,7 @@ function Stage({ lib, rb, packs, p }: { lib: AssetLibrary; rb: RobloxCast | null
   // rendered: starts in front (characters face +Z) and turns
   if (!studio) { const a = t * p.spin; camera.position.set(Math.sin(a) * 11, 4.2, Math.cos(a) * 11); camera.lookAt(0, 2.6, 0); }
   camera.near = 0.3; camera.far = 2000; camera.updateProjectionMatrix();
+  refineView(who, camera, frame);
   useFrame(() => controls.current?.update(), 0);
   const post = usePost({ ...POST_DEFAULTS, ao: p.ao, bloom: p.bloom }, p.post);
   post?.set({ ao: p.ao, bloom: p.bloom });

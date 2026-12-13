@@ -8,7 +8,7 @@ import { loadRobloxCast } from "blockrig/roblox";
 import type { RobloxCast, RobloxAccessory, RobloxHead, RobloxBody, RobloxMapItem } from "blockrig/roblox";
 
 export type { RobloxCast, RobloxHead, RobloxBody, RobloxMapItem };
-export type RobloxHair = RobloxAccessory;
+export type RobloxHair = RobloxAccessory & { cheek?: boolean };
 
 const bytes = async (path: string) => {
   const r = await fetch(staticFile(path));

@@ -23,6 +23,7 @@
     "faces": "blockrig roblox --open-cloud altiWyre",
     "pack": "blockrig pack",
     "studio": "blockrig docs && blockrig foley && remotion studio",
+    "refine": "node scripts/refine.mjs",
     "stills": "blockrig docs && blockrig stills",
     "check": "blockrig docs && blockrig foley && blockrig check && tsc --noEmit",
     "render": "blockrig docs && blockrig foley && blockrig render",

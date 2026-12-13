@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Automatic character fit.** Classic bangs hid eyes, blush sat on brows or doubled up, and a wave could cross the face. The opt-in BlockRig extras `createVisualRefiner` and `faceDecalFit` measure head geometry and visible texture pixels, fit hair, hats and overlays, and check arm clearance from the shot camera. The template uses them for the Roblox cast. Run `npm run refine` there for paired Mika and BodyBoard stills and a diagnostic report.
+
 - **Mika.** The template adds a classic R15 character and a rooftop performance. The `pout` reaction pairs AltiWyre's mouth decal with a Roblox eye accessory. Full-face decals still hide other facial features when seeking between frames.
 
 - **Classic Roblox lineup.** All five template looks use the blocky R15 body. The BlockRig extra `optional: true` on body entries lets `fetchRoblox` reuse installed alternate bodies without requesting them during standard browser downloads.

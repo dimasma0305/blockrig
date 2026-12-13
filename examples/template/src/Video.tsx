@@ -18,7 +18,7 @@ import { LightRig, LIGHT_PRESETS } from "./kit/lightRig";
 import { SoftShadows } from "@react-three/drei";
 import { useRobloxCast, type RobloxCast } from "./cast/roblox";
 import { T, weatherAt, daylightAt } from "./story";
-import { buildCast } from "./cast/characters";
+import { buildCast, refineView } from "./cast/characters";
 import { forkedBolt, particleBurst, shockAt, fabricFinish, contactShadows, localReflection, renderQuality, type RenderQuality } from "blockrig/video";
 import { buildWorld } from "./world/World";
 import { perform } from "./direction/performance";
@@ -78,6 +78,7 @@ function Scene({ lib, captionBoxes, rb, rapier, post = true, quality }: { captio
   });
   applyCamera(camera, { ...view, fps: T.FPS }, Math.round(clock * T.FPS));
   camera.updateMatrixWorld(true);
+  for (const actor of cast.all) refineView(actor, camera, frame);
   aura?.update(shot.aura == null || !cast.hero.rig.object.visible ? -1 : local - shot.aura, {
     position: cast.hero.rig.object.position, camera,
   });

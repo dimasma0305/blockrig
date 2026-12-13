@@ -3,6 +3,8 @@
 /** @param {import("./characters").Person} p @param {string | undefined} face */
 export function showExpression(p, face) {
   const name = face ?? "neutral";
+  p.expression = name;
+  const omit = p.refinement?.expression(name) ?? [];
   const hasDecal = !!p.face?.images?.[name];
   if (p.decal) p.decal.visible = hasDecal;
   if (hasDecal) { p.face.set(name); p.rig.updateFace(); }
@@ -10,6 +12,7 @@ export function showExpression(p, face) {
     const show = new Set(hasDecal
       ? (p.layeredDecals?.has(name) ? p.faceSets[name] : [])
       : p.faceSets[name] ?? p.faceSets.neutral ?? []);
+    for (const mesh of omit) show.delete(mesh);
     for (const set of Object.values(p.faceSets)) for (const o of set) o.visible = show.has(o);
   }
 }

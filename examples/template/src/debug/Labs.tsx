@@ -15,7 +15,7 @@ import { useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { applyLook, LOOK, TEXTURES, texture, WEATHER, TIMES, createLighting, createWeather, applyFog, applyWetness, suburbanStreet, Materials, applyCamera, V } from "../kit";
 import reactionIndex from "../../assets/reactions.json";
-import { buildCast } from "../cast/characters";
+import { buildCast, refineView } from "../cast/characters";
 import { presetPerson, presetPet } from "../cast/presets";
 import { rankTag } from "../cast/props";
 import { CHARACTER_PRESETS, presetGroups } from "blockrig/video";
@@ -77,7 +77,7 @@ function faceNote(lead: Lead, name: string, rb: RobloxCast) {
 function Portraits({ leads, names }: { leads: Lead[]; names: string[] }) {
   useStage("#263349");
   const { camera } = useThree();
-  const spacing = 3.25;
+  const frame = useCurrentFrame(), spacing = 3.25;
   leads.forEach((lead, i) => {
     const x = (i - 1.5) * spacing;
     place(lead, x, 0, Math.atan2(-x, 30));
@@ -87,6 +87,7 @@ function Portraits({ leads, names }: { leads: Lead[]; names: string[] }) {
   applyCamera(camera as THREE.PerspectiveCamera, {
     pos: V(0, y, 30), target: V(0, y, 0), fov: 8, shake: 0,
   }, 0);
+  for (const lead of leads) refineView(lead, camera, frame);
   return <>{leads.map((lead, i) => <primitive key={i} object={lead.rig.object} />)}</>;
 }
 
@@ -129,6 +130,7 @@ function LineupScene({ rb }: { rb: RobloxCast | null }) {
   cast.all.forEach((q, i) => { const c = i % cols, r = Math.floor(i / cols); place(q, (c - (cols - 1) / 2) * dx, 0, Math.sin(frame / 40 + i) * 0.6, (rows - 1 - r) * dy); act(q, [], 0, face, (rows - 1 - r) * dy); }); // cycles the expressions every half second
   const midY = ((rows - 1) * dy) / 2 + 3;
   applyCamera(camera as THREE.PerspectiveCamera, { pos: V(0, midY, Math.max(14, rows * dy * 1.75, cols * dx * 1.6 / 0.5625 * 0.95)), target: V(0, midY, 0), fov: 36, shake: 0 }, frame);
+  for (const actor of cast.all) refineView(actor, camera, frame);
   return <>{cast.all.map((q, i) => <primitive key={i} object={q.rig.object} />)}</>;
 }
 export const Lineup: React.FC<{ roblox?: boolean }> = ({ roblox }) => {
@@ -177,6 +179,7 @@ function PresetScene({ rb, lib, only, faces = true }: { rb: RobloxCast | null; l
   // only: a close-up on the named presets' heads (checking hair and face fit)
   if (only) applyCamera(camera as THREE.PerspectiveCamera, { pos: V(0, 3.4, Math.max(6, cols * dx * 0.75)), target: V(0, 2.6, 0), fov: 30, shake: 0 }, frame);
   else applyCamera(camera as THREE.PerspectiveCamera, { pos: V(0, midY + 2, 58), target: V(0, midY, 0), fov: 30, shake: 0 }, frame);
+  for (const { pet, c } of chars) if (!pet) refineView(c, camera, frame, { protectFace: faces });
   return <>{shelves.map((m, i) => <primitive key={`s${i}`} object={m} />)}{chars.map(({ name, pet, c, tag }) => <group key={name}><primitive object={pet ? c.object : c.rig.object} /><primitive object={tag} /></group>)}</>;
 }
 // PROPS='{"only":["boy","dad"],"faces":false}': a close-up on those presets, optionally without their face accessories
@@ -194,6 +197,7 @@ function PoseScene() {
   const names = Object.keys(ALL), t = frame / fps, i = Math.min(names.length - 1, Math.floor(t / POSE_SECONDS));
   place(cast.hero, 0, 0, 0.5); act(cast.hero, [{ clip: ALL[names[i]] }], t - i * POSE_SECONDS, "happy");
   applyCamera(camera as THREE.PerspectiveCamera, { pos: V(5, 4, 12), target: V(0, 2.8, 0), fov: 40, shake: 0 }, frame);
+  refineView(cast.hero, camera, frame);
   return <primitive object={cast.hero.rig.object} />;
 }
 export const PoseLab: React.FC = () => {
