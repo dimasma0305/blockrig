@@ -2,6 +2,79 @@
 
 ## Unreleased
 
+- **Key and rim lights on the people in the shot** (`subjectLights`, new): a soft key light from beside the camera
+  on the faces, a weak fill on the other side and a coloured rim light behind that outlines heads and shoulders
+  against the background. The lights follow the camera and the subjects every frame, cast no shadows and use
+  separate day and night strengths (`SUBJECT_LIGHT`). Without them, night shots were dark coats on dark roofs. The
+  template's Video.tsx uses it.
+- **Sound effects and ambience** (`blockrig sfx`, new): 16 synthesized one-shots (whoosh, impact, land, boom, riser,
+  zip, hook, keys, click, blip, error, ding, pop, card, glass, swish) and looped `wind` / `city` beds, made in code
+  (no samples, nothing copyrighted). Cue them per shot in docs/story.md (`- sfx: whoosh@0.3, land@0.85 x0.7`, at a
+  fraction of the shot or `@2s`) and set beds under `## Ambience` in docs/audio.md (`- k11: wind`). `blockrig docs`
+  checks the names and `render` mixes them under the voice and music. Changing a cue re-mixes only the audio, not
+  the picture. `blockrig sfx whoosh` writes out/sfx-whoosh.wav to listen to.
+- **Acting** (`lookAt`, `talkBeats`, new): a listener turns their head, and a little of their chest, towards
+  whoever is talking. A speaker's head nods into each word and sways between phrases. Both are layered after poseAt
+  and are frame-pure, so any clip keeps playing underneath.
+- **Frame QA** (`blockrig qa`, new; `render` runs it at the end): decodes the video small and reports, per shot,
+  hard cuts inside a shot, one-frame flicker (the picture popping away and back), black frames and frozen
+  stretches. A shot that cuts on purpose says `- qa: cut` in docs/story.md; a shot's opening transition is skipped.
+  Writes out/qa.json and exits 1 on a problem.
+
+- **Meshes with more than 26 bones** (`writeMesh`): the writer splits a skinned mesh into subsets of up to 26
+  bones (the format's limit per subset) instead of refusing, keeps a dynamic head's FACS data in 6.00, and treats an
+  empty first LOD (`[0, 0]`, from a decoded Draco mesh) as the whole mesh. The Roblox fetcher saves a decoded
+  dynamic head as 6.00, so it keeps its expressions. Found with a cat avatar's head that would not download.
+- **The face guard skips the back of a head** (`guardCamera` faces as `{ head, forward }`): a face turned away from
+  the camera (a shot from behind someone) is no longer something to aim at. The template's Video.tsx passes
+  rigSubject's forward.
+
+- **Laptops face their user** (`useDevice`, new): puts a laptop or tablet with its keyboard under both hands and its
+  screen turned to the rig. A device's screen faces its +Z, so its user sits on that side. Setting the device's yaw
+  to the rig's own facing (the obvious guess) turned the screen away from them.
+- **One screen-shot angle per shot** (`shotChoice`, new; `screenShot`, `guardShot`): inside guardShot, every sample
+  votes on screenShot's `avoid` angle and the whole shot uses one. Per frame, a typing hand crossing the line flipped
+  a laptop zoom between two angles, which read as flicker.
+- **The whole head in frame** (`guardCamera` faces, `checkFraming`): the face guard now keeps the whole head inside
+  the frame (`head`, default 0.75 studs), not just its middle, which could land on the edge with the top of the head
+  cut off. checkFraming reports such a head as `cut`.
+
+- **No more camera glitches between frames** (`guardShot`, new): guardCamera for a whole shot. It samples the shot,
+  picks one detour (higher / to a side) for all of it, and applies a smooth correction. Per frame, a crane past a
+  parasol flipped between "in front of" and "around", and a fly-by passed a tower on alternating sides. The
+  template's Video.tsx uses it.
+- **Smooth camera shake** (`applyCamera`, `shakeOffset`): shake is a few-hertz handheld wobble instead of a new
+  random spot every frame, which made the background flicker in close-ups.
+- **Screen shots that frame the screen** (`screenShot`, `screenRect`, new): a Cam from the device's real screen
+  corners, solved so the whole screen sits in the safe frame (left of the buttons, above the captions). Optional push
+  in, and `avoid` (the people) turns the angle until nothing blocks the screen. Hand-aimed laptop shots cut the text
+  off by a few centimetres.
+- **Overhead name tags** (`nameTag`, `placeTag`, `tagPop`, new): Roblox-style usernames that pop out over heads, as
+  sprites in the scene (exactly over the head in any camera).
+- **Action scenes** (`pendulum`, `releaseArc`, `hangFrom`, `chaseCam`, `ropeCam`, `speedRamp`, `fovPunch`,
+  `impactShake`, new; blockrig/remotion `SpeedLines`):
+  - a grappling swing is a real pendulum (the rope keeps its length, fastest at the bottom), with a release arc;
+  - the body hangs along the rope;
+  - chase and rope cameras;
+  - slow motion that ramps in and out and stays continuous;
+  - an FOV punch and a shake kick on impacts;
+  - anime speed lines.
+
+- `blockrig/voice` standard dialogue voices (`STANDARD_VOICES`, `parseVoice`): docs/audio.md "## Voices" can name
+  `girl`, `old-man` or `old-woman` instead of picking a Kokoro voice (`- grandma: old-woman`, `- aiko: girl 1.05` for
+  another pitch). Old voices also talk slower: a voice's `tempo` scales its lines' speed (chatterbox-js).
+
+- `blockrig/video` `fitEyewear(rig, layer, eyes)`: masks, glasses and visors (FaceFrontAttachment accessories smaller than
+  the face) move onto the eyes a painted head actually has. They are made for a classic head; on an anime dynamic head
+  a domino mask sat on the forehead. `paintedFace` calls it once per character, so every painted head gets it.
+- `guardCamera`: the camera may not sit inside, or be pushed through, the thing it looks at (a crane up to a billboard
+  went straight through it).
+
+- **Cameras never inside things** (`blockrig/video` `guardCamera`, new): the last word on any Cam, after drift and before `applyCamera`. A wall, a car, a parasol or a building on the line to the target moves the camera: a short step in front of it, else the same shot from a little higher or to the side (same distance and lens, least change first), and only then a step through. People count only when the camera is inside one (hair, a head), so over-the-shoulder framings stay. Faces the shot is about that sit just off the frame (a stud or two, up to 18 degrees of turn) are turned into it; faces far off are left out on purpose. It returns `guarded` (what it did), and the stills and render logs print it as `[camera] k07: moved around detail-parasol-a_1`. The template's Video.tsx runs it on every shot. Found on examples/sekai, where hand-placed cameras ended up inside tower facades, parasols and teammates' heads once the staging moved, and two-shots missed a face by a stud.
+- **Boxes confirmed against triangles** (`segmentHits`, `reallyHit`, new): a mesh's bounding box only approximates a parasol's canopy, a tree's cone or an arch. A box on the line now counts only when the real triangles are crossed (both faces), so `checkFraming` and the shot planner stop reporting faces "hidden" by a parasol nowhere near them.
+- **Fixed: two mouths on a painted face** (`paintedFace` / `liveFace`): the head's own painted mouth was erased only in a small oval, so a wide smile or a cat-like "w" stayed beside the mouth picture. The whole mouth (its dark lines, flood-filled from the darkest spot, rejected if it runs into the eyes or hair) is erased now, and the picture is placed where it was (`own` on the returned face).
+- **A shy blush** (`paintedFace` `set({ blush })`, `liveFace`, `BLUSH`): soft pink on the cheeks under each eye. `liveFace` turns it on for embarrassed, shy, flustered and love (and a little for nervous).
+
 - **Fixed: heads poking through hair** (`blockrig/roblox`): a face accessory is a whole-head shell slightly larger than the head, so its bare skin plate showed through catalog hair (bald patches over the brow and sides). `loadRobloxCast` now runs every face through the new `clearPlate(img, plate)`, which makes the plate's skin texels transparent: the shell keeps the painted eyes, brows and mouth, and the head underneath (already wearing the plate's skin) is what the hair covers, as in Roblox.
 - **Character presets** (`blockrig/video` cast: `CHARACTER_PRESETS`, `castPreset`, `parseCast`, `checkCast`, `presetGroups`; BlockRig extra): 20 ready-made characters a video's `docs/visuals.md` Cast table names in a Preset column (`| vixen | fox-baddie | smug |`, with Default face, Pose, Skin and Accent overrides). Kids (`boy`, `girl`, `nerd`), teens, `popular-boy` / `popular-girl`, `cute-girl`, `fox-girl` (a kitsune), `fox-baddie`, the classic `noob`, `dad` / `mom`, `grandpa` / `grandma`, `baby`, `superhero` / `superheroine` / `supervillain`, and a `dog`. Each is Roblox's default blocky R15 avatar with its own body scales, skin, Shirt / Pants, hair, accessories on Roblox attachments, default expression and pose, plus the template's downloaded catalog hair, clothing and faces to use instead. `compileStory(story, audio, { visuals })` copies the rows into `story.cast` and checks them; `blockrig docs` passes `docs/visuals.md`. The template builds them (`src/cast/presets.ts`: `presetPerson`, `presetPet`, `buildPresets`), with new drawn garments (`crop`, `jacket`, `polo`, `cardigan`, `onesie`, `suit`, `skirt`, `slacks`, `tights`, `onesiePants`), drawn stand-ins for fox ears and tail, a cape, a mask, a bow, a pacifier and a cane, a `stoop` clip, and a `PresetLineup` composition. Pets have no rig (BlockRig rigs are humanoid), so `dog` is the template's animated glTF Shiba.
 - **Scored music** (`blockrig music`, `src/cli/music-score.mjs` and `music-synth.mjs`): the themes happy, comedy, mystery, suspense, action, cyber, triumph, sad and chill are now arranged tracks, plus a new `heartfelt`, built to the "Ultimate Earworm" blueprint: each is one written 8-bar hook over its own chords, in the blueprint's key and tempo (bars 1-2 introduce, 3-4 reinforce, 5-6 contrast, 7-8 recall and turn around), played as a seamless loop (13-27 s, tails wrapped into the start, mastered in steady state) that the render and `Soundtrack` repeat under the section (`loop: true` in timings.json). One dominant hook timbre per theme, chosen from sounds viewers know from viral Roblox shorts (marimba with celesta sparkle, phonk cowbell over a gliding 808, comedy bassoon and oom-pah tuba, pizzicato, music box, Rhodes and vibes with vinyl crackle, felt piano, horn fanfare); a countervoice answers only in the hook's gaps; pads, comping, arpeggios and bass follow the chord symbols, read with [scribbletune](https://github.com/scribbletune/scribbletune) (MIT, now a dependency; slash chords and C9, A7b9, CmMaj7 included), which also makes the arpeggios and rhythms. Subtle swing and humanising, new stereo synths (FM Rhodes, modelled piano, mallets, Karplus-Strong guitar and pizzicato, analog leads, pads, strings, brass, horn, bassoon, tuba, whistle, cowbell, 808, a synthesized drum kit), reverb, ping-pong delay, sidechain, and mastering with a dip where the narrator's voice sits. Every theme has three mixes: `<theme>` (voice-safe), `<theme>-hook` (tune forward, for shots with no narration) and `<theme>-bed` (no tune, underscore only). `npx blockrig music` lists the themes and writes one's loop (`npx blockrig music cyber-hook --seed 2`; add seconds to hear it repeat).

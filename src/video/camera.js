@@ -57,10 +57,23 @@ export const drift = (c, t, { amount = 0.12, roll = 0.012, seed = 0 } = {}) => {
 export const dutch = (c, angle = 0.15) => ({ ...c, roll: (c.roll ?? 0) + angle });
 
 const tmp = new THREE.Vector3();
+/**
+ * A camera shake offset at time t (s): smooth value noise per axis, three octaves (about 1.5, 4 and 9 Hz, the larger
+ * slower), up to `amount` studs. Continuous in t, so a moving shot never jumps between frames.
+ */
+export function shakeOffset(t, amount, seed = 0, out = new THREE.Vector3()) {
+  const smooth = (x) => x * x * (3 - 2 * x);
+  const hash = (i, k) => { const r = rng(((i * 7919 + k * 104729 + seed * 1299709) >>> 0) + 1); return r() * 2 - 1; };
+  const noise = (x, k) => { const i = Math.floor(x), f = smooth(x - i); return hash(i, k) * (1 - f) + hash(i + 1, k) * f; };
+  const axis = (k) => noise(t * 1.5, k) * 0.6 + noise(t * 4, k + 10) * 0.3 + noise(t * 9, k + 20) * 0.1;
+  return out.set(axis(1), axis(2), axis(3) * 0.5).multiplyScalar(amount);
+}
 /** Apply a Cam to a three.js camera. Shake is seeded by frame, so it is the same on every render. */
 export function applyCamera(cam, c, frame) {
   cam.position.copy(c.pos);
-  if (c.shake > 0) { const r = rng(frame + 1); cam.position.add(tmp.set(r() - 0.5, r() - 0.5, r() - 0.5).multiplyScalar(c.shake * 2)); }
+  // shake is a smooth handheld wobble (a few hertz, the same every render), never a new random spot each frame: that
+  // jumped the whole background every frame and read as flicker (found 2026-12-04, a close-up with shake 0.05)
+  if (c.shake > 0) cam.position.add(shakeOffset(frame / (c.fps ?? 30), c.shake, c.shakeSeed ?? 0, tmp));
   // near 0.3 (not 0.1): 3x the depth precision, so close surfaces don't flicker far away
   cam.fov = c.fov; cam.near = 0.3; cam.far = 2000; cam.updateProjectionMatrix();
   cam.up.set(0, 1, 0); cam.lookAt(c.target);

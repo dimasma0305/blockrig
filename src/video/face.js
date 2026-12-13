@@ -24,6 +24,8 @@ export function mouthSet(images = {}, prefix = "mouth") {
 /** The shape that stands in for a missing mouth picture, nearest first. */
 export const MOUTH_FALLBACK = { A: ["D", "E", "O"], D: ["A", "E"], E: ["A", "D"], S: ["E", "A"], L: ["E", "A"], O: ["U", "A"], U: ["O", "E"], MBP: [], FV: ["MBP"], rest: ["MBP"], smile: ["MBP"] };
 
+/** Expressions that blush (the painted face's cheeks), and how much. */
+export const BLUSH = { embarrassed: 1, shy: 1, love: 0.8, flustered: 1, nervous: 0.4 };
 const _p = new THREE.Vector3(), _e = new THREE.Vector3(), _q = new THREE.Quaternion(), _box = new THREE.Box3();
 function headOf(rig) {
   let head = null;
@@ -95,7 +97,7 @@ export function liveFace(rig, { mouths = {}, iris, seed = 0, gazeRange = 0.5, mo
         const lx = aim ? aim.x : (fc.EyesLookLeft ?? 0) - (fc.EyesLookRight ?? 0), ly = aim ? aim.y : (fc.EyesLookUp ?? 0) - (fc.EyesLookDown ?? 0);
         // every shape with a picture shows it, the closed ones between words too ("~" at rest, "O" when shocked);
         // a shape without one keeps the head's own painted mouth
-        painted.set({ blink: [fc.LeftEyeClosed, fc.RightEyeClosed], look: { x: lx, y: ly }, mouth: shape });
+        painted.set({ blink: [fc.LeftEyeClosed, fc.RightEyeClosed], look: { x: lx, y: ly }, mouth: shape, blush: BLUSH[expression] ?? 0 });
       }
       return { shape, looking };
     },

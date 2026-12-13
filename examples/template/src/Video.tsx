@@ -6,7 +6,7 @@ import { ThreeCanvas } from "@remotion/three";
 import { useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { applyLook, Captions, CAPTION_TOP, Soundtrack, Vignette, FlashCut, LightningFlash, DebugOverlay, applyCamera, shotClock, useAssetLibrary, type AssetLibrary } from "./kit";
-import { applyHaze, HAZE } from "blockrig/video";
+import { applyHaze, HAZE, guardShot, rigSubject, subjectLights } from "blockrig/video";
 import { ASSETS } from "./world/assets";
 import { createProbe, loadRapier } from "./kit/collide";
 import { usePost, POST_DEFAULTS } from "./kit/post";
@@ -32,12 +32,21 @@ function Scene({ lib, rb, rapier, post = true }: { lib: AssetLibrary; rb: Roblox
   const world = useMemo(() => { applyLook(gl); return buildWorld(gl, scene, lib, rb); }, [gl, scene, lib, rb]);
   const cast = useMemo(() => buildCast(rb), [rb]);
   const { shot, local, p } = T.shotAt(time);
-  const state = perform(shot, local, p, cast, world);
-  for (const q of cast.all) q.rig.object.updateMatrixWorld(true);
   // clocks and seeds from the shot itself (shotClock), not from where it sits in the video: a re-voiced line before it
   // moves the shot but leaves its frames identical, so the render cache can reuse it
   const clock = shotClock(shot, local);
-  const view = cameraFor(shot, p, local, cast, world);
+  // blockrig/video guardShot (guardCamera for the whole shot): never inside a wall, a car or a person, nothing solid in
+  // front of what it looks at, the faces the shot names (docs/story.md "faces:") pulled into the frame when they sit
+  // just off its edge, and the same fix through the shot (per frame, a camera by a wall flipped between fixes).
+  // It poses the shot at a few points once per shot, then at p last: `state` is this frame's
+  let state: any;
+  const view = guardShot(`${shot.id}:${shot.dur}`, p, (q) => {
+    state = perform(shot, q * shot.dur, q, cast, world);
+    for (const c of cast.all) c.rig.object.updateMatrixWorld(true);
+    const people = (cast as any).all?.filter((c: any) => c.rig.object.visible) ?? [];
+    const named = Object.keys((shot as any).faces ?? {}).map((id) => (cast as any)[id === "me" ? "hero" : id]).filter((c: any) => c?.rig.object.visible);
+    return { cam: cameraFor(shot, q, q * shot.dur, cast, world), opts: { solids: [world.root], people: people.map((c: any) => c.rig.object), faces: named.map((c: any) => rigSubject(c.rig)) } };
+  });
   applyCamera(camera, view, Math.round(clock * T.FPS));
   camera.updateMatrixWorld(true);
   fx?.focus(view.target, camera); // depth of field sharp on what the shot looks at
@@ -46,6 +55,18 @@ function Scene({ lib, rb, rapier, post = true }: { lib: AssetLibrary; rb: Roblox
   // warm haze in the air, thicker indoors (the cinematic look; the weather's own thicker fog wins). For sunlight
   // through windows in a room, add blockrig's sunbeam(from, to) to that place in src/world.
   applyHaze(scene, light === "indoor" ? HAZE.indoor : light === "night" ? HAZE.dim : HAZE.outdoor);
+  // a key light on the faces the shot is about (else the people near the camera) and a rim light behind them, so
+  // they read against the background, night shots most (blockrig/video subjectLights)
+  const lights = useMemo(() => subjectLights(scene), [scene]);
+  useEffect(() => () => lights.dispose(), [lights]);
+  {
+    const camPos = camera.getWorldPosition(new THREE.Vector3());
+    const named = Object.keys((shot as any).faces ?? {}).map((id) => (cast as any)[id === "me" ? "hero" : id]).filter((c: any) => c?.rig.object.visible);
+    const who = named.length ? named : ((cast as any).all ?? []).filter((c: any) => c.rig.object.visible && c.rig.object.getWorldPosition(new THREE.Vector3()).distanceTo(camPos) < 30);
+    const heads = who.map((c: any) => c.rig.jointPosition("Neck", new THREE.Vector3()).add(new THREE.Vector3(0, 0.9, 0)));
+    const night = (shot as any).time === "night" || light === "night";
+    lights.update(camera, heads, { night });
+  }
   // colliders are rebuilt for every shot from what is visible and where it stands then: props that move or show
   // only in some shots would otherwise leave ghost colliders from the first frame (npm run collide)
   const lastProbe = useRef<any>(null);

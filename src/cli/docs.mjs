@@ -8,10 +8,14 @@ import fs from "node:fs";
 import path from "node:path";
 import { compileStory } from "blockrig/video";
 import { THEME_NAMES } from "./music.mjs";
+import { SFX, SFX_NAMES, parseSfx } from "./sfx.mjs";
 
 const read = (f) => (fs.existsSync(f) ? fs.readFileSync(f, "utf8") : "");
 const { story: compiled, errors, warnings, words } = compileStory(read("docs/story.md"), read("docs/audio.md"), { themes: THEME_NAMES, visuals: read("docs/visuals.md") }); // visuals.md: cast rows that name a character preset
 
+// sound effects (blockrig/src/cli/sfx.mjs): every cue and ambience names an effect that exists
+for (const s of compiled.shots) for (const c of parseSfx(s.sfx)) if (c.bad || !SFX[c.name]) errors.push(`${s.id}: sfx "${c.name}" is not a sound effect (${SFX_NAMES.join(", ")})`);
+for (const a of compiled.ambience ?? []) if (a.name !== "none" && !SFX[a.name]?.loop) errors.push(`ambience ${a.fromShot}: "${a.name}" is not a looped sound (${SFX_NAMES.filter((n) => SFX[n].loop).join(", ")}, none)`);
 const story = { $generated: "from docs/ by blockrig docs - edit the docs, not this file", ...compiled };
 fs.mkdirSync("src/generated", { recursive: true });
 fs.writeFileSync("src/generated/story.json", JSON.stringify(story, null, 2) + "\n");

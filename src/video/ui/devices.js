@@ -81,6 +81,28 @@ export function holdDevice(device, rig, { hand = "RightHand", toward = "camera",
 }
 
 /**
+ * A laptop (or tablet / any device lying on a lap or a table) in use: its keyboard under the rig's two hands and its
+ * screen turned to the rig (frame-pure: call each frame after posing the rig, typing). A device's screen faces its +Z,
+ * so someone using it sits on its +Z side: its yaw is the rig's facing + 180 degrees. Setting the device to the rig's
+ * own yaw (the obvious guess) turns the screen away from them, to whoever is in front (found 2026-12-04,
+ * examples/sekai: grandma's laptop on the bench faced the street). `scale` sizes it (0.75 for a small person's lap);
+ * `drop` lowers it under the hands, `out` pushes it forward.
+ */
+export function useDevice(device, rig, { scale = 1, drop = 0.3, out = 0, hands = ["LeftHand", "RightHand"] } = {}) {
+  const o = rig.object ?? rig; o.updateMatrixWorld(true);
+  const ry = o.rotation.y, fwd = new THREE.Vector3(Math.sin(ry), 0, Math.cos(ry));
+  const a = new THREE.Vector3(), b = new THREE.Vector3();
+  if (rig.jointPosition) { rig.jointPosition(hands[0], a); rig.jointPosition(hands[1], b); } else { o.getWorldPosition(a); b.copy(a); }
+  const mid = a.add(b).multiplyScalar(0.5);
+  const D = DEVICES[device.userData?.device] ?? DEVICES.laptop;
+  // the keys sit 12% of the base's depth behind its middle (towards the lid): put them under the hands
+  const keysZ = D.base ? -D.base[2] * 0.12 : 0;
+  device.visible = true; device.scale.setScalar(scale); device.rotation.set(0, ry + Math.PI, 0);
+  device.position.copy(mid).add(new THREE.Vector3(0, -drop * scale, 0)).addScaledVector(fwd, out + keysZ * scale);
+  return device;
+}
+
+/**
  * Put an app on a model's own display (a downloaded laptop, monitor, TV, phone): finds the screen surface facing
  * `facing` (world space, towards the viewer), makes a screen panel of its shape and lays it flush on it. Returns the
  * panel (`show(spec, p)` to change it), added to the scene root above the model, or null when no screen is found.

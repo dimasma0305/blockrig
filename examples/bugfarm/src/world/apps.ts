@@ -13,6 +13,9 @@ const SLOP_REPORT = {
   ],
 };
 
+const GUIDE = { name: "Coin Rain Club", handle: "coinrain_club", verified: true, time: "2h",
+  text: "HOW TO FARM BUGS THE RIGHT WAY 🐛💰\n• read the field rules\n• check nobody found it first\n• use your own crops\n• let the AI tractor write the report\nthis month's meta. let's go 🚀", comments: 28, reposts: 144, likes: 1500, views: 20000 };
+
 /** The app screen for a screen key, or null (boards.ts draws it then). */
 export function appSpec(key: string): AppSpec | null {
   switch (key.toUpperCase()) {
@@ -22,6 +25,11 @@ export function appSpec(key: string): AppSpec | null {
       g.fillStyle = "#14110d"; g.fillRect(x, y, w, h);
       drawApp(g, { app: "chrome", url: "https://bounty.example.com/reports/2840117", tabs: [{ title: "Report #2840117 · Bounty Office", favicon: "#e95420" }], page: { app: "hackerone", layout: "mobile", zoom: 1.15, report: SLOP_REPORT } } as AppSpec, p, { x: x + w * 0.31, y: y + h * 0.03, w: w * 0.38, h: h * 0.94 });
     } };
+    // the coin boss's guide (b15) and the old farmer's quote of it (b16): made-up accounts, no real names or handles
+    case "GUIDE": return { app: "iphone", screen: { app: "x", dark: true, zoom: 1.05, reveal: true, posts: [GUIDE] } };
+    case "QUOTE": return { app: "iphone", screen: { app: "x", dark: true, zoom: 1.05, reveal: true, posts: [
+      { name: "Old Hoe", handle: "old_hoe_farmer", time: "1d", text: "this guide is going to grow ten thousand fake bugs 😂 press start, paste the report, never look at the bug", comments: 74, reposts: 110, likes: 2900, views: 28000 },
+      { ...GUIDE, time: "2d" }] } };
     // the kid's phone: one real bug, paid
     case "PAYOUT": return { app: "iphone", screen: { app: "payout", reveal: true, zoom: 1.2, amount: 1500, program: "Bounty Office", report: "2841937", title: "Stored XSS in the support ticket subject" } };
   }

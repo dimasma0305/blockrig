@@ -7,7 +7,7 @@ specific to this video below.
 
 ## This video
 
-In this world, bugs grow on farms: the old farmers dig by hand, free AI tractors arrive, the Bounty Office drowns in reports, one kid reads the manual; the Office buys an AI to read the AI reports. 12 shots, about 35 s.
+In this world, bugs grow on farms: the old farmers dig by hand, free AI tractors arrive, the Bounty Office drowns in reports, one kid reads the manual; the Office buys an AI to read the AI reports. The coin hunters (airdrop farmers who follow every meta) arrive, the coin boss posts a guide, an old farmer quotes it, then makes peace: just check your bugs. 18 shots, about 60 s.
 
 Places: the farm (`LOCATIONS.farm`, Kenney crops, fences, tractors) and the Bounty Office (the template classroom, `preschool`). Staging in `performFarm`, hand-made cameras for places and screens in `farmCamera`; bugs are `bugSprite`.
 

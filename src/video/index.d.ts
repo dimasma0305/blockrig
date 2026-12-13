@@ -56,6 +56,13 @@ export function orbit(center: THREE.Vector3, radius: number, a0: number, a1: num
 export function follow(subject: THREE.Vector3, offset: THREE.Vector3, ahead?: THREE.Vector3, fov?: number): Cam;
 export function lowAngle(subject: THREE.Vector3, dir: THREE.Vector3, dist?: number, fov?: number): Cam;
 export function topDown(center: THREE.Vector3, height?: number, tilt?: number, fov?: number): Cam;
+/**
+ * The last word on any camera (call after drift, before applyCamera): never inside a wall, a car or a person, nothing
+ * solid between it and its target (it moves in front, or rises over when too close), and faces just off the frame
+ * turned into it. `solids`: the world; `people`: rigs (only being inside one counts); `faces`: head points the shot
+ * is about. Returns the Cam (with `guarded`: what changed) or the same Cam when nothing did.
+ */
+export function guardCamera<C extends Cam>(cam: C, o?: { solids?: THREE.Object3D[]; people?: THREE.Object3D[]; faces?: (THREE.Vector3 | { head: THREE.Vector3; forward?: THREE.Vector3 })[]; aspect?: number; margin?: number; keep?: number; minDistance?: number; maxTurn?: number; frame?: { x: [number, number]; y: [number, number] }; near?: { x: [number, number]; y: [number, number] }; turn?: [number, number]; noTurn?: boolean; head?: number }): C & { guarded?: string[] };
 /** Over the listener's shoulder at the speaker (head positions); side 1 right, -1 left; pushes in a little over p. */
 export function overShoulder(speaker: THREE.Vector3, listener: THREE.Vector3, p?: number, o?: { side?: number; back?: number; out?: number; up?: number; fov?: number; push?: number }): Cam;
 /** Alongside a walker moving along heading, a little ahead. */
@@ -65,6 +72,36 @@ export function drift(c: Cam, t: number, o?: { amount?: number; roll?: number; s
 /** The Cam rolled by angle radians. */
 export function dutch(c: Cam, angle?: number): Cam;
 export function applyCamera(cam: THREE.PerspectiveCamera, c: Cam, frame: number): void;
+/** A smooth camera-shake offset at t seconds (value noise, ~1.5 / 4 / 9 Hz), up to `amount` studs. */
+export function shakeOffset(t: number, amount: number, seed?: number, out?: THREE.Vector3): THREE.Vector3;
+/** guardCamera for a whole shot: one detour for the shot and a smooth correction (no flip between frames). `sample(q)` poses the scene at q and returns its Cam and guard options. */
+/** One choice for a whole shot (inside guardShot every sample votes; outside, the first option that works now). -1: none. */
+export function shotChoice(name: string, count: number, ok: (i: number) => boolean): number;
+export function withChoices<T>(c: { votes?: Map<string, boolean[][]>; fixed?: Map<string, number> }, fn: () => T): T;
+export function resolveChoices(votes: Map<string, boolean[][]>): Map<string, number>;
+export function guardShot<C extends Cam>(key: string, p: number, sample: (q: number) => { cam: C; opts?: Parameters<typeof guardCamera>[1] }, o?: { samples?: number }): C & { guarded?: string[] };
+export type ScreenRect = { corners: THREE.Vector3[]; centre: THREE.Vector3; normal: THREE.Vector3; width: number; height: number };
+export function screenRect(device: THREE.Object3D): ScreenRect;
+/** A Cam with a device's whole screen in the safe frame: from yaw / pitch off its normal, filling `fill`, pushing in `push` over p. */
+export function screenShot(device: THREE.Object3D, o?: { yaw?: number; pitch?: number; fill?: number; fov?: number; aspect?: number; at?: [number, number]; safe?: { x: [number, number]; y: [number, number] }; p?: number; push?: number; avoid?: THREE.Object3D[] }): Cam & { screen: ScreenRect; angle?: [number, number] };
+/** A Roblox-style overhead name (a sprite; null outside the browser). */
+export function nameTag(text: string, o?: { color?: string; height?: number; pill?: boolean; icon?: string; font?: string }): THREE.Sprite | null;
+/** Put a name tag over a rig's head, popping in at `from` s (frame-pure). */
+export function placeTag(tag: THREE.Sprite | null, rig: any, t: number, o?: { from?: number; lift?: number }): void;
+export function tagPop(t: number, from?: number): number;
+// ---- action (blockrig/video action.js)
+export type Swing = { grip: THREE.Vector3; pos: THREE.Vector3; vel: THREE.Vector3; rope: THREE.Vector3; heading: number; angle: number; speed: number };
+/** A grappling-hook swing as a real pendulum under `anchor`, from `from` to `to` (the hand), u 0..1. */
+export function pendulum(anchor: THREE.Vector3, from: THREE.Vector3, to: THREE.Vector3, u: number): Swing;
+export function releaseArc(pos: THREE.Vector3, vel: THREE.Vector3, t: number, g?: number): THREE.Vector3;
+/** Turn a posed rig along a rope and put its hand on the grip. */
+export function hangFrom(rig: any, grip: THREE.Vector3, anchor: THREE.Vector3, heading: number, o?: { hand?: string; lean?: number }): THREE.Object3D;
+export function chaseCam(pos: THREE.Vector3, vel: THREE.Vector3, o?: { back?: number; up?: number; side?: number; ahead?: number; fov?: number; roll?: number }): Cam;
+export function ropeCam(anchor: THREE.Vector3, grip: THREE.Vector3, body: THREE.Vector3, o?: { along?: number; out?: number; fov?: number; roll?: number }): Cam;
+/** Slow motion around each ramp's `at`; p stays 0..1, monotonic and smooth. */
+export function speedRamp(p: number, ramps?: { at: number; width?: number; speed: number }[], steps?: number): number;
+export function fovPunch(t: number, at: number, o?: { amount?: number; decay?: number }): number;
+export function impactShake(t: number, at: number, o?: { amount?: number; decay?: number }): number;
 export type FrameOpts = {
   /** direction from the subjects towards the camera (y tilts it) */ from?: THREE.Vector3; fov?: number; aspect?: number;
   /** where faces sit, from the top (0..1) */ faceY?: number;
@@ -301,7 +338,7 @@ export interface FramingSubject { name: string; head: THREE.Vector3; forward?: T
 /** A rig's face position and facing (world space), for checkFraming. */
 export function rigSubject(rig: any, name?: string): FramingSubject;
 /** Problems with a shot's framing: speakers / important subjects behind the camera, off screen, under the captions, too small, or facing away. */
-export function checkFraming(camera: THREE.PerspectiveCamera, subjects: FramingSubject[], o?: { minSize?: number; away?: number; avoid?: [number, number][]; margin?: number; occluders?: THREE.Object3D[] | null }): { name: string; problem: "behind" | "offscreen" | "captions" | "small" | "away" | "hidden"; detail: string }[];
+export function checkFraming(camera: THREE.PerspectiveCamera, subjects: FramingSubject[], o?: { minSize?: number; away?: number; avoid?: [number, number][]; margin?: number; occluders?: THREE.Object3D[] | null }): { name: string; problem: "behind" | "offscreen" | "cut" | "captions" | "small" | "away" | "hidden"; detail: string }[];
 
 export interface ShotIntent { type: "close" | "medium" | "wide" | "establishing" | "twoShot" | "overShoulder" | "reaction" | "tracking" | "lowAngle" | string; subject?: string | null; other?: string | null; subjects?: string[]; push?: number; size?: number; faceY?: number; from?: THREE.Vector3 }
 export interface ShotScene { subjects: Record<string, { head: THREE.Vector3; forward?: THREE.Vector3; root?: THREE.Object3D }>; floor?: number; bounds?: THREE.Box3; occluders?: THREE.Object3D[] }
@@ -385,5 +422,20 @@ export const DEVICES: Record<"iphone" | "android" | "tablet" | "laptop" | "monit
 export function appDevice(kind: "iphone" | "android" | "tablet" | "laptop" | "monitor" | "tv", spec?: AppSpec | null, o?: { px?: number; color?: string; open?: number }): THREE.Group & { screen: Panel & { show(spec: AppSpec, p?: number): void }; show(spec: AppSpec, p?: number): void };
 /** Hold a device up at a rig's hand (frame-pure: after posing), turned to the camera or to the holder. */
 export function holdDevice(device: THREE.Object3D, rig: { object: THREE.Object3D; jointPosition(name: string, target?: THREE.Vector3): THREE.Vector3 } | THREE.Object3D, o?: { hand?: string; toward?: "camera" | "self"; up?: number; out?: number; side?: number; tilt?: number }): THREE.Object3D;
+/** A laptop / tablet in use: keyboard under both hands, screen turned to the rig (its yaw = the rig's + 180 degrees). */
+export function useDevice(device: THREE.Object3D, rig: { object: THREE.Object3D; jointPosition(name: string, target?: THREE.Vector3): THREE.Vector3 } | THREE.Object3D, o?: { scale?: number; drop?: number; out?: number; hands?: [string, string] }): THREE.Object3D;
 /** An app on a model's own display (screenSurface + fitToScreen); add the model to the scene first. Null when it has no screen. */
 export function appScreenOn(model: THREE.Object3D, spec: AppSpec, facing: THREE.Vector3, o?: { inset?: number; px?: number }): (Panel & { show(spec: AppSpec, p?: number): void }) | null;
+
+/** A key, fill and coloured rim light on the faces a shot is about, following the camera (frame-pure, no shadows). */
+export const SUBJECT_LIGHT: { day: { key: number; rim: number; fill: number }; night: { key: number; rim: number; fill: number } };
+export function subjectLights(scene: THREE.Object3D, o?: { keyColour?: THREE.ColorRepresentation; rimColour?: THREE.ColorRepresentation }): {
+  key: THREE.SpotLight; rim: THREE.SpotLight; fill: THREE.SpotLight;
+  update(camera: THREE.Camera, heads: THREE.Vector3[], o?: { night?: boolean; strength?: number; rim?: THREE.ColorRepresentation; key?: THREE.ColorRepresentation; side?: number }): void;
+  dispose(): void;
+};
+
+/** Turn a posed rig's head (and some of its chest) towards a world point; call after poseAt. */
+export function lookAt(rig: any, target: THREE.Vector3, o?: { weight?: number; maxYaw?: number; maxPitch?: number; body?: number; give?: number }): { yaw: number; pitch: number } | null;
+/** A speaker's head beating on their words (a nod into each, a sway between phrases); call after poseAt. */
+export function talkBeats(rig: any, words: { start: number; end?: number }[], t: number, o?: { amount?: number; seed?: number }): number;

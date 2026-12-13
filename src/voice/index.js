@@ -4,5 +4,5 @@
 // pauses go and whether the result is paced right. BlockRig extra.
 export { numberWords, spellNumbers, normalizeWords, matchScore, wordCount, syllables } from "./text.js";
 export { medianPitch, speechBounds, trimToSpeech, pauseAfter, addPauses, encodeWav } from "./audio.js";
-export { EMOTIONS, EMOTION_NAMES, LOUD_EMOTIONS, moodOf, emotionSettings, voiceOf, pitchLimit, maxTakeSeconds, judgeTake, alignWords, estimateWords } from "./takes.js";
+export { EMOTIONS, EMOTION_NAMES, LOUD_EMOTIONS, moodOf, emotionSettings, voiceOf, STANDARD_VOICES, parseVoice, pitchLimit, maxTakeSeconds, judgeTake, alignWords, estimateWords } from "./takes.js";
 export { pace, pitchReport, wordTimeProblems, musicSections, DEFAULT_MUSIC } from "./checks.js";

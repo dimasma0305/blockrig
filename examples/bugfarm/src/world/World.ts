@@ -306,11 +306,22 @@ export function buildWorld(gl: THREE.WebGLRenderer, scene: THREE.Scene, lib: Lib
   const cheque = appDevice("iphone"); cheque.visible = false; root.add(cheque); // the kid's phone (blockrig/video): the payout
   const heldBug = bugSprite("#ffd23d"); heldBug.visible = false; heldBug.scale.set(1.3, 1.3, 1); root.add(heldBug);
   const deskBug = bugSprite("#7cff6b"); deskBug.visible = false; deskBug.scale.set(0.7, 0.7, 1); root.add(deskBug);
+  // the coin hunters' last meta: coins on little parachutes falling out of the sky (b13, b14), placed by performance.ts
+  const coins: THREE.Group[] = [];
+  { const gold = new THREE.MeshStandardMaterial({ color: "#ffc93d", metalness: 0.6, roughness: 0.3, emissive: "#ffb000", emissiveIntensity: 0.35 }),
+      line = new THREE.LineBasicMaterial({ color: "#f4f4f0" }), cr = rng(57), cols = ["#ff5a5a", "#3dd6ff", "#ffffff", "#7cff6b", "#ff7ad9"];
+    for (let i = 0; i < 18; i++) {
+      const g = new THREE.Group(), coin = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.14, 24), gold); coin.rotation.x = Math.PI / 2; g.add(coin);
+      const dome = new THREE.Mesh(new THREE.SphereGeometry(1.5, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: cols[i % cols.length], roughness: 0.7, side: THREE.DoubleSide }));
+      dome.scale.y = 0.6; dome.position.y = 2.6; g.add(dome);
+      for (const [x, z] of [[1.4, 0], [-1.4, 0], [0, 1.4], [0, -1.4]]) g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0.5, 0), new THREE.Vector3(x, 2.6, z)]), line));
+      g.userData = { noCollide: true, x: (cr() - 0.5) * 36, z: (cr() - 0.5) * 22, h: cr(), phase: cr() * 6 }; g.visible = false; root.add(g); coins.push(g);
+    } }
   const paper = new THREE.Group(); paper.visible = false; paper.userData.noCollide = true; root.add(paper);
   { const sheetMat = new THREE.MeshStandardMaterial({ color: "#f4f4f0", roughness: 0.9 }), pr = rng(31);
     for (let i = 0; i < 160; i++) { const sh = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.08, 1.5), sheetMat); const a = pr() * Math.PI * 2, d = Math.pow(pr(), 0.7) * 3.2, h = Math.max(0, 3.4 - d) * pr();
       sh.position.set(Math.cos(a) * d, 0.05 + h, Math.sin(a) * d); sh.rotation.set((pr() - 0.5) * 0.5, pr() * 3, (pr() - 0.5) * 0.5); sh.castShadow = true; paper.add(sh); } }
-  const farm = { bugs: farmBugs, crops: farmCrops, tractors, sale, hoe, manual, cheque, heldBug, deskBug, paper };
+  const farm = { bugs: farmBugs, crops: farmCrops, tractors, sale, hoe, manual, cheque, heldBug, deskBug, paper, coins };
 
   // ---------------------------------------------------------------- OPSEC Level
   // the level signs (one per person in a shot, placed by performance.ts) and the phone's own screen

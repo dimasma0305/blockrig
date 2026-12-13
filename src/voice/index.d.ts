@@ -25,6 +25,10 @@ export const EMOTION_NAMES: string[];
 export const LOUD_EMOTIONS: string[];
 export function moodOf(line: Line): string;
 export function emotionSettings(mood: string, cfg?: { exaggeration?: number; cfg?: number; [mood: string]: any }): Emotion;
+/** Standard dialogue voices: girl, old-man, old-woman (Kokoro voice, pitch, speaking speed). */
+export const STANDARD_VOICES: Record<"girl" | "old-man" | "old-woman", { voice: string; pitch: number; tempo: number }>;
+/** A docs/audio.md "## Voices" entry ("girl", "old-man 0.95", "af_bella 1.1"). */
+export function parseVoice(text: string): { voice: string; pitch: number; tempo?: number; preset?: string };
 export function voiceOf(line: Line, voices?: Record<string, unknown>): string;
 export function pitchLimit(mood: string, up: boolean): number;
 export function maxTakeSeconds(text: string): number;

@@ -270,7 +270,8 @@ export async function fetchRoblox({ assets = "assets", dir = "roblox", manifest,
     const b = fs.readFileSync(f);
     if (b.subarray(0, 12).toString("latin1") !== "version 7.00") continue;
     if (!decodeDraco) { log(`  ${n}: a v7 (Draco) mesh: pass decodeDraco to decode it`); continue; }
-    try { fs.writeFileSync(f, Buffer.from(writeMesh(parseMesh(b, { decodeDraco }), "4.00"))); log(`decoded ${n} mesh (v7 Draco -> v4)`); }
+    // (a dynamic head keeps its face expressions: FACS data needs 6.00, which 4.00 has no room for)
+    try { const pm = parseMesh(b, { decodeDraco }), v = pm.facs?.length ? "6.00" : "4.00"; fs.writeFileSync(f, Buffer.from(writeMesh(pm, v))); log(`decoded ${n} mesh (v7 Draco -> v${v[0]})`); }
     catch (e) { log(`  ${n}: could not decode its v7 mesh (${e.message})`); }
   }
   fs.writeFileSync(locFile, JSON.stringify(locations, null, 1));

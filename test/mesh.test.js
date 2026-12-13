@@ -111,3 +111,35 @@ test("mesh v1.00 / v1.01 (text): positions, normals, flipped UVs, v1.00 half sca
   assert.deepEqual(Array.from(b.positions.subarray(0, 3)), [2, 0, 0]);
   assert.throws(() => parseMesh(Buffer.from("version 1.00\n2\n[0,0,0][0,1,0][0,0,0]")), /expected 6/);
 });
+
+test("writeMesh: more than 26 bones goes into subsets, and every vertex keeps its bones and FACS", async () => {
+  const { writeMesh } = await import("../src/writer.js"), { parseMesh } = await import("../src/mesh.js");
+  // a strip of 60 quads, each quad skinned to its own bone (60 bones, like a dynamic head's face bones)
+  const N = 60, positions = [], normals = [], uvs = [], indices = [], skinIndex = [], skinWeight = [];
+  for (let q = 0; q < N; q++) {
+    const b = positions.length / 3;
+    for (const [x, y] of [[0, 0], [1, 0], [1, 1], [0, 1]]) { positions.push(q + x, y, 0); normals.push(0, 0, 1); uvs.push(x, y); skinIndex.push(q, (q + 1) % N, 0, 0); skinWeight.push(0.75, 0.25, 0, 0); }
+    indices.push(b, b + 1, b + 2, b, b + 2, b + 3);
+  }
+  const bones = Array.from({ length: N }, (_, i) => ({ name: `Bone${i}`, parent: -1, culling: 0, cframe: { rot: [1, 0, 0, 0, 1, 0, 0, 0, 1], pos: [i, 0, 0] } }));
+  const m = { positions, normals, uvs, indices, vertexCount: positions.length / 3, faceCount: indices.length / 3, bones, skinIndex, skinWeight, facs: new Uint8Array([1, 2, 3, 4]) };
+  for (const v of ["4.00", "6.00"]) {
+    const r = parseMesh(writeMesh(m, v));
+    assert.ok(r.subsets.length > 1, `${v}: split into subsets`);
+    assert.ok(r.subsets.every((s) => s.boneIndices.length <= 26));
+    assert.equal(r.faceCount, m.faceCount);
+    // every vertex: the bone it hangs on most is the quad's own (its x position says which quad)
+    for (let i = 0; i < r.vertexCount; i++) {
+      const q = Math.round(r.positions[i * 3] - r.uvs[i * 2]); // x = quad + u
+      const k = r.skinWeight[i * 4] >= r.skinWeight[i * 4 + 1] ? 0 : 1;
+      assert.equal(r.skinIndex[i * 4 + k], q, `${v}: vertex ${i}`);
+    }
+    if (v === "6.00") assert.deepEqual(Array.from(r.facs), [1, 2, 3, 4], "FACS kept");
+  }
+});
+
+test("writeMesh: a mesh whose LODs say [0, 0] (a decoded Draco head) is written whole", async () => {
+  const { writeMesh } = await import("../src/writer.js"), { parseMesh } = await import("../src/mesh.js");
+  const m = { positions: [0, 0, 0, 1, 0, 0, 0, 1, 0], normals: [0, 0, 1, 0, 0, 1, 0, 0, 1], uvs: [0, 0, 1, 0, 0, 1], indices: [0, 1, 2], vertexCount: 3, faceCount: 1, lods: [0, 0] };
+  for (const v of ["4.00", "6.00"]) assert.equal(parseMesh(writeMesh(m, v)).faceCount, 1, v);
+});

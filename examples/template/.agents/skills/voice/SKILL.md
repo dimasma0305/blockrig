@@ -226,6 +226,8 @@ Narration is one voice. Dialogue (shots with `speaker:`) uses that character's o
 - system: bf_emma 1.0
 ```
 
-(Kokoro voice, pitch.) make_voice.mjs voices each speaker's lines with its own sample, and the pitch checks (here
+(Kokoro voice, pitch.) Or a standard voice by the kind of person (blockrig/voice `STANDARD_VOICES`), optionally at
+another pitch: `- girl-next-door: girl`, `- grandpa: old-man`, `- grandma: old-woman 0.95`. The old voices also talk
+slower (their `tempo`). Use these before hand-picking a Kokoro voice. make_voice.mjs voices each speaker's lines with its own sample, and the pitch checks (here
 and in `npm run check`) compare a line only with the same speaker's other lines. Re-voice just those lines with
 `VOICE_ONLY=<their ids>`. Lines spoken by the hero as a kid stay in the narrator's voice (the narrator is him).

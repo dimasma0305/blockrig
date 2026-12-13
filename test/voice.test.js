@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   spellNumbers, normalizeWords, matchScore, wordCount, medianPitch, speechBounds, trimToSpeech, pauseAfter, addPauses, encodeWav,
-  EMOTIONS, moodOf, emotionSettings, voiceOf, pitchLimit, maxTakeSeconds, judgeTake, alignWords, estimateWords,
+  EMOTIONS, moodOf, emotionSettings, voiceOf, STANDARD_VOICES, parseVoice, pitchLimit, maxTakeSeconds, judgeTake, alignWords, estimateWords,
   pace, pitchReport, wordTimeProblems, musicSections,
 } from "../src/voice/index.js";
 
@@ -123,4 +123,14 @@ test("voice: music sections follow the shots, and theme none is silence", () => 
   // no music listed: the default (quirky-arp-dream) under the whole video
   const d = musicSections({ ...story, music: [] }, { s01: 2, s02: 1.5 });
   assert.deepEqual(d.sections.map((s) => [s.theme, s.from, s.to]), [["quirky-arp-dream", 0, 8.5]]);
+});
+
+test("standard voices: girl, old man, old woman by name in docs/audio.md", () => {
+  for (const k of ["girl", "old-man", "old-woman"]) assert.ok(STANDARD_VOICES[k].voice, k);
+  assert.deepEqual(parseVoice("girl"), { ...STANDARD_VOICES.girl, preset: "girl" });
+  assert.equal(parseVoice("old-man 0.95").pitch, 0.95, "a preset at another pitch");
+  assert.ok(parseVoice("old-woman").tempo < 1, "old voices talk slower");
+  assert.ok(STANDARD_VOICES["old-man"].pitch < 1 && STANDARD_VOICES.girl.pitch > 1);
+  assert.deepEqual(parseVoice("af_heart 1.05"), { voice: "af_heart", pitch: 1.05 }, "a Kokoro voice as before");
+  assert.deepEqual(parseVoice("am_michael"), { voice: "am_michael", pitch: 1 });
 });

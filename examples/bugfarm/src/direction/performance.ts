@@ -163,7 +163,7 @@ function performShot(shot: Shot, local: number, p: number, cast: Cast, world: Wo
   P.router.visible = P.plate.visible = false;
   world.friendRoom.screen.set(id === "s87" ? "UFO SEARCH" : id === "s88" ? "UFO FOUND" : "KURENAIF", p);
   for (const t of world.levels) t.visible = false; world.phoneScreen.visible = false; world.dog.visible = false; world.dog.userData.shades.visible = false;
-  { const F = world.farm; F.tractors.forEach((t: THREE.Object3D) => (t.visible = false)); for (const k of ["hoe", "manual", "cheque", "heldBug", "deskBug", "paper"] as const) (F as any)[k].visible = false; }
+  { const F = world.farm; F.tractors.forEach((t: THREE.Object3D) => (t.visible = false)); for (const k of ["hoe", "manual", "cheque", "heldBug", "deskBug", "paper"] as const) (F as any)[k].visible = false;  F.coins.forEach((c: THREE.Object3D) => (c.visible = false)); }
   if (/^b\d/.test(shot.id)) { performFarm(shot, local, p, cast, world, out, stand); return out; }
   if (/^o\d/.test(shot.id)) { performOpsec(shot, local, p, cast, world, out, chair, stand); return out; }
   if (/^s(0[0-9]|1[01])b?$/.test(shot.id)) { performCrypto(shot, local, p, cast, world, out, chair, stand); return out; }
@@ -565,7 +565,12 @@ function performOpsec(shot: Shot, local: number, p: number, cast: Cast, world: W
 /** The farm's spots: where the old farmer digs, the tractor line under the sign, the kid's tractor. */
 export function farmSpots() {
   const F = LOCATIONS.farm;
-  return { dig: V(F.x - 6, 0, F.z + 2.4), line: (i: number) => V(F.x - 6 + i * 5, 0, F.z + 17), seller: V(F.x + 14.5, 0, F.z + 19.5), kid: V(F.x + 9, 0, F.z + 9), office: LOCATIONS.preschool };
+  return { dig: V(F.x - 6, 0, F.z + 2.4), line: (i: number) => V(F.x - 6 + i * 5, 0, F.z + 17), seller: V(F.x + 14.5, 0, F.z + 19.5), kid: V(F.x + 9, 0, F.z + 9), talk: V(F.x + 8, 0, F.z + 4), office: LOCATIONS.preschool };
+}
+/** Where coin hunter i is as the crowd walks in from the east (w 0 to 1): the boss in front, the rest staggered behind. */
+export function crowdSpot(i: number, w: number) {
+  const F = LOCATIONS.farm, dx = [0, 2.4, 2.4, 4.8, 4.8, 7.2][i], dz = [0, -1.8, 1.8, -3.2, 0.4, 3.2][i];
+  return V(F.x + 34 - 16 * w + dx, 0, F.z + 10 + dz);
 }
 /** A tractor driving a loop through the field (b04): where it is at time t and which way it faces. */
 function tractorLoop(i: number, t: number) {
@@ -577,7 +582,7 @@ function tractorLoop(i: number, t: number) {
 }
 function performFarm(shot: Shot, local: number, p: number, cast: Cast, world: World, out: Perform,
   stand: (q: Person, at: THREE.Vector3, rot: number, layers: Layer[], face: string) => void) {
-  const { hero: kid, xor: triager, dad: farmer, friend: seller, tm1, tm2, kids } = cast, id = shot.id, s = shot as any, F = world.farm, O = farmSpots();
+  const { hero: kid, xor: triager, dad: farmer, friend: seller, mom, tm1, tm2, kids } = cast, id = shot.id, s = shot as any, F = world.farm, O = farmSpots();
   out.me = kid; for (const q of cast.all) q.rig.object.scale.setScalar(1);
   world.lap.visible = world.lap.userData.base.visible = false; world.hallTeam.visible = false;
   for (const t of Object.values(world.tags)) (t as any).visible = false; world.timer.visible = false;
@@ -595,6 +600,8 @@ function performFarm(shot: Shot, local: number, p: number, cast: Cast, world: Wo
     q.rig.object.updateMatrixWorld(true); q.rig.jointPosition("UpperTorso", tmp); const ry = q.rig.object.rotation.y;
     o.visible = true; o.set(key, p); o.position.copy(tmp).add(V(0, up, 0)).add(V(Math.sin(ry), 0, Math.cos(ry)).multiplyScalar(outBy)).add(V(Math.cos(ry), 0, -Math.sin(ry)).multiplyScalar(side)); o.rotation.set(toMe ? -0.45 : -0.25, toMe ? ry + PI : ry, 0);
   };
+  // a phone held up to the camera with an app on it (blockrig/video holdDevice), like OPSEC Level's
+  const phone = (q: Person, key: string) => { q.rig.object.updateMatrixWorld(true); const spec = appSpec(key); if (spec) world.phoneScreen.show(spec, p); holdDevice(world.phoneScreen, q.rig, { toward: "camera" }); };
   const office = shot.location === "preschool";
   if (office) {
     world.lobbyBoard.set(s.screen === "REPORTS" ? "REPORTS" : s.screen ?? "REPORTS", s.screen === "REPORTS" ? p : (shotStart + local) / 10);
@@ -636,6 +643,37 @@ function performFarm(shot: Shot, local: number, p: number, cast: Cast, world: Wo
       const t = park(0, O.kid, -0.5); ride(kid, t, faceOf(shot, "hero", "determined"), [{ clip: C.read }]);
       if (id === "b08") held(world.farm.manual, kid, "MANUAL", -0.15, 1.0, 0, true); // open toward him: he reads it
       else held(world.farm.manual, kid, "MANUAL", 0.45, 1.15); // b09: he holds page one up to us
+      break;
+    }
+    // ---- the coin hunters (the airdrop farmers): the boss in front, the crowd staggered behind her
+    case "b13": case "b14": {
+      const walkIn = id === "b13", w = walkIn ? p : 1, crowd = [mom, tm1, tm2, kids[0], kids[1], kid], names = ["mom", "tm1", "tm2", "kidA", "kidB", "hero"];
+      const look = !walkIn && p < 0.5, pointAt = !walkIn && p >= 0.5;
+      crowd.forEach((q, i) => {
+        const at = crowdSpot(i, w);
+        const layers: Layer[] = walkIn ? [{ clip: C.walk, at: -i * 0.17 }] : look ? [{ clip: C.idle, at: -i * 0.3 }, { clip: C.cheer, weight: 0.6, at: -i * 0.15, fade: 0.2 }, { clip: gestures.lookUp, fade: 0.2 }]
+          : i === 0 ? [{ clip: C.idle }, { clip: C.point, fade: 0.15 }] : [{ clip: C.idle, at: -i * 0.3 }];
+        stand(q, at, walkIn || pointAt ? -PI / 2 : -PI / 2 + 0.9, layers, faceOf(shot, names[i], "happy"));
+      });
+      const c = crowdSpot(0, w), t = shotStart + local;
+      F.coins.forEach((g: THREE.Group) => { const u = g.userData; g.visible = true; g.position.set(c.x + 4 + u.x, 3 + ((((u.h * 22 - t * 2.4) % 22) + 22) % 22), c.z + u.z); g.rotation.set(0.15 * Math.sin(t * 1.3 + u.phase), t * 0.4 + u.phase, 0.18 * Math.sin(t * 1.1 + u.phase)); });
+      break;
+    }
+    case "b15": { // the coin boss holds up her guide
+      const at = crowdSpot(0, 1); stand(mom, at, -PI / 2 + 1.0, [{ clip: C.idle }, { clip: C.holdUp, weight: 0.55 }], faceOf(shot, "mom", "smug")); phone(mom, "GUIDE");
+      [tm1, kids[1]].forEach((q, i) => stand(q, crowdSpot(i ? 4 : 1, 1), -PI / 2 + 0.9, [{ clip: C.idle, at: -i }], "happy"));
+      break;
+    }
+    case "b16": { // the old farmer holds up his quote of it
+      stand(farmer, O.dig, 0.35, [{ clip: C.idle }, { clip: C.holdUp, weight: 0.55 }], faceOf(shot, "dad", "furious")); phone(farmer, "QUOTE");
+      break;
+    }
+    case "b17": case "b18": { // the old farmer walks over to the coin boss: no fight, just check your bugs
+      const A = O.talk, B = O.talk.clone().add(V(3.6, 0, 0)), walk = id === "b17" && p < 0.4;
+      const from = A.clone().add(V(-3.5, 0, 1.2)), dAt = walk ? from.clone().lerp(A, p / 0.4) : A;
+      stand(farmer, dAt, walk ? facing(from, A) : id === "b18" ? 0.75 : 1.15, walk ? [{ clip: C.walk }] : [{ clip: C.idle }, ...(id === "b17" ? [{ clip: C.point, weight: 0.5, fade: 0.2 }] : [])], faceOf(shot, "dad", "determined"));
+      stand(mom, B, -1.1, [{ clip: C.idle }], faceOf(shot, "mom", "sad"));
+      if (id === "b18") held(world.farm.manual, farmer, "MANUAL", 0.35, 1.05, 0.1);
       break;
     }
     case "b10": { // one real bug, a cheque, confetti

@@ -10,5 +10,7 @@ export const Vignette: Component<{ strength?: number }>;
 export const Scanlines: Component<{ alpha?: number }>;
 export const GlitchCut: Component<{ timeline: Timeline; shots: string[]; colours?: [string, string] }>;
 export const FlashCut: Component<{ timeline: Timeline; shots: string[] }>;
+/** Anime speed lines from the edges towards `focus` (fractions); strength 0..1. */
+export const SpeedLines: Component<{ strength?: number; focus?: [number, number]; count?: number; colour?: string; seed?: number }>;
 export const ScreenFlash: Component<{ amount: number; colour?: string }>;
 export const DebugOverlay: Component<{ timeline: Timeline; extra?: string[] }>;

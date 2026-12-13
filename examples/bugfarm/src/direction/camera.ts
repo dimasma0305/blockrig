@@ -6,7 +6,7 @@ import { V, move, orbit, type Cam, type Shot } from "../kit";
 import { easeInOut, drift, overShoulder, seedOf, tracking, planShot, planShots, cameraIntent, rigSubject } from "blockrig/video";
 import type { Cast, Person } from "../cast/characters";
 import { LOCATIONS, type World } from "../world/World";
-import { meFor, legacy, hallSeats, perform, opsecSpots, farmSpots } from "./performance";
+import { meFor, legacy, hallSeats, perform, opsecSpots, farmSpots, crowdSpot } from "./performance";
 
 const PI = Math.PI;
 const head = (q: Person) => q.rig.jointPosition("Neck", new THREE.Vector3()).add(V(0, 0.55 * q.rig.object.scale.y, 0));
@@ -174,7 +174,7 @@ function sceneNow(cast: Cast, world: World) {
 }
 const AUTO_SHOT = /^(s(0[0-9]|1[01])b?|o\d+|b\d+)$/;
 // OPSEC Level shots of a thing (a phone, the projector, a monitor, the dog) or the opening crane: hand-made
-const FARM_MANUAL = new Set(["b01", "b03", "b04", "b06", "b07", "b08", "b09", "b10", "b11", "b12"]);
+const FARM_MANUAL = new Set(["b13", "b14", "b15", "b16", "b17", "b18", "b01", "b03", "b04", "b06", "b07", "b08", "b09", "b10", "b11", "b12"]);
 const OPSEC_MANUAL = new Set(["o01", "o03", "o04", "o05", "o07", "o09", "o11", "o12", "o15"]);
 let solving = false; // while plans are solved they read their snapshots; afterwards they follow the live subjects
 // while solving, a plan reads the shot at any moment it asks for (its keys, and the whole-shot check between them):
@@ -279,6 +279,17 @@ function farmCamera(id: string, p: number, cast: Cast, world: World): Cam {
   switch (id) {
     // crane down over the fields onto the farmer digging, the Bounty Office barn behind
     case "b01": return move([V(FM.x + 26, 34, FM.z + 40), V(FM.x - 2, 0, FM.z - 14)], [V(FM.x + 6, 7.5, FM.z + 15), V(FM.x - 5, 3.2, FM.z - 4)], p, 56);
+    // the coin hunters walk in from the east, parachute coins falling behind them
+    case "b13": { const c = crowdSpot(0, p).add(V(3, 0, 0)); return { pos: c.clone().add(V(-14, 4.4, 6)), target: c.clone().add(V(0, 4.2, 0)), fov: 52, shake: 0 }; }
+    // up at the falling coins, then over their shoulders onto the bugs in the crops
+    case "b14": { const c = crowdSpot(0, 1).add(V(3, 0, 0));
+      if (p < 0.5) return { pos: c.clone().add(V(-12, 2.4 + e, 5.5)), target: c.clone().add(V(0, 5.4, 0)), fov: 60, shake: 0 };
+      return { pos: c.clone().add(V(10, 8.5, 3)), target: V(FM.x + 4, 2.2, FM.z - 4), fov: 50, shake: 0 }; }
+    // a phone held up: its screen fills the lower middle, the face that posted it above
+    case "b15": case "b16": { const q = id === "b15" ? cast.mom : farmer, sc = world.phoneScreen.position, ry = q.rig.object.rotation.y, out = V(Math.sin(ry), 0, Math.cos(ry)), side = V(Math.cos(ry), 0, -Math.sin(ry));
+      const t = sc.clone().lerp(head(q), 0.28); return { pos: t.clone().addScaledVector(out, 4.8 - 0.6 * e).addScaledVector(side, -0.4).add(V(0, 0.25, 0)), target: t.add(V(0, -0.45, 0)), fov: 40, shake: 0 }; }
+    // the old farmer and the coin boss, side by side, from the road
+    case "b17": case "b18": { const m = farmer.rig.object.position.clone().lerp(cast.mom.rig.object.position, 0.5).setY(0); return { pos: m.clone().add(V(-0.4, 4.4, (id === "b17" ? 13.5 : 11.5) - 1.5 * e)), target: m.clone().add(V(0, 3.0, 0)), fov: 46, shake: 0 }; }
     // the tractor line under the FREE AI TRACTORS sign
     case "b03": return { pos: V(FM.x + 5 - 2 * e, 6.5, FM.z + 50 - 3 * e), target: V(FM.x + 5, 5.6, FM.z + 20), fov: 56, shake: 0 };
     // low, as the tractors loop past through the crops

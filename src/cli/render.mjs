@@ -17,6 +17,7 @@
 // Prints where the time went (bundle, each render run in frames per second, audio, join).
 import fs from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import os from "node:os";
 import crypto from "node:crypto";
 import { execFileSync, spawn } from "node:child_process";
@@ -24,6 +25,7 @@ const { selectComposition, renderFrames, ensureBrowser, openBrowser } = await fr
 import { createTimeline } from "blockrig/video";
 import { getBundle, withStory } from "./bundle.mjs";
 import { fromProject } from "./project.mjs";
+import { SFX, ensureSfx, sfxCues, ambienceSections, sfxVersion } from "./sfx.mjs";
 // framing problems the video reports (blockrig/video checkFraming), each printed once
 const framingSeen = new Set();
 
@@ -69,10 +71,11 @@ const shots = T.SHOTS.map((s) => ({ id: s.id, start: s.startFrame, end: s.endFra
 const settings = { w: composition.width, h: composition.height, fps, CRF, inputProps, v: 4 };
 // what every shot can see of the story: its settings (cast, look, voice...) and what the video reads across shots
 // (any shot naming a light preset turns soft shadows on everywhere). Add here anything Video.tsx reads across shots.
-const shared = { ...story, shots: undefined, anyLight: story.shots.some((s) => s.light) };
+// (sound effects and ambience are only in the soundtrack: changing them re-mixes the audio, not the pictures)
+const shared = { ...story, shots: undefined, ambience: undefined, anyLight: story.shots.some((s) => s.light) };
 const latestFile = path.join(SHOTS, "latest.json"), latest = fs.existsSync(latestFile) ? JSON.parse(fs.readFileSync(latestFile, "utf8")) : {};
 for (const s of shots) {
-  const entry = story.shots.find((x) => x.id === s.id), clip = timings.clips?.[s.id] ?? null;
+  const entry = { ...story.shots.find((x) => x.id === s.id), sfx: undefined, qa: undefined }, clip = timings.clips?.[s.id] ?? null;
   // --debug burns the frame number in: there the absolute position is part of the picture
   s.key = sha(code, shared, entry, clip, s.end - s.start, visualAssets, settings, debug ? s.start : 0);
   s.file = path.join(SHOTS, `${s.key}.mp4`);
@@ -123,7 +126,7 @@ for (const run of runs) {
   await renderFrames({ composition, serveUrl, inputProps: props, outputDir: dir, frameRange: [a, b], imageFormat: "jpeg", jpegQuality: 95, concurrency, browserExecutable, chromiumOptions, puppeteerInstance: browser, timeoutInMilliseconds: 180000,
     // the GPU dropping out (WebGL context lost, shaders failing) renders blank white frames: noted here, and the run's
     // segments are thrown away below instead of being cached (a cached blank shot came back on every later render)
-    onBrowserLog: ({ text }) => { if (/CONTEXT LOST|Shader Error/.test(text)) glLost ??= text; if (text.startsWith("[framing]")) { const k = text.split(" (")[0]; if (!framingSeen.has(k)) { framingSeen.add(k); console.log("  " + text); } } }, // framing: once per shot, person and problem
+    onBrowserLog: ({ text }) => { if (/CONTEXT LOST|Shader Error/.test(text)) glLost ??= text; if (text.startsWith("[framing]") || text.startsWith("[camera]")) { const k = text.split(" (")[0]; if (!framingSeen.has(k)) { framingSeen.add(k); console.log("  " + text); } } }, // framing: once per shot, person and problem
     onStart: () => {}, onFrameUpdate: (done, frameIndex) => {
       if (done === 1) first = Date.now(); if (done % 60 === 0) process.stdout.write(".");
       // the shot this frame belongs to: when its last frame is in, encode it now
@@ -149,7 +152,7 @@ await browser.close({ silent: true });
 // sections at 0.13, about 14 dB under the narration, as blockrig/remotion Soundtrack plays them). ffmpeg decodes each clip and encodes the result; the
 // mix itself is a sum in Node, at exact sample offsets. ffmpeg's amix over many delayed inputs hung on some runs (1 in 4
 // on the template, for hours on a 49-input video) and with a fixed-length pad gave a different length on some runs.
-const audio = path.join(CACHE, `audio-${sha(audioKey, story.shots.map((s) => s.id), total, fps, 3)}.m4a`);
+const audio = path.join(CACHE, `audio-${sha(audioKey, story.shots.map((s) => s.id), total, fps, 3, story.shots.map((s) => s.sfx ?? ""), JSON.stringify(story.ambience ?? []), sfxVersion())}.m4a`);
 if (!fs.existsSync(audio) || fresh) {
   t = Date.now();
   const RATE = 48000, at = (sec) => Math.round(sec * RATE), mix = new Float32Array(at(total / fps) * 2);
@@ -160,6 +163,11 @@ if (!fs.existsSync(audio) || fresh) {
   // a clip plays until its shot's sequence ends (+0.5 s), as the Sequence in Soundtrack does
   for (const s of shots) { const f = path.resolve("assets", `audio/${s.id}.wav`); if (timings.clips?.[s.id] && fs.existsSync(f)) add(f, s.start / fps, (s.end - s.start) / fps + 0.5, 1); }
   for (const m of timings.music ?? []) { const f = m.file && path.resolve("assets", m.file); if (f && fs.existsSync(f)) (m.loop ? addLoop : add)(f, Math.round(m.from * fps) / fps, Math.max(1, Math.round((m.to - m.from) * fps)) / fps, 0.13); }
+  // sound effects (blockrig/src/cli/sfx.mjs): each shot's cues ("- sfx: whoosh@0.2") at their level, and the
+  // ambience beds ("## Ambience" in docs/audio.md) looped from their shot to the next bed
+  const cues = sfxCues(story, shots, fps), files = ensureSfx([...cues.map((c) => c.name), ...(story.ambience ?? []).map((a) => a.name).filter((n) => n !== "none")]);
+  for (const c of cues) add(files[c.name], c.at, 4, SFX[c.name].volume * c.gain);
+  for (const a of ambienceSections(story, shots, fps, total / fps)) addLoop(files[a.name], a.from, a.to - a.from, a.volume ?? SFX[a.name].volume);
   const raw = path.join(CACHE, "soundtrack.f32"); fs.writeFileSync(raw, Buffer.from(mix.buffer));
   ffmpeg(["-y", "-v", "error", "-f", "f32le", "-ar", String(RATE), "-ac", "2", "-i", raw, "-c:a", "aac", "-b:a", "192k", audio]);
   fs.rmSync(raw);
@@ -181,6 +189,8 @@ for (const f of fs.readdirSync(SHOTS).filter((f) => f.endsWith(".mp4"))) { const
 const probe = execFileSync("ffprobe", ["-v", "error", "-show_entries", "format=duration:stream=codec_type,r_frame_rate,nb_frames", "-of", "compact", out]).toString();
 console.log(probe.trim());
 if (!/codec_type=audio/.test(probe)) console.log("warning: no audio stream (run npm run voice)");
+// ---- frame QA of what was just made (blockrig qa): cuts inside shots, flicker, black and frozen frames
+if (!debug) { try { execFileSync(process.execPath, [fileURLToPath(new URL("./qa.mjs", import.meta.url)), out], { stdio: "inherit" }); } catch { console.log("qa found problems: see above and out/qa.json"); } }
 if (roblox) console.log("Uses Roblox items (allowed in videos, monetized too). Keep assets/roblox out of git.");
 console.log(`\ntimes: ${times.join(" · ")} · total ${((Date.now() - T0) / 1000).toFixed(0)} s`);
 console.log(`${out}\nNext: pull a frame sheet from the MP4 (see the render skill) and look at it.`);

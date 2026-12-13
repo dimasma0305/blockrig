@@ -15,7 +15,7 @@
 // narrator's finished lines pitched / sped up afterwards by resampling, "pitch 1.344, tempo 1.232"),
 //           "## Voices" (- mom: af_heart 1.0), "## Music" (- s01: goofy-piano).
 import { FACS_EXPRESSIONS } from "../facs.js";
-import { EMOTION_NAMES } from "../voice/takes.js";
+import { EMOTION_NAMES, parseVoice } from "../voice/takes.js";
 import { TIMES } from "./lighting.js";
 import { parseCast, checkCast } from "./cast.js";
 
@@ -63,10 +63,13 @@ export function parseAudio(md) {
     chatterbox: { voice: vb.voice ?? "am_adam", pitch: num(vb.pitch) ?? 1, exaggeration: num(vb.exaggeration) ?? 0.6, cfg: num(vb.cfg) ?? 0.5, tempo: num(vb.tempo) ?? 1.12, commaPause: num(vb.commaPause) ?? 0.14, stopPause: num(vb.stopPause) ?? 0.25, panic: sub(vb.panic), shift: vb.shift === "none" ? undefined : vb.shift ? sub(vb.shift) : { pitch: 1.344, tempo: 1.232 } },
     kokoro: { voice: vb.voice ?? "am_adam", pitch: num(vb.pitch) ?? 1.35, speed: num(vb.speed) ?? 1.0 },
   };
-  // "## Voices": a voice sample per dialogue speaker ("- mom: af_heart 1.0" = Kokoro voice, pitch)
-  voice.chatterbox.voices = Object.fromEntries(Object.entries(bullets(section("Voices"))).map(([who, v]) => { const [kv, p] = v.split(/\s+/); return [who, { voice: kv, pitch: Number(p ?? 1) }]; }));
+  // "## Voices": a voice sample per dialogue speaker ("- mom: af_heart 1.0" = Kokoro voice, pitch; or a standard
+  // voice: "- grandma: old-woman", "- aiko: girl 1.05")
+  voice.chatterbox.voices = Object.fromEntries(Object.entries(bullets(section("Voices"))).map(([who, v]) => [who, parseVoice(v)]));
   const music = Object.entries(bullets(section("Music"))).map(([fromShot, theme]) => ({ theme, fromShot }));
-  return { voice, music };
+  // "## Ambience": a looped bed from a shot on ("- k11: wind", "- k20: none" stops it; blockrig/src/cli/sfx.mjs)
+  const ambience = Object.entries(bullets(section("Ambience"))).map(([fromShot, v]) => { const [name, vol] = v.split(/\s+/); return { name, fromShot, ...(vol && !isNaN(Number(vol)) ? { volume: Number(vol) } : {}) }; });
+  return { voice, music, ambience };
 }
 
 /**
@@ -113,9 +116,9 @@ export function checkStory(story, o = {}) {
  * (`o.poses`: the video's clip names, for the Pose column).
  */
 export function compileStory(storyMd, audioMd = "", o = {}) {
-  const { front, shots, errors: parseErrors } = parseStory(storyMd), { voice, music } = parseAudio(audioMd);
+  const { front, shots, errors: parseErrors } = parseStory(storyMd), { voice, music, ambience } = parseAudio(audioMd);
   const [width, height] = (front.size ?? "1080x1920").split("x").map(Number);
-  const story = { title: front.title ?? "Untitled", slug: front.slug ?? "video", fps: Number(front.fps ?? 60), width, height, voice, music, shots };
+  const story = { title: front.title ?? "Untitled", slug: front.slug ?? "video", fps: Number(front.fps ?? 60), width, height, voice, music, ambience, shots };
   const { errors, warnings, words: w } = checkStory(story, o);
   if (o.visuals) { // only videos whose cast names a preset get story.cast (the others' story.json stays as it was)
     const cast = parseCast(o.visuals);

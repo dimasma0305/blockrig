@@ -8,11 +8,11 @@ size: 1080x1920
 # The Bug Farm
 
 - **Hook (first 2 s):** In this world, bugs grow on farms, and anyone can farm them.
-- **Plot:** The old farmers dig by hand: one real bug, one bounty. Then free AI tractors arrive; everyone presses start and nobody looks. The Bounty Office drowns in ten thousand reports ("Critical: the website has a website"). Old farmers want the tractors banned; new farmers ask if learning is wrong. One kid actually reads the manual (check your bug first) and gets paid.
+- **Plot:** The old farmers dig by hand: one real bug, one bounty. Then the coin hunters arrive, who farm whatever pays this month (last month: coins falling from the sky; this month: bugs). Free AI tractors are handed out, the coin boss posts a guide to farming bugs "the right way", and an old farmer quotes it: it'll grow ten thousand fake bugs. Then everyone presses start and nobody looks. The Bounty Office drowns in ten thousand reports ("Critical: the website has a website"). Old farmers want the tractors banned; the coin hunters say they just follow the meta: is it wrong to learn? The old farmer walks over: we're not scared you'll take our bugs, just check them before you send them. One coin hunter kid actually reads the manual (check your bug first) and gets paid.
 - **Twist:** the Bounty Office fixes the flood by buying an AI to read the AI reports. Nobody has found a bug since.
 - **Comment bait:** team tractor or team hoe?
-- **Inspired by** an argument in the bug-bounty community about free AI tools and "AI slop" reports. Fictional and neutral: no real people, names or handles; both sides get a joke, and the point is the one both sides share (tools are tools: check your work).
-- **Length:** ~35 s, 12 shots, 2 locations (the farm, the Bounty Office). The office is built in the template's classroom (`preschool` in src/world/World.ts).
+- **Inspired by** an argument (Nov-Dec 2026) between a bug-bounty community and a crypto airdrop-farming community: airdrop farmers moved into bug bounty with free AI tools, a guide to "proper" reports was mocked as a slop factory, and the bug hunters later said they had no problem with newcomers, only with unchecked AI reports. Fictional and neutral: no real people, names or handles; both sides get a joke, and the point is the one both sides share (tools are tools: check your work).
+- **Length:** ~60 s, 18 shots, 2 locations (the farm, the Bounty Office). The office is built in the template's classroom (`preschool` in src/world/World.ts).
 
 <!--
 How to write a shot (blockrig/src/cli/docs.mjs compiles this file into src/generated/story.json):
@@ -47,15 +47,61 @@ How to write a shot (blockrig/src/cli/docs.mjs compiles this file into src/gener
 - time: day
 - mood: funny
 
-### b03 · farm
-> Then someone gave out free AI tractors.
+### b13 · farm
+> Then the coin hunters came to the farm.
 
-- captions: THEN SOMEONE | GAVE OUT | *FREE* AI *TRACTORS*.
-- say: Then someone gave out free A-I tractors.
+- captions: THEN THE *COIN* | *HUNTERS* CAME | TO THE FARM.
+- action: a crowd of coin hunters (the coin boss in front) walks in past the fields, coins on little parachutes drifting down behind them
+- camera: wide on the crowd walking in
+- emotion: excited
+- faces: mom=grin, tm1=grin, tm2=happy, kidA=laugh, kidB=grin, hero=happy
+- time: day
+- mood: funny
+
+### b14 · farm
+> Last month, they farmed coins that fell from the sky. This month, the meta was bugs.
+
+- captions: LAST MONTH, | THEY FARMED *COINS* | THAT FELL | FROM THE *SKY*. | THIS MONTH, | THE *META* | WAS *BUGS*.
+- action: coins on parachutes falling around the crowd, everyone cheering up at them; then the coin boss points at the glowing bugs in the crops
+- camera: low angle up at the falling coins, then over their shoulders onto the bugs
+- emotion: excited
+- faces: mom=smug, tm1=laugh, tm2=happy, kidA=laugh, kidB=grin, hero=happy
+- time: day
+- mood: funny
+
+### b03 · farm
+> And then, someone gave out free AI tractors.
+
+- captions: AND THEN, SOMEONE | GAVE OUT | *FREE* AI *TRACTORS*.
+- say: And then, someone gave out free A-I tractors.
 - action: a row of shiny tractors under a FREE AI TRACTORS banner, a seller waving people in
 - camera: wide on the tractors
 - emotion: excited
 - faces: friend=grin
+- time: day
+- mood: funny
+
+### b15 · farm
+> The coin boss posted a guide: how to farm bugs the right way.
+
+- captions: THE COIN *BOSS* | POSTED A *GUIDE*: | HOW TO FARM BUGS | THE *RIGHT* WAY.
+- action: the coin boss holds up her phone: her post, HOW TO FARM BUGS THE RIGHT WAY, a short checklist
+- camera: close on her phone
+- emotion: happy
+- faces: mom=smug
+- screen: GUIDE
+- time: day
+- mood: funny
+
+### b16 · farm
+> An old farmer quoted it: this guide will grow ten thousand fake bugs.
+
+- captions: AN *OLD* FARMER | QUOTED IT: | THIS GUIDE WILL GROW | TEN THOUSAND *FAKE* BUGS.
+- action: the old farmer holds up his phone: his quote post laughing at the guide, the guide under it
+- camera: close on his phone
+- emotion: angry
+- faces: dad=furious
+- screen: QUOTE
 - time: day
 - mood: funny
 
@@ -95,20 +141,42 @@ How to write a shot (blockrig/src/cli/docs.mjs compiles this file into src/gener
 - mood: funny
 
 ### b07 · farm
-> Old farmers: ban the tractors! New farmers: is it wrong to learn?
+> Old farmers: pests! Coin hunters: we just follow the meta. Is it wrong to learn?
 
-- captions: OLD FARMERS: | BAN THE *TRACTORS*! | NEW FARMERS: | IS IT WRONG | TO *LEARN*?
-- action: the old farmer shaking his fist at the tractors; the new farmers on their tractors shrugging back
+- captions: OLD FARMERS: | *PESTS*! | COIN HUNTERS: | WE JUST FOLLOW | THE *META*. | IS IT WRONG | TO *LEARN*?
+- action: the old farmer shaking his fist at the tractors; the coin hunters on their tractors shrugging back
 - camera: wide on the argument
 - emotion: angry
 - faces: dad=furious, tm1=sad, tm2=sad
 - time: day
 - mood: funny
 
-### b08 · farm
-> Then one kid actually read the manual.
+### b17 · farm
+> Then the old farmer walked over. We're not scared you'll take our bugs.
 
-- captions: THEN ONE *KID* | ACTUALLY READ | THE *MANUAL*.
+- captions: THEN THE OLD FARMER | WALKED *OVER*. | WE'RE NOT *SCARED* | YOU'LL TAKE | OUR *BUGS*.
+- action: the old farmer and the coin boss face each other between the crops; he talks calmly, she looks worried
+- camera: medium on the two of them
+- emotion: neutral
+- faces: dad=determined, mom=sad
+- time: day
+- mood: story
+
+### b18 · farm
+> Just check them before you send them.
+
+- captions: JUST *CHECK* THEM | BEFORE YOU *SEND* THEM.
+- action: the old farmer holds out the tractor manual, open at page one; the coin boss smiles
+- camera: medium on the two of them
+- emotion: serious
+- faces: dad=happy, mom=happy
+- time: day
+- mood: story
+
+### b08 · farm
+> And one coin hunter kid actually read the manual.
+
+- captions: AND ONE COIN HUNTER | *KID* ACTUALLY | READ THE *MANUAL*.
 - action: the kid sits on his parked tractor, reading the thick tractor manual
 - camera: close on me
 - emotion: neutral

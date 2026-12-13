@@ -32,7 +32,7 @@ fs.mkdirSync("out/stills", { recursive: true });
 const still = async (name, frame) => {
   const output = `out/stills/${name}.jpg`;
   await renderStill({ composition, serveUrl, output, frame, scale: Number(process.env.SCALE ?? 0.5), imageFormat: "jpeg", jpegQuality: 88, browserExecutable, chromiumOptions, inputProps, timeoutInMilliseconds: 180000,
-    onBrowserLog: (l) => { if (l.type === "error" || l.text.startsWith("[framing]") || process.env.LOGS) console.log(`  [browser ${l.type}] ${l.text.slice(0, 400)}`); } });
+    onBrowserLog: (l) => { if (l.type === "error" || l.text.startsWith("[framing]") || l.text.startsWith("[camera]") || process.env.LOGS) console.log(`  [browser ${l.type}] ${l.text.slice(0, 400)}`); } });
   console.log(`${output} (frame ${frame})`);
   return output;
 };

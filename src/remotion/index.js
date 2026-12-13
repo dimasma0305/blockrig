@@ -78,6 +78,26 @@ export function ScreenFlash({ amount, colour = "225,232,255" }) {
   return h(AbsoluteFill, { style: { background: `rgba(${colour},${0.55 * amount})`, mixBlendMode: "screen", pointerEvents: "none" } });
 }
 
+/**
+ * Anime speed lines: thin white streaks from the frame's edges towards a focus point (fractions of the frame), for a
+ * swing, a leap, a fall. `strength` 0..1 (0 draws nothing); new streaks every 2 frames (they flicker like drawn ones),
+ * the same every render. Added 2026-12-04 for action scenes.
+ */
+export function SpeedLines({ strength = 1, focus = [0.5, 0.42], count = 46, colour = "255,255,255", seed = 1 }) {
+  const frame = useCurrentFrame(), { width: W, height: H } = useVideoConfig();
+  if (!(strength > 0.01)) return null;
+  const r = rng(seed * 1000 + Math.floor(frame / 2) + 1), fx = focus[0] * W, fy = focus[1] * H, R = Math.hypot(W, H) * 0.75;
+  const lines = [];
+  for (let i = 0; i < count; i++) {
+    const a = r() * Math.PI * 2, inner = R * (0.42 + r() * 0.25), w = (2 + r() * 7) * strength, al = (0.25 + r() * 0.5) * strength;
+    const ca = Math.cos(a), sa = Math.sin(a), wa = 0.006 + r() * 0.012;
+    // a thin wedge: wide at the edge, a point inside
+    const p = [[fx + ca * inner, fy + sa * inner], [fx + Math.cos(a - wa) * R, fy + Math.sin(a - wa) * R], [fx + Math.cos(a + wa) * R, fy + Math.sin(a + wa) * R]];
+    lines.push(h("polygon", { key: i, points: p.map((q) => q.join(",")).join(" "), fill: `rgba(${colour},${al})`, stroke: "none", strokeWidth: w * 0 }));
+  }
+  return h(AbsoluteFill, { style: { pointerEvents: "none" } }, h("svg", { width: W, height: H, viewBox: `0 0 ${W} ${H}` }, lines));
+}
+
 const zone = (style, label, colour) => h("div", { key: label, style: { position: "absolute", border: `3px dashed ${colour}`, background: `${colour}22`, color: colour, font: "600 26px monospace", padding: 6, ...style } }, label);
 /** Shot id, frame, time, the shot's notes, and the zones that matter on a vertical short (captions, app buttons). */
 export function DebugOverlay({ timeline, extra = [] }) {

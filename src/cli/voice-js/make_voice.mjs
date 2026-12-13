@@ -36,7 +36,8 @@ const lines = JSON.parse(fs.readFileSync(arg("--lines"), "utf8")).filter((l) => 
 // exaggeration / cfg for neutral and its "panic" overrides
 // the narrator's speed comes from "shift" (one resample, after), so its takes get only the mood's own tempo: a second
 // time-stretch was part of the synthetic edge
-const EMO = (mood, who) => emotionSettings(mood, cfg.shift && who === "narrator" ? { ...cfg, tempo: 1 } : cfg);
+// a speaker's own speed (a standard old voice talks slower) scales the mood's tempo
+const EMO = (mood, who) => { const e = emotionSettings(mood, cfg.shift && who === "narrator" ? { ...cfg, tempo: 1 } : cfg), k = (cfg.voices ?? {})[who]?.tempo ?? 1; return Math.abs(k - 1) > 1e-3 ? { ...e, tempo: +(e.tempo * k).toFixed(4) } : e; };
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "voice-js-"));
 const readPcm = (file, sr) => { const b = execFileSync("ffmpeg", ["-v", "error", "-i", file, "-f", "f32le", "-ac", "1", "-ar", String(sr), "pipe:1"], { maxBuffer: 1e9 }); return new Float32Array(b.buffer, b.byteOffset, b.byteLength / 4); };

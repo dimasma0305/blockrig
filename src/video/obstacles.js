@@ -65,8 +65,21 @@ export function segmentHits(boxes, a, b, ignore = null, near = 0.05, far = 0) {
     if (_bx.containsPoint(_e.copy(b).applyMatrix4(x.inverse))) continue;
     if (!_r.intersectBox(_bx, _hit)) continue;
     const t = _hit.applyMatrix4(x.matrix).distanceTo(a);
-    if (t >= near && t <= len) return x;
+    if (t >= near && t <= len && reallyHit(x.owner, a, b, near, len)) return x;
   }
   return null;
 }
 function ownedBy(o, set) { for (let p = o; p; p = p.parent) if (set.has(p)) return true; return false; }
+
+// A box is a mesh's bounding box: a parasol's canopy, a tree's cone or an arch fills only part of it (found
+// 2026-12-03: a café parasol "hid" two faces it was nowhere near). A box on the line is confirmed against the real
+// triangles (both faces) before it counts. Instanced and skinned meshes and Roblox part boxes are taken as boxes.
+const _ray = new THREE.Raycaster(), _rd = new THREE.Vector3();
+/** Does the segment from `a` to `b` (from `near` to `far` studs along it) cross `owner`'s triangles? */
+export function reallyHit(owner, a, b, near = 0, far = a.distanceTo(b)) {
+  if (!owner?.isMesh || owner.isInstancedMesh || owner.isSkinnedMesh || owner.userData?.colliders) return true;
+  const mats = Array.isArray(owner.material) ? owner.material : [owner.material], sides = mats.map((m) => m?.side);
+  for (const m of mats) if (m) m.side = THREE.DoubleSide;
+  try { _ray.near = near; _ray.far = far; _ray.set(a, _rd.copy(b).sub(a).normalize()); return _ray.intersectObject(owner, false).length > 0; }
+  finally { mats.forEach((m, i) => { if (m) m.side = sides[i]; }); }
+}

@@ -34,6 +34,23 @@ export function emotionSettings(mood, cfg = {}) {
   return e;
 }
 /** Which voice sample speaks a line: its speaker's own (`voices[speaker]`), else the narrator's. */
+/**
+ * Standard dialogue voices, by the kind of person: docs/audio.md "## Voices" can name one instead of a Kokoro voice
+ * ("- aiko: girl", "- grandpa: old-man 0.95" = the preset at another pitch). Each is a Kokoro voice sample (Apache 2.0)
+ * that Chatterbox copies, at a pitch (Rubber Band, formants shifted with it) and a speaking speed (old voices slower).
+ * Added 2026-12-03: every story with a grandma or a girl hand-picked these, and a wrong pick sounded like the narrator.
+ */
+export const STANDARD_VOICES = {
+  girl: { voice: "af_bella", pitch: 1.1, tempo: 1 },
+  "old-man": { voice: "bm_george", pitch: 0.88, tempo: 0.9 },
+  "old-woman": { voice: "bf_emma", pitch: 0.92, tempo: 0.9 },
+};
+/** A "## Voices" entry ("girl", "old-man 0.95", "af_bella 1.1") as { voice, pitch, tempo? }. */
+export function parseVoice(text) {
+  const [name, p] = String(text).trim().split(/\s+/), preset = STANDARD_VOICES[name];
+  const pitch = p !== undefined && !isNaN(Number(p)) ? Number(p) : undefined;
+  return preset ? { ...preset, ...(pitch !== undefined ? { pitch } : {}), preset: name } : { voice: name, pitch: pitch ?? 1 };
+}
 export const voiceOf = (line, voices = {}) => (line.speaker && voices[line.speaker] ? line.speaker : "narrator");
 
 /** How far (as a fraction) a take's pitch may sit from its voice's median before it sounds like another person. */
