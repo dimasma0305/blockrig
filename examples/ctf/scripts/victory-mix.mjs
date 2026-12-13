@@ -126,6 +126,7 @@ function alarm(t,side){
   return sound+.58*thump(impact);
 }
 let peak = 0;
+const dreamTail=[0,0];
 for (let i = 0; i < frames; i++) {
   const t = (i - drop) / rate;
   const back = t - beat * 7, gold = t - beat * 8;
@@ -153,7 +154,11 @@ for (let i = 0; i < frames; i++) {
       +1.38*Math.exp(-(((morning-wake.land)/.125)**2));
     const fx = heart + impact + ring + cheers + (air+whoosh+swell)*(wind[side] - rumble[side])
       + (roar+tail)*rumble[side]+.39*thump(arenaTime)+.21*thump(arenaTime-3.62)+night(rest,side)*ramp((wake.ring-morning)/.15)+alarm(morning,side);
-    output[j] = (level * (1-.79*pause) * (input[j]??0) * ramp(-rest/.8) + fx) * ramp((frames - 1 - i) / (.64 * rate));
+    // Lose the bright top end as the mansion dissolves. Dry alarm on the cut.
+    const dream=level*(1-.86*pause)*(input[j]??0)*ramp(-rest/.8)+fx;
+    dreamTail[side]+=.055*(dream-dreamTail[side]);
+    const veil=.94*ramp((morning+1.18)/.81)*ramp((wake.ring-morning)/.025);
+    output[j] = (dream+veil*(dreamTail[side]-dream)) * ramp((frames - 1 - i) / (.64 * rate));
     peak = Math.max(peak, Math.abs(output[j]));
   }
 }

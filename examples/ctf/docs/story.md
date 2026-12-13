@@ -21,7 +21,7 @@ size: 1080x1920
 
 - captions: IN THIS *WORLD*, | EVERYBODY PLAYS *CTF*.
 - action: open on a mystery rank for YOU and crane down past the sky scoreboard into the tree-lined street; people walk, rank tags floating over them
-- emotion: flat
+- emotion: neutral
 - camera: sweep sideways past the scoreboard, then drop between the shopfronts to street level
 - weather: clear
 - time: day
@@ -94,11 +94,10 @@ size: 1080x1920
 ### s07 · plaza
 > Zero-days. Rainbow tables. An actual botnet.
 
-- say: Zero-days. Rainbow tables. An actual botnet!
 - captions: ZERO-DAYS. | *RAINBOW* TABLES. | AN ACTUAL *BOTNET*.
 - action: packet beams and a rainbow beam hit the dome, impacts ripple; a swarm of drones dives in; sparks
 - sfx: zip@0s x0.39, zip@0.48 x0.29, swish@3.05s x0.48
-- emotion: excited
+- emotion: serious
 - camera: track across the beams, recoil on the dome hits and whip into the failed attempt
 - faces: pros=furious
 - weather: storm; lightning 0.5 1.6

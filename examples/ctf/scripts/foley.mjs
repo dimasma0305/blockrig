@@ -1,6 +1,6 @@
 // Shot-local seconds and camera-relative stereo placement for Everybody Plays CTF.
 import {stepTimes,walkAlong} from "blockrig/video";
-import {enterAt,approach,approachProgress,arrivals,contacts,handCues,stepDelay,formation,jumpStart,flight} from "../src/direction/cues.js";
+import {shutterTimes,wake,encore,enterAt,approach,approachProgress,arrivals,contacts,handCues,stepDelay,formation,jumpStart,flight} from "../src/direction/cues.js";
 
 export default function foley(T,timings){
   const events=[],quiet=[];
@@ -58,6 +58,28 @@ export default function foley(T,timings){
   if(shot("s15").location==="street") contacts.forEach((t,i)=>{
     cue("s15",t,"step",(i===0||i===6) ? .173 : .106,{material:"Asphalt",space:"street",pan:i%2?-.14:.14,distance:4,send:.135});
   });
+  // The same two notes bookend the loop and foreshadow the alarm.
+  cue("s01",.018,"chime",.065,{distance:6,space:"street"});
+  for(const [id,t,pan] of [["s02",.51,-.35],["s03",.41,.34],["s04",pause-.055,0],
+    ["s09",.17,.32],["s10",.92,-.11],["s13",.21,-.07],["s15",encore.ear-.45,.26],
+    ["s15",encore.leap-.14,-.12],["s18",wake.sit,-.34],["s19",.31,.22],["s20",.15,-.12]])
+    cue(id,Math.max(0,t),"cloth",.079,{pan,seed:Math.round(t*100)+36});
+  for(const arena of [false,true]){
+    const id=arena?"s16":"s15",space=arena?"plaza":"street";
+    for(const i of [0,1,2,5,7,9]){
+      const sign=i%2?1:-1;
+      for(const t of shutterTimes(i,arena)){
+        cue(id,t,"shutter",i<2?.104:.061,{pan:sign*.68,distance:4+i,space,seed:i+21});
+      }
+    }
+    for(const [j,t] of (arena?[.31,1.96,2.17,3.81,4.35]:[8.72,9.61,11.29,12.93,13.54,14.31]).entries()){
+      const side=j%2 ? .74 : -.78;
+      cue(id,t,"whoop",.052,{pan:[side,side*.7],space,send:.46,distance:7+j,seed:j+52});
+    }
+  }
+  cue("s18",0,"room",.039,{duration:shot("s21").end-shot("s18").start,fade:.22});
+  cue("s18",wake.ring,"chime",.088,{pan:.41,space:"room"});
+  cue("s21",Math.max(0,shot("s21").dur-.49),"chime",.049,{pan:-.16,fade:.12});
   cue("s20",enterAt(words("s20")),"key",.26,{space:"room",pan:.14});
   return {events,quiet};
 }

@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import {appDevice, rng, smooth, V} from "blockrig/video";
 import type {Person} from "../cast/characters";
-import {encore as E} from "../direction/cues";
+import {encore as E,shutterTimes} from "../direction/cues";
 
 export const phoneCut=(t:number)=>t>=E.wide && t<10.69;
 export function devicePosition(fan:Person){
@@ -85,8 +85,7 @@ export function filmFans(fans:Person[],screen:THREE.Material){
       phone.rotateZ(.1*Math.sin(3.1*t+i));
       phone.visible=fan.rig.object.visible;
       // Independent local shutter glints. No full-screen pulses.
-      const offset=(i*7%13)*.092;
-      const cue=arena?[.14+offset,2.7+offset,4.63+offset]:[8.26+offset,11.09+offset,12.32+offset,14.04+offset];
+      const cue=shutterTimes(i,arena);
       const k=Math.max(...cue.map(at=>Math.exp(-(((t-at)/.083)**2))));
       flash.visible=k>.015 && phone.visible && (arena||!phoneCut(t));
       if(!flash.visible)return;
@@ -165,7 +164,10 @@ export function audience(arena:boolean, face:Person["face"]){
     const initial=bodies.instanceColor===null;
     people.forEach((p,i)=>{
       const a=Math.atan2(-p.x,-p.z),c=Math.cos(a),s=Math.sin(a),b=Math.sin(t*7+p.phase);
-      const hop=.22*Math.pow(Math.max(0,b),2),y=p.y+hop,h=p.h;
+      // The front row responds first. A wave travels up the stands on the call.
+      const arrival=(arena ? 1.93 : E.leap)+Math.hypot(p.x,p.z)/33;
+      const wave=Math.sin(Math.PI*smooth((t-arrival)/.64))**2;
+      const hop=.19*Math.pow(Math.max(0,b),2)+.49*wave,y=p.y+hop,h=p.h;
       azimuth.setFromAxisAngle(axis,a);
       function part(x:number,dy:number,d:number,w:number,height:number,depth:number,tint:string,r=0){
         obj.position.set(p.x+(c*x+s*d)*h,y+dy*h,p.z+(c*d-s*x)*h);
@@ -190,11 +192,12 @@ export function audience(arena:boolean, face:Person["face"]){
         batch.count=slot+1;
       }
       for(const sign of [-1,1]){
-        const r=sign*(.31+.27*Math.sin(t*5.4+p.phase+sign));
+        const r=sign*(.31+.27*Math.sin(t*5.4+p.phase+sign)+.29*wave);
         const x=sign*1.07+Math.sin(r)*.76;
         part(x,4.03,.15,.64,1.91,.67,p.shirt,-r);
       }
-      part(1.24,5.24,.19,.52,.84,.11,"#0c111f");
+      const reach=.31+.27*Math.sin(t*5.4+p.phase+1)+.29*wave;
+      part(1.07+1.48*Math.sin(reach),4.03+1.18*Math.cos(reach),.19,.52,.84,.11,"#0c111f");
       const k=Math.pow(Math.max(0,Math.sin(t*8.1+p.phase*25)),14);
       if(!arena){
         const pulse=Math.pow(Math.max(0,Math.cos(t*6.3+23*p.phase)),14);

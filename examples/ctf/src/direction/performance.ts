@@ -25,6 +25,11 @@ export function act(p: Person, layers: Layer[], t: number, expr?: string, animat
   const tracks = layers.map(layer => layer.timePosition !== undefined || layer.clip === C.celebrate
     ? layer : robloxLayer(layer, animations));
   poseAt(p.rig, tracks, t);
+  if(p.lens){
+    const up=expr==="determined" || expr==="furious" ? 0 : 1;
+    p.lens.rotation.x=.54*up;
+    p.lens.position.set(0,.31*up,-.01*up);
+  }
   showExpression(p, expr);
   const x = Math.abs(p.rig.object.position.x);
   const pavement = x > STREET.roadHalf && x < STREET.buildingsAt;
@@ -60,7 +65,9 @@ export function perform(shot: Shot, local: number, p: number, time: number, cast
     for (const update of q.loose ?? []) update(clock, {
       cycles, wind: street ? .14 + (id === "s15" && shot.location === "street" ? .86*gust(local) : 0) : .4, cue: beat.cue == null ? undefined : shot.start + beat.cue,
     });
-    actingBeat(q.rig, local, { seed: seedOf(q.name), clock, breath: .72, ...beat });
+    actingBeat(q.rig, local, { seed: seedOf(q.name), clock, breath: .78,
+      stance: ["s10","s14","s15"].includes(id) || (pros.includes(q) && !street) ? 0 : gait ? .24 : .82,
+      arms: !q.laptop?.visible && layers.every(l=>l.clip===C.idle), ...beat });
   }
   const rank = words.find(w => /^rank/i.test(w.word))?.start ?? 0.8;
   const payoff = words[words.length - 1]?.start ?? shot.dur * 0.72;
@@ -93,9 +100,9 @@ export function perform(shot: Shot, local: number, p: number, time: number, cast
   }
   if (id === "s01") focus.set(0, 3, -10);
   if (id === "s02") {
-    const cust = crowd[0]; place(cust, BAKERY.x - 2.4, BAKERY.z - 2.43, PI / 2 + 0.4); play(cust, [{ clip: C.idle }], time, "happy");
+    const cust = crowd[0]; place(cust, BAKERY.x - 2.4, BAKERY.z - 2.43, PI / 2 + 0.4); play(cust, [{ clip: C.idle }], time, local<payoff-.32 ? "sidelong" : "gasp");
     const handoff = words.find(w => w.word === "hides")?.start ?? 1;
-    play(baker, [{ clip: C.idle }, { clip: C.handOver, at: handoff - 0.45, fade: 0.22, weight: 1 - smooth((local - handoff - 0.5) / 0.46) }], local, "happy");
+    play(baker, [{ clip: C.idle }, { clip: C.handOver, at: handoff - 0.45, fade: 0.22, weight: 1 - smooth((local - handoff - 0.5) / 0.46) }], local, local < handoff ? "happy" : "knowing", { cue:handoff, reaction:.29 });
     actingBeat(cust.rig, local, { breath: 0, target: baker.rig.jointPosition("Neck"), cue: handoff - .48, reaction: .38 });
     lookAt(baker.rig, V(5, 4.3, 1), { weight: 0.85 });
     s.receipt = easeOut(clamp01((local - handoff + 0.08) / 0.25)); focus.set(BAKERY.x, 3, BAKERY.z);
@@ -103,7 +110,7 @@ export function perform(shot: Shot, local: number, p: number, time: number, cast
   if (id === "s03") {
     kids.forEach((k, i) => {
       const gesture = i ? C.applaud : C.cheer;
-      play(k, [{ clip: C.idle }, { clip: gesture, at: 0.12 + i * 0.24, fade: 0.21 }], local, local < 0.7 ? (i ? "raisedbrow" : "rosy") : (i ? "toothy" : "laugh"));
+      play(k, [{ clip: C.idle }, { clip: gesture, at: 0.12 + i * 0.24, fade: 0.21 }], local, local < (words[2]?.start ?? .45)+i*.21 ? (i ? "raisedbrow" : "rosy") : (i ? "toothy" : "laugh"), {cue:payoff-.26+i*.14,reaction:.38});
       const glance = smooth((local - 1.6) / 0.4) * smooth((2.75 - local) / 0.4);
       lookAt(k.rig, kids[1 - i].rig.object.position.clone().setY(4), { weight: 0.55 * glance });
     });
@@ -113,15 +120,16 @@ export function perform(shot: Shot, local: number, p: number, time: number, cast
     const glance = smooth((local - rank + 0.22) / 0.25) * smooth((payoff - local) / 0.28);
     play(hero, [{ clip: C.idle }, { clip: C.lookUp, weight: 0.54 * glance },
       { clip: C.slump, at: payoff - 0.16, fade: 0.3, speed: 1.15, weight: 0.67 }], local,
-      local < rank ? "neutral" : local < payoff ? "embarrassed" : "sad", { cue: payoff, reaction: -.68 });
+      local < rank ? "neutral" : local < payoff-.1 ? "nervous" : local < payoff ? "sleepy" : "sad", { cue: payoff, reaction: -.68 });
     hero.rig.nudgeJoint("Neck", -0.29 * smooth((local - payoff + 0.08) / 0.29), 0, 0);
     talkBeats(hero.rig, words, local, { amount: 0.65 });
     focus.set(HERO_STREET.x, 3, HERO_STREET.z);
   }
   if (id === "s14") {
     // The whole street checks the result.
-    crowd.forEach((c, i) => { const row = Math.floor(i / 4), col = i % 4; place(c, -6 + col * 4 + (row % 2) * 1.5, -4 - row * 5, 0); play(c, [{ clip: C.idle }, { clip: C.type, at: -i * 0.25, weight: 0.75 }], local, i % 3 ? "smug" : "grin"); if (c.laptop) useDevice(c.laptop, c.rig, { scale: 0.75, drop: 0.43 }); });
-    place(hero, 0, 6, 0); play(hero, [{ clip: C.idle }, { clip: C.armsCrossed, fade: 0.22 }], local, "smug");
+    crowd.forEach((c, i) => { const row = Math.floor(i / 4), col = i % 4; place(c, -6 + col * 4 + (row % 2) * 1.5, -4 - row * 5, 0); play(c, [{ clip: C.idle }, { clip: C.type, at: -i * 0.25, weight: 0.75 }], local, local < .14+.065*i ? "doubtful" : ["knowing","grin","toothy","raisedbrow"][i%4]); if (c.laptop) useDevice(c.laptop, c.rig, { scale: 0.75, drop: 0.43 }); });
+    place(hero, 0, 6, 0); play(hero, [{ clip: C.idle }, { clip: C.armsCrossed, fade: 0.22 }], local, shot.dur-local<.54 ? "sidelong" : "smug");
+    hero.rig.nudgeJoint("Neck",-.18*smooth((local-shot.dur+.52)/.4),0,0);
     talkBeats(hero.rig, words, local, { amount: 0.7 });
     place(baker, -7, 2, 0.3); play(baker, [{ clip: C.type }], local, "smug");
     kids.forEach((k, i) => { place(k, 6 + i * 2, 2.5, -0.3); play(k, [{ clip: C.type, at: -i * 0.2 }], local, "grin"); });
@@ -139,7 +147,7 @@ export function perform(shot: Shot, local: number, p: number, time: number, cast
       s.heroRank="one";
     }else{
       place(hero, 0, z, 0);
-      play(hero, take.layers, local, streetWalk && local >= RETURN ? "raisedbrow" : "determined",
+      play(hero, take.layers, local, streetWalk && local >= RETURN ? "raisedbrow" : streetWalk && local>RETURN-.115 ? "sleepy" : "determined",
         streetWalk ? { cue: RETURN, reaction:.2 } : {});
       take.finish();
       if (streetWalk) C.steps.plant(hero.rig, take.distance, { audit, ground: .025, sway: .12 });
@@ -192,9 +200,20 @@ export function perform(shot: Shot, local: number, p: number, time: number, cast
       const surprise = id === "s12", failed = id === "s08";
       const cue = surprise ? payoff+.29+Math.abs(i-2)*.095 : payoff+i*.06;
       play(q, layers, id === "s06" || failed || surprise ? local : time,
-        surprise ? (local < cue ? "determined" : ["stare","gasp","stunned","shocked"][i]) : mood, surprise || failed ? {
+        surprise ? (local < cue ? "determined" : ["stare","gasp","stunned","shocked"][i]) : failed && local<cue ? "doubtful" : mood, surprise || failed ? {
           cue, reaction: surprise ? .85 : -.55, target: V(PX - 1.5, surprise ? 4 : 8, TERMINAL.z), attention: surprise ? .8 : .27,
         } : {});
+      if(id==="s07"){
+        const recoil = Math.exp(-(((local-[.5,1.6,2.42,2.84][i])/.145)**2));
+        q.rig.nudgeJoint("Neck",.18*recoil, (i-1.5)*.045, .052*recoil);
+        q.rig.nudgeJoint("UpperTorso",.09*recoil,0,0);
+      }
+      if(q.lens && (failed || surprise)){
+        const lift=smooth((local-(failed ? .015 : cue-.25))/.21);
+        q.lens.rotation.x=.54*lift;
+        q.lens.position.y=.31*lift;
+        q.lens.position.z=-.01*lift;
+      }
       if (failed) q.rig.nudgeJoint("Neck", .47 * smooth((local - i * .08) / .45), -.12, -.08);
       if (id === "s06") C.steps.plant(q.rig, stepIn * 3, {
         audit, ground: .02, weight: walking, path: d => ({ pos: { x, z: BARRIER_Z - 3 - d }, heading: PI + (x - PX) * .03 }),
@@ -231,7 +250,7 @@ export function perform(shot: Shot, local: number, p: number, time: number, cast
     const u = approachProgress(p), { pos, heading, length } = walkAlong(approach, u, { ahead: 2.3 });
     place(hero, pos.x, pos.z, heading);
     const weight = smooth(p / 0.1) * smooth((1 - p) / 0.12);
-    play(hero, [{ clip: C.idle }, { ...C.jog.layer(hero.rig, u * length), weight }], local, "determined");
+    play(hero, [{ clip: C.idle }, { ...C.jog.layer(hero.rig, u * length), weight }], local, p<.22 ? "doubtful" : "determined", {cue:payoff,reaction:.26});
     C.jog.plant(hero.rig, u * length, {
       path: d => walkAlong(approach, d / length, { ahead: 2.3 }), audit, ground: .02, weight,
     });
@@ -241,10 +260,12 @@ export function perform(shot: Shot, local: number, p: number, time: number, cast
   if (id === "s10" || id === "s11") {
     place(hero, TERMINAL.x, TERMINAL.z + 1.6, PI);
     const typing = id === "s10";
-    play(hero, typing ? [{ clip: C.type }] : [{ clip: C.type, weight: 0.6 }, { clip: C.gasp, weight: 0.5, fade: 0.2 }], local, typing ? "determined" : "gasp");
+    play(hero, typing ? [{ clip: C.type }] : [{ clip: C.type, weight: 0.6 }, { clip: C.gasp, weight: 0.5, fade: 0.2 }], local, typing ? "sidelong" : "gasp");
     if (typing) {
       lookAt(hero.rig, V(TERMINAL.x, 3.54, TERMINAL.z), { weight: 0.65, body: 0 });
-      hero.rig.nudgeJoint("UpperTorso", -.15);
+      const pause=smooth((local-.5)/.23)*(1-smooth((local-.93)/.21));
+      hero.rig.nudgeJoint("Neck",.14*pause,.08*pause,-.08*pause);
+      hero.rig.nudgeJoint("UpperTorso", -.15+.035*pause);
       for (const { side, sample } of handTracks) {
         const { target, key, depth } = sample(local);
         // The forward edge touches the key first. A flat one-stud hand covers the whole keyboard.
@@ -268,7 +289,7 @@ export function perform(shot: Shot, local: number, p: number, time: number, cast
     if (id === "s12") play(hero, [{ clip: C.idle }, { clip: C.cheer, at: 0.16, fade: 0.2 }], local, "laugh");
     else {
       s.heroRank = local >= rank ? "one" : "last";
-      play(hero, [{ clip: C.idle }, { clip: C.celebrate, at: jumpStart(payoff), fade: 0.12 }], local, local < rank ? "happy" : "grin", { cue: payoff, reaction: .5 });
+      play(hero, [{ clip: C.idle }, { clip: C.celebrate, at: jumpStart(payoff), fade: 0.12 }], local, local < rank ? "gasp" : "beaming", { cue: payoff, reaction: .5 });
       talkBeats(hero.rig, words, local, { amount: 0.7 });
     }
     focus.set(PX, 5, VAULT.z + 10);

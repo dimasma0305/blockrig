@@ -16,7 +16,7 @@ export type Person = {
   face: ReturnType<typeof createFace> | null; decal?: THREE.Mesh; layeredDecals: Set<string>;
   decalOffsets: Map<string, number>; restingFace?: string; expression?: string;
   refinement: ReturnType<typeof createVisualRefiner>;
-  headset?: THREE.Object3D; loose?: ReturnType<typeof followThrough>[]; rig: any; tag: THREE.Sprite; laptop?: THREE.Object3D; name: string; faceSets?: Record<string, THREE.Object3D[]> };
+  lens?: THREE.Group; headset?: THREE.Object3D; loose?: ReturnType<typeof followThrough>[]; rig: any; tag: THREE.Sprite; laptop?: THREE.Object3D; name: string; faceSets?: Record<string, THREE.Object3D[]> };
 type Rb = { decals: Record<string, HTMLImageElement>; avatar?: RobloxBody | null; outfit?: string; hair?: RobloxHair; headset?: RobloxHair; clothing: RobloxCast["clothing"]; faces?: Record<string, RobloxHair[]>; skin?: string };
 export type Cast = { winner: THREE.Sprite; hero: Person; baker: Person; kids: Person[]; pros: Person[]; crowd: Person[]; all: Person[]; animations: RobloxCast["animations"] };
 
@@ -84,7 +84,7 @@ function person(name: string, o: {
   for (const [key, image] of Object.entries(rb?.decals ?? {})) {
     if (!layeredDecals.has(key)) decalOffsets.set(key, faceDecalFit(rig, image).y - fit.y);
   }
-  avatarAmbient(rig.object);
+  avatarAmbient(rig.object, name==="hero" ? .085 : .065);
   const tag = nameTag(o.rank, { color: o.rankColour ?? "#00e5ff", height: name === "hero" ? 0.54 : 0.42 })!;
   const restingFace = name === "hero" ? "deadpan" : o.expression;
   return { rig, tag, name, faceSets, face, restingFace, decal, decalOffsets, layeredDecals, refinement, loose, headset: headset ?? (name==="hero" ? o.hat : undefined) };
@@ -93,19 +93,6 @@ function backpack(colour: string) {
   const g = new THREE.Group(), m = new THREE.MeshStandardMaterial({ color: colour, roughness: 0.75 });
   const b = new THREE.Mesh(new THREE.BoxGeometry(1.3, 1.4, 0.55), m); g.add(outlined(b));
   const p = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.55, 0.2), new THREE.MeshStandardMaterial({ color: "#222", roughness: 0.8 })); p.position.set(0, -0.3, 0.35); g.add(outlined(p));
-  return g;
-}
-function moustache() {
-  // The attachment weld places the group. Keep the curl below the nose in head space.
-  const g = new THREE.Group();
-  const hair = new THREE.MeshStandardMaterial({ color: "#392018", roughness: 0.84 });
-  for (const side of [-1, 1]) {
-    const curl = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 8), hair);
-    curl.scale.set(0.17, 0.067, 0.06);
-    curl.position.set(0.135 * side, -0.27, -0.07);
-    curl.rotation.z = -0.22 * side;
-    g.add(curl);
-  }
   return g;
 }
 // The team standings are visible on each laptop in the plaza.
@@ -178,7 +165,7 @@ export function buildCast(rb: RobloxCast | null = null): Cast {
     return { avatar, outfit, clothing: rb.clothing, headset: hero ? rb.hair.headset : undefined,
       hair: hair ? rb.hair[hair] : undefined, faces, decals, skin: faces.neutral?.find(f => f.plate)?.plate ?? undefined };
   };
-  const BOY_HAIR = ["heroHair", "n0Hair", "n2Hair"], GIRL_HAIR = ["sisterHair", "n1Hair", "n3Hair"];
+  const proStyles = ["h4Hair","g5Hair","n2Hair","n3Hair"];
   const hero = person("hero", { rb: look("boy", "heroHair", "hero"),
     skin: "#f1c27d", shirt: hoodie("#2b2f3a", "#19e3c4", "{ }"), pants: cargo("#4a4f5c", "#f2f2f2", "#19e3c4"),
     hair: hair("messy", "#2a1d14", { streak: "#19e3c4", seed: 4 }), hat: headphones("#19e3c4", "#19e3c4"),
@@ -186,7 +173,7 @@ export function buildCast(rb: RobloxCast | null = null): Cast {
   });
   const baker = person("baker", {
     skin: "#8d5524", shape: "buff", shirt: chefJacket(), pants: jeans("#33363d", "#2a2a2a", "#ffd166"),
-    hat: chefHat(), face: moustache(), rank: "#4,021", rankColour: "#ffd166", expression: "happy", seed: 5, rb: look("boy"), // under his chef hat
+    hat: chefHat(), rank: "#4,021", rankColour: "#ffd166", expression: "happy", seed: 5, rb: look("boy"), // under his chef hat
   });
   const kids = [
     person("kid1", { skin: "#ffdbac", shape: "child", scale: { head: 1.15 }, shirt: uniformShirt("#e63946"), pants: shorts("#1d3557"), hair: hair("pigtails", "#6b3a1e", { tie: "#ff4d8d", seed: 7 }), back: backpack("#ff7eb6"), rank: "#77", rankColour: "#7bff8a", expression: "grin", seed: 8, rb: look("girl", "sisterHair") }),
@@ -194,11 +181,17 @@ export function buildCast(rb: RobloxCast | null = null): Cast {
   ];
   const proHair: [HairStyle, string][] = [["spiky", "#f72585"], ["slick", "#e9ecef"], ["swept", "#7209b7"], ["bun", "#111111"]];
   const pros = proHair.map(([style, colour], i) => {
+    const trim=["#48d9ff","#ffd052","#ff2e88","#b18bff"][i];
+    // Keep the weld on the head. Rotate only the glasses around their temples.
+    const lens=i===2 ? visor(trim) : undefined;
+    const frame=lens ? new THREE.Group() : undefined;
+    if(frame && lens) frame.add(lens);
     const p = person(`pro${i}`, {
-      skin: SKINS[(i * 3 + 1) % SKINS.length], shape: i % 2 ? "slender" : "tall", shirt: teamJacket("#15151c", "#ff2e88", String(i + 1).padStart(2, "0")), pants: cargo("#1e1e26", "#111", "#ff2e88"),
-      hair: hair(style, colour, { seed: 20 + i, streak: i === 2 ? "#ff2e88" : undefined }), face: visor("#ff2e88"), rank: `#${i + 1}`, rankColour: "#ffd60a", expression: "determined", seed: 30 + i,
-      rb: look(i % 2 ? "girl" : "boy", (i % 2 ? GIRL_HAIR : BOY_HAIR)[1 + (i >> 1)]),
+      skin: SKINS[(i * 3 + 1) % SKINS.length], shape: i % 2 ? "slender" : "tall", shirt: teamJacket("#222334", trim, String(i + 1).padStart(2, "0")), pants: cargo("#252637", "#141521", trim),
+      hair: hair(style, colour, { seed: 20 + i, streak: i === 2 ? "#ff2e88" : undefined }), face: frame ?? (i===0 ? glasses("#143a5b") : undefined), rank: `#${i + 1}`, rankColour: "#ffd60a", expression: "determined", seed: 30 + i,
+      rb: look(i % 2 ? "girl" : "boy", proStyles[i]),
     });
+    p.lens=lens;
     p.laptop = laptop(["WORLD FINAL", "TEAM " + (i + 1), "VAULT LOCKED"], "#1d1f26");
     return p;
   });
@@ -216,7 +209,7 @@ export function buildCast(rb: RobloxCast | null = null): Cast {
       skin: SKINS[Math.floor(r() * SKINS.length)], shape: ["classic", "slender", "classic", "buff", "tall"][Math.floor(r() * 5)], shirt: shirts(), pants: pants(),
       hair: hair(styles[Math.floor(r() * styles.length)], hairCols[Math.floor(r() * hairCols.length)], { seed: 50 + i, streak: r() < 0.25 ? "#19e3c4" : undefined }),
       face: k < 0.3 ? glasses() : undefined, hat: k > 0.8 && style !== "g5Hair" ? headphones(["#ff2e88", "#19e3c4", "#ffd166"][i % 3], "#ffffff") : undefined,
-      rank: `#${(Math.floor(r() * 9_000_000) + 1000).toLocaleString("en-US")}`, rankColour: "#19e3c4", expression: ["chiseled","rosy","knowing","freckles","raisedbrow","happy","sidelong","beaming","smirk","pout","grin","neutral"][i], seed: 60 + i,
+      rank: `#${(Math.floor(r() * 9_000_000) + 1000).toLocaleString("en-US")}`, rankColour: "#19e3c4", expression: ["chiseled","rosy","knowing","freckles","raisedbrow","happy","sidelong","beaming","smirk","pout","grin","swagger"][i], seed: 60 + i,
       rb: look(girl ? "girl" : "boy", style, outfit),
     }));
   }

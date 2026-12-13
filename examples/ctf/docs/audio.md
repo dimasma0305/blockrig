@@ -58,3 +58,7 @@ Follow the pros and the approach across wet concrete, with a long tail in the pl
 Keep the same instrumental phrase through the street jump. Layer cheers and camera shutters around the flight. Continue the selected recording from 32.50 seconds at the arena cut, with the crowd singing back. Let the concert ring out into a quieter original music-box phrase, then interrupt it with the phone alarm. Use paired chirps with a vibration under them, a duvet swish as he sits up, a countdown tick and a muffled pillow landing. Preserve the spoken takes.
 
 Let him sound proud about buying a home for his mother. Leave the alarm, countdown and fall back onto the pillow free of speech. Turn the surprised intake on “Wait” into resolve. Put a key tap under the real entry and bring back the opening musical idea for the final look. Leave a pause before “For now”.
+
+## Cinematic pass
+
+Compare a steadier delivery for the rapid list against the same narrator. Keep the original stride grid. Follow the near sleeve, camera shutters, audience calls and the bedroom alarm with stereo cues. Bring the quiet room back under the real entry.

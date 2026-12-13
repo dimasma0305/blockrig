@@ -35,9 +35,9 @@ Use BlockRig to fit bangs, cheek overlays and full-face decals before sampling t
 | Id | Body | Clothes | Hair / accessories | Accent | Rank tag |
 |---|---|---|---|---|---|
 | hero | blocky R15 | black hoodie with green trim, cargo pants | messy black hair, teal headset | teal | #8,000,000,000 (red) → #1 (gold) |
-| baker | wide R15 | chef jacket, jeans | chef hat, moustache | gold | #4,021 |
+| baker | wide R15 | chef jacket, jeans | chef hat, knowing smile | gold | #4,021 |
 | kids (2) | scaled R15 | school uniforms, shorts | pink hair / buzz + cap, backpacks | pink / cyan | #77, #78 |
-| pros (4) | tall / slender | numbered team jackets (magenta) | catalog hair and visors; laptops in hand | magenta | #1–#4 |
+| pros (4) | tall / slender | numbered team jackets | h4Hair, g5Hair, n2Hair, n3Hair and a lifting visor on the rival | blue, gold, pink, violet | #1–#4 |
 | crowd (12) | scaled R15 | catalog outfits, tees, hoodies and team jackets | seeded hair, glasses, headphones; laptops in s14 | teal | seeded |
 
 ## Locations
@@ -95,3 +95,7 @@ Build the concert around the existing cast. The centre runway extends from the w
 ## The real entry
 
 Use the shared BlockRig cut effects for a flash from the crowd into the concert, a warm flare into the mansion, a blink into the bedroom and a directional wipe to the desk. Keep the phone reveal unobscured. Use the same morning wall and window, Kenney books and plants, a custom desk sized to the standing typing pose, and the detailed BlockRig laptop. Draw the registration and confirmation screens on its display. Echo the original street rank above his head and let the last word change his expression.
+
+## Cinematic pass
+
+Use the installed Kenney street kits, Poly Haven surfaces and verified Roblox wardrobe. Echo the bedroom alarm in the opening scoreboard. Let each reaction follow its own eye line. Keep the winner in green against warm storefronts and cool wet stone. Protect hand contacts on the laptop, headphones and stage. Keep the Street Walk in one move up to the encore. In the dream, give the crowd a wave of motion before the camera reaches them. Use the cut back to the real desk to answer the first image.

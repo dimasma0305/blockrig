@@ -30,7 +30,7 @@ import { perform } from "./direction/performance";
 import { gust, rimHit, impact, rush, echoHit } from "./direction/Finale";
 import { eyeFlare } from "./direction/Impact";
 import { cameraFor, insertAt } from "./direction/camera";
-import { applyCamera, guardShot, rigSubject, shotClock, heroAura, eclipseAura, smooth, humanScale, subjectLights } from "blockrig/video";
+import { shotAccent, applyCamera, guardShot, rigSubject, shotClock, heroAura, eclipseAura, smooth, humanScale, subjectLights } from "blockrig/video";
 
 // In wide shots the crowd fills the lower third. Use the same band for the captions and the staging check.
 const runCaptions = T.CAPTIONS.filter(c => c.shot === "s09");
@@ -58,7 +58,7 @@ function Scene({ lib, captionBoxes, rapier, rb, post = true, quality }: { captio
     const actors = buildCast(rb);
     const denim = lib.pbr("fabric", { repeat: [2, 2] });
     for (const actor of [actors.hero, ...actors.pros]) {
-      fabricFinish(actor.rig, denim, { strength: .54 });
+      fabricFinish(actor.rig, denim, { strength: .64 });
     }
     return actors;
   }, [rb, lib]);
@@ -71,7 +71,7 @@ function Scene({ lib, captionBoxes, rapier, rb, post = true, quality }: { captio
   const contacts = useMemo(() => contactShadows(cast.all.map(q => q.rig)), [cast]);
   useEffect(() => () => contacts.dispose(), [contacts]);
   const wetFloor = useMemo(() => {
-    const layer = localReflection({ width: 54, height: 46, resolution: quality === "draft" ? 192 : 448, blur: 1.45 });
+    const layer = localReflection({ width: 54, height: 46, resolution: quality === "draft" ? 192 : quality === "cinematic" || quality === "ultra" ? 640 : 448, blur: 1.16 });
     layer.mesh.rotation.x = -Math.PI/2;
     layer.mesh.position.set(PX, .023, 1);
     return layer;
@@ -119,7 +119,9 @@ function Scene({ lib, captionBoxes, rapier, rb, post = true, quality }: { captio
     const at = q * shot.dur;
     pose = perform(shot, at, q, shotClock(shot, at), cast, !!rapier);
     const people = cast.all.map(c => c.rig.object).filter(o => o.visible);
-    const cam = cameraFor(shot, q, at, cast, world.screen);
+    const base = cameraFor(shot, q, at, cast, world.screen);
+    const cam = ["s02","s03","s04","s06","s08","s13"].includes(shot.id)
+      ? shotAccent(shot,T.CAPTIONS,at).frame(base,shot.id==="s04"?1.65:1) : base;
     return { cam, opts: { protectLens: chase || shot.id === "s01", solids: moon || flying ? [] : [world.root], people, faces: finale || shot.id==="s14" ? [] : (shot.id === "s08" || (shot.id === "s12" && q >= insert)) ? [rigSubject(cast.pros[2].rig)] : subjects() } };
   }, { samples: chase ? 32 : 12, cuts: walk ? angles.map(t=>t/shot.dur).filter(q=>q<1) : insert>0 && insert<1 ? [insert] : [] });
   applyCamera(camera, { ...view, fps: T.FPS }, Math.round(clock * T.FPS));
@@ -155,8 +157,9 @@ function Scene({ lib, captionBoxes, rapier, rb, post = true, quality }: { captio
     });
   } else fx?.focus(view.target, camera, surfing && phoneCut(local) ? [] : focalPoints);
   // Keep the same panorama through a shot, including the clearing rain in s12.
+  const stress = shotAccent(shot,T.CAPTIONS,local).weight;
   const storm = weatherAt(shot, 0).rain > 0;
-  fx?.set({ splitTone: storm ? .64 : .28 });
+  fx?.set({ splitTone: storm ? .68 : walk ? .44 : .31, grade: storm ? .39 : .32 });
   const weatherReview: WeatherReview[] | undefined = rapier ? [] : undefined;
   world.update(pose.state, clock, pose.focus, { audit: weatherReview, gust: walk ? gust(local) : 0, rigs: cast.all.map(c => c.rig), traffic: shot.id === "s01" ? local : -1, weather: weatherAt(shot, p), daylight: daylightAt(shot, p), storm: storm || moon || flying, local, camera, people: cast.all.map(q => q.rig.object) });
   const glass = useMemo(() => localReflection({ width: 2, height: 1.25, resolution: 512, blur: .8 }), []);
@@ -169,7 +172,7 @@ function Scene({ lib, captionBoxes, rapier, rb, post = true, quality }: { captio
   useFrame(() => {
     const floor = ["s05","s06","s07","s08","s09","s12"].includes(shot.id);
     wetFloor.update(gl,camera,reflected, {
-      strength: floor ? .42 * wet : 0, ripple: wet, puddles: wet * .86, seconds: clock,
+      strength: floor ? .53 * wet : 0, ripple: wet, puddles: wet * .86, seconds: clock,
     });
     // Keep text legible on the square-on reveal. Only the typing view catches the hands.
     world.screen.getWorldPosition(glass.mesh.position);
@@ -193,7 +196,8 @@ function Scene({ lib, captionBoxes, rapier, rb, post = true, quality }: { captio
     scene.environmentIntensity = .08;
     fx?.set({ bloom: .56, dof: 0, vignette: .32 });
   } else fx?.set({ bloom: POST_DEFAULTS.bloom, vignette: 0 });
-  lights.update(camera, targets, { night: storm || moon || flying, rim: moon ? "#ff3022" : flying ? "#59d6ff" : walk ? "#ffd484" : undefined, strength: moon || flying ? 1 : shot.id === "s10" ? .42 : storm ? .72 : .45 });
+  lights.update(camera, targets, { night: storm || moon || flying, rim: moon ? "#ff3022" : flying ? "#59d6ff" : walk ? "#ffd484" : undefined, strength: moon || flying ? 1 : shot.id === "s10" ? .42 : storm ? .81 : .52 });
+  lights.rim.intensity *= 1 + stress*.45;
   if (walk) {
     // subjectLights resets the base intensities on every frame.
     lights.rim.intensity *= 1 + 6.2*rimHit(local);
@@ -255,7 +259,7 @@ export const Video: React.FC<VideoProps> = ({ debug, collide, roblox, post, qual
   const { width, height, fps } = useVideoConfig();
   const time = useCurrentFrame() / fps, { shot, local } = T.shotAt(time);
   const beat = shot.id === "s15" ? local * WIN_BPM / 60 : -1;
-  const layout = useCaptionLayout(T, captionFont, { top:shot.id==="s12" && local>=insertAt(shot) ? .677 : captionTop(shot.id,time),
+  const layout = useCaptionLayout(T, captionFont, { emphasis:true, top:shot.id==="s12" && local>=insertAt(shot) ? .677 : captionTop(shot.id,time),
     size: shot.id==="s09" ? 83 : undefined, holdHighlight:["s04","s12","s13","s21"].includes(shot.id) });
   const ink = beat >= 8 && beat < 8.06 && shot.location !== "street";
   const after=["s16","s17","s18","s19","s20","s21"].includes(shot.id);
@@ -277,6 +281,7 @@ export const Video: React.FC<VideoProps> = ({ debug, collide, roblox, post, qual
         {[true, false].map(top => <div key={String(top)} style={{ position: "absolute", width: "100%", height: iris * (top ? 403 : 885), background: "#03020c", ...(top ? { top: 0 } : { bottom: 0 }) }} />)}
       </AbsoluteFill>}
       <ShotTransition timeline={T} cues={[
+        {to:T.SHOTS[0].id,kind:"flare",loop:true,before:.145,after:.19,colour:"#81deed",strength:.58},
         {to:"s16",kind:"flare",colour:"#b2e6ff",before:.15,after:.22,strength:.66},
         {to:"s17",kind:"flare",colour:"#ffd793",before:.32,after:.35,strength:.75},
         {to:"s18",kind:"blink",before:.17,after:.21,colour:"#141126"},

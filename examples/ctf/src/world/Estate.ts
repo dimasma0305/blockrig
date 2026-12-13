@@ -58,6 +58,12 @@ export function estate(lib:AssetLibrary){
       box(.92,.57,.92,x,.3,4.98,dark,.12);
       box(.59,.47,.59,x,.82,4.98,gold,.09);
     }
+    // Cantilevered balcony rails in front of the upstairs window bays.
+    const z=s<0?2.24:-1.76;
+    box(22,.17,2.18,s*16.28,9.68,z-.94,stone);
+    box(22,2.16,.095,s*16.28,10.85,z,glass);
+    box(22,.095,.12,s*16.28,11.97,z,gold);
+    for(let i=0;i<6;i++)box(.089,2.24,.11,s*(5.34+i*4.37),10.85,z,metal);
     for(const y of [4,13])box(.14,5,.15,s*18.4,y,s<0?1:-3,gold);
   }
   for(const sign of [-1,1]){
@@ -72,7 +78,7 @@ export function estate(lib:AssetLibrary){
     box(13-i*.7,.23,5.32-i*.85,0,.12+i*.23,2.1-i*.38,stone);
     box(13-i*.7,.057,.08,0,.15+i*.23,4.78-i*.81,gold);
   }
-  const pool=localReflection({width:15.9,height:20.8,resolution:512,blur:1.1});
+  const pool=localReflection({width:15.9,height:20.8,resolution:768,blur:.82});
   pool.mesh.rotation.x=-Math.PI/2;add(pool.mesh,0,.125,16);
   box(16,.1,21,0,.053,16,lit("#0089aa"));
   for(const s of [-1,1]){
@@ -88,7 +94,7 @@ export function estate(lib:AssetLibrary){
   point(13.2,4,12,"#fff6de",105,17);
   point(0,7,6,"#ffb762",185,20);
   return {root,update(_t:number){},dispose:()=>pool.dispose(),reflect(gl:THREE.WebGLRenderer,camera:THREE.PerspectiveCamera,t:number){
-    pool.update(gl,camera,root.children.filter(o=>o!==pool.mesh),{strength:.84,ripple:.58,seconds:t});
+    pool.update(gl,camera,root.children.filter(o=>o!==pool.mesh),{strength:.9,ripple:.46,seconds:t});
   }};
 }
 
@@ -112,9 +118,12 @@ export function bedroom(lib:AssetLibrary){
   for(let j=0;j<=10;j++)box(5.6,.095,.25,-3,4.5+.5*j,-4.63,trimWood).rotation.x=.28;
   for(const y of [5.95,8.35]){
     box(4.34,.13,.98,3.33,y,-4.35,wood,.03);
-    model("books",1.13,3.57,y+.065,-4.38);
-    model("herb",1.38,2,y+.065,-4.38);
+    if(y<7) model("radio",.97,3.53,y+.065,-4.36,-.15);
+    else model("books",1.13,3.57,y+.065,-4.38);
+    model(y<7?"herb":"plantSmall3",1.27,2,y+.065,-4.38);
   }
+  // Stitch the same teal stripes into the headboard as the desk gear.
+  for(const x of [-3.46,-3.21,3.21,3.46]) box(.098,2.97,.034,x,1.93,-4.364,finish("#24a797"));
   const sun=add(new THREE.DirectionalLight("#ffddaa",2.25),-7,8,-1);
   sun.castShadow=true;sun.shadow.normalBias=.035;
   root.add(new THREE.HemisphereLight("#fff6ec","#beacc5",1.72));

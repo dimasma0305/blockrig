@@ -9,6 +9,11 @@ export const WIN_BPM = 110.5;
 const period = 60/WIN_BPM;
 // Times in the continuing instrumental phrase, measured from the first step.
 export const encore = {start:7.6, ear:8.38, open:9.46, wide:10, leap:11.1, overhead:12.18, catch:12.73, lift:13.27, fist:14.35};
+// Camera flashes and the matching stereo shutter transients share one clock.
+export function shutterTimes(i,arena=false){
+  const offset=(i*7%13)*.092;
+  return (arena ? [.14,2.7,4.63] : [8.26,11.09,12.32,14.04]).map(t=>t+offset);
+}
 export const contacts = [0, .665, 1.51, 4*period, 2.865, 3.675, 8*period, 5.015, 5.84, 6.645, 7.195];
 
 export const arrivals = [
@@ -32,7 +37,7 @@ export function handCues(words){
   const lastPress=words.find(w=>/^source/i.test(w.word))?.start ?? 1.82;
   return (/** @type {const} */ (["Left","Right"])).map((side,i)=>{
     const keys = i ? [19, 31, 20, 30, 32, 20] : [23, 13, 24, 12, 23, 13];
-    const times = i ? [.06, .22, .39, .69, .84, 1] : [0, .15, .32, .59, .76, .91];
+    const times = i ? [.052, .16, .28, .72, .856, 1] : [0, .11, .214, .646, .793, .935];
     return {side,presses:keys.map((key,j)=>({key,at:times[j]*lastPress}))};
   });
 }

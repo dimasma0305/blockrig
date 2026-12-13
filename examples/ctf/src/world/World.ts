@@ -52,7 +52,7 @@ export function buildWorld(renderer: THREE.WebGLRenderer, scene: THREE.Scene, li
   let cascades: ReturnType<typeof createCascades> | undefined;
   function makeTree(name: string, height: number, seed: number) {
     const tree = lib.model(name, { height, shadows: true });
-    const crown = treeCanopy({ height, base: height * (name === "treeLarge" ? 0.42 : 0.22), radius: Math.min(2.5, height * 0.245), seed });
+    const crown = treeCanopy({ height, base: height * (name === "treeLarge" ? 0.42 : 0.22), radius: Math.min(2.5,height*(.213+.033*Math.sin(seed*1.7))), seed });
     tree.add(crown); crowns.push(crown);
     trees.push(tree);
     return tree;
@@ -64,7 +64,7 @@ export function buildWorld(renderer: THREE.WebGLRenderer, scene: THREE.Scene, li
   ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; root.add(ground);
   const street = new THREE.Group(); root.add(street);
 
-  const asphalt = lib.pbr("asphalt", { repeat: [STREET.roadHalf * 2 / 6, 260 / 6], color: "#b6bfca" });
+  const asphalt = lib.pbr("asphalt", { repeat: [STREET.roadHalf * 2 / 6, 260 / 6], color: "#a2aeba", roughness:.78 });
   const slabs = lib.pbr("concrete", { repeat: [(STREET.buildingsAt - STREET.roadHalf) / 4, 260 / 4], color: "#f5efdf" });
   const roadMesh = new THREE.Mesh(new THREE.BoxGeometry(STREET.roadHalf * 2, 0.04, 260), asphalt); roadMesh.position.set(0, 0.005, -60); roadMesh.receiveShadow = true; street.add(roadMesh);
   for (const s of [-1, 1]) {
@@ -107,6 +107,15 @@ export function buildWorld(renderer: THREE.WebGLRenderer, scene: THREE.Scene, li
       part.material.color.set(paint[(i + (side > 0 ? 2 : 0)) % paint.length]);
     });
     b.position.set(x, 0, zc); b.rotation.y = side < 0 ? Math.PI / 2 : -Math.PI / 2; street.add(b);
+    // Projecting cornices and shop colours alternate along each block.
+    const front=x-side*(deep/2+.055), width=Math.min(11,along*.69);
+    const shade=std(["#166681","#ba4843","#18786d","#343557"][(i+(side>0?2:0))%4]);
+    if(size.y>8 && along>5){
+      const canopy=boxAt(street,1.37,.29,width,front-side*.42,6.47,zc,shade);
+      canopy.rotation.z=side*.13;
+      boxAt(street,.12,.18,width,front-side*1.08,6.31,zc,neon("#ffdda1"),false);
+      if(i%3!==1)boxAt(street,.43,.28,along*.97,front,size.y-.44,zc,std("#f0e8db"));
+    }
     z -= along + 1.5 + r() * 2.5;
   }
   const soil = new THREE.CylinderGeometry(1.44, 1.44, .02, 12), earth = std("#59473a", { roughness: .96 });
@@ -235,7 +244,7 @@ export function buildWorld(renderer: THREE.WebGLRenderer, scene: THREE.Scene, li
     g.fillStyle="#103833"; g.fillRect(18,470,476,142);
     neonText(g, "flag{bread}", 256, 540, 73, "#7dffb5");
   });
-  const receipt = holo(bakery, receiptTex, 1.52, 1.9, "#39ff88", -1.64, top + 1.23, 1.03, -Math.PI / 2 + 0.5);
+  const receipt = holo(bakery, receiptTex, 1.52, 1.9, "#39ff88", -1.64, top + 1.23, .62, -Math.PI / 2 + 0.5);
 
   // ---- school: building, a glitching sign, the SQL hologram ----
   const school = new THREE.Group(); school.position.set(SCHOOL.x, 0, SCHOOL.z); school.userData.label = "school"; street.add(school);
@@ -285,7 +294,7 @@ export function buildWorld(renderer: THREE.WebGLRenderer, scene: THREE.Scene, li
     g.fillStyle="#071729"; g.fillRect(0,0,1024,640);
     g.fillStyle="#fcd95c"; g.fillRect(42,47,16,76);
     neonText(g,"WORLD CTF",94,92,104,"#ffde73","left");
-    neonText(g,"LIVE",963,97,51,"#a5e6ff","right");
+    neonText(g,heroRank==="hidden" ? "01:00" : "LIVE",963,97,51,"#a5e6ff","right");
     // Keep the actual rank hidden until the narrator finishes the pause.
     g.fillStyle=won ? "#083e3d" : "#421d35"; g.fillRect(36,158,952,192);
     g.fillStyle=accent; g.fillRect(36,158,12,192);
@@ -527,7 +536,7 @@ export function buildWorld(renderer: THREE.WebGLRenderer, scene: THREE.Scene, li
     scene.environmentIntensity = LOOK.env * (storm ? 0.7 : 1.7);
     haze.color.set(daylight.horizon);
     // Keep the near pavement crisp, lighten the distant skyline in the dry street shots.
-    haze.density = (storm ? .004 : .0046) + w.fog * .012;
+    haze.density = (storm ? .0048 : .0041) + w.fog * .012;
     spillA.intensity = spillB.intensity = storm ? 40 : 0;
     spillA.position.set(focus.x - 7, 5, focus.z + 4); spillB.position.set(focus.x + 7, 5, focus.z - 2);
     // street props
@@ -540,7 +549,7 @@ export function buildWorld(renderer: THREE.WebGLRenderer, scene: THREE.Scene, li
     lights.forEach(({shaft,lamp},i) => {
       const sweep = time*.43 + i*1.6;
       const aim = lamp.clone().add(new THREE.Vector3(-Math.sign(lamp.x)*(.45 + .125*Math.sin(sweep)),1,.085*Math.cos(sweep)));
-      shaft.update(lamp,aim,time,storm ? .52 + .2*env.weather.fog : .045);
+      shaft.update(lamp,aim,time,storm ? .63 + .2*env.weather.fog : .045);
     });
     // drones circle, dive at the dome, then drop
     drones.forEach((d, i) => {

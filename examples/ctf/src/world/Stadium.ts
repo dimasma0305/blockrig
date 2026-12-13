@@ -58,6 +58,13 @@ export function stadium(lib:AssetLibrary,feed:THREE.Material,face:Parameters<typ
   });
   const truss=box(56,.34,.5,0,17.2,-7,rig);
   truss.userData.noCollide=true;
+  // Fly a second lighting bar and diagonal braces over the video walls.
+  box(56,.22,.43,0,18.45,-7,rig);
+  for(let i=0;i<28;i++){
+    const bar=box(.12,2.36,.19,-27+2*i,17.83,-7,rig);
+    bar.rotation.z=i%2 ? 1.01 : -1.01;
+    if(i%2)box(1.06,.26,.44,-27+2*i,16.86,-6.9,i%4===1?heat:ice);
+  }
   const shafts=Array.from({length:10},(_,i)=>{
     const x=(i-4.5)*5.7;
     const light=lightShaft({length:44,radius:2.9,color:i%2?"#ba5eff":"#64dcff"});
@@ -74,6 +81,19 @@ export function stadium(lib:AssetLibrary,feed:THREE.Material,face:Parameters<typ
   root.add(new THREE.HemisphereLight("#eeeaff","#d792db",.72));
   const pink=point(4,5,3,"#ff257c",98,22);
   const blue=point(-4,4,6,"#2edcff",92,20);
+  // Stage jets expand in world space, moving independently of the edits.
+  const canvas=document.createElement("canvas");
+  canvas.width=canvas.height=96;
+  const ctx=canvas.getContext("2d")!, gradient=ctx.createRadialGradient(48,48,0,48,48,48);
+  gradient.addColorStop(0,"#fff");gradient.addColorStop(.46,"#ffffff72");gradient.addColorStop(1,"#ffffff00");
+  ctx.fillStyle=gradient;ctx.fillRect(0,0,96,96);
+  const vapour=new THREE.CanvasTexture(canvas);
+  const jets=Array.from({length:36},(_,i)=>{
+    const side=i%2 ? 1 : -1, m=new THREE.SpriteMaterial({map:vapour,depthWrite:false,
+      color:side>0?"#adf1ff":"#ffa4ee",transparent:true,blending:THREE.AdditiveBlending});
+    const sprite=add(new THREE.Sprite(m),side*5.35,0,-2.2);
+    return {sprite,side,phase:rand(),drift:rand()*2-1};
+  });
   const spark=[-1,1].flatMap(s=>[0,1].map(i=>{
     const burst=particleBurst({count:380,speed:9,up:12,life:1.66,size:.12,trail:.095,
       seed:669+i+3*s,delay:.55,acceleration:V(0,-20,0),spread:.12,colors:["#ff923a","#fff3c8","#ffd73a"]});
@@ -91,10 +111,22 @@ export function stadium(lib:AssetLibrary,feed:THREE.Material,face:Parameters<typ
     palace.children.forEach((c,i)=>{c.rotation.z=i*1.9+t*(i%2?1:-1)*.83;});
     shafts.forEach(({light,source},i)=>{
       const aim=V(-source.x*.48+12*Math.sin(1.6*t+i),-1,16+9*Math.sin(i+t));
-      light.update(source,aim,t,.67+.34*hit);
+      const converge=smooth((t-3.3)/.31)*(1-smooth((t-3.74)/.88));
+      aim.lerp(V(0,2,5.8),converge*.83);
+      light.update(source,aim,t,.61+.38*hit+.31*converge);
     });
+    for(const {sprite,side,phase,drift} of jets){
+      const age=t-(t>=3.52?3.52:0)-phase*.61;
+      const p=smooth(age/2.26);
+      sprite.visible=age>0 && p<1;
+      sprite.position.set(side*(5.35+drift*2.8*p),.25+11.9*p,-2.2+drift*p);
+      sprite.scale.setScalar(1.15+5.2*p);
+      sprite.material.opacity=.19*Math.sin(Math.PI*p);
+    }
     for(const {burst,i} of spark)burst.update((t<3.4?t:t-3.55)-i*.14);
   },dispose(){
+    vapour.dispose();
+    jets.forEach(({sprite})=>sprite.material.dispose());
     field.dispose();
     shafts.forEach(s=>s.light.dispose());
     spark.forEach(s=>s.burst.dispose());

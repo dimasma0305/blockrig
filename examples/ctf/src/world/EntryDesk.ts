@@ -25,6 +25,14 @@ export function entryDesk(lib:AssetLibrary){
   model("books",1.26,-3.21,deskHeight,-2.54);
   model("herb",1.5,3.37,deskHeight,-2.26);
   model("lampRoundTable",2.43,-2.9,deskHeight,-1.37);
+  model("speakerSmall",.84,1.94,deskHeight+.038,-2.54,-.25);
+  model("speakerSmall",.84,-1.94,deskHeight+.038,-2.54,.25);
+  // A couple of scribbled reminders on the monitor rim, away from the keys.
+  for(const s of [-1,1]){
+    const note=box(.45,.012,.38,s*1.95,deskHeight+.047,-1.48,finish(s<0?"#fff399":"#66ddcf"),.005);
+    note.rotation.y=s*.19;
+    for(let j=0;j<3;j++)box(.21+.035*j,.005,.017,s*1.95,deskHeight+.055,-1.54+j*.063,frame);
+  }
   model("bookcaseOpen",6.68,-3.65,0,-7.89);
   model("plantSmall2",3.32,2.33,0,-7.16);
   const machine=add(appDevice("laptop",null,{detailed:true,px:96,color:"#2e4356"}),0,deskHeight+.038,-1.89);

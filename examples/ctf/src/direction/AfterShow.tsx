@@ -15,6 +15,7 @@ import type {RobloxCast} from "../cast/roblox";
 import type {AssetLibrary} from "../kit";
 import {liveFeed,filmFans} from "../world/Fans";
 import {stadium} from "../world/Stadium";
+import {fabricFinish,shotAccent} from "blockrig/video";
 import {wake as W,enterAt} from "./cues.js";
 import {estate,bedroom,phoneAt} from "../world/Estate";
 import {finish,lit} from "../world/ShowPieces";
@@ -57,10 +58,11 @@ function sing(cast:Cast,t:number,microphone:THREE.Group){
     const s=i%2?1:-1, x=s*(6.4+Math.floor(i/10)*2.89);
     const z=.48+Math.floor(i%10/2)*2.36;
     place(person,x,z,Math.atan2(-x,5.8-z));
-    const q=person.rig,b=.5+.5*Math.sin(beat+i*2.16);
-    act(person,[{clip:idle}],t+i*.24,["toothy","laugh","beaming","rosy"][i%4]);
+    const response=smooth((t-1.82-i*.037)/.3)*(1-smooth((t-3.19-i*.015)/.39));
+    const q=person.rig,b=.5+.5*Math.sin(beat+i*2.16+response*.82);
+    act(person,[{clip:idle}],t+i*.24,response>.54 ? (i%2?"shout":"gasp") : ["toothy","laugh","beaming","rosy"][i%4]);
     q.setJoint("UpperTorso",.06,0,.16*Math.sin(beat+i));
-    q.setJoint("Neck",.23+.12*b);
+    q.setJoint("Neck",.23+.12*b+.095*response,.17*Math.sin(t*2+i),.056*response);
     q.setJoint("RightUpperArm",2.33+.38*b,0,.24);
     q.setJoint("RightLowerArm",.31);
     q.setJoint("LeftUpperArm",1.64+1.22*b,0,-.24-.48*b);
@@ -78,15 +80,16 @@ function wakeUp(cast:Cast,t:number,retry=false){
   const glance=retry?smooth((t-.88)/.4)*(1-smooth((t-1.42)/.39)):smooth((t-W.turn)/.35)*(1-smooth((t-W.reaction)/.31));
   const flop=retry?0:Math.sin(Math.PI*smooth((t-W.flop)/.52));
   const sink=Math.exp(-(((t-W.land)/.064)**2));
-  const thought=t<.12?"sad":t<.73?"stunned":t<1.55?"determined":"raisedbrow";
+  const thought=t<.12?"sad":t<.66?"stunned":t<.79?"sleepy":t<1.55?"sidelong":"raisedbrow";
   act(hero,[{clip:idle}],t,retry?thought:t<W.eyes?"sleepy":t<1.39?"gasp":t<3.19?"doubtful":"sad");
   rig.setJoint("UpperTorso",.042*Math.sin(t*3.74)-.17*jolt-.23*glance,.36*glance);
-  rig.setJoint("Neck",-.12-.24*glance+.13*jolt,.17*(1-sitting)+.82*glance,.08-.22*flop);
+  rig.setJoint("Neck",-.12-.24*glance+.13*jolt,.17*(1-sitting)+.82*glance,.08-.22*flop+.12*sink);
   for(const [i,side] of ["Left","Right"].entries()){
     const sign=i?1:-1;
     rig.setJoint(side+"UpperLeg",1.27*sitting);
     rig.setJoint(side+"UpperArm",.2+.22*sitting+.56*jolt+.34*flop,0,sign*(.25+.55*jolt+.47*flop));
     rig.setJoint(side+"LowerArm",.33+.28*sitting+.53*jolt,0,-sign*.5);
+    rig.setJoint(side+"Hand",-.21*jolt+.18*flop,0,sign*(.12*sitting+.23*sink));
   }
   rig.object.rotation.x=-1.5+1.22*sitting+.23*jolt;
   rig.object.updateMatrixWorld(true);
@@ -134,7 +137,7 @@ function register(cast:Cast,t:number,last:boolean):Cam{
   const {hero}=cast,rig=hero.rig;
   const lift=last?smooth((t-resolve+.16)/.43):0;
   place(hero,0,0,Math.PI);
-  act(hero,[{clip:idle}],t,last?(t<resolve?"determined":"raisedbrow"):"determined");
+  act(hero,[{clip:idle}],t,last?(t<resolve-.105?"determined":t<resolve?"sleepy":"raisedbrow"):"determined");
   rig.setJoint("UpperTorso",-.125+.16*lift,.055*lift);
   rig.setJoint("Neck",-.17+.31*lift+.035*Math.sin(t*4),.08-.23*lift,.07*lift);
   groundRig(rig,0,FEET);
@@ -194,7 +197,11 @@ export function AfterShow({captionBoxes,lib,rb,rapier,quality,post}:Props){
   applyLook(gl);
   scene.backgroundIntensity=1;
   scene.backgroundRotation.y=0;
-  const cast=useMemo(()=>buildCast(rb),[rb]),{hero}=cast;
+  const cast=useMemo(()=>{
+    const people=buildCast(rb);
+    fabricFinish(people.hero.rig,lib.pbr("fabric",{repeat:[2,2]}),{strength:.62});
+    return people;
+  },[rb,lib]),{hero}=cast;
   const feed=useMemo(()=>liveFeed(hero),[hero]);
   const phones=useMemo(()=>filmFans(cast.crowd,feed.screen),[cast,feed]);
   const microphone=useMemo(mic,[]);
@@ -223,7 +230,8 @@ export function AfterShow({captionBoxes,lib,rb,rapier,quality,post}:Props){
     {t:1.79,angle:.035,radius:47,height:7.3,aim:7.7,fov:61,roll:0},
     {t:3.25,angle:-.12,radius:22,height:12,aim:12.6,fov:49,roll:-.02},
   ],t):desk?register(cast,t,last):retry?retryCam(t):morningCam(t);
-  applyCamera(camera,{...view,fps:T.FPS},frame);camera.updateMatrixWorld(true);
+  const take=shotAccent(shot,T.CAPTIONS,t);
+  applyCamera(camera,{...take.frame(view,last ? 1.45 : .64),fps:T.FPS},frame);camera.updateMatrixWorld(true);
   refineCast(cast,camera,shot.id);
   set.update(desk?(last?t+T.byId("s20").dur:t)-enter:retry?t+T.byId("s18").dur:t);
   const face=hero.rig.jointPosition("Neck");
@@ -232,7 +240,11 @@ export function AfterShow({captionBoxes,lib,rb,rapier,quality,post}:Props){
     if(live)feed.render(gl,scene,face.clone().add(V(0,-.42,0)),true);
     if(home)(set as ReturnType<typeof estate>).reflect(gl,camera,t);
   },-2);
-  fx?.set({dof:0,bloom:live ? .44 : .31,splitTone:room ? .48 : .37,vignette:room ? .32 : .18});
+  const close=last||retry||(live&&t<1.92);
+  fx?.focus(close ? face.clone().add(V(0,.48,0)) : view.target,camera,[]);
+  fx?.set({dof:close ? 1.45 : 0, grade:live ? .35 : room ? .22 : .28,
+    bloom:live ? .49 : home ? .4 : .28,splitTone:room ? .43 : live ? .55 : .31,
+    vignette:room ? .27 : .18});
   const probe=useMemo(()=>rapier?createProbe(rapier,set.root):null,[rapier,set]);
   useEffect(()=>()=>probe?.free(),[probe]);
   if(probe){

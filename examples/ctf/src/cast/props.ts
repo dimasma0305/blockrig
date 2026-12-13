@@ -104,7 +104,7 @@ export function headphones(colour: string, glow: string) {
 }
 export function visor(glow: string) {
   const g = new THREE.Group();
-  const lens = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.24, 0.08), new THREE.MeshPhysicalMaterial({ color: glow, emissive: new THREE.Color(glow), emissiveIntensity: 1.4, transparent: true, opacity: 0.85, roughness: 0.1 }));
+  const lens = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.18, 0.08), new THREE.MeshPhysicalMaterial({ color: glow, emissive: new THREE.Color(glow), emissiveIntensity: .93, transparent: true, opacity: .55, roughness: 0.1 }));
   lens.position.z = -0.06; g.add(outlined(lens, 0.02));
   for (const s of [-1, 1]) { const arm = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.06, 0.7), new THREE.MeshStandardMaterial({ color: "#111" })); arm.position.set(s * 0.62, 0, 0.3); g.add(arm); }
   return g;

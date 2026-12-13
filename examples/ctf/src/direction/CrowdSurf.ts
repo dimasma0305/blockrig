@@ -23,10 +23,10 @@ export function surf(cast:Cast,t:number,z0:number,place:Place,play:Play,checks:H
   const salute=ease(t,13.62,E.fist)*(1-.15*ease(t,14.46,15.15));
   const press=pulse(t,E.catch+.135,.14);
   const swell=ease(t,E.catch+.15,E.lift);
-  const wave=.105*Math.sin((t-E.lift)*11.5)*swell;
+  const wave=.135*Math.sin((t-E.lift)*10.6)*swell*Math.exp(-.52*Math.max(0,t-E.lift));
   // Slow down around the apex, keeping height parabolic in travel distance.
   const raw=Math.min(1,Math.max(0,(t-E.leap)/(E.catch-E.leap)));
-  const u=raw+.055*Math.sin(2*Math.PI*raw);
+  const u=raw+.089*Math.sin(2*Math.PI*raw);
   const arc=4*u*(1-u);
   const carry=ease(t,E.catch,15.4);
   const catchZ=z0-5.9;
@@ -55,6 +55,7 @@ export function surf(cast:Cast,t:number,z0:number,place:Place,play:Play,checks:H
     // Challenge the spectators with a cupped hand beside the headset.
     rig.setJoint("RightUpperArm",.04+.39*ear,0,.12+1.55*ear);
     rig.setJoint("RightLowerArm",.2+.25*ear,0,1.82*ear);
+    rig.setJoint("RightHand",-.23*ear,.19*ear,.245*ear);
   }
   groundRig(rig,.025,FEET);
   if(floating){
@@ -62,7 +63,7 @@ export function surf(cast:Cast,t:number,z0:number,place:Place,play:Play,checks:H
     // settles onto the same moving plane that drives the supporting hands.
     const hip=rig.jointPosition("LowerTorso");
     const angle=1.39*ease(u,0,.92)+.07*press-.05*swell;
-    rig.object.rotation.set(-angle,0,.065*arc-.035*salute);
+    rig.object.rotation.set(-angle,0,.122*arc-.035*salute);
     rig.object.updateMatrixWorld(true);
     const y=hip.y+(deck-hip.y)*u+3.54*arc;
     rig.object.position.add(V(0,y,z).sub(rig.jointPosition("LowerTorso")));
@@ -133,18 +134,18 @@ export function surf(cast:Cast,t:number,z0:number,place:Place,play:Play,checks:H
 
 const close=[
   {t:E.start,angle:-.52,radius:5.55,height:3.16,aim:4.05,fov:47,roll:-.075},
-  {t:E.ear,angle:-.44,radius:6.47,height:3.41,aim:3.92,fov:48,roll:-.032},
+  {t:E.ear,angle:-.36,radius:5.98,height:3.36,aim:3.92,fov:46,roll:-.032},
   {t:E.open,angle:.14,radius:11.9,height:1.38,aim:3.28,fov:56,roll:.036},
   {t:E.wide,angle:.38,radius:11.22,height:1.48,aim:3.19,fov:56,roll:.067},
 ];
 const leap=[
   {t:E.wide,angle:1.11,radius:14.8,height:4.72,aim:3.12,fov:51,roll:.084},
   {t:10.94,angle:.81,radius:12.21,height:2.65,aim:2.68,fov:52,roll:.034},
-  {t:11.77,angle:.45,radius:14.84,height:5.48,aim:5.8,fov:54,roll:-.086},
+  {t:11.77,angle:.38,radius:13.92,height:4.68,aim:5.8,fov:52,roll:-.113},
   {t:E.overhead,angle:.21,radius:14.25,height:6.74,aim:6.19,fov:54,roll:-.057},
 ];
 const lift=[
-  {t:E.overhead,angle:-.67,radius:7.52,height:13.78,aim:6.62,fov:59,roll:-.23},
+  {t:E.overhead,angle:-.81,radius:7.52,height:13.78,aim:6.62,fov:59,roll:-.23},
   {t:E.catch,angle:-.27,radius:4.68,height:15.97,aim:5.58,fov:62,roll:-.075},
   {t:E.lift,angle:-.08,radius:2.1,height:18.2,aim:5.5,fov:63,roll:.012},
   {t:E.fist,angle:.29,radius:3.2,height:14.41,aim:5.77,fov:55,roll:.097},

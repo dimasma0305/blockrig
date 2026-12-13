@@ -73,6 +73,12 @@ export function finalePerformance(cast: Cast, location: string, b: number) {
         // Shoulder roll trails the pelvis by a fraction of a beat.
         rig.nudgeJoint("UpperTorso", .042*settle, -.16*settle,
           -.046 * Math.sin(cycles * 2 * Math.PI - .48) - .055*settle);
+        const flick = Math.sin(cycles*2*Math.PI-.83);
+        for(const [i,side] of ["Right","Left"].entries()){
+          const lag=(i ? -1 : 1)*flick*(1-settle);
+          rig.nudgeJoint(side+"LowerArm",.096+.086*lag,0,0);
+          rig.nudgeJoint(side+"Hand",-.088*lag, .096*lag,0);
+        }
         // The chin dips during the pause and recovers before the low pullback.
         rig.nudgeJoint("Neck", -.089*smooth((b-6.85)/.77)*(1-rise) + .032*settle, .065*settle, -.042*rise);
       }
@@ -105,7 +111,7 @@ const streetTrack = [
   {t:0, angle:.34, radius:8.1, height:.67, aim:2.66, fov:54, roll:.065},
   {t:2.4, angle:.11, radius:10.5, height:1.34, aim:2.83, fov:47, roll:.025},
   {t:5.8, angle:-.21, radius:7.45, height:2.05, aim:3.46, fov:47, roll:-.028},
-  {t:7.82, angle:-.46, radius:5.02, height:3.59, aim:4.14, fov:40, roll:-.046},
+  {t:7.82, angle:-.52, radius:4.64, height:3.68, aim:4.24, fov:39, roll:-.046},
   {t:9.24, angle:-.23, radius:8.65, height:.72, aim:2.79, fov:52, roll:-.018},
   {t:11.7, angle:.14, radius:9.67, height:.71, aim:2.66, fov:46, roll:.015},
   {t:13.3, angle:.24, radius:9.46, height:.84, aim:2.71, fov:48, roll:.024},
