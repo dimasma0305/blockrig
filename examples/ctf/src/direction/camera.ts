@@ -45,11 +45,15 @@ export function cameraFor(shot: Shot, p: number, local: number, cast: Cast, scre
       const h = head(hero.rig);
       if (b < 2) return orbit(-0.42 + b * 0.23, 6 + 8 * easeOut(b / 1.7), 1 + b * 0.8, V(0, 3, 6), 0.21 - b * 0.13);
       if (b < 4) return orbit(0.16 - (b - 2) * 0.29, 4.85 - 1.12 * easeOut((b - 2) / 2), h.y - 0.35, h, -0.19 + 0.1 * (b - 2), 44);
-      if (b < 6) return orbit(-1.25 + 0.43 * (b - 4), 10 + 2 * (b - 4), 6 - 2.5 * (b - 4), V(0, 3.1, 6), -0.29 + 0.14 * (b - 4));
-      if (b < 8) return orbit(0.69 - 0.22 * (b - 6), 16 + 7 * easeOut((b - 6) / 2), 0.72, V(0, 3.4, 6), 0.16 - (b - 6) * 0.06);
-      if (b < 10) return orbit(0.78 - 0.46 * (b - 8), 7.5 - 2 * easeOut((b - 8) / 2), h.y - 1.7, h.add(V(0, -0.63, 0)), 0.23 - (b - 8) * 0.14);
+      if (b < 6) {
+        const whip = easeOut((b - 4) / 2);
+        return orbit(-1.42 + 1.17 * whip, 8 + 9 * whip, 7 - 6.8 * whip, V(0, 3.1, 6), -0.41 + 0.5 * whip);
+      }
+      if (b < 7) return orbit(0.32 - 0.26 * (b - 6), 23 + 3 * easeOut(b - 6), 0.72, V(0, 3.4, 6), 0.16 - (b - 6) * 0.16);
+      if (b < 8) return orbit(0.06, 5.2 - 1.35 * (b - 7), h.y - 0.46, h, 0, 44);
+      if (b < 10) return orbit(0.06 + 0.48 * (b - 8), 3.55 + 4.1 * easeOut((b - 8) / 2), h.y - 0.46 - 1.12 * (b - 8), h.add(V(0, -0.42 * (b - 8), 0)), 0.16 * (b - 8), 44);
       const u = easeOut((b - 10) / 2);
-      return orbit(-0.24 + 0.1 * (b - 10), 12 + 12 * u - 4 * easeOut((b - 12) / 2), 1.8, V(0, 3.25, 6), -0.13 + 0.13 * u);
+      return orbit(-0.57 + 0.65 * u, 11 + 12 * u - 6 * easeOut(Math.max(0, b - 12) / 2), 0.5 + u, V(0, 3.14, 6), -0.24 + 0.24 * u);
     }
     case "s14": if (shot.dur - local < 0.54) {
       const remain = (shot.dur - local) / 0.54;

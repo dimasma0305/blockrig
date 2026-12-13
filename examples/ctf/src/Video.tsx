@@ -47,7 +47,9 @@ function Scene({ lib, rapier, rb, post = true }: { lib: AssetLibrary; rapier: an
   useEffect(() => () => eclipse.dispose(), [eclipse]);
   const finale = shot.id === "s15";
   const beat = local * WIN_BPM / 60;
-  const fire = smooth((beat - 7.82) / 0.26);
+  const fire = smooth((beat - 7.95) / 0.1);
+  const memory = beat >= 7 && beat < 8;
+  const shock = beat < 4 ? beat : beat < 8 ? beat - 4 : beat < 10 ? beat - 8 : beat - 10;
   world.root.visible = !finale;
   const clock = shotClock(shot, local);
   const lights = useMemo(() => subjectLights(scene, { rimColour: "#41e8ff" }), [scene]);
@@ -81,7 +83,10 @@ function Scene({ lib, rapier, rb, post = true }: { lib: AssetLibrary; rapier: an
   flare.update(cast.hero.rig.head, finale ? beat : -1);
   eclipse.update(finale ? local : -1, camera, {
     position: cast.hero.rig.jointPosition("Neck").add(new THREE.Vector3(0, -0.44, 0)),
-    spread: smooth((beat - 3.94) / 1.68) * (1 - 0.036 * Math.sin(beat * 2.5)),
+    spread: memory ? 0 : smooth((beat - 3.79) / 0.85) * (0.94 + 0.06 * Math.cos((beat - 4.63) * Math.PI)),
+    halo: smooth((beat - 9.7) / 1.13),
+    wave: smooth(shock / 0.95),
+    lightning: memory ? 0 : (beat >= 4 ? 0.94 : 0.45) * Math.exp(-3.2 * (beat % 2)),
     fire, yaw: cast.hero.rig.object.rotation.y, roll: view.roll,
   });
   if (finale) {
@@ -131,6 +136,7 @@ export const Video: React.FC<VideoProps> = ({ debug, collide, roblox, post }) =>
   const { width, height, fps } = useVideoConfig();
   const time = useCurrentFrame() / fps, { shot, local } = T.shotAt(time);
   const beat = shot.id === "s15" ? local * WIN_BPM / 60 : -1;
+  const memory = beat >= 7 && beat < 8;
   const ink = (beat >= 0 && beat < 0.103) || (beat >= 8 && beat < 8.1);
   const iris = shot.id === "s14" ? smooth((local - shot.dur + 0.49) / 0.48) : 0;
   const lib = useAssetLibrary(ASSETS); // downloaded models and textures, loaded before the canvas mounts
@@ -138,7 +144,7 @@ export const Video: React.FC<VideoProps> = ({ debug, collide, roblox, post }) =>
   const rb = useRobloxCast(!!roblox); // undefined while loading, null when off
   return (
     <AbsoluteFill style={{ background: "#060a1e" }}>
-      <AbsoluteFill style={{ filter: ink ? "grayscale(1) contrast(4) invert(1)" : iris ? `grayscale(${iris}) contrast(${1 + iris * 0.5})` : undefined }}>
+      <AbsoluteFill style={{ filter: memory ? "grayscale(1) contrast(1.65) brightness(0.63)" : ink ? "grayscale(1) contrast(4) invert(1)" : iris ? `grayscale(${iris}) contrast(${1 + iris * 0.5})` : undefined }}>
       {lib && rapier !== undefined && rb !== undefined && <ThreeCanvas width={width} height={height} shadows dpr={1}
         gl={{ antialias: post === false, outputColorSpace: THREE.SRGBColorSpace, preserveDrawingBuffer: true }}
         camera={{ fov: 50, near: 0.05, far: 1200, position: [0, 10, 30] }}>
@@ -146,7 +152,7 @@ export const Video: React.FC<VideoProps> = ({ debug, collide, roblox, post }) =>
       </ThreeCanvas>}
       </AbsoluteFill>
       {iris > 0 && <AbsoluteFill>
-        {[true, false].map(top => <div key={String(top)} style={{ position: "absolute", width: "100%", height: iris * 610, background: "#03020c", ...(top ? { top: 0 } : { bottom: 0 }) }} />)}
+        {[true, false].map(top => <div key={String(top)} style={{ position: "absolute", width: "100%", height: iris * 715, background: "#03020c", ...(top ? { top: 0 } : { bottom: 0 }) }} />)}
       </AbsoluteFill>}
       <Lightning />
       {shot.id === "s11" && <Scanlines alpha={0.025} />}

@@ -206,7 +206,7 @@ size: 1080x1920
 
 ### s15 · eclipse
 
-- action: the street vanishes, obsidian wings unfold in a shattered sky and the winner levitates in front of an eclipse
+- action: the winner unfolds obsidian wings. A flash of the old last-place rank gives way to a raised chin, a gold halo and a floating throne pose
 - camera: pull back on the drop, cut to the eyes, orbit the ascent and hold the final pose
 - faces: hero=smug
 - weather: clear

@@ -158,7 +158,7 @@ export type Lighting = {
 /** BlockRig extra. Full-frame eclipse backdrop, animated wings and fragments. */
 export function eclipseAura(o?: { bpm?: number; seed?: number }): {
   root: THREE.Group;
-  update(seconds: number, camera: THREE.PerspectiveCamera, o?: { position?: THREE.Vector3; spread?: number; fire?: number; yaw?: number; roll?: number }): void;
+  update(seconds: number, camera: THREE.PerspectiveCamera, o?: { position?: THREE.Vector3; spread?: number; fire?: number; halo?: number; lightning?: number; wave?: number; yaw?: number; roll?: number }): void;
   dispose(): void;
 };
 /** BlockRig extra. Eight-beat R15 celebration, with root lift for a floating finish. */

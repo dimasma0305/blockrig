@@ -7,7 +7,7 @@ import { clamp01, rng } from "./motion.js";
 // The accretion disk is drawn in the sky pass. Dust, fragments and wings have real parallax.
 const sky = `
 varying vec2 uv0;
-uniform float time, aspect, angle, surge, fire, size;
+uniform float time, aspect, angle, surge, fire, size, halo, lightning, wave;
 uniform vec2 offset;
 float hash(vec2 p) {
   vec3 p3 = fract(p.xyx * vec3(.1031,.11369,.13787));
@@ -65,6 +65,40 @@ void main() {
   col+=edge*exp(-band*114.)*light*1.3+vec3(2.)*exp(-band*520.);
   float rush=pow(hash(floor(d*245.)),12.)*smoothstep(.14,.5,r);
   col+=edge*rush*(surge*.65+.05);
+  // Each spoke has a split, tapered point. The two inscribed bands turn independently.
+  if (halo>0.) {
+    float scale=.78+.22*halo;
+    float h=r/scale;
+    float theta=a-angle+time*.12;
+    float arc=abs(fract(theta*1.909859+.5)-.5);
+    float small=abs(fract((a+time*.12)*7.639437+.5)-.5);
+    float ray=max(0.,1.-arc*4.6);
+    float longRay=max(0.,1.-arc*18.);
+    float outerRadius=.224+ray*ray*.069+longRay*.092;
+    float blade=smoothstep(.207,.216,h)*(1.-smoothstep(outerRadius,outerRadius+.0015,h));
+    float cuts=abs(h-.19)+arc*.064;
+    float glyph=exp(-abs(cuts-.013)*860.)+exp(-cuts*420.);
+    float rails=exp(-abs(h-.174)*1100.)+exp(-abs(h-.207)*860.)+exp(-abs(h-.212)*1300.);
+    float ticks=smoothstep(.214,.219,h)*(1.-smoothstep(.23,.265,h))*exp(-small*14.);
+    float light=rails+glyph+ticks+blade*(.08+.6*ray+1.8*longRay);
+    col=mix(col,col*.12,halo*smoothstep(.16,.176,h)*(1.-smoothstep(.215,.224,h)));
+    col+=halo*(vec3(2.7,1.32,.21)*light+vec3(1.,.24,.014)*exp(-abs(h-.212)*44.)*.55);
+  }
+  // Wind the bolts around the dark centre. Keep the forks outside the face.
+  if (lightning>0. && r>.126) {
+    vec2 path=vec2(r*8.,floor(time*16.)*.71);
+    float bend=clouds(path)*.54+noise(path*6.)*.085;
+    float phase=a*1.2732395+bend+time*.25;
+    float mainArc=abs(fract(phase)-.5)*r;
+    float fork=abs(fract(phase+noise(path*3.)*.13+max(.0,r-.23)*1.5)-.5)*r;
+    float bolt=exp(-mainArc*660.)*4.+exp(-mainArc*85.)*.77;
+    bolt+=smoothstep(.2,.27,r)*exp(-fork*850.)*1.6;
+    col+=lightning*smoothstep(.126,.19,r)*bolt*(edge+vec3(.42));
+  }
+  if (wave>0. && wave<1.) {
+    float front=abs(r-.09-.57*wave+.013*(dust-.5));
+    col+=(edge+vec3(.38))*(exp(-front*430.)*3.+exp(-front*57.))*(1.-wave);
+  }
   gl_FragColor=vec4(col,1.);
 }`;
 
@@ -103,13 +137,14 @@ function feathers() {
 }
 
 /** BlockRig extra. An eclipse backdrop, perspective debris and wings. Anchor at the shoulders,
- * supply spread and fire in [0,1], yaw and roll in radians. Hide with negative elapsed seconds. */
+ * Supply spread, fire, halo and lightning intensity in [0,1], yaw and roll in radians.
+ * Animate wave from 0 to 1 for a shock front (both endpoints are clear). Hide with negative seconds. */
 export function eclipseAura({ bpm = 130, seed = 27 } = {}) {
   const root = new THREE.Group(), random = rng(seed);
   root.name = "Eclipse";
   root.userData.noCollide = true;
   const u = { time: {value:0}, aspect: {value:1}, angle: {value:0}, surge: {value:0},
-    fire: {value:0}, size: {value:1}, offset: {value:new THREE.Vector2()} };
+    halo: {value:0}, lightning: {value:0}, wave: {value:0}, fire: {value:0}, size: {value:1}, offset: {value:new THREE.Vector2()} };
   const space = new THREE.Mesh(new THREE.PlaneGeometry(2,2), new THREE.ShaderMaterial({
     uniforms:u, depthWrite:false, depthTest:false, toneMapped:false,
     vertexShader:`varying vec2 uv0; void main(){uv0=uv; gl_Position=vec4(position.xy,0.,1.);}`,
@@ -156,12 +191,15 @@ export function eclipseAura({ bpm = 130, seed = 27 } = {}) {
   const origin = new THREE.Vector3();
   return {
     root,
-    update(seconds, camera, {position=origin,spread=1,fire=0,yaw=0,roll=0}={}) {
+    update(seconds, camera, {position=origin,spread=1,fire=0,halo=0,lightning=0,wave=0,yaw=0,roll=0}={}) {
       root.visible = seconds >= 0;
       if (!root.visible) return;
       root.position.copy(position);
       const beat=seconds*bpm/60, pulse=Math.exp(-5*(beat%1)), hot=clamp01(fire), open=clamp01(spread);
       const angle=Math.atan2(camera.position.x-position.x,camera.position.z-position.z);
+      u.halo.value=clamp01(halo);
+      u.lightning.value=clamp01(lightning);
+      u.wave.value=clamp01(wave);
       u.time.value=seconds; u.fire.value=hot; u.surge.value=pulse; u.aspect.value=camera.aspect;
       u.offset.value.set(angle*.25,camera.position.y*.025);
       u.angle.value=.28+roll+.24*Math.sin(seconds*1.4);
@@ -174,7 +212,7 @@ export function eclipseAura({ bpm = 130, seed = 27 } = {}) {
       }
       rear.color.copy(ice).lerp(gold,hot);
       rear.position.set(-2,2,-3.5);
-      rear.intensity=62+80*pulse;
+      rear.intensity=62+80*pulse+145*u.lightning.value;
       front.position.set(3,-1,2.4);
       front.color.setRGB(.35,.14,.9).lerp(gold,hot);
       front.intensity=13+14*pulse;

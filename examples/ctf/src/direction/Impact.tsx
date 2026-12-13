@@ -30,7 +30,7 @@ export function eyeFlare() {
     const age = b % 2;
     mesh.position.copy(head.localToWorld(new THREE.Vector3(0.292, 0.43, -0.69)));
     material.uniforms.hot.value = b > 7 ? 1 : 0;
-    material.uniforms.power.value = smooth(age / 0.34) * smooth((2 - age) / 0.35) * (0.55 + 1.85 * Math.exp(-6 * Math.abs(age - 1)));
+    material.uniforms.power.value = smooth(age / 0.22) * smooth((2 - age) / 0.6) * (0.39 + 2.45 * Math.exp(-6 * Math.abs(age - (b >= 8 ? 0.46 : 1))));
   }, dispose() { mesh.geometry.dispose(); material.dispose(); } };
 }
 
@@ -48,8 +48,24 @@ const letters = "M0 135L48 0H107L134 135H89L86 109H52L45 135ZM60 77H84L80 28Z " 
   "M269 135V0H372L393 23V72L373 90L398 135H347L326 96H314V135ZM314 34V62H347V34Z " +
   "M400 135L448 0H507L534 135H489L486 109H452L445 135ZM460 77H484L480 28Z";
 export function Impact({ beat }: { beat: number }) {
+  if (beat >= 7 && beat < 8) {
+    const t = beat - 7;
+    const slash = smooth((t - 0.52) / 0.23);
+    return <AbsoluteFill>
+      <svg viewBox="0 0 1080 1920" width="100%" height="100%">
+        <rect width="1080" height="385" fill="#07050b"/>
+        <rect y="1535" width="1080" height="385" fill="#07050b"/>
+        <g transform={`translate(540 1394) rotate(-5) scale(${1.08 - 0.1 * t})`}>
+          <text textAnchor="middle" fontFamily="Arial" fontWeight="900" fontSize="102" stroke="#13010a" strokeWidth="17" paintOrder="stroke" fill="#ff3549">#8,000,000,000</text>
+          <path d="M-710 123L640 -240L-284 56L570 -137L-690 150Z" fill="#ff1126" transform={`translate(${-1400 * (1 - slash)} 0)`}/>
+          <path d="M-710 123L640 -240L-280 38Z" fill="white" transform={`translate(${-1400 * (1 - slash)} 0)`}/>
+        </g>
+        <path d={streaks} fill="black" opacity={0.4} transform={`translate(540 920) scale(${1.3 - t * 0.32})`}/>
+      </svg>
+    </AbsoluteFill>;
+  }
   const age = beat < 10 ? beat % 2 : beat - 10;
-  const punch = Math.exp(-age * 4.1);
+  const punch = Math.exp(-age * 4.1) + (beat >= 12 ? 0.6 * Math.exp(-(beat - 12) * 5) : 0);
   const seal = beat - 11.95;
   const hot = beat >= 8;
   const stroke = hot ? "#ff4014" : "#63dfff";
@@ -72,6 +88,7 @@ export function Impact({ beat }: { beat: number }) {
           <path d={letters} transform="translate(0 11)" stroke="#1b060d" strokeWidth="18" fill="#210816"/>
           <path d={letters} stroke="#f5380b" strokeWidth="4" fill="url(#metal)"/>
         </g>
+        <path d="M0 -154C-138 -270 -138 -44 0 -154C138 -270 138 -44 0 -154Z" fill="none" stroke="#480915" strokeWidth="31"/>
         <path d="M0 -154C-138 -270 -138 -44 0 -154C138 -270 138 -44 0 -154Z" fill="none" stroke="#ffdf64" strokeWidth="19"/>
         <path d="M-127 -159h32m-16 -16v32" stroke="white" strokeWidth="8"/>
       </g>}

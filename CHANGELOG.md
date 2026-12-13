@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **CTF's wing reveal.** `eclipseAura.update` can now light the sky with `lightning`, expand a shock front with `wave` and draw a rotating solar `halo`. All three are opt-in and seekable.
+
 - **CTF victory edit.** The BlockRig extra `eclipseAura` animates an eclipse, a pair of crystal wings and orbiting debris. The CTF example times the colour and spread to its music. `createProbe` recognises deliberate flight via `airborne` and still checks for obstacles.
 
 - **Music swaps for a finished short.** `blockrig render --track s13 none` removes a guide section while retaining dialogue and effects. A local file in place of `none` and an optional `--offset` in seconds produce a separate mix. The original `phonk-130` guide starts its drop at 0.8 s.

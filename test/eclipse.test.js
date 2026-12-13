@@ -26,3 +26,16 @@ test("CTF: eclipse wings and debris match when a render tab seeks backwards", ()
   fx.dispose();
   assert.equal(fx.root.parent, null);
 });
+
+test("CTF: the solar halo, lightning and shock front clear on a seek before the wing reveal", () => {
+  const fx = eclipseAura(), camera = new THREE.PerspectiveCamera();
+  const { uniforms } = fx.root.children[0].material;
+  function cue(t, options) {
+    fx.update(t, camera, options);
+    return [uniforms.halo.value, uniforms.lightning.value, uniforms.wave.value];
+  }
+  assert.deepEqual(cue(5, { halo: 2, lightning: .25, wave: .6 }), [1, .25, .6]);
+  assert.deepEqual(cue(1), [0, 0, 0]);
+  assert.deepEqual(cue(5, { halo: 1, lightning: .25, wave: .6 }), [1, .25, .6]);
+  fx.dispose();
+});

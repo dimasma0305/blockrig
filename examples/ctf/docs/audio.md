@@ -24,7 +24,7 @@ Keep the same young narrator throughout. Let the joke at school land dryly, then
 - s11: none
 - s13: phonk-130
 
-Drop the town music for the last-place confession. Let the storm carry the silent close-up and the surprised reveal. Use the [INSVNIA extended edit](https://www.youtube.com/watch?v=Y2_gApid9L4) of Mustafa Saboori's *Aura Farming*. Ease the buildup in under the closing line and align the bass drop at 17.30 seconds in the recording with the cut to the eclipse. Fourteen beats at 110.5 BPM carry the transformation. The source and mix stay out of git. The synthesized guide is a fallback when the source is missing.
+Drop the town music for the last-place confession. Let the storm carry the silent close-up and the surprised reveal. Use the [INSVNIA extended edit](https://www.youtube.com/watch?v=Y2_gApid9L4) of Mustafa Saboori's *Aura Farming*. Ease the buildup in under the closing line and align the bass drop at 17.30 seconds in the recording with the cut to the eclipse. Fourteen beats at 110.5 BPM carry the transformation. Leave a heartbeat of quiet before the drop. Thin out the track under the flashback and restore it with a low impact and a ringing overtone on beat eight. The source and mix stay out of git. The synthesized guide is a fallback when the source is missing.
 
 ## Sound effects
 

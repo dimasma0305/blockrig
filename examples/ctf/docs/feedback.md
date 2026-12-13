@@ -2,6 +2,7 @@
 
 What the user asked for and what changed, newest first.
 
+- 2026-12-13 — Give the victory more emotional weight. Cut the music for a heartbeat, recall the last-place number, then match the bowed head to a confident stare and reveal the golden halo.
 - 2026-12-13 — Replace the Pacu Jalur cue and street dance with a full AMV transformation. Cut on the bass, move into an eclipse, and let the winner unfurl wings and float. Use the user's INSVNIA reference, Mustafa Saboori's Aura Farming.
 - 2026-12-13 — Use the viral Pacu Jalur song in the actual edit. Keep the narration clear through the last line and bring the hook forward as the dance starts.
 - 2026-12-13 — Size everyday props and buildings relative to an adult avatar. Give the winner a recognizable aura-farming dance and prepare the ending for the viral song.

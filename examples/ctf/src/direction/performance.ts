@@ -124,7 +124,16 @@ export function perform(shot: Shot, local: number, p: number, time: number, cast
     const move = b < 2 ? b : b < 4 ? 2 + 2 * smooth((b - 3.5) / 0.5) : b < 8 ? 4 + (b - 4) * 0.22 : b < 10 ? 4.88 + (b - 8) * 0.56 : 6 + (b - 10) * 0.5;
     place(hero, 0, 6, -0.26 + 0.57 * smooth((b - 3) / 3) - 0.36 * smooth((b - 7) / 3));
     play(hero, [{ clip: C.idle }, { clip: win, timePosition: move * 60 / WIN_BPM }], local, b < 4 || (b >= 8 && b < 10) ? "determined" : "smug");
-    hero.rig.nudgeJoint("Neck", 0.07 * Math.sin(b * Math.PI), -0.16 * Math.sin(b * 1.5), 0);
+    if (b >= 7 && b < 8) {
+      // Recall the slump on “last” in the same framing as the returning stare.
+      place(hero, 0, 6, 0);
+      play(hero, [{ clip: C.idle }, { clip: C.slump, weight: 0.67 }], 0.52 + (b - 7) * 0.16, "sad");
+      hero.rig.nudgeJoint("Neck", -0.18 - 0.11 * (b - 7), 0, 0);
+    } else {
+      const chin = b < 8 ? -0.21 * smooth((b - 1.5) / 0.6) + 0.27 * smooth((b - 2.69) / 0.48)
+        : -0.16 + 0.34 * smooth((b - 8) / 0.5) - 0.13 * smooth((b - 10) / 2);
+      hero.rig.nudgeJoint("Neck", chin + 0.035 * Math.sin(b * Math.PI), -0.12 * Math.sin(b * 1.5), 0);
+    }
     s.heroRank = "one"; focus.set(0, 3, 6);
   }
   if (!street) {
