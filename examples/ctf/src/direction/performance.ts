@@ -182,6 +182,8 @@ export function perform(shot: Shot, local: number, p: number, time: number, cast
   }
   for (const q of all) {
     if (!q.rig.object.visible) continue;
+    // Let the skyline and the dome read clearly above the crowd in the plaza wides.
+    if (!street && (crowd.includes(q) || id === "s08")) continue;
     if (q === hero && id === "s10") continue; // tight over-shoulder insert
     const won = q === hero && s.heroRank === "one";
     const from = q === hero && (id === "s04" || id === "s13") ? rank : -1;

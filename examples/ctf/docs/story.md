@@ -10,7 +10,7 @@ size: 1080x1920
 - **Hook:** In this world, everybody plays CTF (capture-the-flag hacking contests), even the bakery and schoolkids.
 - **Plot:** The hero is ranked last. At the World Final the pros throw zero-days, rainbow tables and a botnet at the Vault and fail. The hero views the page source: the flag is in a comment. Rank one.
 - **Twist:** now everybody in this world checks the source first.
-- **Weather arc:** neon drizzle → storm during the attack (lightning on the hits and on "Nothing worked!") → the sky clears when the flag is found.
+- **Weather arc:** sunny street → storm during the attack (lightning on the hits and on "Nothing worked!") → the sky clears when the flag is found.
 
 <!-- Shot format: see examples/template/docs/story.md. Edit this file, then npm run docs. -->
 
@@ -20,11 +20,11 @@ size: 1080x1920
 > In this world, everybody plays CTF.
 
 - captions: IN THIS *WORLD*, | EVERYBODY PLAYS *CTF*.
-- action: crane down past the sky scoreboard into the busy neon street; people walk, rank tags floating over them
+- action: crane down past the sky scoreboard into the tree-lined street; people walk, rank tags floating over them
 - emotion: flat
 - camera: high crane down from the scoreboard to street level
-- weather: drizzle
-- time: night
+- weather: clear
+- time: day
 - mood: hype
 
 ### s02 · street
@@ -36,8 +36,8 @@ size: 1080x1920
 - emotion: happy
 - camera: medium on the baker at the shop counter, slight push-in
 - faces: baker=happy
-- weather: drizzle
-- time: night
+- weather: clear
+- time: day
 - mood: funny
 
 ### s03 · street
@@ -49,8 +49,8 @@ size: 1080x1920
 - emotion: excited
 - camera: low angle on the kids, school sign above
 - faces: kids=grin
-- weather: drizzle
-- time: night
+- weather: clear
+- time: day
 - mood: funny
 
 ### s04 · street
@@ -62,8 +62,8 @@ size: 1080x1920
 - emotion: sad
 - camera: close on the hero, pull up to reveal the tag
 - faces: hero=sad
-- weather: rain
-- time: night
+- weather: clear
+- time: day
 - mood: sad
 
 ### s05 · plaza
@@ -75,7 +75,7 @@ size: 1080x1920
 - emotion: serious
 - camera: wide low orbit around the dome
 - weather: rain; lightning 0.4
-- time: night
+- time: storm
 - mood: tense
 
 ### s06 · plaza
@@ -88,7 +88,7 @@ size: 1080x1920
 - camera: three-quarter view of the team stepping forward, slow push
 - faces: pros=determined
 - weather: storm
-- time: night
+- time: storm
 - mood: tense
 
 ### s07 · plaza
@@ -101,7 +101,7 @@ size: 1080x1920
 - camera: fast side tracking along the beams, camera shake
 - faces: pros=furious
 - weather: storm; lightning 0.5 1.6
-- time: night
+- time: storm
 - mood: action
 
 ### s08 · plaza
@@ -114,7 +114,7 @@ size: 1080x1920
 - camera: static wide, dome centred
 - faces: pros=sad
 - weather: storm; lightning 0.05
-- time: night
+- time: storm
 - mood: panic
 - min: 1
 
@@ -128,7 +128,7 @@ size: 1080x1920
 - camera: behind the hero, tracking forward
 - faces: hero=determined
 - weather: rain
-- time: night
+- time: storm
 - mood: tense
 
 ### s10 · terminal
@@ -140,7 +140,7 @@ size: 1080x1920
 - emotion: smug
 - camera: side insert on the moving hands at the keyboard
 - weather: rain
-- time: night
+- time: storm
 - mood: tense
 
 ### s11 · terminal
@@ -150,7 +150,7 @@ size: 1080x1920
 - camera: screen close-up, slow push
 - faces: hero=shocked
 - weather: drizzle
-- time: night
+- time: storm
 - mood: tense
 - min: 1.3
 
@@ -164,7 +164,7 @@ size: 1080x1920
 - camera: wide pull-back from the opening Vault
 - faces: hero=laugh, pros=shocked, crowd=shocked
 - weather: rain -> clear
-- time: night
+- time: storm -> day
 - mood: triumph
 - min: 1.4
 
@@ -178,7 +178,7 @@ size: 1080x1920
 - camera: low angle on the hero, scoreboard behind
 - faces: hero=grin
 - weather: clear
-- time: night
+- time: day
 - mood: triumph
 - min: 1.2
 
@@ -192,6 +192,6 @@ size: 1080x1920
 - camera: crane up from the street back to the scoreboard
 - faces: baker=smug, kids=grin
 - weather: clear
-- time: night
+- time: day
 - mood: funny
 - min: 2.2

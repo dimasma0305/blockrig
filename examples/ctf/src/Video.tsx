@@ -1,4 +1,4 @@
-// The video: a ThreeCanvas with the neon world, the cast and the camera; the shot's weather (rain, lightning);
+// The video: a ThreeCanvas with the city, the cast and the camera; the shot's weather (rain, lightning);
 // glitch cuts, scanlines and a vignette; captions; narration and music; the debug overlay when { debug: true }.
 import { useEffect, useMemo, useState } from "react";
 import { AbsoluteFill, useCurrentFrame, useVideoConfig, delayRender, continueRender, cancelRender } from "remotion";
@@ -10,7 +10,7 @@ import { ASSETS } from "./world/assets";
 import { useRobloxCast, type RobloxCast } from "./cast/roblox";
 import { createProbe, loadRapier } from "./kit/collide";
 import { usePost, POST_DEFAULTS } from "./kit/post";
-import { T, weatherAt } from "./story";
+import { T, daylightAt, weatherAt } from "./story";
 import { buildCast } from "./cast/characters";
 import { buildWorld } from "./world/World";
 import { perform } from "./direction/performance";
@@ -32,8 +32,7 @@ function Scene({ lib, rapier, rb, post = true }: { lib: AssetLibrary; rapier: an
   const frame = useCurrentFrame(), time = frame / T.FPS;
   const fx = usePost({ ...POST_DEFAULTS, grade: 0, vignette: 0 }, post);
   const { camera, gl, scene } = useThree() as any;
-  // straight to the canvas with AgX tone mapping and soft shadows (an EffectComposer blanks Remotion's frames)
-  const world = useMemo(() => { gl.toneMapping = THREE.AgXToneMapping; gl.toneMappingExposure = 1.25; gl.shadowMap.type = THREE.PCFShadowMap; return buildWorld(gl, scene, lib); }, [gl, scene, lib]);
+  const world = useMemo(() => buildWorld(gl, scene, lib), [gl, scene, lib]);
   const cast = useMemo(() => buildCast(rb), [rb]);
   const { shot, local, p } = T.shotAt(time);
   const clock = shotClock(shot, local);
@@ -53,10 +52,13 @@ function Scene({ lib, rapier, rb, post = true }: { lib: AssetLibrary; rapier: an
   }, { samples: 12 });
   applyCamera(camera, { ...view, fps: T.FPS }, Math.round(clock * T.FPS));
   camera.updateMatrixWorld(true);
+  fx?.set({ dof: ["s01", "s03", "s05", "s07", "s08", "s12", "s14"].includes(shot.id) ? 0 : 1.4 });
   fx?.focus(view.target, camera);
-  world.update(pose.state, clock, pose.focus, { weather: weatherAt(shot, p), local, camera });
+  // Keep the same panorama through a shot, including the clearing rain in s12.
+  const storm = weatherAt(shot, 0).rain > 0;
+  world.update(pose.state, clock, pose.focus, { weather: weatherAt(shot, p), daylight: daylightAt(shot, p), storm, local, camera });
   const targets = shot.id === "s10" ? [pose.focus] : subjects().map(s => s.head);
-  lights.update(camera, targets, { night: true, strength: shot.id === "s10" ? 0.42 : 0.72 });
+  lights.update(camera, targets, { night: storm, strength: shot.id === "s10" ? 0.42 : storm ? 0.72 : 0.45 });
   const probe = useMemo(() => rapier ? createProbe(rapier, world.root) : null, [rapier, world, shot.id]);
   useEffect(() => () => probe?.free(), [probe]);
   if (probe) {
@@ -103,8 +105,8 @@ export const Video: React.FC<VideoProps> = ({ debug, collide, roblox, post }) =>
         <Scene lib={lib} rapier={rapier} rb={rb} post={post !== false} />
       </ThreeCanvas>}
       <Lightning />
-      <Scanlines alpha={shot.id === "s11" ? 0.025 : 0.07} />
-      <Vignette strength={0.55} />
+      {shot.id === "s11" && <Scanlines alpha={0.025} />}
+      <Vignette strength={0.26} />
       <GlitchCut timeline={T} shots={["s05", "s07", "s10", "s12"]} />
       <Captions captions={T.CAPTIONS} top={captionTop(shot.id, time)} />
       <Soundtrack timeline={T} />

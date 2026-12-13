@@ -1,10 +1,10 @@
-// The neon world: a street of procedural towers and holograms, and the Vault plaza with its firewall dome.
+// A tree-lined shopping street and the Vault plaza across town.
 // Built once; update(state, time, focus) poses everything for one frame from the story state.
 import * as THREE from "three";
-import { towerMaterial, domeMaterial, hologramMaterial, glyphAtlas, glyphRainMaterial, beam, burst, glow, searchlight, tick, setFog } from "./vfx";
+import { domeMaterial, hologramMaterial, glyphAtlas, beam, burst, glow, searchlight, tick } from "./vfx";
 import { STREET, LANES, BAKERY, SCHOOL, HERO_STREET, PX, VAULT, TERMINAL, BARRIER_Z } from "./layout";
 import { Plan, rect, circle, rng } from "blockrig/video";
-import { wires, createWeather, LOOK, type Weather, type AssetLibrary } from "../kit";
+import { applyLook, createLighting, createWeather, LOOK, type Daylight, type Weather, type AssetLibrary } from "../kit";
 import { SHOPS, SKYSCRAPERS } from "./assets";
 
 export type WorldState = {
@@ -20,7 +20,7 @@ const canvasTex = (w: number, h: number, draw: (g: CanvasRenderingContext2D) => 
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.userData.redraw = (d: (g: CanvasRenderingContext2D) => void) => { g.clearRect(0, 0, w, h); d(g); t.needsUpdate = true; }; return t;
 };
 const neonText = (g: CanvasRenderingContext2D, s: string, x: number, y: number, size: number, col: string, align: CanvasTextAlign = "center") => {
-  g.font = `800 ${size}px Consolas, monospace`; g.textAlign = align; g.textBaseline = "middle"; g.shadowColor = col; g.shadowBlur = size * 0.4; g.fillStyle = col; g.fillText(s, x, y); g.shadowBlur = 0;
+  g.font = `800 ${size}px Consolas, monospace`; g.textAlign = align; g.textBaseline = "middle"; g.shadowColor = col; g.shadowBlur = Math.min(3, size * 0.06); g.fillStyle = col; g.fillText(s, x, y); g.shadowBlur = 0;
 };
 const neon = (colour: string) => new THREE.MeshBasicMaterial({ color: colour, toneMapped: false });
 const std = (colour: string, o: Partial<THREE.MeshStandardMaterialParameters> = {}) => new THREE.MeshStandardMaterial({ color: colour, roughness: 0.6, ...o });
@@ -33,25 +33,25 @@ function holo(parent: THREE.Object3D, tex: THREE.Texture, w: number, h: number, 
 
 export function buildWorld(renderer: THREE.WebGLRenderer, scene: THREE.Scene, lib: AssetLibrary) {
   const root = new THREE.Group(), r = rng(7), atlas = glyphAtlas();
-  setFog(30, 230, "#0b1030");
-  scene.background = new THREE.Color("#060a1e");
+  applyLook(renderer);
+  const lighting = createLighting({ sky: false, shadowSize: 32, shadowMap: 2048 });
+  root.add(lighting.root);
+  const haze = new THREE.FogExp2("#c4dcf1", 0.004);
+  scene.fog = haze;
 
-  // neon environment for reflections (wet road, glossy jackets): a little scene of glowing panels
-  const envScene = new THREE.Scene(), pm = new THREE.PMREMGenerator(renderer);
-  for (const [c, x, z] of [["#19e3c4", -6, 0], ["#ff2e88", 6, 0], ["#ffb35c", 0, -6], ["#3a4cff", 0, 6]] as const) { const p = new THREE.Mesh(new THREE.PlaneGeometry(6, 6), neon(c)); p.position.set(x, 1, z); p.lookAt(0, 0, 0); envScene.add(p); }
-  scene.environment = pm.fromScene(envScene, 0.04).texture; scene.environmentIntensity = LOOK.env * (0.7);
-
-  // ---- ground: wet asphalt everywhere, road markings and pavements on the street ----
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(3000, 3000), std("#0a0c16", { roughness: 0.22, metalness: 0.55 }));
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(3000, 3000), std("#838589"));
   ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; root.add(ground);
   const street = new THREE.Group(); root.add(street);
-  // rain-wet road and sidewalks: Poly Haven asphalt and concrete (CC0), darkened for night
-  const asphalt = lib.pbr("asphalt", { repeat: [STREET.roadHalf * 2 / 6, 260 / 6], color: "#5a5d6a" }); asphalt.roughness = 0.35; asphalt.metalness = 0.3; asphalt.envMapIntensity = 1.6;
-  const slabs = lib.pbr("concrete", { repeat: [(STREET.walkHalf - STREET.roadHalf) / 4, 260 / 4], color: "#6a6d7a" }); slabs.roughness = 0.5;
+
+  const asphalt = lib.pbr("asphalt", { repeat: [STREET.roadHalf * 2 / 6, 260 / 6], color: "#b6bfca" });
+  const slabs = lib.pbr("concrete", { repeat: [(STREET.buildingsAt - STREET.roadHalf) / 4, 260 / 4], color: "#f5efdf" });
   const roadMesh = new THREE.Mesh(new THREE.BoxGeometry(STREET.roadHalf * 2, 0.04, 260), asphalt); roadMesh.position.set(0, 0.005, -60); roadMesh.receiveShadow = true; street.add(roadMesh);
-  for (const s of [-1, 1]) boxAt(street, STREET.walkHalf - STREET.roadHalf, 0.25, 260, s * (STREET.roadHalf + STREET.walkHalf) / 2, 0.12, -60, slabs).userData.label = "sidewalk";
-  for (let z = 30; z > -190; z -= 6) boxAt(street, 0.25, 0.03, 2.6, 0, 0.02, z, neon("#ffd166"), false);
-  for (const s of [-1, 1]) boxAt(street, 0.12, 0.04, 260, s * (STREET.roadHalf - 0.3), 0.03, -60, neon(s < 0 ? "#19e3c4" : "#ff2e88"), false);
+  for (const s of [-1, 1]) {
+    boxAt(street, STREET.buildingsAt - STREET.roadHalf, 0.25, 260, s * (STREET.roadHalf + STREET.buildingsAt) / 2, 0.12, -60, slabs).userData.label = "sidewalk";
+    boxAt(street, 0.28, 0.29, 260, s * STREET.roadHalf, 0.14, -60, std("#cec9bc"));
+  }
+  for (let z = 30; z > -190; z -= 6) boxAt(street, 0.25, 0.03, 2.6, 0, 0.02, z, std("#ffd166"), false);
+  for (const s of [-1, 1]) boxAt(street, 0.12, 0.04, 260, s * (STREET.roadHalf - 0.3), 0.03, -60, std("#fffdf1"), false);
 
   // ---- the 2D plan (Plan from blockrig/video) before anything is placed: road and sidewalks, and a stage in front of
   // the bakery and in front of the school and the hero's spot (where the s01-s06 cameras stand and people act).
@@ -65,42 +65,55 @@ export function buildWorld(renderer: THREE.WebGLRenderer, scene: THREE.Scene, li
   stage("stage-bakery", kerb, STREET.buildingsAt - 0.2, BAKERY.z - 8, BAKERY.z + 8);
   stage("stage-school-hero", -(STREET.buildingsAt - 0.2), -kerb, SCHOOL.z - 12, HERO_STREET.z + 5);
   // the two set pieces first (their own fronts are the stages), so the street's buildings make room for them
-  plan.place("bakery", rect(BAKERY.x + 4.2, BAKERY.z, 6, 9), { force: true, except: ["stage-bakery"], color: "#9b59b6" });
+  plan.place("bakery", rect(BAKERY.x + 4.65, BAKERY.z, 5.1, 9), { force: true, except: ["stage-bakery"], color: "#9b59b6" });
   plan.place("school", rect(SCHOOL.x - 6, SCHOOL.z, 8, 16), { force: true, except: ["stage-school-hero"], color: "#9b59b6" });
 
-  // ---- buildings along both sides (Kenney City Kit Commercial, CC0): shops near the street, skyscrapers further
-  // in; neon edges on top and holo billboards keep the CTF look. Kenney's daytime colours are darkened for night.
-  // A building that would overlap the bakery or the school steps back behind it (a city backdrop), or is left out.
-  const billboards = ["CTF WORLD FINAL // TONIGHT", "pwn or be pwned", "flag{n0t_th1s_0ne}", "RANKINGS LIVE", "SHELLS 2 FOR 1", "sudo make me a sandwich"];
-  const night = new Set<THREE.Material>();
-  for (const side of [-1, 1]) for (let z = 26, i = 0; z > -190; i++) {
-    const tall = z < -40 || r() < 0.35, name = tall ? SKYSCRAPERS[Math.floor(r() * SKYSCRAPERS.length)] : SHOPS[Math.floor(r() * SHOPS.length)];
-    const b = lib.model(name, { scale: tall ? 11 + r() * 3 : 10, shadows: false }), size = b.userData.size as THREE.Vector3;
-    const along = size.x, deep = size.z, h = size.y, zc = z - along / 2;
+  // Keep the street open to the sky. Set taller buildings back behind the shops.
+  for (const side of [-1, 1]) for (let z = 26, i = 0; z > -147; i++) {
+    const name = SHOPS[Math.floor(r() * SHOPS.length)];
+    const b = lib.model(name, { scale: 12 + r() * 2, shadows: z > -45 }), size = b.userData.size as THREE.Vector3;
+    const along = size.x, deep = size.z, zc = z - along / 2;
     let x = side * (STREET.buildingsAt + deep / 2 + r() * 1.5);
     if (!plan.place(`building${side > 0 ? "R" : "L"}${i}`, rect(x, zc, deep, along))) {
       x += side * 8; // behind the set piece
       if (!plan.place(`building${side > 0 ? "R" : "L"}${i}`, rect(x, zc, deep, along))) { z -= along + 1.5 + r() * 2.5; continue; }
     }
+    // Give the plaster on each shop a different wash without mutating the shared GLTF material.
+    const paint = ["#ffe0bc", "#a4d8e4", "#f9ad8e", "#f4deb4", "#9bd5c2"];
+    b.traverse((part) => {
+      if (!(part instanceof THREE.Mesh)) return;
+      part.material = part.material.clone();
+      part.material.color.set(paint[(i + (side > 0 ? 2 : 0)) % paint.length]);
+    });
     b.position.set(x, 0, zc); b.rotation.y = side < 0 ? Math.PI / 2 : -Math.PI / 2; street.add(b);
-    b.traverse((o: any) => { if (o.isMesh && !night.has(o.material)) { night.add(o.material); o.material.color.multiplyScalar(0.45); o.material.envMapIntensity = 0.6; } });
-    const edge = [neon("#19e3c4"), neon("#ff2e88"), neon("#ffd166")][(i + (side > 0 ? 1 : 0)) % 3];
-    boxAt(street, 0.3, 0.3, along + 0.3, x - side * deep / 2, h, zc, edge, false); boxAt(street, 0.3, h, 0.3, x - side * deep / 2, h / 2, z - 0.1, edge, false);
-    if (i % 3 === 1 && z > -150) {
-      const label = billboards[(i + (side > 0 ? 3 : 0)) % billboards.length], col = side < 0 ? "#19e3c4" : "#ff2e88";
-      const tex = canvasTex(1024, 256, (g) => { g.fillStyle = "rgba(0,0,0,0)"; neonText(g, label, 512, 128, label.length > 18 ? 64 : 92, col); });
-      holo(street, tex, 16, 4, col, x - side * (deep / 2 + 0.4), Math.min(h - 5, 12 + r() * 20), zc, side < 0 ? Math.PI / 2 : -Math.PI / 2);
-    }
     z -= along + 1.5 + r() * 2.5;
   }
-  // street lights (Kenney City Kit Roads) with glows
-  for (let z = 22; z > -120; z -= 14) for (const s of [-1, 1]) {
-    if (!plan.place(`light${s > 0 ? "R" : "L"}${z}`, circle(s * (STREET.roadHalf + 0.8), z, 0.35, 8), { except: [`sidewalk${s > 0 ? "R" : "L"}`], color: "#f1c40f" })) continue;
-    const l = lib.model("streetLight", { scale: 12, shadows: false }); l.position.set(s * (STREET.roadHalf + 0.8), 0.25, z); l.rotation.y = s < 0 ? -Math.PI / 2 : Math.PI / 2; street.add(l);
-    const gl = glow(s < 0 ? "#7fe9ff" : "#ff7ccf", 6, 0.55); gl.position.set(s * (STREET.roadHalf - 0.6), 7, z); street.add(gl);
+  for (const side of [-1, 1]) {
+    for (let z = 18; z > -182; z -= 23) {
+      const highrise = lib.model(SKYSCRAPERS[Math.floor(r() * SKYSCRAPERS.length)], { width: 17 + 3 * r(), shadows: false });
+      const size = highrise.userData.size as THREE.Vector3;
+      const x = side * (56 + r() * 9);
+      if (!plan.place(`tower-${side}-${z}`, rect(x, z, size.x, size.z))) continue;
+      highrise.position.set(x, 0, z);
+      street.add(highrise);
+    }
+    for (let z = 20; z > -140; z -= 15) {
+      const x = side * 13.5;
+      if (!plan.place(`tree-${side}-${z}`, circle(x, z, 2.4), { color: "#568945" })) continue;
+      const tree = lib.model(r() < 0.5 ? "treeLarge" : "treeSmall", { height: 9 + r() * 3 });
+      tree.position.set(x, 0.25, z);
+      tree.rotation.y = r() * Math.PI;
+      street.add(tree);
+    }
+  }
+  // Street lamps and roadside furniture
+  for (const s of [-1, 1]) for (let z = s < 0 ? 14 : 20; z > -120; z -= 26) {
+    if (s < 0 && Math.abs(z - SCHOOL.z) < 12) continue;
+    if (!plan.place(`light${s > 0 ? "R" : "L"}${z}`, circle(s * (STREET.roadHalf + 0.53), z, 0.35, 8), { except: [`sidewalk${s > 0 ? "R" : "L"}`], color: "#f1c40f" })) continue;
+    const l = lib.model("streetLight", { height: 8.5, shadows: false }); l.position.set(s * (STREET.roadHalf + 0.53), 0.25, z); l.rotation.y = s < 0 ? -Math.PI / 2 : Math.PI / 2; street.add(l);
   }
   // street props (Kenney City Kit Roads: dumpsters, cones, traffic lights, signs) on the sidewalks, wherever they fit
-  // (never on a stage); parked cars (Kenney Car Kit) further down, clear of each other; cables overhead
+  // (never on a stage); parked cars (Kenney Car Kit) further down, clear of each other
   const props = ["dumpster", "cone", "trafficLight", "signStreet", "barrier"];
   for (let z = 24, k = 0; z > -130; z -= 7 + r() * 5, k++) for (const s of [-1, 1]) {
     if (r() < 0.35) continue;
@@ -115,73 +128,175 @@ export function buildWorld(renderer: THREE.WebGLRenderer, scene: THREE.Scene, li
     if (!plan.place(`car${s > 0 ? "R" : "L"}${z}`, rect(cx, cz, 4.4, 9.5), { except: ["road"], color: "#e67e22" })) continue;
     const c = lib.model(["sedan", "taxi", "police", "suv"][Math.floor(r() * 4)], { scale: 3.5 }); c.position.set(cx, 0, cz); c.rotation.y = s > 0 ? Math.PI : 0; street.add(c);
   }
-  for (let z = 14; z > -150; z -= 18) { const y = 15 + r() * 7; street.add(wires([new THREE.Vector3(-STREET.buildingsAt, y, z), new THREE.Vector3(STREET.buildingsAt, y + (r() - 0.5) * 3, z - 4)], 2.2, "#0a0a0f")); }
-
-  // glyph rain behind the city
-  const rain = new THREE.Mesh(new THREE.PlaneGeometry(520, 300), glyphRainMaterial(atlas)); rain.position.set(0, 120, -240); street.add(rain);
-  const rainP = new THREE.Mesh(new THREE.PlaneGeometry(520, 300), glyphRainMaterial(atlas, "#ff2e88")); rainP.position.set(PX, 120, -260); root.add(rainP);
 
   // ---- bakery: storefront, awning, counter with bread, a receipt hologram ----
   const bakery = new THREE.Group(); bakery.position.set(BAKERY.x, 0, BAKERY.z); bakery.userData.label = "bakery"; street.add(bakery);
   plan.place("bakery counter", rect(BAKERY.x - 0.4, BAKERY.z, 1.1, 5.6), { force: true, except: ["stage-bakery", "sidewalkR", "laneR-outer"], color: "#9b59b6" }); // juts onto the sidewalk: walkers step out there
-  boxAt(bakery, 6, 6, 9, 4.2, 3, 0, std("#3a2416", { roughness: 0.8 }));
-  boxAt(bakery, 0.2, 3.4, 7.4, 1.1, 2.2, 0, new THREE.MeshStandardMaterial({ color: "#ffcf8a", emissive: new THREE.Color("#ff9e4a"), emissiveIntensity: 0.9 }), false); // lit shop window
-  for (let i = 0; i < 9; i++) boxAt(bakery, 1.4, 0.12, 0.85, 0.6, 6.8, -4 + i * 0.95 + 0.45, std(i % 2 ? "#f4f1ea" : "#e63946"), false); // striped awning
-  boxAt(bakery, 1.1, 1.1, 5.6, -0.4, 0.55, 0, std("#c79a6b", { roughness: 0.5 }));
-  for (let i = 0; i < 5; i++) { const b = new THREE.Mesh(new THREE.CapsuleGeometry(0.16, 0.5, 4, 8), std("#d9a25f", { roughness: 0.7 })); b.rotation.z = Math.PI / 2; b.rotation.y = 0.4 * (i - 2); b.position.set(-0.4, 1.2, -2 + i); bakery.add(b); }
-  const signTex = canvasTex(1024, 256, (g) => neonText(g, "B4KERY", 512, 128, 150, "#ffd166"));
-  holo(bakery, signTex, 6, 1.5, "#ffd166", 1.0, 7.9, 0, -Math.PI / 2);
+  const ivory = std("#fff1ce"), terracotta = std("#d9483c"), oak = std("#9f512a");
+  const windowPane = std("#42637a", { roughness: 0.18, metalness: 0.18 });
+  boxAt(bakery, 5.1, 9, 9, 4.65, 4.5, 0, std("#e9a95c"));
+  boxAt(bakery, 6.5, 0.4, 9.5, 4.2, 9, 0, ivory);
+  boxAt(bakery, 0.24, 5.4, 8.4, 2.03, 3.45, 0, std("#fbb46d", { emissive: "#ff8d40", emissiveIntensity: 0.42 }));
+  for (const z of [-4.2, -2.1, 0, 2.1, 4.2]) boxAt(bakery, 0.2, 5.7, 0.15, 1.86, 3.5, z, oak);
+  for (const y of [0.7, 4.6, 6.2]) boxAt(bakery, 0.2, 0.15, 8.5, 1.85, y, 0, ivory);
+  for (let i = 0; i < 11; i++) {
+    const stripe = i % 2 ? ivory : terracotta, z = (i - 5) * 0.82;
+    boxAt(bakery, 3.5, 0.12, 0.82, 0.5, 7.06, z, stripe).rotation.z = 0.23;
+    boxAt(bakery, 0.12, 0.42, 0.82, -1.2, 6.49, z, stripe);
+  }
+  boxAt(bakery, 1.1, 1.6, 5.6, -0.4, 1.05, 0, oak);
+  boxAt(bakery, 1.36, 0.18, 5.9, -0.4, 1.94, 0, ivory);
+  for (let i = -2; i <= 2; i++) {
+    const loaf = new THREE.Mesh(new THREE.CapsuleGeometry(0.21, 0.5, 4, 8), std("#d98a3a"));
+    loaf.rotation.z = Math.PI / 2;
+    loaf.rotation.y = 0.25 * i;
+    loaf.position.set(-0.4, 2.21, i);
+    bakery.add(loaf);
+    for (const x of [-0.18, 0, 0.18]) boxAt(loaf, 0.2, 0.055, 0.08, 0, x, 0.18, ivory).rotation.y = 0.35;
+  }
+  const shopLight = new THREE.PointLight("#ffe1af", 4, 6);
+  shopLight.position.set(-1, 5.3, 0);
+  bakery.add(shopLight);
+  const signTex = canvasTex(1024, 256, (g) => neonText(g, "BAKERY", 512, 138, 178, "#fff2bc"));
+  holo(bakery, signTex, 6, 1.5, "#ffc35c", 1.95, 8.26, 0, -Math.PI / 2);
   const receiptTex = canvasTex(512, 640, (g) => {
-    g.fillStyle = "rgba(10,20,30,0.6)"; g.fillRect(0, 0, 512, 640);
-    ["RECEIPT #0x2A", "--------------", "1x sourdough   3.50", "1x croissant   2.10", "--------------", "TOTAL          5.60", "", "flag{fr3sh_br3ad}"].forEach((l, i) => neonText(g, l, 30, 60 + i * 70, 40, l.startsWith("flag") ? "#39ff88" : "#ffffff", "left"));
+    g.fillStyle = "#101d36"; g.fillRect(0, 0, 512, 640);
+    ["RECEIPT #0x2A", "--------------", "1x sourdough   3.50", "1x croissant   2.10", "--------------", "TOTAL          5.60", "", "flag{fr3sh_br3ad}"].forEach((l, i) => neonText(g, l, 26, 62 + i * 71, 38, l.startsWith("flag") ? "#39ff88" : "#ffffff", "left"));
   });
-  const receipt = holo(bakery, receiptTex, 1.5, 1.9, "#39ff88", -1.65, 3.55, 1.35, -Math.PI / 2 + 0.5);
+  const receipt = holo(bakery, receiptTex, 1.5, 1.9, "#39ff88", -1.7, 3.68, 1.73, -Math.PI / 2 + 0.5);
 
   // ---- school: building, a glitching sign, the SQL hologram ----
   const school = new THREE.Group(); school.position.set(SCHOOL.x, 0, SCHOOL.z); school.userData.label = "school"; street.add(school);
-  boxAt(school, 8, 11, 16, -6, 5.5, 0, std("#24324f", { roughness: 0.7 }));
-  for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) boxAt(school, 0.2, 2, 3, -1.9, 3 + j * 4, -5 + i * 5, new THREE.MeshStandardMaterial({ color: "#9fd3ff", emissive: new THREE.Color("#4ab3ff"), emissiveIntensity: 0.7 }), false);
-  const schoolTex = canvasTex(1024, 256, (g) => neonText(g, "SCH00L", 512, 128, 150, "#7bff8a"));
-  const schoolSign = holo(school, schoolTex, 7, 1.75, "#7bff8a", -1.7, 9.6, 0, Math.PI / 2);
+  const brick = std("#c55940"), navy = std("#1e3850");
+  boxAt(school, 8, 11, 16, -6, 5.5, 0, brick);
+  for (const y of [0.55, 5, 10.85]) boxAt(school, 8.45, 0.42, 16.5, -6, y, 0, ivory);
+  for (const z of [-7.6, -3.1, 3.1, 7.6]) boxAt(school, 0.4, 10.4, 0.4, -2, 5.6, z, ivory);
+  for (const z of [-5.3, 5.3]) for (const y of [2.9, 7.55]) {
+    boxAt(school, 0.22, 3.2, 3.6, -1.87, y, z, ivory);
+    boxAt(school, 0.16, 2.8, 3.2, -1.72, y, z, windowPane);
+    boxAt(school, 0.15, 2.95, 0.12, -1.6, y, z, ivory);
+    boxAt(school, 0.15, 0.12, 3.35, -1.6, y + 0.55, z, ivory);
+    boxAt(school, 0.6, 0.15, 3.85, -1.7, y - 1.6, z, ivory);
+  }
+  boxAt(school, 0.35, 5.5, 5.6, -1.8, 2.75, 0, navy);
+  for (const side of [-1, 1]) {
+    boxAt(school, 0.18, 3.7, 2.4, -1.56, 3.2, 1.34 * side, windowPane);
+    boxAt(school, 0.15, 1, 0.14, -1.38, 2.6, 0.36 * side, ivory);
+  }
+  boxAt(school, 2.4, 0.32, 6.45, -0.8, 5.53, 0, navy);
+  const schoolTex = canvasTex(1024, 256, (g) => neonText(g, "SCHOOL", 512, 138, 180, "#fff5cc"));
+  const schoolSign = holo(school, schoolTex, 6, 1.5, "#7bffcb", -1.6, 9.27, 0, Math.PI / 2);
   const sqlTex = canvasTex(1024, 256, (g) => neonText(g, "' OR 1=1--", 512, 128, 140, "#ff2e88"));
   const sql = holo(school, sqlTex, 4.4, 1.1, "#ff2e88", 2.4, 5.8, 0, Math.PI / 2);
 
-  // ---- sky scoreboards (street and plaza) ----
+  // ---- rooftop scoreboard ----
   const boardTex = canvasTex(1024, 640, () => {});
   const drawBoard = (heroRank: "last" | "one") => boardTex.userData.redraw((g: CanvasRenderingContext2D) => {
-    g.fillStyle = "rgba(4,8,24,0.55)"; g.fillRect(0, 0, 1024, 640);
+    g.fillStyle = "#101d36"; g.fillRect(0, 0, 1024, 640);
     neonText(g, "WORLD CTF SCOREBOARD", 512, 60, 52, "#ffd60a");
     const rows = heroRank === "one" ? [["#1", "you", "1337"], ["#2", "0xDEAD", "1336"], ["#3", "r00tkit", "1200"], ["#4", "nullbyte", "1150"]] : [["#1", "0xDEAD", "1336"], ["#2", "r00tkit", "1200"], ["#3", "nullbyte", "1150"], ["...", "", ""], ["#8,000,000,000", "you", "0"]];
     rows.forEach(([a, b, c], i) => { const col = b === "you" ? (heroRank === "one" ? "#39ff88" : "#ff4d5e") : "#e6f1ff"; neonText(g, a, 60, 150 + i * 100, 44, col, "left"); neonText(g, b, 520, 150 + i * 100, 44, col); neonText(g, c, 960, 150 + i * 100, 44, col, "right"); });
   });
   drawBoard("last"); let boardState = "last";
-  holo(street, boardTex, 64, 40, "#ffd60a", 0, 70, -150);
+  const frame = std("#354359");
+  const display = new THREE.Mesh(new THREE.PlaneGeometry(56, 35), new THREE.MeshBasicMaterial({ map: boardTex, fog: false, toneMapped: false }));
+  display.position.set(0, 45, -166);
+  street.add(display);
+  boxAt(street, 58, 37, 1.2, 0, 45, -166.7, frame);
+  for (const x of [-19, 0, 19]) {
+    boxAt(street, 1.1, 6, 1.2, x, 24, -167, frame);
+    const office = lib.model("building-j", { width: 18.9, shadows: false });
+    office.scale.y = 23 / office.userData.size.y;
+    office.position.set(x, 0, -171.5);
+    street.add(office);
+  }
+
+  // Fill the gaps below the roof and along the horizon beyond the street.
+  for (let i = -3; i <= 3; i++) {
+    const block = lib.model(SKYSCRAPERS[(i + 4) % SKYSCRAPERS.length], { width: 18, shadows: false });
+    block.scale.y = (34 + r() * 9) / block.userData.size.y;
+    block.position.set(19 * i, 0, -210);
+    street.add(block);
+  }
 
   // ---- plaza: tiles, barriers, searchlights, the Vault and its dome ----
   const plaza = new THREE.Group(); plaza.position.set(PX, 0, 0); root.add(plaza);
-  const tileTex = canvasTex(512, 512, (g) => { g.fillStyle = "#0c0f1c"; g.fillRect(0, 0, 512, 512); g.strokeStyle = "#19e3c4"; g.lineWidth = 3; for (let i = 0; i <= 512; i += 64) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, 512); g.moveTo(0, i); g.lineTo(512, i); g.stroke(); } });
-  tileTex.wrapS = tileTex.wrapT = THREE.RepeatWrapping; tileTex.repeat.set(30, 30);
-  const tiles = new THREE.Mesh(new THREE.CircleGeometry(80, 64), new THREE.MeshStandardMaterial({ color: "#ffffff", map: tileTex, emissiveMap: tileTex, emissive: new THREE.Color("#19e3c4"), emissiveIntensity: 0.25, roughness: 0.25, metalness: 0.5 }));
+  // The nearest buildings sit beyond the camera orbit and the outer edge of the tiled square.
+  for (let i = 0; i < 30; i++) {
+    const a = i * 2 * Math.PI / 30;
+    const tower = lib.model(SKYSCRAPERS[Math.floor(r() * SKYSCRAPERS.length)], { width: 13 + r() * 5, shadows: false });
+    const radius = 100 + r() * 22;
+    tower.position.set(radius * Math.sin(a), 0, VAULT.z + radius * Math.cos(a));
+    tower.rotation.y = a + Math.PI;
+    plaza.add(tower);
+  }
+  // A lower row hides the far edge of the square between towers.
+  for (let i = 0; i < 32; i++) {
+    const a = i * 2 * Math.PI / 32;
+    const shop = lib.model(i % 2 ? "building-j" : "building-e", { width: 16.2, shadows: false });
+    shop.position.set(86 * Math.sin(a), 0, VAULT.z + 86 * Math.cos(a));
+    shop.rotation.y = a + Math.PI;
+    plaza.add(shop);
+    // Leave the south side open for the low orbit and the straight-on crowd shot.
+    if (i < 4 || i === 31) continue;
+    const tree = lib.model(i % 3 ? "treeLarge" : "treeSmall", { height: 10 + r() * 4, shadows: false });
+    tree.position.set(75 * Math.sin(a + 0.08), 0, VAULT.z + 75 * Math.cos(a + 0.08));
+    plaza.add(tree);
+  }
+  // A final layer of offices closes the horizon beyond the plaza.
+  for (let i = 0; i < 16; i++) {
+    const a = 2 * Math.PI * i / 16;
+    const block = lib.model("building-j", { width: 63, shadows: false });
+    block.position.set(160 * Math.sin(a), 0, VAULT.z + 160 * Math.cos(a));
+    block.rotation.y = a + Math.PI;
+    plaza.add(block);
+  }
+  const tileTex = canvasTex(512, 512, (g) => { g.fillStyle = "#394862"; g.fillRect(0, 0, 512, 512); g.strokeStyle = "#172036"; g.lineWidth = 2; for (let i = 0; i <= 512; i += 64) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, 512); g.moveTo(0, i); g.lineTo(512, i); g.stroke(); } });
+  tileTex.wrapS = tileTex.wrapT = THREE.RepeatWrapping; tileTex.repeat.set(8, 8);
+  const tiles = new THREE.Mesh(new THREE.CircleGeometry(80, 64), new THREE.MeshStandardMaterial({ color: "#ffffff", map: tileTex, roughness: 0.32, metalness: 0.25 }));
   tiles.rotation.x = -Math.PI / 2; tiles.position.set(0, 0.02, VAULT.z + 10); tiles.receiveShadow = true; plaza.add(tiles);
   const stripe = canvasTex(256, 64, (g) => { for (let i = -64; i < 256; i += 32) { g.fillStyle = "#ffd60a"; g.beginPath(); g.moveTo(i, 64); g.lineTo(i + 16, 64); g.lineTo(i + 48, 0); g.lineTo(i + 32, 0); g.fill(); } });
   stripe.wrapS = THREE.RepeatWrapping; stripe.repeat.set(4, 1);
   for (let x = -26; x <= 26; x += 6.5) { if (Math.abs(x) < 3) continue; boxAt(plaza, 6, 1.1, 0.35, x, 0.8, BARRIER_Z, new THREE.MeshStandardMaterial({ map: stripe, color: "#ffffff", roughness: 0.6 })); boxAt(plaza, 0.2, 0.8, 0.2, x - 2.6, 0.4, BARRIER_Z, std("#333")); boxAt(plaza, 0.2, 0.8, 0.2, x + 2.6, 0.4, BARRIER_Z, std("#333")); }
   const lights: THREE.Mesh[] = [];
   for (const [x, z] of [[-40, -10], [40, -10], [-30, 30], [30, 30]]) { const s = searchlight(); s.position.set(x, 0.5, z); plaza.add(s); lights.push(s); }
-  // the Vault: a dark monolith with glowing seams and a two-part door facing +Z
+  // The Vault has a stepped crown, a glass curtain wall and a two-part door facing +Z.
   const vault = new THREE.Group(); vault.position.set(0, 0, VAULT.z); vault.userData.label = "vault"; plaza.add(vault);
-  boxAt(vault, 12, 70, 12, 0, 35, 0, std("#151824", { roughness: 0.35, metalness: 0.8 }));
-  for (const y of [8, 20, 34, 50, 66]) boxAt(vault, 12.2, 0.25, 12.2, 0, y, 0, neon("#19e3c4"), false);
-  boxAt(vault, 0.3, 70, 12.2, 6.05, 35, 0, neon("#ff2e88"), false); boxAt(vault, 0.3, 70, 12.2, -6.05, 35, 0, neon("#ff2e88"), false);
+  const steel = std("#415470", { roughness: 0.32, metalness: 0.45 });
+  const glass = std("#183454", { roughness: 0.14, metalness: 0.32 });
+  const trim = std("#bbc7cb"), teal = neon("#23e4cd");
+  boxAt(vault, 12, 44, 12, 0, 22, 0, glass);
+  for (let y = 9; y <= 44; y += 3.5) {
+    boxAt(vault, 12.5, 0.8, 12.5, 0, y, 0, steel);
+    boxAt(vault, 12.6, 0.12, 12.6, 0, y + 0.38, 0, trim);
+  }
+  for (const side of [-1, 1]) {
+    for (const z of [-5.8, 5.8]) boxAt(vault, 1.1, 45, 1.1, 5.8 * side, 22.5, z, trim);
+    boxAt(vault, 0.22, 36, 0.15, 5.8 * side, 27, 6.4, teal);
+    boxAt(vault, 1.5, 7.6, 1.4, 4.35 * side, 3.8, 6, steel);
+    boxAt(vault, 0.2, 7, 0.2, 3.38 * side, 3.5, 6.55, teal);
+    for (const x of [1, 3]) boxAt(vault, 0.14, 35, 0.22, x * side, 26.5, 6, steel);
+  }
+  // Inlaid V above the dome, high enough to see over the force field.
+  boxAt(vault, 8, 7.8, 0.45, 0, 29.9, 6.4, navy);
+  for (const side of [-1, 1]) {
+    boxAt(vault, 1.15, 6.3, 0.2, side * 1.25, 29.9, 6.7, teal).rotation.z = -side * 0.42;
+  }
+  boxAt(vault, 12.8, 1, 2.6, 0, 7.55, 6, trim);
+  boxAt(vault, 12.8, 0.16, 2.6, 0, 7.02, 6, teal);
+  for (let i = 0; i < 3; i++) {
+    const width = 12 - i * 3;
+    boxAt(vault, width, 2, width, 0, 45 + i * 2, 0, steel);
+    boxAt(vault, width, 0.12, width, 0, 46 + i * 2, 0, teal);
+  }
   const inner = new THREE.Mesh(new THREE.PlaneGeometry(5, 6.4), neon("#fff3c4")); inner.position.set(0, 3.2, 6.02); vault.add(inner);
   const doorL = boxAt(vault, 2.6, 6.6, 0.5, -1.3, 3.3, 6.2, std("#2b3045", { roughness: 0.3, metalness: 0.9 })), doorR = boxAt(vault, 2.6, 6.6, 0.5, 1.3, 3.3, 6.2, std("#2b3045", { roughness: 0.3, metalness: 0.9 }));
   const doorGlow = boxAt(vault, 0.08, 6.6, 0.55, 0, 3.3, 6.2, neon("#19e3c4"), false);
   const flagTex = canvasTex(512, 256, (g) => { g.fillStyle = "#0b0b0b"; g.fillRect(0, 0, 512, 256); neonText(g, "flag{", 256, 90, 70, "#39ff88"); neonText(g, "it_was_in", 256, 160, 54, "#39ff88"); neonText(g, "the_source}", 256, 215, 46, "#39ff88"); });
-  const flag = holo(vault, flagTex, 4, 2, "#39ff88", 0, 4, 7); flag.visible = false;
+  const flag = holo(vault, flagTex, 4, 2, "#39ff88", 0, 4, 7.55); flag.visible = false;
   const dome = new THREE.Mesh(new THREE.SphereGeometry(VAULT.radius, 96, 48, 0, Math.PI * 2, 0, Math.PI / 2), domeMaterial("#19e3c4")); dome.position.set(0, 0, VAULT.z); dome.renderOrder = 5; plaza.add(dome);
   const domeGlow = glow("#19e3c4", 70, 0.25); domeGlow.position.set(0, 14, VAULT.z); plaza.add(domeGlow);
-  const boardP = holo(plaza, boardTex, 64, 40, "#ffd60a", 0, 62, -100);
-  void boardP;
+
   // the public terminal at the vault door
   const term = new THREE.Group(); term.position.set(TERMINAL.x - PX, 0, TERMINAL.z); term.userData.label = "terminal"; plaza.add(term);
   boxAt(term, 1.6, 2.4, 1.0, 0, 1.2, 0, std("#1b1f2c", { roughness: 0.3, metalness: 0.7 }));
@@ -219,26 +334,24 @@ export function buildWorld(renderer: THREE.WebGLRenderer, scene: THREE.Scene, li
   const confetti = burst(500, { origin: new THREE.Vector3(0, 4, VAULT.z + 7), speed: 12, life: 2.6, size: 1.4, colours: ["#39ff88", "#ffd60a", "#ff2e88", "#19e3c4"], seed: 9, gravity: -6, spread: 0.5, up: 8, atlas, birthSpread: 0.4 });
   plaza.add(confetti);
 
-  // ---- light: moon key with soft shadows, a blue/magenta sky fill, neon spill near the action ----
-  const hemi = new THREE.HemisphereLight("#4a5cff", "#1a0820", 0.9); root.add(hemi);
-  const moon = new THREE.DirectionalLight("#b9c8ff", 1.6); moon.castShadow = true; moon.shadow.mapSize.set(2048, 2048);
-  Object.assign(moon.shadow.camera, { left: -30, right: 30, top: 30, bottom: -30, near: 1, far: 160 }); moon.shadow.bias = -0.0005; moon.shadow.normalBias = 0.04;
-  root.add(moon, moon.target);
   const spillA = new THREE.PointLight("#19e3c4", 40, 30, 1.6), spillB = new THREE.PointLight("#ff2e88", 40, 30, 1.6); root.add(spillA, spillB);
   // weather: rain and splashes around the camera, a lightning flash light and sky flash
   const weather = createWeather();
   weather.root.userData.noCollide = true; root.add(weather.root);
-  const flashLight = new THREE.DirectionalLight("#d6e2ff", 0); root.add(flashLight, flashLight.target);
-  const sky = new THREE.Color("#060a1e"), skyFlash = new THREE.Color("#8d9bd6");
 
-  /** env: the shot's weather (from docs/story.md), seconds into the shot, and the camera the rain follows. */
-  function update(s: WorldState, time: number, focus: THREE.Vector3, env?: { weather: Weather; local: number; camera: THREE.Camera }) {
+  function update(s: WorldState, time: number, focus: THREE.Vector3, env: { weather: Weather; daylight: Daylight; storm: boolean; local: number; camera: THREE.Camera }) {
     tick(root, time);
-    let flash = 0;
-    if (env) { flash = weather.update(env.weather, time, env.local, env.camera).flash; }
-    flashLight.intensity = flash * 6; flashLight.position.copy(focus).add(new THREE.Vector3(-25, 70, 15)); flashLight.target.position.copy(focus);
-    (scene.background as THREE.Color).copy(sky).lerp(skyFlash, flash * 0.6);
-    moon.position.set(focus.x + 25, 50, focus.z + 30); moon.target.position.copy(focus);
+    const { storm, daylight } = env;
+    const { flash } = weather.update(env.weather, time, env.local, env.camera);
+    // Lift the shade under the shop awnings and keep sunlight off the white uniforms at full strength.
+    const light = storm ? daylight : { ...daylight, sunIntensity: 2.6, fill: 1.4 };
+    lighting.update({ time: light, flash, focus });
+    scene.background = scene.environment = lib.sky(storm ? "storm" : "day");
+    scene.backgroundIntensity = (storm ? 0.18 : 1.13) * (1 + 2 * flash);
+    scene.environmentIntensity = LOOK.env * (storm ? 0.7 : 1.7);
+    haze.color.set(daylight.horizon);
+    haze.density = 0.004 + env.weather.fog * 0.012;
+    spillA.intensity = spillB.intensity = storm ? 40 : 0;
     spillA.position.set(focus.x - 7, 5, focus.z + 4); spillB.position.set(focus.x + 7, 5, focus.z - 2);
     // street props
     receipt.visible = s.receipt > 0; receipt.scale.setScalar(Math.max(0.001, s.receipt)); (receipt.material as any).uniforms.uGlitch.value = 1 - s.receipt;

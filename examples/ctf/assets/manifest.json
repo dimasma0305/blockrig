@@ -3,7 +3,8 @@
   "kenney": {
     "city-kit-commercial": {},
     "city-kit-roads": {},
-    "car-kit": {}
+    "car-kit": {},
+    "city-kit-suburban": {}
   },
   "textures": {
     "asphalt": {
@@ -88,6 +89,16 @@
     "faceHearts": {
       "assetId": 100152234940998,
       "kind": "face"
+    }
+  },
+  "hdri": {
+    "day": {
+      "id": "kloofendal_48d_partly_cloudy_puresky",
+      "res": "2k"
+    },
+    "storm": {
+      "id": "overcast_soil_puresky",
+      "res": "2k"
     }
   }
 }

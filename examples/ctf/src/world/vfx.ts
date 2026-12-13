@@ -3,37 +3,6 @@
 import * as THREE from "three";
 import { rng } from "blockrig/video";
 
-const FOG = { uFogColor: { value: new THREE.Color("#0a0f24") }, uFogNear: { value: 40 }, uFogFar: { value: 260 } };
-const fogGLSL = `uniform vec3 uFogColor; uniform float uFogNear; uniform float uFogFar; varying float vDepth;
-vec3 fogged(vec3 c) { return mix(c, uFogColor, smoothstep(uFogNear, uFogFar, vDepth)); }`;
-export function setFog(near: number, far: number, colour: string) { FOG.uFogNear.value = near; FOG.uFogFar.value = far; FOG.uFogColor.value.set(colour); }
-
-// ---- skyscrapers: dark glass with procedural lit windows (hash per window cell), unlit + fog ----
-export function towerMaterial(seed: number, tint = "#1a2140") {
-  return new THREE.ShaderMaterial({
-    uniforms: { uTime: { value: 0 }, uSeed: { value: seed }, uTint: { value: new THREE.Color(tint) }, ...FOG },
-    vertexShader: `varying vec3 vWorld; varying vec3 vNormal; varying float vDepth;
-      void main(){ vec4 w = modelMatrix * vec4(position,1.0); vWorld = w.xyz; vNormal = normalize(mat3(modelMatrix) * normal);
-        vec4 mv = viewMatrix * w; vDepth = -mv.z; gl_Position = projectionMatrix * mv; }`,
-    fragmentShader: `uniform float uTime; uniform float uSeed; uniform vec3 uTint; varying vec3 vWorld; varying vec3 vNormal; ${fogGLSL}
-      float h(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)) + uSeed*13.7) * 43758.5453); }
-      void main(){
-        vec3 n = abs(vNormal); vec3 c = uTint * (0.35 + 0.25 * vNormal.y);
-        if (n.y < 0.5) {
-          vec2 uv = vec2(n.x > n.z ? vWorld.z : vWorld.x, vWorld.y) / vec2(1.3, 1.7);
-          vec2 cell = floor(uv), f = fract(uv);
-          float win = step(0.18, f.x) * step(f.x, 0.82) * step(0.22, f.y) * step(f.y, 0.78);
-          float r = h(cell), lit = step(0.52, r) * step(2.0, vWorld.y);
-          float flick = 0.85 + 0.15 * sin(uTime * (2.0 + r * 9.0) + r * 40.0);
-          vec3 lc = r > 0.9 ? vec3(0.2,0.95,1.0) : r > 0.8 ? vec3(1.0,0.25,0.65) : vec3(1.0,0.78,0.45);
-          c += win * lit * lc * 1.6 * flick;
-          c += vec3(0.05,0.08,0.18) * (1.0 - win) * step(0.5, fract(vWorld.y * 0.05));
-        }
-        gl_FragColor = vec4(fogged(c), 1.0);
-      }`,
-  });
-}
-
 // ---- the firewall dome: hex grid + fresnel rim + scan band + impact ripples + shatter dissolve ----
 export function domeMaterial(colour = "#19e3c4") {
   return new THREE.ShaderMaterial({
@@ -70,7 +39,7 @@ export function domeMaterial(colour = "#19e3c4") {
 // ---- hologram panel: a canvas texture with scanlines, flicker, glitch slices and an edge glow ----
 export function hologramMaterial(map: THREE.Texture, colour = "#19e3c4") {
   return new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
+    transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.NormalBlending,
     uniforms: { uTime: { value: 0 }, uMap: { value: map }, uColor: { value: new THREE.Color(colour) }, uGlitch: { value: 0 }, uOpacity: { value: 1 } },
     vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
     fragmentShader: `uniform float uTime; uniform sampler2D uMap; uniform vec3 uColor; uniform float uGlitch; uniform float uOpacity; varying vec2 vUv;
@@ -86,12 +55,12 @@ export function hologramMaterial(map: THREE.Texture, colour = "#19e3c4") {
         float edge = smoothstep(0.03, 0.0, min(min(vUv.x, 1.0 - vUv.x), min(vUv.y, 1.0 - vUv.y)));
         vec3 col = c * scan * flick + uColor * (edge * 0.9 + 0.06);
         float a = max(max(c.r, c.g), c.b) * scan + edge * 0.8 + 0.05;
-        gl_FragColor = vec4(col * uOpacity, a * uOpacity);
+        gl_FragColor = vec4(col, clamp(a, 0.94, 1.0) * uOpacity);
       }`,
   });
 }
 
-// ---- glyph rain: a big panel where glyph columns fall (glyph atlas drawn in code) ----
+// ---- glyph atlas for the victory confetti ----
 export function glyphAtlas() {
   const c = document.createElement("canvas"); c.width = c.height = 512; const g = c.getContext("2d")!;
   const glyphs = "01{}[]<>/$#%&*=+;:!?ABCDEFabcdef0x7F3A9CE2D4B8".split("");
@@ -99,27 +68,6 @@ export function glyphAtlas() {
   for (let i = 0; i < 256; i++) g.fillText(glyphs[i % glyphs.length], (i % 16) * 32 + 16, Math.floor(i / 16) * 32 + 17);
   const t = new THREE.CanvasTexture(c); t.minFilter = THREE.LinearFilter; return t;
 }
-export function glyphRainMaterial(atlas: THREE.Texture, colour = "#19e3c4") {
-  return new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-    uniforms: { uTime: { value: 0 }, uAtlas: { value: atlas }, uColor: { value: new THREE.Color(colour) }, uCols: { value: 90 }, uOpacity: { value: 0.55 } },
-    vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
-    fragmentShader: `uniform float uTime; uniform sampler2D uAtlas; uniform vec3 uColor; uniform float uCols; uniform float uOpacity; varying vec2 vUv;
-      float rnd(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233))) * 43758.5453); }
-      void main(){
-        vec2 grid = vec2(uCols, uCols * 0.9); vec2 p = vUv * grid; vec2 cell = floor(p); vec2 f = fract(p);
-        float speed = 2.0 + rnd(vec2(cell.x, 1.0)) * 5.0, head = fract(-uTime * speed / grid.y + rnd(vec2(cell.x, 7.0)));
-        float y = vUv.y, trail = fract(y - head); float lum = smoothstep(0.35, 0.0, trail) ;
-        float gi = floor(rnd(cell + floor(uTime * (1.0 + rnd(cell) * 3.0))) * 256.0);
-        vec2 auv = (vec2(mod(gi, 16.0), floor(gi / 16.0)) + f) / 16.0; auv.y = 1.0 - auv.y;
-        float glyph = texture2D(uAtlas, vec2(auv.x, auv.y)).r;
-        vec3 col = mix(uColor, vec3(1.0), smoothstep(0.03, 0.0, trail)) * glyph * lum;
-        float fade = smoothstep(0.0, 0.25, vUv.y) * smoothstep(1.0, 0.7, vUv.y);
-        gl_FragColor = vec4(col * uOpacity * fade, glyph * lum * uOpacity * fade);
-      }`,
-  });
-}
-
 // ---- packet beam: a thin cylinder from A to B with dashes running along it ----
 export function beam(colour: string, radius = 0.25) {
   const mat = new THREE.ShaderMaterial({

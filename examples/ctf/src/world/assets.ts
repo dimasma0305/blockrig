@@ -7,7 +7,9 @@ export const SHOPS = ["building-a", "building-b", "building-c", "building-d", "b
 export const SKYSCRAPERS = ["building-skyscraper-a", "building-skyscraper-b", "building-skyscraper-c", "building-skyscraper-d", "building-skyscraper-e"];
 
 export const ASSETS: AssetList = {
+  skies: { day: "hdri/day.hdr", storm: "hdri/storm.hdr" },
   models: {
+    treeSmall: "kenney/city-kit-suburban/tree-small.glb", treeLarge: "kenney/city-kit-suburban/tree-large.glb",
     ...Object.fromEntries([...SHOPS, ...SKYSCRAPERS].map((n) => [n, `${COM}${n}.glb`])),
     streetLight: `${ROAD}light-square.glb`, dumpster: `${ROAD}dumpster.glb`, cone: `${ROAD}construction-cone.glb`, trafficLight: `${ROAD}traffic-light.glb`,
     signStreet: `${ROAD}road-sign-street.glb`, barrier: `${ROAD}construction-barrier.glb`,

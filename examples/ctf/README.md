@@ -1,6 +1,6 @@
 # CTF example: "Everybody Plays CTF"
 
-A vertical short (1080×1920, 60 fps) set in a world where everyone, from bakers to schoolkids, plays capture-the-flag hacking competitions. The cast is made with **BlockRig**; the city is built from downloaded CC0 assets (Kenney City Kit Commercial, Roads and Car Kit; Poly Haven textures) plus custom shaders and particle effects in **three.js**, all rendered by **Remotion**.
+A vertical short (1080×1920, 60 fps) set in a world where everyone, from bakers to schoolkids, plays capture-the-flag hacking competitions. The cast is made with **BlockRig**; the city is built from downloaded CC0 assets (Kenney City Kit Commercial, Suburban, Roads and Car Kit, plus Poly Haven skies and textures) plus custom shaders and particle effects in **three.js**, all rendered by **Remotion**.
 
 > *In this world, everybody plays CTF… The pros threw everything. Nothing worked. So I tried the one thing nobody did. I viewed the page source.*
 
@@ -12,7 +12,7 @@ Made from [`examples/template`](../template/README.md), so it works the same way
 cd examples/ctf
 npm install            # also links the library from ../.. (blockrig: file:../..)
 npm run roblox         # catalog hair and face accessories from your signed-in browser
-npm run assets         # Kenney kits and Poly Haven textures (CC0) listed in assets/manifest.json
+npm run assets         # Kenney kits and Poly Haven skies and textures (CC0) listed in assets/manifest.json
 # voice: plain Node, no Python (chatterbox-js; first run downloads ~1.6 GB of models)
 npm run voice          # narration from docs/story.md + docs/audio.md, timings, music
 npm run check          # every take says its line, pace, captions
@@ -26,9 +26,7 @@ npm run preview        # a smaller mp4 and a preview gif
 ×1.35; both run offline. Lines ending in "!" are performed with panic. About 160 words a minute overall, measured
 against a popular short. Every take is checked with speech recognition.
 
-**Weather and structure.** Drizzle over the neon street, a lightning storm during the attack, clear skies when the
-flag is found. Towers have ledges, rooftop tanks, AC units, antennas, fire escapes and awnings; the street has
-vending machines, benches, hydrants, parked cars, cables overhead and wet, textured asphalt.
+**Weather and structure.** The opening crane shot descends from a rooftop scoreboard into a sunny shopping street. A storm gathers over the glass Vault. Rain stops during the reveal and the clouds clear for the victory jump.
 
 ## What it shows off
 
@@ -43,15 +41,14 @@ The shared BlockRig CLI compiles the shot list, loads the measured narration and
 | IKControl | the hero's hands land on the terminal keyboard |
 | `walkCycle`, `walkAlong`, `poseAt`, `groundRig` | the run to the terminal and the victory jump |
 | `talkBeats`, `lookAt` | the rank announcements and the exchange at the bakery |
-| `guardShot`, `frame`, `screenShot`, `subjectLights` | the team lineup, terminal reveal and night lighting |
+| `guardShot`, `frame`, `screenShot`, `subjectLights` | the team lineup, terminal reveal and character lighting |
+| `createLighting`, `daylight`, `mixDaylight` | sunlight and lightning under Poly Haven sky panoramas |
 
 The world, built in this project:
 
 - **Shaders:**
-  - procedural tower windows;
   - a hex force-field dome with impact ripples, an alarm, flicker and a shatter;
-  - holograms with scanlines and RGB split;
-  - falling glyph rain.
+  - holograms with scanlines and RGB split.
 - **Effects and props:**
   - attack beams, GPU particle sparks, shards and confetti;
   - searchlights, drones and a live scoreboard;
@@ -63,5 +60,5 @@ For agents: [`AGENTS.md`](AGENTS.md) points to the template's rules and skills (
 
 - **Code, story, characters, music, shaders:** original, MIT like the rest of BlockRig.
 - **Voice:** generated with Chatterbox (Resemble AI, MIT; its output carries an inaudible watermark) from a Kokoro voice (Apache 2.0).
-- **Models and textures:** Kenney (kenney.nl) and Poly Haven, CC0; listed in `assets/credits.json` after `npm run assets`.
+- **Models, skies and textures:** Kenney (kenney.nl) and Poly Haven, CC0; listed in `assets/credits.json` after `npm run assets`.
 - **Font:** Montserrat, SIL Open Font License, via `@remotion/google-fonts`.
