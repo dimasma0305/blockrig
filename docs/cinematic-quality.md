@@ -150,7 +150,7 @@ Listening notes from the baseline (integrated loudness -16.9 LUFS, true peak -3.
 - [ ] GPU particles, shield impact illumination, distortion and heat, shockwaves, persistent debris, trails and branching lightning.
 - [x] Detect repeating beats in the music bed and distinguish gaps from measured attacks.
 - [x] Time footsteps, bass lighting, speed changes, tracking, selective motion and wind.
-- [ ] Impact frames, afterimages, speed lines and chromatic accents.
+- [x] Impact frames, afterimages, speed lines and chromatic accents.
 - [x] Preserve the slow walk and smirk. Shape the drop with an anticipatory head dip, crowd attention and a sustained final pose.
 - [ ] Emotional delivery, pauses and emphasis. Location ambience, surface steps, spatial sound, reverb, impacts, transitions, ducking and silence.
 - [ ] Hook, foreshadowing, professional rivals' failed attempts, reactions, comedic timing, shot variety, transitions, readable captions and reveal.
@@ -172,6 +172,14 @@ The lens slows into the dip while the feet stay on their marks. The return at 4.
 Checked all 456 local frames on generated classic, tall and child R15 rigs (`out/rhythm-plant.json`). Stance ankle displacement and height error stayed below 0.000001 studs. The closest video frames are within 8.34 ms of the selected cues. This measures generated bodies on level ground, independent of the sampled CTF cast staging check. All 364 library tests passed twice and the snapshots were unchanged. The unrelated IK screenshot differed at 68 dB PSNR and was left at baseline. The isolated r128 checks included the four rhythm tests. Both projects passed type checks and staging (144 template and 382 CTF frames). Reviewed the template opening still. The CTF story checks passed.
 
 The cinematic HQ render took 60.5 s for the changed shot, with the prior 1,834 video packets verified identical to the cover cut. `ctf-rhythm.mp4` and `ctf-rhythm-comparison.mp4` retain all original audio packets. See the shorter `rhythm-ending.mp4` comparison, `rhythm-review.jpg` and `ctf-rhythm-qa.json` in `examples/ctf/out`. The smirk appears on frame 2095, the nearest frame to the hit. Finale median luma went from 57 to 58. Frame QA found no issues.
+
+### Impact frames and pose history
+
+Two short contrast accents and tapered edge streaks follow the first step and the return. The longer return adds two earlier poses 115 ms apart. The first 37-frame trial put the bowed head over one eye. Moving the depth test back by 1.3 studs keeps the live face clear without shrinking the echoes. Repeated the same preview and staging check, then inspected the full-resolution export. `poseEcho` samples rigid meshes only. It skips skinned or morphing parts and translucent overlays. The extra posing cost applies only during the accent. The template uses the local ripple of `post.impact()` over the house at the lightning cue.
+
+All 367 tests passed twice with unchanged snapshots. Seven focused tests passed on r128. Regenerated the README images and discarded unrelated IK raster noise (68 dB PSNR). Both projects passed type checks, the template opening and lightning stills, CTF story checks and 144 template and 382 CTF staging samples. The first encode failed to start FFmpeg. Repeating with its bin directory first on the process path rendered s15 in 42.1 seconds and completed in 55 seconds.
+
+`ctf-echo.mp4` retains all 1,834 preceding video packets from the rhythm cut. The full export and `ctf-echo-comparison.mp4` retain the approved rain audio packets. Listened from the heartbeat through the return. Median finale luma stayed at 58/255 and frame QA passed. See `ctf-echo-qa.json`, `echo-review.jpg` and the 456-frame side-by-side extract `echo-ending.mp4` in `examples/ctf/out`. The extract has re-encoded sound.
 
 ## 5. Verification and performance
 

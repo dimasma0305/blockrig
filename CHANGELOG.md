@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **CTF beat accents.** `poseEcho` samples actual earlier rigid poses without retaining previous frames. `post.impact()` adds an optional pass for tapered peripheral streaks, colour separation, contrast, an expanding ripple or heat distortion.
+
 - **CTF Street Walk timing.** `footfallTrack` fits smooth travel through selected footfall times and eases into the last planted pose. `accentTrack` drives a light or gust from timed hits without summing overlapping peaks.
 
 - **CTF's opening impact masked the repeating beat.** `detectBeats` estimates the tempo and timing of recurring attacks from mono samples. The opt-in `blockrig beats` command analyses a cue or shot before the voice and effects are mixed in.

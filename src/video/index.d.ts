@@ -509,6 +509,12 @@ export function solidBoxes(roots: THREE.Object3D[], o?: { center?: THREE.Vector3
 export function segmentHits(boxes: SolidBox[], a: THREE.Vector3, b: THREE.Vector3, ignore?: Set<THREE.Object3D> | null, near?: number, far?: number): SolidBox | null;
 /** A walking path from `from` to `to` around tables, chairs and walls (A* on a floor grid, straightened). */
 export function walkPath(from: THREE.Vector3, to: THREE.Vector3, o?: { obstacles?: THREE.Object3D[]; boxes?: SolidBox[]; radius?: number; cell?: number; margin?: number; low?: number; high?: number; ignore?: THREE.Object3D[] }): THREE.Vector3[];
+/** BlockRig extra. Sample rigid poses at earlier times and restore the present with the supplied callback. */
+export function poseEcho(source: THREE.Object3D, opts?: {spacing?: number; depthBias?: number; colors?: readonly THREE.ColorRepresentation[]}): {
+  root: THREE.Group;
+  update(seconds: number, strength: number, pose: (seconds: number) => void): void;
+  dispose(): void;
+};
 /** BlockRig extra. Fit a monotone travel curve through alternating plant times in seconds, starting on the left. */
 export function footfallTrack(times: readonly number[], opts?: {movingStart?: boolean}): {
   (seconds: number): number;

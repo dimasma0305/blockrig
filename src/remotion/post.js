@@ -20,7 +20,8 @@ import { useEffect, useMemo } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { useCurrentFrame, useVideoConfig } from "remotion";
 import * as THREE from "three";
-import { EffectComposer, RenderPass, EffectPass, BloomEffect, ToneMappingEffect, ToneMappingMode, SMAAEffect, Effect, DepthOfFieldEffect, VignetteEffect } from "postprocessing";
+import { impactSettings, impactShader } from "./impact.js";
+import { EffectAttribute, EffectComposer, RenderPass, EffectPass, BloomEffect, ToneMappingEffect, ToneMappingMode, SMAAEffect, Effect, DepthOfFieldEffect, VignetteEffect } from "postprocessing";
 import { N8AOPostPass } from "n8ao";
 import { rackFocus, subjectFocus } from "../video/camera.js";
 
@@ -79,6 +80,20 @@ export function createPost(gl, scene, camera, w, h, opts = POST_DEFAULTS) {
   // depth of field: sharp on what the camera looks at (focus() per frame), soft before and behind it
   const dof = new DepthOfFieldEffect(camera, { focusDistance: 8, focusRange: 4, bokehScale: o.dof, resolutionScale: o.dofScale ?? 0.5 });
   const dofPass = new EffectPass(camera, dof); dofPass.enabled = o.dof > 0; composer.addPass(dofPass);
+  // Sample the resolved picture after depth of field. Separate this convolution
+  // from SMAA and leave its pass disabled outside the selected accents.
+  const impact = new Effect("Impact",impactShader,{
+    attributes:EffectAttribute.CONVOLUTION,
+    uniforms:new Map([
+      ["strikeCenter",new THREE.Uniform(new THREE.Vector2(.5,.5))],
+      ["strikeAspect",new THREE.Uniform(w/h)],
+      ...["strikeTime","streakPower","fringePower","punchPower","wavePower","waveRadius","heatPower"]
+        .map(name=>[name,new THREE.Uniform(0)]),
+    ]),
+  });
+  const impactPass=new EffectPass(camera,impact);
+  impactPass.enabled=false;
+  composer.addPass(impactPass);
   const grade = new GradeEffect(), vignette = new VignetteEffect({ offset: 0.3, darkness: o.vignette });
   grade.uniforms.get("amount").value = o.grade;
   grade.uniforms.get("splitTone").value = o.splitTone ?? 0;
@@ -88,6 +103,19 @@ export function createPost(gl, scene, camera, w, h, opts = POST_DEFAULTS) {
   let cur = { ...o }, warm = false;
   return {
     composer,
+    /** BlockRig extra. Call with absolute seconds and strengths or no arguments to disable. */
+    impact(options) {
+      const v=impactSettings(options), u=impact.uniforms;
+      impactPass.enabled=v.enabled;
+      u.get("strikeCenter").value.fromArray(v.center);
+      u.get("strikeTime").value=v.time;
+      u.get("streakPower").value=v.lines;
+      u.get("fringePower").value=v.fringe;
+      u.get("punchPower").value=v.contrast;
+      u.get("wavePower").value=v.ring;
+      u.get("waveRadius").value=v.radius;
+      u.get("heatPower").value=v.heat;
+    },
     set(p) {
       cur = { ...cur, ...p };
       grade.uniforms.get("splitTone").value = cur.splitTone ?? 0;

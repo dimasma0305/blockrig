@@ -13,11 +13,11 @@ import { usePost, POST_DEFAULTS } from "./kit/post";
 import { T, WIN_BPM, daylightAt, weatherAt } from "./story";
 import { buildCast } from "./cast/characters";
 import { stillwater } from "./world/Stillwater";
-import { fabricFinish, contactShadows, localReflection, renderQuality, type RenderQuality } from "blockrig/video";
+import { poseEcho, fabricFinish, contactShadows, localReflection, renderQuality, type RenderQuality } from "blockrig/video";
 import { PX, STREET } from "./world/layout";
 import { buildWorld } from "./world/World";
 import { perform } from "./direction/performance";
-import { gust, rimHit } from "./direction/Finale";
+import { gust, rimHit, impact, rush, echoHit } from "./direction/Finale";
 import { eyeFlare } from "./direction/Impact";
 import { cameraFor } from "./direction/camera";
 import { applyCamera, captionBand, guardShot, rigSubject, shotClock, heroAura, eclipseAura, smooth, humanScale, subjectLights } from "blockrig/video";
@@ -72,6 +72,10 @@ function Scene({ lib, rapier, rb, post = true, quality }: { lib: AssetLibrary; r
   const finale = shot.id === "s15";
   const walk = finale && shot.location === "street";
   const beat = local * WIN_BPM / 60;
+  const echo = useMemo(() => poseEcho(cast.hero.rig.object, {
+    spacing:.115, depthBias:1.3, colors:["#ffe4a5","#78ddff"],
+  }), [cast]);
+  useEffect(() => () => echo.dispose(), [echo]);
   const moon = finale && shot.location === "moon", flying = finale && shot.location === "eclipse";
   const water = useMemo(() => moon ? stillwater(cast.hero.rig) : null, [moon, cast]);
   useEffect(() => () => water?.dispose(), [water]);
@@ -96,6 +100,13 @@ function Scene({ lib, rapier, rb, post = true, quality }: { lib: AssetLibrary; r
   }, { samples: chase ? 32 : 12 });
   applyCamera(camera, { ...view, fps: T.FPS }, Math.round(clock * T.FPS));
   camera.updateMatrixWorld(true);
+  echo.update(local, walk ? .36*echoHit(local) : 0, t => {
+    pose = perform(shot, t, t/shot.dur, shotClock(shot,t), cast);
+  });
+  const streak = walk ? rush(local) : 0;
+  fx?.impact(walk ? {
+    time:local, center:[.5,.57], lines:.72*streak, fringe:.6*streak, contrast:.81*impact(local),
+  } : undefined);
   aura?.update(shot.aura == null || !cast.hero.rig.object.visible ? -1 : local - shot.aura, {
     position: cast.hero.rig.object.position, camera,
   });
@@ -164,6 +175,7 @@ function Scene({ lib, rapier, rb, post = true, quality }: { lib: AssetLibrary; r
     <>
       {water && <primitive object={water.root} />}
       {eclipse && <primitive object={eclipse.root} />}
+      <primitive object={echo.root} />
       <primitive object={flare.mesh} />
       <primitive object={contacts.root} />
       <primitive object={glass.mesh} />

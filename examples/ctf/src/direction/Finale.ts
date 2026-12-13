@@ -13,6 +13,11 @@ export const rimHit = accentTrack([
   {time:0, strength:.61}, {time:contacts[3], strength:.35}, {time:RETURN},
   {time:contacts[7], strength:.35}, {time:contacts[10], strength:.53},
 ], {attack:.046, release:.32});
+// Save the fastest accents for the return. Release the contrast well before
+// the longer streaks, so the face reads in natural light as the lens pulls out.
+export const impact = accentTrack([{time:0,strength:.45},{time:RETURN}], {attack:0,release:.095});
+export const rush = accentTrack([{time:0,strength:.54},{time:RETURN+.078}], {attack:.078,release:.42});
+export const echoHit = accentTrack([{time:RETURN+.128}], {attack:.128,release:.28});
 export const gust = accentTrack([{time:0,strength:.52},{time:RETURN}], {attack:.16, release:1.15});
 
 // Moon and Eclipse retain their own timing.

@@ -76,6 +76,14 @@ function Scene({ lib, rb, rapier, post = true, quality }: { lib: AssetLibrary; r
   aura?.update(shot.aura == null || !cast.hero.rig.object.visible ? -1 : local - shot.aura, {
     position: cast.hero.rig.object.position, camera,
   });
+  const strike = local - (weatherAt(shot,p).lightning[0] ?? Infinity);
+  if (shot.id === "s04" && strike >= 0 && strike < .44) {
+    const point = world.heroHouse.door.clone();
+    point.y += 9;
+    point.project(camera);
+    fx?.impact({time:strike, center:[.5+.5*point.x,.5+.5*point.y],
+      ring:.74*(1-strike/.44), radius:1.37*strike, fringe:.25*(1-strike/.44)});
+  } else fx?.impact();
   contacts.update();
   const wet = shot.location === "street" ? weatherAt(shot, p).wet : 0;
   useFrame(() => wetFloor.update(gl, camera, cast.all.map(q => q.rig.object), {

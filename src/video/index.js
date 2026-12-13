@@ -45,6 +45,7 @@ export { ZONES, captionBand } from "./zones.js";
 export { drawApp, appScreen, APPS, windowFrame, FONTS as UI_FONTS, REPORT_STATUS, appDevice, holdDevice, useDevice, appScreenOn, DEVICES } from "./ui/index.js";
 export { auraDance } from "./auraDance.js";
 export { eclipseAura } from "./eclipse.js";
+export { poseEcho } from "./echo.js";
 export { heroAura } from "./aura.js";
 export { windMotion, leafSpray, treeWind, grassPatch, driftCloud, dustMotes } from "./wind.js";
 export { streetTrim, vehiclePass, laneStart } from "./street.js";
