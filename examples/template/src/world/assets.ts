@@ -9,7 +9,7 @@ export const ASSETS: AssetList = {
   models: {
     ...Object.fromEntries(HOUSES.map((h) => [h, `${SUB}${h}.glb`])),
     road: `${ROAD}road-straight.glb`, roadCrossing: `${ROAD}road-crossing.glb`, streetLight: `${ROAD}light-curved.glb`, stopSign: `${ROAD}road-sign-stop.glb`,
-    fence: `${SUB}fence.glb`, treeLarge: `${SUB}tree-large.glb`, treeSmall: `${SUB}tree-small.glb`, planter: `${SUB}planter.glb`,
+    fence: `${SUB}fence.glb`, treeLarge: `${SUB}tree-large.glb`, grassTuft: "kenney/nature-kit/grass_leafs.glb", treeSmall: `${SUB}tree-small.glb`, planter: `${SUB}planter.glb`,
     sedan: `${CAR}sedan.glb`, suv: `${CAR}suv.glb`, taxi: `${CAR}taxi.glb`,
     wall: `${FUR}wall.glb`, wallWindow: `${FUR}wallWindow.glb`, bed: `${FUR}bedSingle.glb`, sideTable: `${FUR}sideTable.glb`, lamp: `${FUR}lampRoundTable.glb`,
     desk: `${FUR}desk.glb`, monitor: `${FUR}computerScreen.glb`, chair: `${FUR}chairDesk.glb`, bookcase: `${FUR}bookcaseOpen.glb`, rug: `${FUR}rugRectangle.glb`,

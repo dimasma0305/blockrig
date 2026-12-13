@@ -1,5 +1,7 @@
 # Visuals: the look bible
 
+Let tree crowns, their outer leaves and Kenney Nature Kit grass move in one breeze. Use folded procedural leaves anchored to the faceted clumps because the kit has no individual leaf for that surface. Move Kenney clouds across the sky with the breeze. Keep dust sparse and visible only outdoors in dry air.
+
 Size street props relative to a standing adult. Keep the same scale when the camera cuts to a child. Offset each actor's breathing, head turns and loose accessories. Let dynamic eyes find a target first. For distance-driven steps, use each rig's own sole height and shift its weight over the planted foot.
 
 What the video looks like. The code follows this file; when the look changes, change it here first.

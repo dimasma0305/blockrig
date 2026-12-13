@@ -1,6 +1,7 @@
 {
   "$about": "Assets this video uses (assets skill). `npm run assets` downloads them into git-ignored folders and writes assets/credits.json.",
   "kenney": {
+    "nature-kit": {},
     "city-kit-commercial": {},
     "furniture-kit": {},
     "city-kit-roads": {},

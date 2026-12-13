@@ -5,7 +5,7 @@ import * as THREE from "three";
 import { domeMaterial, hologramMaterial, glyphAtlas, beam, burst, glow, tick } from "./vfx";
 import { STREET, LANES, BAKERY, SCHOOL, HERO_STREET, PX, VAULT, TERMINAL, KEYBOARD, BARRIER_Z } from "./layout";
 import { CSM } from "three/examples/jsm/csm/CSM.js";
-import { createCascades, lightShaft, beveledBox, keyBank, windowBlinds, streetTrim, vehiclePass, tileRelief, auditAssets, exposureMultiplier, wetSurface, treeCanopy, humanScale, Plan, rect, circle, rng } from "blockrig/video";
+import { createCascades, lightShaft, beveledBox, keyBank, windowBlinds, streetTrim, vehiclePass, tileRelief, auditAssets, exposureMultiplier, wetSurface, treeCanopy, treeWind, grassPatch, dustMotes, humanScale, Plan, rect, circle, rng } from "blockrig/video";
 import { applyLook, createLighting, createWeather, LOOK, type Daylight, type Weather, type AssetLibrary } from "../kit";
 import { SHOPS, SKYSCRAPERS } from "./assets";
 
@@ -35,7 +35,14 @@ function holo(parent: THREE.Object3D, tex: THREE.Texture, w: number, h: number, 
 }
 
 export function buildWorld(renderer: THREE.WebGLRenderer, scene: THREE.Scene, lib: AssetLibrary, m = humanScale(5.1), shadows: CascadeOptions = {}) {
-  const trees: THREE.Object3D[] = [];
+  const trees: THREE.Object3D[] = [], crowns: THREE.InstancedMesh[] = [];
+  const grassRoots: THREE.Vector3[] = [], scatter = rng(247);
+  function plantGrass(x: number, y: number, z: number) {
+    for (let i = 0; i < 14; i++) {
+      const a = i * 2.4, radius = .44 + scatter() * .77;
+      grassRoots.push(new THREE.Vector3(x + radius*Math.cos(a), y, z + radius*Math.sin(a)));
+    }
+  }
   const root = new THREE.Group(), r = rng(7), atlas = glyphAtlas();
   applyLook(renderer);
   const lighting = createLighting({ sky: false, shadowSize: 32, shadowMap: 2048 });
@@ -43,7 +50,8 @@ export function buildWorld(renderer: THREE.WebGLRenderer, scene: THREE.Scene, li
   let cascades: ReturnType<typeof createCascades> | undefined;
   function makeTree(name: string, height: number, seed: number) {
     const tree = lib.model(name, { height, shadows: true });
-    tree.add(treeCanopy({ height, base: height * (name === "treeLarge" ? 0.42 : 0.22), radius: Math.min(2.5, height * 0.245), seed }));
+    const crown = treeCanopy({ height, base: height * (name === "treeLarge" ? 0.42 : 0.22), radius: Math.min(2.5, height * 0.245), seed });
+    tree.add(crown); crowns.push(crown);
     trees.push(tree);
     return tree;
   }
@@ -99,6 +107,7 @@ export function buildWorld(renderer: THREE.WebGLRenderer, scene: THREE.Scene, li
     b.position.set(x, 0, zc); b.rotation.y = side < 0 ? Math.PI / 2 : -Math.PI / 2; street.add(b);
     z -= along + 1.5 + r() * 2.5;
   }
+  const soil = new THREE.CylinderGeometry(1.44, 1.44, .02, 12), earth = std("#59473a", { roughness: .96 });
   for (const side of [-1, 1]) {
     for (let z = 18; z > -182; z -= 23) {
       const highrise = lib.model(SKYSCRAPERS[Math.floor(r() * SKYSCRAPERS.length)], { width: 17 + 3 * r(), shadows: false });
@@ -115,6 +124,9 @@ export function buildWorld(renderer: THREE.WebGLRenderer, scene: THREE.Scene, li
       tree.position.set(x, 0.25, z);
       tree.rotation.y = r() * Math.PI;
       street.add(tree);
+      const pit = new THREE.Mesh(soil, earth);
+      pit.position.set(x, .25, z); pit.receiveShadow = true; pit.userData.noCollide = true;
+      street.add(pit); plantGrass(x, .259, z);
     }
   }
   // Street lamps and roadside furniture
@@ -437,6 +449,12 @@ export function buildWorld(renderer: THREE.WebGLRenderer, scene: THREE.Scene, li
   plaza.add(confetti);
 
   const spillA = new THREE.PointLight("#19e3c4", 40, 30, 1.6), spillB = new THREE.PointLight("#ff2e88", 40, 30, 1.6); root.add(spillA, spillB);
+  const breeze = treeWind(crowns, { seed: 55 });
+  const verge = grassPatch(lib.model("grassTuft", {}), grassRoots, { seed: 28, height: .48 });
+  const dust = dustMotes({ width: 25, height: 8, depth: 39, seed: 39 });
+  dust.points.position.set(0,4,0);
+  street.add(verge.mesh, dust.points);
+  const wind = new THREE.Vector3();
   // Cover the plaza orbit, with impacts just above the tile surface.
   const weather = createWeather({ area: 72, drops: 22500, splashes: 9200, ground: tiles.position.y });
   weather.root.userData.noCollide = true; root.add(weather.root);
@@ -446,7 +464,13 @@ export function buildWorld(renderer: THREE.WebGLRenderer, scene: THREE.Scene, li
     tick(root, time);
     windows.forEach((blind, i) => blind.set(.45 + .32 * Math.sin(1.55 * time + i * 1.73)));
     const { storm, daylight } = env;
-    wetTiles(env.weather.wet);
+    const w = env.weather;
+    wind.set(3 + 16*w.wind, 0, -1.3);
+    breeze.update(time, wind);
+    verge.update(time, wind);
+    dust.update(env.local, wind, storm || w.rain || w.snow ? 0 : .42);
+    scene.backgroundRotation.y = env.local * (storm ? .005 : .002);
+    wetTiles(w.wet);
     renderer.toneMappingExposure = LOOK.exposure * exposureMultiplier(storm ? .09 : -.06);
     const { flash } = weather.update(env.weather, time, env.local, env.camera);
     // Lift the shade under the shop awnings and keep sunlight off the white uniforms at full strength.
@@ -459,7 +483,8 @@ export function buildWorld(renderer: THREE.WebGLRenderer, scene: THREE.Scene, li
     scene.backgroundIntensity = (storm ? 0.18 : 1.13) * (1 + 2 * flash);
     scene.environmentIntensity = LOOK.env * (storm ? 0.7 : 1.7);
     haze.color.set(daylight.horizon);
-    haze.density = 0.004 + env.weather.fog * 0.012;
+    // Keep the near pavement crisp, lighten the distant skyline in the dry street shots.
+    haze.density = (storm ? .004 : .0046) + w.fog * .012;
     spillA.intensity = spillB.intensity = storm ? 40 : 0;
     spillA.position.set(focus.x - 7, 5, focus.z + 4); spillB.position.set(focus.x + 7, 5, focus.z - 2);
     // street props

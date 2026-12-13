@@ -293,6 +293,20 @@ export function trimUnion(u: MapPart, parts: MapPart[]): MapPart | null;
 // ---- staging check
 /** BlockRig extra. Shift a walker's entire straight route clear of occupied intervals, in studs. */
 export function laneStart(preferred: number, travel: number, occupied: readonly (readonly [number, number])[]): number;
+/** BlockRig extras. Re-evaluate at absolute seconds with a world-space horizontal wind. */
+export type WindUpdate = (seconds: number, wind: THREE.Vector3) => void;
+export function windMotion(mesh: THREE.InstancedMesh, opts?: { seed?: number; flex?: number; pivot?: "instance" | "root" }): WindUpdate;
+export function leafSpray(crown: THREE.InstancedMesh, opts?: { count?: number; size?: number; seed?: number }): {
+  mesh: THREE.InstancedMesh; update: WindUpdate; dispose(): void;
+};
+export function treeWind(crowns: readonly THREE.InstancedMesh[], opts?: { seed?: number; count?: number }): { update: WindUpdate; dispose(): void };
+export function grassPatch(source: THREE.Object3D, positions: readonly THREE.Vector3[], opts?: { seed?: number; height?: number }): {
+  mesh: THREE.InstancedMesh; update: WindUpdate; dispose(): void;
+};
+export function driftCloud(cloud: THREE.Object3D, opts?: { width?: number; depth?: number }): WindUpdate;
+export function dustMotes(opts?: { width?: number; height?: number; depth?: number; count?: number; seed?: number; color?: THREE.ColorRepresentation; size?: number }): {
+  points: THREE.Points; update(seconds: number, wind: THREE.Vector3, amount?: number): void; dispose(): void;
+};
 /** BlockRig extra. Road runs along Z. Position at the centre of its top surface. */
 export function streetTrim(opts?: {
   width?: number; length?: number; rise?: number; crossing?: number; paint?: boolean; seed?: number;

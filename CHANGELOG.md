@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **CTF street air.** The canopy stayed rigid while people and rain moved. `treeWind` combines `windMotion` and `leafSpray` for a coherent breeze and individual anchored leaves. `grassPatch` batches plants, `driftCloud` moves clouds and `dustMotes` adds a local particle volume.
+
 - **CTF street.** Flat strips and parked cars left the approach static. `streetTrim` instances individual curb stones, drain grilles and road paint. `vehiclePass` places a moving vehicle and rolls its wheels from the distance travelled, including after a seek. `laneStart` keeps a pedestrian clear of the cast for an entire shot.
 
 - **CTF close-ups.** The keyboard was a grid of blank blocks, the windows looked painted on and cuffs shared their finish with hands. `keyBank` moves the lettering and keycaps together. `beveledBox`, `windowBlinds`, optional detailed laptops and `fabricFinish` add dimension to set pieces and clothing while keeping the original sizes, screen and shirt artwork.

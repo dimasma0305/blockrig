@@ -12,7 +12,7 @@ export const ASSETS: AssetList = {
     cabinet: "kenney/furniture-kit/kitchenCabinetUpperDouble.glb",
     coffee: "kenney/furniture-kit/kitchenCoffeeMachine.glb",
     herb: "kenney/furniture-kit/plantSmall1.glb", books: "kenney/furniture-kit/books.glb",
-    treeSmall: "kenney/city-kit-suburban/tree-small.glb", treeLarge: "kenney/city-kit-suburban/tree-large.glb",
+    grassTuft: "kenney/nature-kit/grass_leafs.glb", treeSmall: "kenney/city-kit-suburban/tree-small.glb", treeLarge: "kenney/city-kit-suburban/tree-large.glb",
     ...Object.fromEntries([...SHOPS, ...SKYSCRAPERS].map((n) => [n, `${COM}${n}.glb`])),
     streetLight: `${ROAD}light-square.glb`, dumpster: `${ROAD}dumpster.glb`, cone: `${ROAD}construction-cone.glb`, trafficLight: `${ROAD}traffic-light.glb`,
     signStreet: `${ROAD}road-sign-street.glb`, barrier: `${ROAD}construction-barrier.glb`,

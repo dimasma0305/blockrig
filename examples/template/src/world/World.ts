@@ -10,7 +10,7 @@ import { HOUSES } from "./assets";
 import { buildRobloxMap } from "blockrig/video";
 import { createCascades, type Cascades } from "../kit/cascades";
 import { Plan, rect, circle } from "blockrig/video";
-import { restOn, beveledBox, keyBank, windowBlinds, streetTrim, vehiclePass, auditAssets, exposureMultiplier, wetSurface, treeCanopy, humanScale } from "blockrig/video";
+import { restOn, beveledBox, keyBank, windowBlinds, streetTrim, vehiclePass, auditAssets, exposureMultiplier, wetSurface, treeCanopy, treeWind, grassPatch, dustMotes, driftCloud, humanScale } from "blockrig/video";
 import type { RobloxCast } from "../cast/roblox";
 
 // With the Roblox items (the default once downloaded): a free Toolbox room replaces the Kenney bedroom. Numbers are in the map's own studs (read
@@ -40,7 +40,14 @@ function strip(lib: Lib, tex: string, w: number, d: number, studs: number, y = 0
 
 export function buildWorld(gl: THREE.WebGLRenderer, scene: THREE.Scene, lib: Lib, rb: RobloxCast | null = null, shadows: CascadeOptions = {}) {
   const root = new THREE.Group(); root.name = "World";
-  const trees: THREE.Object3D[] = [];
+  const trees: THREE.Object3D[] = [], crowns: THREE.InstancedMesh[] = [];
+  const grassRoots: THREE.Vector3[] = [], scatter = rng(247);
+  function plantGrass(x: number, y: number, z: number) {
+    for (let i = 0; i < 14; i++) {
+      const a = i * 2.4, radius = .44 + scatter() * .77;
+      grassRoots.push(new THREE.Vector3(x + radius*Math.cos(a), y, z + radius*Math.sin(a)));
+    }
+  }
   const r = rng(7), wet = new Map<THREE.MeshStandardMaterial, ReturnType<typeof wetSurface>>();
   const wettable = (m: THREE.MeshStandardMaterial) => {
     if (m.isMeshStandardMaterial && !wet.has(m)) wet.set(m, wetSurface(m, { roughness: .12 }));
@@ -120,8 +127,9 @@ export function buildWorld(gl: THREE.WebGLRenderer, scene: THREE.Scene, lib: Lib
       const name = r() < 0.5 ? "treeLarge" : "treeSmall";
       const tree = lib.model(name, { scale: CITY * (0.9 + r() * 0.3) });
       const height = tree.userData.size.y;
-      tree.add(treeCanopy({ height, base: height * (name === "treeLarge" ? 0.42 : 0.22), seed: Math.round(tx * 51 + tz) }));
-      trees.push(tree);
+      const crown = treeCanopy({ height, base: height * (name === "treeLarge" ? 0.42 : 0.22), seed: Math.round(tx * 51 + tz) });
+      tree.add(crown); crowns.push(crown);
+      trees.push(tree); plantGrass(tx, .199, tz);
       street.add(at(tree, tx, 0.2, tz, r() * 6));
     }
     if (r() < 0.6 && plan.place(`planter${side}${i}`, rect(s * (setback - 2), z + 5, 2.6, 2.6))) street.add(at(lib.model("planter", { scale: CITY * 0.7 }), s * (setback - 2), 0.2, z + 5, facing));
@@ -165,8 +173,14 @@ export function buildWorld(gl: THREE.WebGLRenderer, scene: THREE.Scene, lib: Lib
   arm.position.set(.375, .207, 0); fixture.add(arm);
   street.add(fixture,porch.root);
 
+  const breeze = treeWind(crowns, { seed: 55 });
+  const verge = grassPatch(lib.model("grassTuft", {}), grassRoots, { seed: 28, height: .48 });
+  const dust = dustMotes({ width: 25, height: 8, depth: 39, seed: 39 });
+  dust.points.position.set(0,4,0);
+  street.add(verge.mesh, dust.points);
+  const prevailing = new THREE.Vector3(3,0,-1.3), wind = new THREE.Vector3();
   // clouds drifting high up, and birds gliding in loops
-  const clouds = Array.from({ length: 14 }, (_, i) => { const c = lib.model("cloud", { scale: 10 + r() * 12, shadows: false }); c.userData.home = new THREE.Vector3((r() - 0.5) * 360, 70 + r() * 45, (r() - 0.5) * 360); c.userData.noCollide = true; root.add(c); return c; });
+  const clouds = Array.from({ length: 14 }, (_, i) => { const c = lib.model("cloud", { scale: 10 + r() * 12, shadows: false }); c.position.set((r() - 0.5) * 360, 70 + r() * 45, (r() - 0.5) * 360); c.userData.noCollide = true; root.add(c); return { c, drift: driftCloud(c) }; });
   const birds = Array.from({ length: 5 }, (_, i) => { const b = lib.model("bird", { width: 2.6, shadows: false }); b.userData.phase = i * 1.3; b.userData.noCollide = true; root.add(b); return b; });
   const dog = lib.model("dog", { height: 2.6 }); dog.userData.noCollide = true; root.add(dog); // moving things: not colliders
 
@@ -259,7 +273,14 @@ export function buildWorld(gl: THREE.WebGLRenderer, scene: THREE.Scene, lib: Lib
       blinds?.set(.33 + .29 * Math.sin(o.time * .85));
       porch.update(lamp, step, o.time, overcast*.24);
       // clouds drift with the wind; birds glide in slow loops (hidden in rain)
-      for (const c of clouds) { const h = c.userData.home; c.position.set(((h.x + o.time * (2 + w.wind * 6) + 180) % 360) - 180, h.y, h.z); c.visible = !inside; }
+      wind.copy(prevailing).x += 16*w.wind;
+      breeze.update(o.time, wind);
+      verge.update(o.time, wind);
+      dust.update(o.local, prevailing, inside || w.rain || w.snow || o.cloudAt ? 0 : .4);
+      for (const { c, drift } of clouds) {
+        drift(o.local, prevailing);
+        c.visible = !inside;
+      }
       birds.forEach((b, i) => {
         const a = o.time * 0.35 + b.userData.phase, rad = 30 + i * 6;
         b.position.set(Math.cos(a) * rad, 38 + i * 3 + Math.sin(o.time * 1.7 + i) * 1.5, Math.sin(a) * rad - 10);

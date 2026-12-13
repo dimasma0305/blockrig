@@ -98,7 +98,7 @@ All 338 tests passed twice including snapshot regeneration. The isolated r128 su
 - [x] Architectural and interior detail, edge bevels and material variation.
 - [x] Close-up devices, fabric detail and animated windows.
 - [x] Curbs, drains, street markings, signs, pedestrians and traffic.
-- [ ] Wind in grass, trees and individual leaves, moving clouds, airborne dust and aerial perspective.
+- [x] Wind in grass, trees and individual leaves, moving clouds, airborne dust and aerial perspective.
 - [ ] Shelter, character and prop impacts, wet glass, puddles and reflections. Retest world-space precipitation and local clouds.
 
 ### Measuring the set
@@ -122,6 +122,16 @@ The CTF street has individual curb stones, inset metal grilles, road markings an
 The rooftop display distinguishes the player with a red or green row. Pedestrians shift their entire route to avoid occupied parts of the sidewalk. This replaces a visibility toggle that could make a walker disappear as they passed the counter. The route check assumes constant direction, fixed obstacles and sufficient room outside each excluded interval. Verify clearance with the staging check when changing the set.
 
 The 36-frame first preview and revised 61-frame preview led to the timing fix and lower paint brightness. Reviewed the template taxi at frames 30, 120 and 160. All 350 tests passed twice and 34 targeted tests passed on r128. Template types, CTF types and story checks and both staging samples (144 and 382 frames) passed. The 2,290-frame cinematic HQ capture took 263.5 seconds alongside checks. See `examples/ctf/out/ctf-street.mp4`, `ctf-street-comparison.mp4` versus the detail cut and `street-changes.jpg` for the taxi at 1.50 s, the crossing at 5.43 s and an unobstructed smirk at 35.20 s. Both audio streams match the original rain cut packet for packet. `ctf-street-qa.json` reports no warnings. The largest median luma change was +10 on the school shot.
+
+### Wind and aerial perspective
+
+Both sets use one horizontal wind for instanced Kenney grass, tree crowns and folded leaves. Roots sit just below the individual faces of the faceted crown. Every frame starts from rest matrices. Dust stays in a small world-space volume and disappears in rain. The template clouds move with a constant prevailing wind while gusts bend the trees. CTF turns the background panorama slowly and adds slightly more distance haze on the street. The environment lighting stays fixed. This gives distant cloud drift without cloud deformation, changing shadows or volumetric simulation.
+
+The wind response is a BlockRig approximation. Only the added foliage bends. The original model trunks and branches stay rigid. Grass uses one upright source mesh, and the extra leaves assume a closed convex crown clump. The folded leaf around each stem is a stylized detail intended to catch a little light at street scale.
+
+All 354 tests passed both during snapshot regeneration and in the regular run. All 38 focused tests passed with Three r128. Snapshot data was unchanged. The unrelated IK screenshot varied at 68 dB PSNR and was left at baseline. Template types, s01 still and 144 staging frames passed. Reviewed the first CTF preview (96 samples), then smoothed gusts during weather transitions and kept sky drift independent of the rain fade. CTF story, types and 382 staging samples passed.
+
+The 2,290-frame cinematic HQ capture took 278.7 seconds with concurrent checks (8.2 fps). See `examples/ctf/out/ctf-wind.mp4`, `ctf-wind-comparison.mp4` against the street cut and `ctf-wind-qa.json`. Reviewed `wind-review.jpg` and the matched tree crop in `wind-crowns.jpg` at 1.65 s. The added leaves are very small at this framing. The opening median luma increased from 117 to 120, the finale stayed at 57 and QA reported no problems. Audio in both MP4s matches the approved rain cut packet for packet.
 
 ## 4. Effects, sound and editing
 

@@ -1,5 +1,7 @@
 # Visuals: the look bible
 
+Let tree crowns, their outer leaves and Kenney Nature Kit grass move in one breeze. Use folded procedural leaves anchored to the faceted clumps because the kit has no individual leaf for that surface. Drift the Poly Haven sky very slowly above the street and plaza. Keep dust sparse and visible only outdoors in dry air.
+
 Keep the facets on the trees and the blocky faces. Let sunlight through the green edges of the canopy and soften the shadow edge on exposed skin. Give plaza tiles a shallow bevel, rough grout and a broken wet highlight. Let the plaza shadows run cooler than the street while keeping the face warm.
 
 Use Poly Haven denim normal and roughness maps on cloth in close-ups. Keep the original shirts and pants as the colour layer. Leave heads, hands and shoes smooth.

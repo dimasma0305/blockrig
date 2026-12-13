@@ -43,6 +43,7 @@ export { drawApp, appScreen, APPS, windowFrame, FONTS as UI_FONTS, REPORT_STATUS
 export { auraDance } from "./auraDance.js";
 export { eclipseAura } from "./eclipse.js";
 export { heroAura } from "./aura.js";
+export { windMotion, leafSpray, treeWind, grassPatch, driftCloud, dustMotes } from "./wind.js";
 export { streetTrim, vehiclePass, laneStart } from "./street.js";
 export { beveledBox, windowBlinds, keyBank } from "./detail.js";
 export { auditAssets } from "./audit-assets.js";
