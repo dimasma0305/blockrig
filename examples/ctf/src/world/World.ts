@@ -3,7 +3,8 @@
 import * as THREE from "three";
 import { domeMaterial, hologramMaterial, glyphAtlas, beam, burst, glow, searchlight, tick } from "./vfx";
 import { STREET, LANES, BAKERY, SCHOOL, HERO_STREET, PX, VAULT, TERMINAL, BARRIER_Z } from "./layout";
-import { Plan, rect, circle, rng } from "blockrig/video";
+import { CSM } from "three/examples/jsm/csm/CSM.js";
+import { createCascades, treeCanopy, Plan, rect, circle, rng } from "blockrig/video";
 import { applyLook, createLighting, createWeather, LOOK, type Daylight, type Weather, type AssetLibrary } from "../kit";
 import { SHOPS, SKYSCRAPERS } from "./assets";
 
@@ -36,6 +37,12 @@ export function buildWorld(renderer: THREE.WebGLRenderer, scene: THREE.Scene, li
   applyLook(renderer);
   const lighting = createLighting({ sky: false, shadowSize: 32, shadowMap: 2048 });
   root.add(lighting.root);
+  let cascades: ReturnType<typeof createCascades> | undefined;
+  function makeTree(name: string, height: number, seed: number) {
+    const tree = lib.model(name, { height, shadows: true });
+    tree.add(treeCanopy({ height, base: height * (name === "treeLarge" ? 0.42 : 0.22), radius: Math.min(2.5, height * 0.245), seed }));
+    return tree;
+  }
   const haze = new THREE.FogExp2("#c4dcf1", 0.004);
   scene.fog = haze;
 
@@ -71,7 +78,7 @@ export function buildWorld(renderer: THREE.WebGLRenderer, scene: THREE.Scene, li
   // Keep the street open to the sky. Set taller buildings back behind the shops.
   for (const side of [-1, 1]) for (let z = 26, i = 0; z > -147; i++) {
     const name = SHOPS[Math.floor(r() * SHOPS.length)];
-    const b = lib.model(name, { scale: 12 + r() * 2, shadows: z > -45 }), size = b.userData.size as THREE.Vector3;
+    const b = lib.model(name, { scale: 12 + r() * 2, shadows: true }), size = b.userData.size as THREE.Vector3;
     const along = size.x, deep = size.z, zc = z - along / 2;
     let x = side * (STREET.buildingsAt + deep / 2 + r() * 1.5);
     if (!plan.place(`building${side > 0 ? "R" : "L"}${i}`, rect(x, zc, deep, along))) {
@@ -100,7 +107,7 @@ export function buildWorld(renderer: THREE.WebGLRenderer, scene: THREE.Scene, li
     for (let z = 20; z > -140; z -= 15) {
       const x = side * 13.5;
       if (!plan.place(`tree-${side}-${z}`, circle(x, z, 2.4), { color: "#568945" })) continue;
-      const tree = lib.model(r() < 0.5 ? "treeLarge" : "treeSmall", { height: 9 + r() * 3 });
+      const tree = makeTree(r() < 0.5 ? "treeLarge" : "treeSmall", 9 + r() * 3, side * 101 + z);
       tree.position.set(x, 0.25, z);
       tree.rotation.y = r() * Math.PI;
       street.add(tree);
@@ -239,7 +246,7 @@ export function buildWorld(renderer: THREE.WebGLRenderer, scene: THREE.Scene, li
     plaza.add(shop);
     // Leave the south side open for the low orbit and the straight-on crowd shot.
     if (i < 4 || i === 31) continue;
-    const tree = lib.model(i % 3 ? "treeLarge" : "treeSmall", { height: 10 + r() * 4, shadows: false });
+    const tree = makeTree(i % 3 ? "treeLarge" : "treeSmall", 10 + r() * 4, 104 + i);
     tree.position.set(75 * Math.sin(a + 0.08), 0, VAULT.z + 75 * Math.cos(a + 0.08));
     plaza.add(tree);
   }
@@ -345,13 +352,15 @@ export function buildWorld(renderer: THREE.WebGLRenderer, scene: THREE.Scene, li
   const weather = createWeather();
   weather.root.userData.noCollide = true; root.add(weather.root);
 
-  function update(s: WorldState, time: number, focus: THREE.Vector3, env: { weather: Weather; daylight: Daylight; storm: boolean; local: number; camera: THREE.Camera }) {
+  function update(s: WorldState, time: number, focus: THREE.Vector3, env: { weather: Weather; daylight: Daylight; storm: boolean; local: number; camera: THREE.Camera; people: THREE.Object3D[] }) {
     tick(root, time);
     const { storm, daylight } = env;
     const { flash } = weather.update(env.weather, time, env.local, env.camera);
     // Lift the shade under the shop awnings and keep sunlight off the white uniforms at full strength.
     const light = storm ? daylight : { ...daylight, sunIntensity: 2.6, fill: 1.4 };
     lighting.update({ time: light, flash, focus });
+    cascades ??= createCascades(CSM, scene, env.camera as THREE.PerspectiveCamera, { maxFar: 205 });
+    cascades.update(lighting.sun, [root, ...env.people]);
     scene.background = scene.environment = lib.sky(storm ? "storm" : "day");
     scene.backgroundIntensity = (storm ? 0.18 : 1.13) * (1 + 2 * flash);
     scene.environmentIntensity = LOOK.env * (storm ? 0.7 : 1.7);

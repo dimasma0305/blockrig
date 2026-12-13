@@ -53,7 +53,7 @@ export function Soundtrack({ timeline, musicVolume = 0.13, voiceVolume = 1 }) {
       const fade = m.loop ? loopFade(frames, FPS, musicVolume) : () => musicVolume;
       return h(Sequence, { key: `m${i}`, from, durationInFrames: frames, name: `music ${m.theme}` },
         h(Audio, { src: staticFile(m.file), loop: !!m.loop, loopVolumeCurveBehavior: "extend",
-          volume: (f) => fade(f) * gain((from + f) / FPS) }));
+          volume: (f) => fade(f) * (m.gain ?? 1) * gain((from + f) / FPS) }));
     }));
 }
 const loopFade = (frames, fps, volume) => (f) => volume * Math.max(0, Math.min(1, f / (0.05 * fps), (frames - f) / (0.6 * fps)));

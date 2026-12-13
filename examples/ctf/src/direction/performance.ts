@@ -52,7 +52,7 @@ export function perform(shot: Shot, local: number, p: number, time: number, cast
   for (const q of all) { q.rig.object.visible = false; q.tag.visible = false; if (q.laptop) q.laptop.visible = false; }
   for (const c of hero.rig.ikControls) c.enabled = false;
   cast.winner.visible = false;
-  const id = shot.id, street = ["s01", "s02", "s03", "s04", "s14"].includes(id);
+  const id = shot.id, street = ["s01", "s02", "s03", "s04", "s14", "s15"].includes(id);
   const focus = new THREE.Vector3(), words = wordsOf(id);
   function play(q: Person, layers: Layer[], t: number, expr?: string) {
     act(q, layers, t, expr, cast.animations);
@@ -60,7 +60,7 @@ export function perform(shot: Shot, local: number, p: number, time: number, cast
   const rank = words.find(w => /^rank/i.test(w.word))?.start ?? 0.8;
   const payoff = words[words.length - 1]?.start ?? shot.dur * 0.72;
 
-  if (street && id !== "s14") {
+  if (street && id !== "s14" && id !== "s15") {
     // townsfolk walking both ways along the pavements: one lane per direction (layout.ts LANES) and one speed per
     // lane, so nobody walks through anybody (npm run collide checks it)
     crowd.forEach((c, i) => {
@@ -117,6 +117,15 @@ export function perform(shot: Shot, local: number, p: number, time: number, cast
     s.heroRank = "one"; s.streetSource = 1; focus.set(0, 3, 0);
   }
 
+  if (id === "s15") {
+    // Let the arms settle before looking back into the moving lens.
+    const beat = local * 2.5, breath = Math.sin(beat * PI);
+    place(hero, 0, 6, -0.16 + 0.32 * smooth(p));
+    play(hero, [{ clip: C.idle }, { clip: C.armsCrossed, at: -0.3 }], local, "smug");
+    hero.rig.nudgeJoint("UpperTorso", 0.035 * breath, -0.11, -0.05);
+    hero.rig.nudgeJoint("Neck", -0.16 + 0.13 * smooth(p * 2) + 0.035 * breath, 0.18 - 0.26 * smooth(p), 0.08);
+    s.heroRank = "one"; focus.set(0, 3, 6);
+  }
   if (!street) {
     // the plaza: the crowd behind the barrier, the pros in front, the hero among the crowd until s09
     crowd.forEach((c, i) => {
@@ -216,7 +225,7 @@ export function perform(shot: Shot, local: number, p: number, time: number, cast
   for (const q of all) if (q.rig.object.visible) q.rig.updateFace(0);
   // a walker who would walk through someone standing still (the kids, the hero, the baker's customer) steps out of
   // the shot instead
-  if (street && id !== "s14") {
+  if (street && id !== "s14" && id !== "s15") {
     if (id === "s02") walkers.delete(crowd[0]); // the baker's customer stands at the counter
     const still = all.filter((q) => q.rig.object.visible && !walkers.has(q));
     for (const c of walkers) {
@@ -230,7 +239,7 @@ export function perform(shot: Shot, local: number, p: number, time: number, cast
     if (!q.rig.object.visible) continue;
     // Let the skyline and the dome read clearly above the crowd in the plaza wides.
     if (!street && (crowd.includes(q) || id === "s08")) continue;
-    if (q === hero && id === "s10") continue; // tight over-shoulder insert
+    if (q === hero && (id === "s10" || id === "s15")) continue; // tight over-shoulder insert
     const won = q === hero && s.heroRank === "one";
     const from = q === hero && (id === "s04" || id === "s13") ? rank : -1;
     placeTag(won ? cast.winner : q.tag, q.rig, local, { from });

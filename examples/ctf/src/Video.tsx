@@ -11,11 +11,12 @@ import { useRobloxCast, type RobloxCast } from "./cast/roblox";
 import { createProbe, loadRapier } from "./kit/collide";
 import { usePost, POST_DEFAULTS } from "./kit/post";
 import { T, daylightAt, weatherAt } from "./story";
+import { fontFamily } from "./kit/Captions";
 import { buildCast } from "./cast/characters";
 import { buildWorld } from "./world/World";
 import { perform } from "./direction/performance";
 import { cameraFor } from "./direction/camera";
-import { applyCamera, captionBand, guardShot, rigSubject, shotClock, subjectLights } from "blockrig/video";
+import { applyCamera, captionBand, guardShot, rigSubject, shotClock, heroAura, subjectLights } from "blockrig/video";
 
 // In wide shots the crowd fills the lower third. Use the same band for the captions and the staging check.
 const runCaption = T.CAPTIONS.filter(c => c.shot === "s09")[2];
@@ -37,6 +38,8 @@ function Scene({ lib, rapier, rb, post = true }: { lib: AssetLibrary; rapier: an
   const { camera, gl, scene } = useThree() as any;
   const world = useMemo(() => buildWorld(gl, scene, lib), [gl, scene, lib]);
   const cast = useMemo(() => buildCast(rb), [rb]);
+  const aura = useMemo(() => T.SHOTS.some(s => s.aura != null) ? heroAura() : null, []);
+  useEffect(() => () => aura?.dispose(), [aura]);
   const { shot, local, p } = T.shotAt(time);
   const clock = shotClock(shot, local);
   const lights = useMemo(() => subjectLights(scene, { rimColour: "#41e8ff" }), [scene]);
@@ -55,6 +58,9 @@ function Scene({ lib, rapier, rb, post = true }: { lib: AssetLibrary; rapier: an
   }, { samples: 12 });
   applyCamera(camera, { ...view, fps: T.FPS }, Math.round(clock * T.FPS));
   camera.updateMatrixWorld(true);
+  aura?.update(shot.aura == null || !cast.hero.rig.object.visible ? -1 : local - shot.aura, {
+    position: cast.hero.rig.object.position, camera,
+  });
   const heads = subjects().map(s => s.head);
   const focalPoints = shot.id === "s02" ? [...heads, world.receipt.getWorldPosition(new THREE.Vector3())] : heads;
   // Keep the text insert and the establishing shots sharp from edge to edge.
@@ -62,9 +68,15 @@ function Scene({ lib, rapier, rb, post = true }: { lib: AssetLibrary; rapier: an
   fx?.focus(view.target, camera, focalPoints);
   // Keep the same panorama through a shot, including the clearing rain in s12.
   const storm = weatherAt(shot, 0).rain > 0;
-  world.update(pose.state, clock, pose.focus, { weather: weatherAt(shot, p), daylight: daylightAt(shot, p), storm, local, camera });
+  const finale = shot.id === "s15";
+  world.update(pose.state, clock, pose.focus, { weather: weatherAt(shot, p), daylight: daylightAt(shot, p), storm: storm || finale, local, camera, people: cast.all.map(q => q.rig.object) });
   const targets = shot.id === "s10" ? [pose.focus] : heads;
-  lights.update(camera, targets, { night: storm, strength: shot.id === "s10" ? 0.42 : storm ? 0.72 : 0.45 });
+  if (finale) {
+    scene.backgroundIntensity = 0.036;
+    scene.environmentIntensity = 0.08;
+    fx?.set({ bloom: 0.86, dof: 3.2, vignette: 0.48 });
+  } else fx?.set({ bloom: POST_DEFAULTS.bloom, vignette: 0 });
+  lights.update(camera, targets, { night: storm || finale, rim: finale ? "#12ffc9" : undefined, strength: finale ? 0.88 : shot.id === "s10" ? 0.42 : storm ? 0.72 : 0.45 });
   const probe = useMemo(() => rapier ? createProbe(rapier, world.root) : null, [rapier, world, shot.id]);
   useEffect(() => () => probe?.free(), [probe]);
   if (probe) {
@@ -73,6 +85,7 @@ function Scene({ lib, rapier, rb, post = true }: { lib: AssetLibrary; rapier: an
   }
   return (
     <>
+      {aura && <primitive object={aura.root} />}
       <primitive object={world.root} />
       <primitive object={cast.winner} />
       {cast.all.map(q => <group key={q.name}>
@@ -97,9 +110,23 @@ function useRapier(enabled: boolean) {
   return r;
 }
 
+// The score doubles down on every second kick. Leave the face and the #1 reveal clear.
+function AuraScore({ local }: { local: number }) {
+  const beat = local / 0.4, step = Math.min(3, Math.floor(beat / 2));
+  const age = beat - step * 2, punch = Math.exp(-age * 4.5);
+  const amount = ["+1,000", "+10,000", "+100,000", "+∞"][step];
+  return <div style={{ position: "absolute", top: "68%", width: "100%", textAlign: "center", fontFamily,
+    transform: `rotate(-5deg) skewX(-7deg) scale(${1 + 0.19 * punch})`, fontWeight: 800, whiteSpace: "nowrap",
+    color: "#fff", fontSize: step === 3 ? 142 : 92, lineHeight: 1, letterSpacing: "-0.045em",
+    WebkitTextStroke: "15px #081621", paintOrder: "stroke fill",
+    textShadow: "0 11px 0 #081621, 0 15px 0 #00a58e, 0 15px 38px #00e0b280" }}>
+    <span style={{ color: "#ffda38" }}>{amount}</span> AURA
+  </div>;
+}
+
 export const Video: React.FC<VideoProps> = ({ debug, collide, roblox, post }) => {
   const { width, height, fps } = useVideoConfig();
-  const time = useCurrentFrame() / fps, { shot } = T.shotAt(time);
+  const time = useCurrentFrame() / fps, { shot, local } = T.shotAt(time);
   const lib = useAssetLibrary(ASSETS); // downloaded models and textures, loaded before the canvas mounts
   const rapier = useRapier(!!collide);
   const rb = useRobloxCast(!!roblox); // undefined while loading, null when off
@@ -115,6 +142,7 @@ export const Video: React.FC<VideoProps> = ({ debug, collide, roblox, post }) =>
       <Vignette strength={0.26} />
       <GlitchCut timeline={T} shots={["s05", "s07", "s10", "s12"]} />
       <Captions captions={T.CAPTIONS} top={captionTop(shot.id, time)} />
+      {shot.id === "s15" && <AuraScore local={local} />}
       <Soundtrack timeline={T} />
       {debug ? <DebugOverlay timeline={T} /> : null}
     </AbsoluteFill>

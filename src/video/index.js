@@ -35,5 +35,7 @@ export { parseStory, parseAudio, checkStory, compileStory, WEATHER_NAMES, LIGHT_
 export { CHARACTER_PRESETS, presetGroups, castPreset, parseCast, checkCast } from "./cast.js";
 export { ZONES, captionBand } from "./zones.js";
 export { drawApp, appScreen, APPS, windowFrame, FONTS as UI_FONTS, REPORT_STATUS, appDevice, holdDevice, useDevice, appScreenOn, DEVICES } from "./ui/index.js";
+export { heroAura } from "./aura.js";
+export { createCascades, treeCanopy } from "./outdoors.js";
 export { subjectLights, SUBJECT_LIGHT } from "./rimlight.js";
 export { lookAt, talkBeats } from "./acting.js";

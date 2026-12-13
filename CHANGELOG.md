@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- **Flat trees in CTF wide shots.** `createCascades` brings the template's camera-following shadows to
+  `blockrig/video` with first-frame support for new materials. `treeCanopy` adds seeded foliage that casts
+  and receives shadows in a single instanced mesh per tree. Both are BlockRig extras.
+- **The ending needed a stronger beat.** The new `phonk` theme has a two-beat pickup and a bass drop
+  at 0.8 s. `musicSections` now rounds each shot to frames when an fps is supplied. Studio and the
+  exporter use the same section gain. The BlockRig extra `heroAura` follows the character in 3D
+  and supports out-of-order frames. CTF and the template accept `- aura: 0.8` in a shot.
+
 - **Soft faces in CTF close-ups.** `post.focus(target, camera, heads)` refreshes the camera clip planes
   every frame. The BlockRig extra `subjectFocus` includes the depth of all featured faces and falls back
   to the aim point on inserts. `subjectLights` restores the original colours when a shot override ends.

@@ -36,6 +36,8 @@ Each shot's `emotion:` in story.md picks how the narrator says it (see the voice
 
 - s01: quirky-arp-dream
 
+For a victory shot, start the `phonk` theme on that shot in this list. Add `- aura: 0.8` to the same shot in `docs/story.md` to bring in the hero's halo on the first bass hit. The beat lasts 0.4 seconds.
+
 quirky-arp-dream (the default): a bouncy, awkward broken-chord loop at 94 bpm tuned to A = 451 Hz, over Db, Db6/Bbm, Bbm and an augmented A-Db-F
 twist (the user's notes on a song they like: its tempo, tuning and chords are free to use, its riff is not, so the
 arpeggio order and top line are our own).

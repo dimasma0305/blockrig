@@ -9,7 +9,7 @@ import { HOUSES } from "./assets";
 import { buildRobloxMap } from "blockrig/video";
 import { createCascades, type Cascades } from "../kit/cascades";
 import { Plan, rect, circle } from "blockrig/video";
-import { restOn } from "blockrig/video";
+import { restOn, treeCanopy } from "blockrig/video";
 import type { RobloxCast } from "../cast/roblox";
 
 // With the Roblox items (the default once downloaded): a free Toolbox room replaces the Kenney bedroom. Numbers are in the map's own studs (read
@@ -109,8 +109,13 @@ export function buildWorld(gl: THREE.WebGLRenderer, scene: THREE.Scene, lib: Lib
       if (plan.place(`fence${side}${i}-${fz.toFixed(0)}`, rect(fx, fz, 0.5, 4.4), { color: "#b07a4f" })) street.add(at(lib.model("fence", { scale: 10 }), fx, 0.2, fz, Math.PI / 2));
     // trees in the front yard and a planter by the door, where they fit
     const yard = rect(s * (sidewalkHalf + 3 + (setback - sidewalkHalf - 4) / 2), z, setback - sidewalkHalf - 4, spacing - 6);
-    for (const [tx, tz] of plan.scatter(yard, { count: r() < 0.5 ? 2 : 1, radius: 2.4, gap: 11, rng: r, name: `tree${side}${i}` }))
-      street.add(at(lib.model(r() < 0.5 ? "treeLarge" : "treeSmall", { scale: CITY * (0.9 + r() * 0.3) }), tx, 0.2, tz, r() * 6));
+    for (const [tx, tz] of plan.scatter(yard, { count: r() < 0.5 ? 2 : 1, radius: 2.4, gap: 11, rng: r, name: `tree${side}${i}` })) {
+      const name = r() < 0.5 ? "treeLarge" : "treeSmall";
+      const tree = lib.model(name, { scale: CITY * (0.9 + r() * 0.3) });
+      const height = tree.userData.size.y;
+      tree.add(treeCanopy({ height, base: height * (name === "treeLarge" ? 0.42 : 0.22), seed: Math.round(tx * 51 + tz) }));
+      street.add(at(tree, tx, 0.2, tz, r() * 6));
+    }
     if (r() < 0.6 && plan.place(`planter${side}${i}`, rect(s * (setback - 2), z + 5, 2.6, 2.6))) street.add(at(lib.model("planter", { scale: CITY * 0.7 }), s * (setback - 2), 0.2, z + 5, facing));
     // a parked car at the kerb, clear of the crossing and the other cars
     const cz = z + 9, carShape = rect(s * (roadHalf - 2.6), cz, 4.4, 9.5);

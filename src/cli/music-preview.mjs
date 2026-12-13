@@ -10,7 +10,7 @@ import { compose, loopOf, scored, writeWav, THEME_NAMES } from "./music.mjs";
 import { SCORE_ABOUT, loopSeconds } from "./music-score.mjs";
 import { DEFAULT_MUSIC } from "blockrig/voice";
 
-const HAND = { "quirky-arp-dream": "the quirky-arp loop on soft piano and dream synths, no drums, big reverb", "quirky-arp": "bouncy awkward arpeggio, 94 bpm tuned to A=451: staccato piano, detuned synth, lo-fi beat" };
+const HAND = { phonk: "150 bpm cowbell hook and sliding bass, drops on beat three (0.8 s)", "quirky-arp-dream": "the quirky-arp loop on soft piano and dream synths, no drums, big reverb", "quirky-arp": "bouncy awkward arpeggio, 94 bpm tuned to A=451: staccato piano, detuned synth, lo-fi beat" };
 const args = process.argv.slice(2), flag = (k, d) => { const i = args.indexOf(k); if (i < 0) return d; const v = args[i + 1]; args.splice(i, 2); return v; };
 const seed = +flag("--seed", 1), outDir = flag("--out", "out"), [theme, secs] = args;
 if (!theme) {

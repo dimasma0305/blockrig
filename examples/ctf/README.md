@@ -15,6 +15,7 @@ npm run roblox         # R15 avatar, clothing, hair, facial accessories and anim
 npm run assets         # Kenney kits and Poly Haven skies and textures (CC0) listed in assets/manifest.json
 # voice: plain Node, no Python (chatterbox-js; first run downloads ~1.6 GB of models)
 npm run voice          # narration from docs/story.md + docs/audio.md, timings, music
+npx blockrig music phonk 7.2 --seed 5  # preview the victory cue in out/music-phonk.wav
 npm run check          # every take says its line, pace, captions
 npm run collide        # Rapier staging check: cameras in walls, hidden faces, people in props or in each other
 npm run stills         # one still per shot + out/contact-sheet.jpg

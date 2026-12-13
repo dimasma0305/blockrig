@@ -99,6 +99,8 @@ Keep this table current. **Parity** means it behaves like Roblox. **Approximatio
 | Story video helpers: timeline, staging check, surfaces, cameras, lighting looks, boards | `blockrig/video` | **Extra** |
 | `DepthOfFieldEffect.FocusDistance` | `subjectFocus` and `post.focus` select camera distance in studs | **Extra**. The post renderer uses a smooth falloff in place of a hard `InFocusRadius`. |
 | `AudioCompressor` sidechain ducking | `speechGain` lowers the background using measured line timings | **Extra**. Fixed reduction with lookahead. |
+| `Lighting.GlobalShadows`, `BasePart.CastShadow` | `createCascades`, `treeCanopy` | **Extra**. Camera-following shadow maps supplied by the video, seeded instanced foliage. |
+| `Beam.LightEmission`, `ParticleEmitter` | `heroAura` | **Extra**. A seekable additive effect using world-space geometry and a shader. |
 
 ### Known differences (fix these toward parity when you touch them)
 

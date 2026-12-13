@@ -59,7 +59,17 @@ export const DEFAULT_MUSIC = "quirky-arp-dream";
 export function musicSections(story, durations) {
   const gap = story.voice?.gapSeconds ?? 0.12;
   let total = 0; const starts = {};
-  for (const s of story.shots) { starts[s.id] = total; total += Math.max((durations[s.id] ?? 0) + gap, s.minSeconds ?? 0); }
+  // Match createTimeline's per-shot rounding. Rounding the final sum can put the drop several frames late.
+  const fps = story.fps;
+  let frames = 0;
+  for (const s of story.shots) {
+    starts[s.id] = total;
+    const duration = Math.max((durations[s.id] ?? 0) + gap, s.minSeconds ?? 0);
+    if (fps > 0) {
+      frames += Math.max(1, Math.round(Math.max(0.5, duration) * fps));
+      total = frames / fps;
+    } else total += duration;
+  }
   const music = story.music?.length ? story.music : [{ theme: DEFAULT_MUSIC, fromShot: story.shots[0]?.id }];
   return { total, sections: music.map((m, i) => ({ theme: m.theme, index: i, silent: m.theme === "none", from: starts[m.fromShot] ?? 0, to: i + 1 < music.length ? starts[music[i + 1].fromShot] ?? total : total })) };
 }

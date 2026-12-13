@@ -172,7 +172,7 @@ if (!fs.existsSync(audio) || fresh) {
   const add = (f, from, len, volume) => { const x = decode(f), o = at(from) * 2, n = Math.min(x.length, at(len) * 2, mix.length - o); for (let i = 0; i < n; i++) mix[o + i] += x[i] * volume; };
   // a looped music section (scored themes): the loop repeated for the section, faded in 0.05 s and out 0.6 s, as Soundtrack plays it
   const addLoop = (f, from, len, volume) => { const x = decode(f), o = at(from) * 2, n = Math.min(at(len) * 2, mix.length - o), fi = at(0.05) * 2, fo = at(0.6) * 2; for (let i = 0; i < n; i++) mix[o + i] += x[i % x.length] * volume * Math.min(1, i / fi, (n - i) / fo); };
-  for (const m of timings.music ?? []) { const f = m.file && path.resolve("assets", m.file); if (f && fs.existsSync(f)) (m.loop ? addLoop : add)(f, Math.round(m.from * fps) / fps, Math.max(1, Math.round((m.to - m.from) * fps)) / fps, 0.13); }
+  for (const m of timings.music ?? []) { const f = m.file && path.resolve("assets", m.file); if (f && fs.existsSync(f)) (m.loop ? addLoop : add)(f, Math.round(m.from * fps) / fps, Math.max(1, Math.round((m.to - m.from) * fps)) / fps, 0.13 * (m.gain ?? 1)); }
   // sound effects (blockrig/src/cli/sfx.mjs): each shot's cues ("- sfx: whoosh@0.2") at their level, and the
   // ambience beds ("## Ambience" in docs/audio.md) looped from their shot to the next bed
   const cues = sfxCues(story, shots, fps), files = ensureSfx([...cues.map((c) => c.name), ...(story.ambience ?? []).map((a) => a.name).filter((n) => n !== "none")]);

@@ -17,6 +17,7 @@ export type StoryShot = {
   speaker?: string;
   /** how the narrator says it (blockrig/voice moods) */ emotion?: string;
   /** how a name is pronounced (same word count) */ say?: string;
+  /** BlockRig extra. Start the hero aura this many seconds into the shot. */ aura?: number;
   /** on-screen explainer */ note?: string;
   /** lighting preset */ light?: string;
   /** time of day, "a -> b" across the shot */ time?: string;
@@ -25,7 +26,7 @@ export type StoryFile = {
   title: string; slug: string; fps: number; width: number; height: number;
   voice?: { gapSeconds?: number; duckDb?: number; [k: string]: unknown }; music?: { theme: string; fromShot: string }[]; shots: StoryShot[]; cast?: CastRow[];
 };
-export type Timings = { clips: Record<string, { duration: number; words: Word[] }>; music: { file: string | null; from: number; to: number; theme: string; loop?: boolean }[]; total: number };
+export type Timings = { clips: Record<string, { duration: number; words: Word[] }>; music: { file: string | null; from: number; to: number; theme: string; loop?: boolean; gain?: number }[]; total: number };
 export type Shot = StoryShot & {
   /** Measured seconds of narration, excluding the hold after a line. */
   audioDuration?: number;
@@ -154,6 +155,19 @@ export type Lighting = {
   /** Apply a time of day (blend two with `mixDaylight`), overcast amount and lightning flash; focus = where shadows matter. */
   update(o: { time: Daylight; overcast?: number; flash?: number; focus?: THREE.Vector3 }): void;
 };
+/** BlockRig extra. Seek a world-space halo, streamers, shockwaves and embers from an absolute time. */
+export function heroAura(o?: { color?: THREE.ColorRepresentation; accent?: THREE.ColorRepresentation; height?: number; bpm?: number; seed?: number }): {
+  root: THREE.Group;
+  update(seconds: number, o?: { position?: THREE.Vector3; camera?: THREE.Camera; strength?: number }): void;
+  dispose(): void;
+};
+export type CascadeOptions = { maxFar?: number; cascades?: number; mapSize?: number };
+/** BlockRig extra. Pass three's CSM constructor from the video. */
+export function createCascades<T>(CSM: new (options: any) => T, scene: THREE.Scene, camera: THREE.PerspectiveCamera, opts?: CascadeOptions): {
+  csm: T; update(sun: THREE.DirectionalLight, extraRoots?: THREE.Object3D[]): void; dispose(): void;
+};
+/** BlockRig extra. Add to a tree rooted at y=0, measured in studs. */
+export function treeCanopy(opts?: { height?: number; base?: number; radius?: number; seed?: number; shade?: THREE.ColorRepresentation; sunlit?: THREE.ColorRepresentation }): THREE.InstancedMesh;
 export function createLighting(o?: { shadowSize?: number; shadowMap?: number; sky?: boolean }): Lighting;
 /** The cinematic warm haze (indoor / dim / outdoor presets); call every frame after the world's own fog. */
 export const HAZE: Record<"indoor" | "dim" | "outdoor", { color: string; density: number }>;

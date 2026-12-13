@@ -22,10 +22,9 @@ Keep the same young narrator throughout. Let the joke at school land dryly, then
 - s04: none
 - s05: suspense
 - s11: none
-- s13: triumph-bed
-- s14: quirky-arp
+- s13: phonk
 
-Drop the town music for the last-place confession. Let the storm carry the silent close-up and the surprised reveal. Bring in the victory theme as the hero celebrates, then return to the opening tune for the punchline.
+Drop the town music for the last-place confession. Let the storm carry the silent close-up and the surprised reveal. The 150 bpm phonk cue drops on “one” and keeps playing through the last line. Leave the final two bars to the music.
 
 ## Sound effects
 

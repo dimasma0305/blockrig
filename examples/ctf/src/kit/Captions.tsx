@@ -5,5 +5,5 @@ import { Captions as BaseCaptions, CAPTION_TOP } from "blockrig/remotion";
 
 const { fontFamily } = loadFont("normal", { weights: ["800"], subsets: ["latin"] });
 
-export { CAPTION_TOP };
+export { CAPTION_TOP, fontFamily };
 export const Captions = (p: Parameters<typeof BaseCaptions>[0]) => <BaseCaptions fontFamily={fontFamily} {...p} />;

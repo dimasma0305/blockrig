@@ -185,6 +185,7 @@ size: 1080x1920
 - weather: clear
 - time: day
 - mood: triumph
+- aura: 0.8
 - min: 1.5
 
 ### s14 · street
@@ -200,4 +201,15 @@ size: 1080x1920
 - weather: clear
 - time: day
 - mood: funny
-- min: 2.2
+- min: 2.5
+
+### s15 · street
+
+- action: the winner holds a knowing smirk as electric arcs, light trails and a pulse of gold rise on the beat
+- camera: low orbit around the winner, punching in on the final beat
+- faces: hero=smug
+- weather: clear
+- time: night
+- mood: triumph
+- aura: 0
+- min: 3.2

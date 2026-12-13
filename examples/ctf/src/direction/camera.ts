@@ -34,6 +34,12 @@ export function cameraFor(shot: Shot, p: number, local: number, cast: Cast, scre
       const h = hero.rig.object.position.clone().setY(4.7);
       return { pos: h.clone().add(V(0.72, 0.16, lerp(6.1, 5.85, e))), target: h.clone().add(V(0, 0.5, 0)), fov: 79, shake: 0 };
     }
+    case "s15": {
+      const angle = lerp(-0.53, 0.38, e), push = easeOut((local - 2.38) / 0.48);
+      const radius = 9.7 - 1.1 * e - 1.35 * push;
+      return { pos: V(Math.sin(angle) * radius, 1.05 + 1.35 * e, 6 + Math.cos(angle) * radius),
+        target: V(0, 3.0 + 0.56 * push, 6), fov: 57 - 3 * push, shake: impactShake(local, 0, { amount: 0.08 }) };
+    }
     case "s14": return { pos: mix(V(0.5, 4.5, 17), V(0, 25, 16), easeInOut(Math.max(0, (p - 0.35) / 0.65))), target: mix(V(0, 3.2, 0), V(0, 40, -166), easeInOut(Math.max(0, (p - 0.35) / 0.65))), fov: 50, shake: 0 };
   }
   return { pos: V(HERO_STREET.x + 20, 12, 20), target: V(0, 4, 0), fov: 50, shake: 0 };

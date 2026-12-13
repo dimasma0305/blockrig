@@ -2,6 +2,7 @@
 
 What the user asked for and what changed, newest first.
 
+- 2026-12-13 — Give the winner an aura moment and improve the trees. Drop the phonk cue on 'one', then bring the aura back at night for two bars. Use layered crowns and longer shadows on the street and plaza.
 - 2026-12-13 — Improve video quality through the shared library. Use subject focus, speech ducking and the high-quality export. Keep the receipt clear of the baker and the hero's hands on their own sides of the keyboard.
 - 2026-12-13 — The narrator sounded emotionally off. Keep one unshifted voice reference and direct the change from embarrassment through disbelief to a victory shout. Check the timing of the reactions against the new read.
 - 2026-12-13 — Improve the characters and movement too. Use the default Roblox avatar, more distinct wardrobe and faces, and different reactions timed to the dialogue.

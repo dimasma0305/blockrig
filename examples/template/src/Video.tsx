@@ -6,7 +6,7 @@ import { ThreeCanvas } from "@remotion/three";
 import { useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { applyLook, Captions, CAPTION_TOP, Soundtrack, Vignette, FlashCut, LightningFlash, DebugOverlay, applyCamera, shotClock, useAssetLibrary, type AssetLibrary } from "./kit";
-import { applyHaze, HAZE, guardShot, rigSubject, subjectLights } from "blockrig/video";
+import { applyHaze, HAZE, guardShot, rigSubject, heroAura, subjectLights } from "blockrig/video";
 import { ASSETS } from "./world/assets";
 import { createProbe, loadRapier } from "./kit/collide";
 import { usePost, POST_DEFAULTS } from "./kit/post";
@@ -31,6 +31,8 @@ function Scene({ lib, rb, rapier, post = true }: { lib: AssetLibrary; rb: Roblox
   // straight to the canvas with the kit look (ACES Filmic) and soft shadows (an EffectComposer blanks Remotion's frames)
   const world = useMemo(() => { applyLook(gl); return buildWorld(gl, scene, lib, rb); }, [gl, scene, lib, rb]);
   const cast = useMemo(() => buildCast(rb), [rb]);
+  const aura = useMemo(() => T.SHOTS.some(s => s.aura != null) ? heroAura() : null, []);
+  useEffect(() => () => aura?.dispose(), [aura]);
   const { shot, local, p } = T.shotAt(time);
   // clocks and seeds from the shot itself (shotClock), not from where it sits in the video: a re-voiced line before it
   // moves the shot but leaves its frames identical, so the render cache can reuse it
@@ -49,6 +51,9 @@ function Scene({ lib, rb, rapier, post = true }: { lib: AssetLibrary; rb: Roblox
   });
   applyCamera(camera, { ...view, fps: T.FPS }, Math.round(clock * T.FPS));
   camera.updateMatrixWorld(true);
+  aura?.update(shot.aura == null || !cast.hero.rig.object.visible ? -1 : local - shot.aura, {
+    position: cast.hero.rig.object.position, camera,
+  });
   const light = (shot as any).light as string | undefined; // docs/story.md "- light: golden": a lighting preset for this shot
   world.update({ location: shot.location ?? "street", weather: weatherAt(shot, p), daylight: daylightAt(shot, p), time: clock, local, camera, cloudAt: state.cloudAt, ownLight: !!(light && LIGHT_PRESETS[light]) });
   // warm haze in the air, thicker indoors (the cinematic look; the weather's own thicker fog wins). For sunlight
@@ -77,6 +82,7 @@ function Scene({ lib, rb, rapier, post = true }: { lib: AssetLibrary; rb: Roblox
   if (probe) console.log("COLLIDE " + JSON.stringify({ frame, shot: shot.id, issues: probe.check(camera, cast.all, { captions: captionBand }) }));
   return (
     <>
+      {aura && <primitive object={aura.root} />}
       {/* soft (PCSS) shadows for the whole video (soft-edged like the reference's sunlight); a shot's image-based light */}
       <SoftShadows size={18} samples={16} focus={0.6} />
       {light && LIGHT_PRESETS[light] && <LightRig key={light} preset={light} softShadows={false} />}

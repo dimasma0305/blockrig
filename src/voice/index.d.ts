@@ -44,4 +44,4 @@ export function pitchReport(clips: { id: string; pitch: number; mood?: string; s
 export function wordTimeProblems(id: string, clip: { duration: number; words?: Word[] } | undefined): string[];
 /** The music under a video whose docs list none ("quirky-arp-dream"). */
 export const DEFAULT_MUSIC: string;
-export function musicSections(story: { voice?: { gapSeconds?: number }; shots: { id: string; minSeconds?: number }[]; music?: { theme: string; fromShot: string }[] }, durations: Record<string, number>): { total: number; sections: { theme: string; index: number; silent: boolean; from: number; to: number }[] };
+export function musicSections(story: { fps?: number; voice?: { gapSeconds?: number }; shots: { id: string; minSeconds?: number }[]; music?: { theme: string; fromShot: string }[] }, durations: Record<string, number>): { total: number; sections: { theme: string; index: number; silent: boolean; from: number; to: number }[] };

@@ -41,6 +41,10 @@ export function parseStory(md) {
       const [, k, v] = kv;
       if (k === "captions") shot.captions = v.split("|").map((c) => c.trim()).filter(Boolean).map((c) => { const hot = /\*([^*]+)\*/.exec(c); return { text: c.replace(/\*/g, ""), highlight: hot ? hot[1].replace(/[^A-Z0-9']/gi, "") : "" }; });
       else if (k === "faces") shot.faces = Object.fromEntries(v.split(/[,;]/).map((p) => p.split("=").map((s) => s.trim())).filter((p) => p.length === 2 && p[0]));
+      else if (k === "aura") {
+        if (!v.trim() || !Number.isFinite(+v) || +v < 0) errors.push(shot.id + ": aura needs a non-negative start time in seconds");
+        else shot.aura = +v;
+      }
       else if (k === "min") shot.minSeconds = Number(v);
       else shot[k] = v;
     }
