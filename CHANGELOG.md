@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **CTF exposure review.** `blockrig qa` records per-shot luminance, clipped-pixel fractions and warnings for persistent overexposure, lost shadows or abrupt exposure steps. Decoding errors and empty streams now fail the check.
+
 - **CTF plaza light.** Contact washed out under the team in the rain. `contactShadows` follows each shoe, `localReflection` adds the people and barriers on wet tiles and hands in the display, and `lightShaft` scatters light in mist. The optional `bounce` in `createLighting().update` returns some sun from the ground.
 
 - **CTF render settings.** `renderQuality` sets the shadow, ambient occlusion and focus detail together. Template and CTF exports can select draft, high, cinematic or ultra with `--quality` and use separate output and cache paths. Existing videos keep their original sampling defaults.

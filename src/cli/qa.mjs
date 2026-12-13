@@ -12,6 +12,7 @@
 //   blockrig qa                 out/<slug>.mp4
 //   blockrig qa out/other.mp4
 import fs from "node:fs";
+import { exposureReport, exposureSample } from "./exposure.mjs";
 import { spawn, execFileSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
 
@@ -47,20 +48,31 @@ export function findProblems({ d, skip, luma, starts, fps, cutOk = () => false }
 export async function qaVideo(file, { starts = [], cutOk } = {}) {
   const probe = execFileSync("ffprobe", ["-v", "error", "-select_streams", "v:0", "-show_entries", "stream=r_frame_rate", "-of", "csv=p=0", file], { encoding: "utf8" }).trim();
   const [num, den] = probe.split("/").map(Number), fps = num / (den || 1);
-  const ff = spawn("ffmpeg", ["-v", "error", "-i", file, "-vf", `scale=${W}:${H},format=gray`, "-f", "rawvideo", "-"], { stdio: ["ignore", "pipe", "inherit"] });
-  const size = W * H, d = [], skip = [], luma = [];
+  if (!Number.isFinite(fps) || fps<=0) throw new Error("No timed video stream in " + file);
+  const ff = spawn("ffmpeg", ["-v", "error", "-xerror", "-i", file, "-vf", `scale=${W}:${H},format=gray`, "-f", "rawvideo", "-"], { stdio: ["ignore", "pipe", "inherit"] });
+  // A missing or damaged stream must not pass as a clean zero-frame render.
+  const finished = new Promise(resolve => {
+    ff.once("error",resolve);
+    ff.once("close",code => resolve(code===0 ? null : new Error("Frame decoding failed: " + code)));
+  });
+  const size = W * H, d = [], skip = [], luma = [], samples = [];
   let buf = Buffer.alloc(0), prev2 = null, prev = null;
   for await (const chunk of ff.stdout) {
     buf = Buffer.concat([buf, chunk]);
     while (buf.length >= size) {
       const f = Uint8Array.from(buf.subarray(0, size)); buf = buf.subarray(size);
+      samples.push(exposureSample(f));
       d.push(prev ? frameDiff(prev, f) : 0); luma.push(mean(f));
       if (prev2) skip[d.length - 2] = frameDiff(prev2, f);
       prev2 = prev; prev = f;
     }
   }
+  const failure = await finished;
+  if (failure) throw failure;
+  if (!d.length || buf.length) throw new Error("Missing or partial frame data in " + file);
   skip[d.length - 1] = Infinity; skip[0] = Infinity;
-  return { fps, frames: d.length, problems: findProblems({ d, skip, luma, starts: starts.map((s) => Math.round(s * fps)), fps, cutOk: cutOk ? (i) => cutOk(i / fps) : undefined }) };
+  const timing = {starts: starts.map(s=>Math.round(s*fps)), fps, cutOk: cutOk ? i=>cutOk(i/fps) : undefined};
+  return {fps,frames:d.length,problems:findProblems({d,skip,luma,...timing}),exposure:exposureReport(samples,timing)};
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
@@ -75,8 +87,10 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const r = await qaVideo(file, { starts: T.SHOTS.map((s) => s.start), cutOk });
   const tc = (f) => { const s = f / r.fps; return `${Math.floor(s / 60)}:${(s % 60).toFixed(2).padStart(5, "0")}`; };
   for (const p of r.problems) console.log(`  ${p.kind.padEnd(7)} ${tc(p.frame)}  ${shotAt(p.frame / r.fps).id}${p.frames ? `  ${p.frames} frames` : ""}${p.value != null ? `  (change ${p.value})` : ""}`);
+  for (const p of r.exposure.warnings) console.log("  review " + p.kind + " at " + tc(p.frame) + " in " + shotAt(p.frame/r.fps).id);
   const bad = r.problems.filter((p) => p.kind !== "frozen");
-  console.log(r.problems.length ? `${bad.length} problem(s), ${r.problems.length - bad.length} note(s) in ${r.frames} frames` : `clean: ${r.frames} frames, no cuts inside shots, no flicker, no black frames`);
+  console.log(r.problems.length || r.exposure.warnings.length ? `${bad.length} problem(s), ${r.problems.length - bad.length + r.exposure.warnings.length} note(s) in ${r.frames} frames` : `clean: ${r.frames} frames, no cuts inside shots, no flicker, no black frames`);
+  r.exposure.shots = r.exposure.shots.map(s => ({...s,id:shotAt((s.start+.5)/r.fps).id}));
   fs.writeFileSync("out/qa.json", JSON.stringify({ file, ...r, problems: r.problems.map((p) => ({ ...p, time: tc(p.frame), shot: shotAt(p.frame / r.fps).id })) }, null, 1));
   process.exit(bad.length ? 1 : 0);
 }

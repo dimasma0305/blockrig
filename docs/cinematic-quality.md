@@ -102,6 +102,13 @@ Listening notes from the baseline (integrated loudness -16.9 LUFS, true peak -3.
 ## 5. Verification and performance
 
 - [ ] Detect foot slide, floating, hand misses, extreme joints, body and camera intersections.
-- [ ] Detect weather tracking, scale errors, missing shading and shadows, freezes, exposure changes and excessive shake.
+- [x] Detect freezes and exposure changes in the video.
+- [ ] Detect weather tracking, scale errors, missing shading and shadows and excessive shake.
 - [ ] Check repetitive framing, captions over faces, clipping, loudness and beat drift.
 - [ ] Benchmark render costs, compare at matching timestamps, inspect picture and listen to the final audio. Record tests, staging, render and limitations per phase.
+
+### Exposure review
+
+The existing export scan covers cuts, flicker, black frames and freezes. The new checks in `src/cli/exposure.mjs` run on the same decoded 72 × 128 grayscale frames. A warning marks at least 250 ms of 10% near-white pixels, 70% near-black pixels or a 90th percentile below 30/255. The step check compares sustained levels on both sides of a median change of at least 42/255, excluding known cuts. These are review thresholds for the compressed export. They can miss a small blown highlight or flag an intentional fade. They do not measure scene radiance.
+
+A 102-frame encoded fixture with white, midtone and dark sections flagged 30 bright frames at frame 0, the abrupt 95-level change at frame 72 and 30 dark frames at frame 72. An audio-only file was rejected. The camera and lighting cuts both had zero exposure warnings. Per-shot median changes were between 0 and 4 levels out of 255. The maximum near-white share was 0.41% on the lighting cut. See `examples/ctf/out/ctf-lighting-qa.json`. Auditioned the transition from the rank reveal through the end. The heartbeat and first downbeat remain separated by the short pause.
