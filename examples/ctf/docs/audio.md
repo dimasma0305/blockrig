@@ -24,7 +24,7 @@ Keep the same young narrator throughout. Let the joke at school land dryly, then
 - s11: none
 - s13: phonk-130
 
-Drop the town music for the last-place confession. Let the storm carry the silent close-up and the surprised reveal. The 130 BPM guide cue drops on “one” and keeps playing through the last line. Leave the final two bars to the music. For the Pacu Jalur edit, align the downbeat of Melly Mike's *Young Black & Rich* with the start of the orbit in s15. Keep the recording outside git.
+Drop the town music for the last-place confession. Let the storm carry the silent close-up and the surprised reveal. The 130 BPM guide is the fallback. The local edit uses Melly Mike's *Young Black & Rich* from the [Pacu Jalur soundboard](https://soundboardbox.net/aura-farming-soundboard/). Keep the bass under the last line, then repeat the title hook over the two bars of the floating dance. The source and mixed audio stay outside git.
 
 ## Sound effects
 

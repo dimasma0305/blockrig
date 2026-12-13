@@ -2,6 +2,7 @@
 
 What the user asked for and what changed, newest first.
 
+- 2026-12-13 — Use the viral Pacu Jalur song in the actual edit. Keep the narration clear through the last line and bring the hook forward as the dance starts.
 - 2026-12-13 — Size everyday props and buildings relative to an adult avatar. Give the winner a recognizable aura-farming dance and prepare the ending for the viral song.
 - 2026-12-13 — Give the winner an aura moment and improve the trees. Drop the phonk cue on 'one', then bring the aura back at night for two bars. Use layered crowns and longer shadows on the street and plaza.
 - 2026-12-13 — Improve video quality through the shared library. Use subject focus, speech ducking and the high-quality export. Keep the receipt clear of the baker and the hero's hands on their own sides of the keyboard.

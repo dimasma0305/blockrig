@@ -13,6 +13,7 @@
     "docs": "blockrig docs",
     "setup-voice": "blockrig setup-voice",
     "voice": "blockrig docs && blockrig voice",
+    "postvoice": "node scripts/victory-mix.mjs",
     "assets": "blockrig assets",
     "roblox": "blockrig roblox",
     "pack": "blockrig pack",
