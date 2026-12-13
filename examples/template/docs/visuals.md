@@ -50,6 +50,8 @@ accent. "–": built by hand in src/cast/characters.ts. See every preset: `npm r
 
 Every character needs: a body shape, drawn Shirt/Pants, hair or headwear, and one prop or accent. A plain block body looks unfinished.
 
+**Resting expressions.** Keep `neutral` as the story cue for each character's own resting expression. Choose a raised brow for the hero, blue eyes with blush for the sister, a rosy smile for Peach, and a chiseled grin for Ace. Keep the dramatic reactions for specific beats. The `beaming`, `freckles`, `rockstar`, `raisedbrow`, `chiseled`, `rosy` and `shades` Decals are from the AltiWyre pack below. Run `npm run faces` to register the local selections. A missing pack uses Roblox accessories.
+
 **Classic characters.** Use the Roblox `blocky` R15 body and classic head for every starter look. Run `npm run roblox` for the wardrobe and avatar. Compare the five outfits in Studio's **BodyBoard** or run `npm run stills -- --comp BodyBoard`.
 
 | Style | Wardrobe |
@@ -75,7 +77,7 @@ Only for an explicitly requested alternate body, use `npm run bodies` with the f
 | sister | `sisterHair` | `sisterShirt`, `sisterPants` | girl |
 | neighbours 0–3 | `n0Hair` through `n3Hair` | matching `n0Shirt`, `n0Pants` etc. | alternating boy and girl |
 
-**Comic reactions.** [The reaction list](../assets/reactions.json) maps story names to Roblox accessories or Creator Store decals in [the manifest](../assets/manifest.json). Use `- faces: hero=gasp, sister=deadpan` in a shot. A full-face decal replaces the visible accessories. A mouth decal may name a paired Roblox eye accessory in `eyes`, as in the `pout` reaction. A missing item uses the listed Roblox fallback, then neutral. A dynamic head uses its own FaceControls vocabulary. Keep the downloaded files in the ignored Roblox folder.
+**Comic reactions.** [The reaction list](../assets/reactions.json) maps story names to Roblox accessories or Creator Store decals in [the manifest](../assets/manifest.json). Use `- faces: hero=gasp, sister=deadpan` in a shot. A full-face decal replaces the visible accessories. A mouth decal may name a paired Roblox eye accessory in `eyes`, as in the `pout` reaction. If the preferred item is missing, use the installed pack decal named by `alternate`, then the listed Roblox fallback and finally the neutral accessory set. A dynamic head uses its own FaceControls vocabulary. Keep the downloaded files in the ignored Roblox folder.
 
 **[AltiWyre's Face Pack](https://create.roblox.com/store/asset/6557969904/AltiWyres-Face-Pack)** is a Creator Store model. Its manifest key is `altiWyre`. Keep the model, index and texture images under the ignored `assets/roblox/` folder.
 
@@ -86,7 +88,7 @@ Only for an explicitly requested alternate body, use `npm run bodies` with the f
 
 The browser workflow still works without a key. Run `npm run roblox`, pick items from `assets/roblox/altiWyre/index.json` and repeat for their images. Both workflows prefer a Studio export at `assets/roblox/altiWyre.rbxm` or `assets/roblox/altiWyre.rbxmx` if present.
 
-Run `npm run stills -- --comp FaceBoard 6 7 8 9 10 11 12 13 14 15 16 17 18 19` to check the starter reactions on the hero (6–12) and sister (13–19). Resolve red missing labels before using a reaction in a shot.
+Run `npm run stills -- --comp FaceBoard 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21` to check the starter reactions on the hero (6–13) and sister (14–21). Resolve red missing labels before using a reaction in a shot.
 
 Run `npm run stills -- --comp FaceBoard 0 1 2 3 4 5` with the downloaded cast. Compare the same head at the same scale across four expressions per frame. Frames 0–2 show the hero and 3–5 the sister. A shared face can work for related moods. For a visible change, choose two distinct sets or give the second beat a different pose. Keep the two leads' fringes above their eyes. Check automatic hair clearance with cast shadows off. Use the open smile for the hero's grin. Check that the blush sits below the eyes and appears only once. Keep the sister's anger mark for the strongest reaction. In the denial close-up, move from `embarrassed` to `grin` as he says “not”.
 

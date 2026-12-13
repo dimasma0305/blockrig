@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Resting faces.** The starter cast shared generic idle expressions and the noob preset forced a stock smile. The template now resolves `neutral` per character and adds seven AltiWyre reactions. `selectedDecals` includes pack alternatives for sixteen otherwise missing reaction items. High printed eyes could disappear under bangs. The BlockRig extra `faceDecalFit(rig, image)` accounts for transparent margins on full-face decals and leaves paired mouths on their original alignment.
+
 - **Automatic character fit.** Classic bangs hid eyes, blush sat on brows or doubled up, and a wave could cross the face. The opt-in BlockRig extras `createVisualRefiner` and `faceDecalFit` measure head geometry and visible texture pixels, fit hair, hats and overlays, and check arm clearance from the shot camera. The template uses them for the Roblox cast. Run `npm run refine` there for paired Mika and BodyBoard stills and a diagnostic report.
 
 - **Mika.** The template adds a classic R15 character and a rooftop performance. The `pout` reaction pairs AltiWyre's mouth decal with a Roblox eye accessory. Full-face decals still hide other facial features when seeking between frames.

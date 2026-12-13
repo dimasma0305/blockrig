@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { alphaTest, depthGrid, eyeBand, grid } from "./face-samples.js";
+import { alphaTest, decalBand, depthGrid, eyeBand, grid } from "./face-samples.js";
 import { refineArms } from "./visual-pose.js";
 
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
@@ -11,12 +11,23 @@ function bounds(mesh) {
 
 /** BlockRig extra. Fit a classic Head.face decal to the mounted head, in neck space.
  * https://create.roblox.com/docs/reference/engine/classes/Decal
- * A cylindrical approximation for rounded heads. Never changes the asset geometry. */
-export function faceDecalFit(rig) {
+ * A cylindrical approximation for rounded heads. Pass a full-face source image
+ * to centre the visible ink below the fringe. Omit it for a paired mouth. */
+export function faceDecalFit(rig, image) {
   const box = bounds(rig.parts.Head), size = box.getSize(new THREE.Vector3());
   const center = box.getCenter(new THREE.Vector3());
   const radius = Math.max(size.x, size.z) * .525;
-  return { arc: 2*Math.asin(Math.sin(1.125)*size.x*.525/radius), radius, height: size.y * .9, y: center.y + size.y * .025 };
+  const height = size.y*.9;
+  let y = center.y + size.y*.025;
+  const band = image && decalBand(image);
+  if (band && band.bottom-band.top>.2) {
+    // Keep the lowest ink above the rounded chin and limit the displacement
+    // to 12% of head height. Leave opaque and edge-to-edge plates in place.
+    const shift = center.y-size.y*.075 + height*((band.top+band.bottom)/2-.5) - y;
+    const chin = box.min.y+size.y*.16 + height*(band.bottom-.5);
+    if (chin<y) y = Math.max(chin,y+clamp(shift,-size.y*.12,size.y*.12));
+  }
+  return { arc: 2*Math.asin(Math.sin(1.125)*size.x*.525/radius), radius, height, y };
 }
 
 // Test both eye columns at several heights. Translate the depth grid, rather

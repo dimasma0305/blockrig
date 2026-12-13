@@ -81,14 +81,15 @@ export function presetPerson(row: CastRow | string, rb: RobloxCast | null = null
       const item = a.roblox && rb.hair[a.roblox];
       return item && item.attachment.name === "HatAttachment" ? [item] : [];
     });
-    roblox = { headwear, avatar: defaultAvatar(rb), hair: r.hair ? rb.hair[r.hair] : undefined, shirt: r.shirt ? rb.clothing[r.shirt] : undefined, pants: r.pants ? rb.clothing[r.pants] : undefined, faces, decals: faces ? reactionDecals(rb) : undefined, skin: platePainted ? plate : p.skin };
+    const restingFace = r.faces === undefined && who === "boy" ? "raisedbrow" : undefined;
+    roblox = { restingFace, headwear, avatar: defaultAvatar(rb), hair: r.hair ? rb.hair[r.hair] : undefined, shirt: r.shirt ? rb.clothing[r.shirt] : undefined, pants: r.pants ? rb.clothing[r.pants] : undefined, faces, decals: faces ? reactionDecals(rb) : undefined, skin: platePainted ? plate : p.skin };
   }
   const hairObj = p.hair ? hair(p.hair.style as HairStyle, p.hair.colour, { tie: p.hair.tie, seed: p.name.length }) : undefined;
   const q = person(p.id, {
     shape: "classic", scale: p.scale, skin: p.skin ?? "#f1c27d", bodyColors: p.bodyColors, shirt: shirtOf(p.shirt, accent), pants: pantsOf(p.pants),
     hair: hairObj, expression: p.face, roblox,
   }) as PresetPerson;
-  // the classic noob wears Roblox's default face (the decal on the default avatar's head), not face accessories
+  // Only an explicit faces: false requests the stock avatar decal.
   // (a Decal named face on the Head, as Roblox shows it)
   if (rb && r.faces === false) { const img = defaultAvatar(rb)?.head?.face; if (img) { const f = createFace({ images: { neutral: img } }); f.set("neutral"); q.rig.addFaceDecal(f); } }
   for (const a of p.accessories ?? []) {

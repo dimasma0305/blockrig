@@ -1,8 +1,9 @@
 import type * as THREE from "three";
 import type { Rig } from "../index.js";
 
-/** BlockRig extra. A classic cylindrical decal sized to the mounted Head. */
-export function faceDecalFit(rig: Rig): { arc: number; radius: number; height: number; y: number };
+/** BlockRig extra. Fit a classic cylindrical decal to Head. Pass a full-face
+ * image to account for transparent margins. Omit for mouth-only decals. */
+export function faceDecalFit(rig: Rig, image?: CanvasImageSource | {width: number; height: number; data: Uint8Array}): { arc: number; radius: number; height: number; y: number };
 export interface VisualFitOptions {
   hair?: THREE.Mesh[]; headwear?: THREE.Mesh[]; faces?: Record<string, THREE.Mesh[]>; cheeks?: THREE.Mesh[];
   /** Disable corrections for comparison, or preserve individual authored placements. */

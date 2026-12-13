@@ -6,7 +6,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createFace } from "../src/index.js";
-import { showExpression } from "../examples/template/src/cast/reactions.js";
+import { reactionItem, showExpression } from "../examples/template/src/cast/reactions.js";
 
 const assets = new URL("../examples/template/assets/", import.meta.url);
 const read = name => JSON.parse(fs.readFileSync(new URL(name, assets), "utf8"));
@@ -37,6 +37,11 @@ test("blockrig docs accepts the template reaction names only with Roblox face or
   assert.equal(ok.status, 0, ok.stderr + ok.stdout);
   const parsed = JSON.parse(fs.readFileSync(path.join(cwd, "src/generated/story.json")));
   assert.deepEqual(parsed.shots.map(shot => shot.faces.hero), Object.keys(reactions));
+  write("reactions.json", { ...reactions, widegrin: { ...reactions.widegrin, alternate: "missing/42" } });
+  const invalid = run();
+  assert.equal(invalid.status, 1);
+  assert.match(invalid.stdout, /widegrin.*decal pack alternate/);
+  write("reactions.json", reactions);
   manifest.roblox[reactions.toothy.item] = { kind: "hair", assetId: 123 };
   write("manifest.json", manifest);
   const bad = run();
@@ -58,6 +63,36 @@ test("Roblox Head.face full-face Decal never overlaps a face accessory after see
   }
   showExpression(lead);
   assert.deepEqual([decal.visible, eyes.visible, sticker.visible], [false, true, false]);
+});
+
+test("Missing comic reactions use distinct pack decals while installed items take precedence", () => {
+  const reactions = read("reactions.json");
+  const alternatives = Object.values(reactions).filter(r=>r.alternate);
+  assert.ok(alternatives.length>0);
+  const decals = Object.fromEntries(alternatives.map(r=>[r.alternate,{}]));
+  assert.equal(Object.keys(decals).length,alternatives.length);
+  for (const r of alternatives) {
+    assert.equal(reactionItem({faces:{},decals},r),r.alternate);
+    assert.equal(reactionItem({faces:{[r.item]:{}},decals},r),r.item);
+    assert.equal(reactionItem({faces:{},decals:{...decals,[r.item]:{}}},r),r.item);
+    assert.equal(reactionItem(null,r),r.item);
+  }
+});
+
+test("Neutral uses the actor's own Roblox face and restores its fit after a directed reaction", () => {
+  const eyes = {}, smile = {}, decal = {position:{y:0}};
+  const face = createFace({ images:{raisedbrow:{},pout:{}} });
+  const actor = { face, decal, restingFace:"raisedbrow", rig:{updateFace:()=>face.update()},
+    decalOffsets:new Map([["raisedbrow",-.1]]), layeredDecals:new Set(["pout"]),
+    faceSets:{neutral:[smile],pout:[eyes],happy:[smile]} };
+  for (const [cue, name, offset] of [[undefined,"raisedbrow",-.1],["pout","pout",0],["happy","happy",0],["neutral","raisedbrow",-.1]]) {
+    showExpression(actor,cue);
+    assert.equal(actor.expression,name);
+    assert.equal(decal.position.y,offset);
+    assert.equal(eyes.visible,name==="pout");
+    assert.equal(smile.visible,name==="happy");
+    assert.equal(decal.visible,name!=="happy");
+  }
 });
 
 test("Mika keeps the paired eyes only with her mouth decal, including out-of-order frames", () => {

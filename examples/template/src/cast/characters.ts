@@ -4,6 +4,7 @@
 // them (--no-roblox) the drawn fallbacks below stand in.
 import * as THREE from "three";
 import { createFace, createRig } from "blockrig";
+import { reactionItem } from "./reactions.js";
 import reactions from "../../assets/reactions.json";
 import { avatarRig, defaultAvatar } from "blockrig/roblox";
 import { hoodie, tee, jeans, shorts, mikaUniform } from "./wardrobe";
@@ -14,9 +15,9 @@ import { followThrough, avatarAmbient, createVisualRefiner, faceDecalFit, type V
 import type { RobloxCast, RobloxHead, RobloxHair, RobloxBody } from "./roblox";
 
 const visual = getInputProps() as { refine?: boolean; visualAudit?: boolean };
-export type Person = { refinement?: ReturnType<typeof createVisualRefiner>; expression?: string; loose?: ReturnType<typeof followThrough>[]; rig: any; face: any; decal?: THREE.Mesh; layeredDecals?: Set<string>; name: string; dynamic?: boolean; faceSets?: Record<string, THREE.Object3D[]> };
+export type Person = { restingFace?: string; refinement?: ReturnType<typeof createVisualRefiner>; expression?: string; loose?: ReturnType<typeof followThrough>[]; rig: any; face: any; decal?: THREE.Mesh; decalOffsets?: Map<string, number>; layeredDecals?: Set<string>; name: string; dynamic?: boolean; faceSets?: Record<string, THREE.Object3D[]> };
 /** Roblox catalog items for one character (local videos only): a dynamic head, hair, classic shirt and pants. */
-export type RobloxLook = { headwear?: RobloxHair[]; avatar?: RobloxBody | null; body?: RobloxBody; head?: RobloxHead; hair?: RobloxHair; shirt?: HTMLImageElement; pants?: HTMLImageElement; faces?: Record<string, RobloxHair[]>; decals?: Record<string, HTMLImageElement>; skin?: string };
+export type RobloxLook = { restingFace?: string; headwear?: RobloxHair[]; avatar?: RobloxBody | null; body?: RobloxBody; head?: RobloxHead; hair?: RobloxHair; shirt?: HTMLImageElement; pants?: HTMLImageElement; faces?: Record<string, RobloxHair[]>; decals?: Record<string, HTMLImageElement>; skin?: string };
 export type Cast = { hero: Person; sister: Person; neighbours: Person[]; all: Person[] };
 
 const skin = (c: string) => ({ HeadColor3: c, TorsoColor3: c, LeftArmColor3: c, RightArmColor3: c, LeftLegColor3: c, RightLegColor3: c });
@@ -70,9 +71,14 @@ export function person(name: string, o: {
     if (rb.hair) loose.push(followThrough(hairMeshes[0], {
       seed: o.seed, pivot: new THREE.Vector3().fromArray(rb.hair.attachment.cframe.pos), amount: .65,
     }));
-    const decal = face ? rig.addFaceDecal(face, refinement && visual.refine !== false ? faceDecalFit(rig) : {}) : undefined;
+    const fit = face && refinement && visual.refine !== false ? faceDecalFit(rig) : undefined;
+    const decal = face ? rig.addFaceDecal(face, fit) : undefined;
+    const decalOffsets = new Map<string, number>();
+    if (fit) for (const [key, image] of Object.entries(rb.decals ?? {})) {
+      if (!layeredDecals.has(key)) decalOffsets.set(key, faceDecalFit(rig, image).y - fit.y);
+    }
     if (decal) decal.visible = false;
-    return { rig, refinement, face, decal, layeredDecals, name, dynamic: !!rb.head, faceSets, loose };
+    return { rig, refinement, face, decal, decalOffsets, layeredDecals, name, restingFace: rb.restingFace, dynamic: !!rb.head, faceSets, loose };
   }
   // faces are Roblox's only (dynamic heads, face accessories, face Decals): without the Roblox items, no face is drawn
   const rig = createRig({ shape: o.shape as any, scale: o.scale as any, bodyColors: o.bodyColors ?? skin(o.skin), clothing: { shirt: o.shirt, pants: o.pants }, outline: 0.035, shadows: true });
@@ -99,9 +105,12 @@ export const HAIR = { boy: ["heroHair", "n0Hair", "n2Hair", "h4Hair", "h5Hair", 
 
 /** Only Decal images resolved by the Roblox cast loader for this project. */
 export function reactionDecals(rb: RobloxCast): Record<string, HTMLImageElement> {
-  return Object.fromEntries(Object.entries(reactions)
-    .filter(([, r]) => rb.decals[r.item] && (!("eyes" in r) || rb.faces[r.eyes]))
-    .map(([name, { item }]) => [name, rb.decals[item]]));
+  const decals: Record<string, HTMLImageElement> = {};
+  for (const [name, r] of Object.entries(reactions)) {
+    const image = rb.decals[reactionItem(rb, r)];
+    if (image && (!("eyes" in r) || rb.faces[r.eyes])) decals[name] = image;
+  }
+  return decals;
 }
 
 /** Roblox face accessories per emotion (manifest keys in assets/manifest.json), for a boy's or a girl's set of faces. */
@@ -110,15 +119,16 @@ export function faceSets(rb: RobloxCast | null, who: "boy" | "girl"): Record<str
   // one face (or a face plus an overlay, like a blush) per emotion; a missing item falls back to the next name
   const or = (...names: string[]) => { const f = names.map((n) => rb?.faces[n]).find(Boolean); return f ? [f] : []; };
   const blush = F("faceBlush").map(item => ({ ...item, cheek: true }));
-  const boyFaces = (): Record<string, RobloxHair[]> => ({ neutral: F("faceAnime"), happy: F("faceFang"), grin: or("faceLaugh", "faceFang"), laugh: or("faceLaugh", "faceFang"), smug: F("faceFang"), wink: F("faceFang"),
+  const boyFaces = (): Record<string, RobloxHair[]> => ({ neutral: or("faceFang", "faceRanker"), happy: F("faceFang"), grin: or("faceLaugh", "faceFang"), laugh: or("faceLaugh", "faceFang"), smug: F("faceFang"), wink: F("faceFang"),
     embarrassed: [...F("faceAnime"), ...blush], determined: F("faceRanker"), angry: F("faceRanker"), furious: [...F("faceRanker"), ...F("faceAngerVein")], shocked: F("facePotato"), scared: F("facePotato"),
     sad: F("faceCrying"), hurt: F("faceCrying"), sleepy: or("faceSleepy", "faceAnime"), dazed: or("faceDizzy", "facePotato") });
-  const girlFaces = (): Record<string, RobloxHair[]> => ({ neutral: F("faceSparkle"), happy: F("faceSmile"), grin: F("faceSmile"), laugh: or("faceLaugh", "faceSmile"), smug: F("faceHearts"), wink: F("faceHearts"),
+  const girlFaces = (): Record<string, RobloxHair[]> => ({ neutral: or("faceSmile", "faceHearts"), happy: F("faceSmile"), grin: F("faceSmile"), laugh: or("faceLaugh", "faceSmile"), smug: F("faceHearts"), wink: F("faceHearts"),
     embarrassed: [...F("faceHearts"), ...blush], determined: F("faceSharpEyes"), angry: F("faceSharpEyes"), furious: F("faceSharpEyes", "faceAngerVein"), shocked: F("faceChibi"), scared: F("faceChibi"),
     sad: F("faceCrying"), hurt: F("faceCrying"), sleepy: or("faceSleepy", "faceSparkle"), dazed: or("faceDizzy", "faceChibi") });
   const sets = who === "boy" ? boyFaces() : girlFaces();
+  if (who === "girl" && sets.neutral.length) sets.neutral.push(...blush);
   for (const [name, r] of Object.entries(reactions)) {
-    const { item, fallback } = r;
+    const item = reactionItem(rb, r), { fallback } = r;
     const face = rb?.faces[item];
     if (face) sets[name] = [face];
     else if ("eyes" in r && rb?.decals[item] && rb.faces[r.eyes]) sets[name] = F(r.eyes);
@@ -134,11 +144,11 @@ export const skinFor = (faces: Record<string, RobloxHair[]>, who: "boy" | "girl"
 // https://create.roblox.com/docs/reference/engine/classes/HumanoidDescription
 export const BODY_STYLES = {
   mika: { body: "blocky", who: "girl", hair: "foxGirlHair", outfit: "mika", height: .92, width: .76, head: 1, face: "happy" },
-  peach: { body: "blocky", who: "girl", hair: "sisterHair", outfit: "sister", height: .90, width: .75, head: 1, face: "embarrassed" },
-  skater: { body: "blocky", who: "boy", hair: "h6Hair", outfit: "hero", height: .96, width: .90, head: 1, face: "grin" },
+  peach: { body: "blocky", who: "girl", hair: "sisterHair", outfit: "sister", height: .90, width: .75, head: 1, face: "rosy" },
+  skater: { body: "blocky", who: "boy", hair: "h6Hair", outfit: "hero", height: .96, width: .90, head: 1, face: "raisedbrow" },
   pop: { body: "blocky", who: "girl", hair: "g5Hair", outfit: "n1", height: .91, width: .78, head: 1, face: "happy" },
-  midnight: { body: "blocky", who: "girl", hair: "n3Hair", outfit: "n3", height: 1.04, width: .91, head: .98, face: "happy" },
-  ace: { body: "blocky", who: "boy", hair: "h7Hair", outfit: "n0", height: 1.05, width: .95, head: 1, face: "neutral" },
+  midnight: { body: "blocky", who: "girl", hair: "n3Hair", outfit: "n3", height: 1.04, width: .91, head: .98, face: "shades" },
+  ace: { body: "blocky", who: "boy", hair: "h7Hair", outfit: "n0", height: 1.05, width: .95, head: 1, face: "chiseled" },
 } as const;
 export type BodyStyle = keyof typeof BODY_STYLES;
 type CastStyles = Partial<Record<"hero" | "sister" | `neighbour${0|1|2|3}`, BodyStyle>>;
@@ -152,7 +162,8 @@ export function styledPerson(rb: RobloxCast, style: BodyStyle, name: string = st
   const hair = rb.hair[s.hair], faces = faceSets(rb, s.who);
   const { shirt, pants } = style === "mika" ? mikaUniform() :
     { shirt: rb.clothing[s.outfit + "Shirt"], pants: rb.clothing[s.outfit + "Pants"] };
-  if (!hair || !shirt || !pants || !faces[s.face]?.length) throw new Error(`Missing Roblox wardrobe or face for ${style}. Run npm run roblox.`);
+  const decals = reactionDecals(rb);
+  if (!hair || !shirt || !pants || (!faces[s.face]?.length && !decals[s.face])) throw new Error(`Missing Roblox wardrobe or face for ${style}. Run npm run roblox.`);
   const headwear: RobloxHair[] = [];
   if (style === "mika") {
     if (!rb.hair.whiteFoxEars) throw new Error("Mika needs whiteFoxEars. Run npm run roblox.");
@@ -165,20 +176,20 @@ export function styledPerson(rb: RobloxCast, style: BodyStyle, name: string = st
   }
   const actor = person(name, { outline: style === "mika" ? .015 : .035, skin: skinFor(faces, s.who), shirt, pants,
     scale: { height: s.height, width: s.width, depth: s.width, head: s.head },
-    roblox: { avatar, body, hair, headwear, faces, decals: reactionDecals(rb) } });
+    roblox: { avatar, body, hair, headwear, faces, decals, restingFace: s.face } });
   return actor;
 }
 
 export function buildCast(rb: RobloxCast | null = null, styles: CastStyles = storyStyles): Cast {
   // Roblox's default blocky avatar for everyone, girls too; a catalog body bundle ("kind": "body") only when named
   const avatar = defaultAvatar(rb), decals = rb ? reactionDecals(rb) : undefined;
-  const look = (who: "boy" | "girl", hair: string, shirt: string, pants: string, body?: string): RobloxLook | undefined =>
+  const look = (who: "boy" | "girl", hair: string, shirt: string, pants: string, restingFace: string): RobloxLook | undefined =>
     rb ? (() => { const faces = faceSets(rb, who);
-      return { avatar, body: body ? rb.bodies[body] : undefined, hair: rb.hair[hair], shirt: rb.clothing[shirt], pants: rb.clothing[pants], faces, decals, skin: skinFor(faces, who) }; })() : undefined;
+      return { restingFace, avatar, hair: rb.hair[hair], shirt: rb.clothing[shirt], pants: rb.clothing[pants], faces, decals, skin: skinFor(faces, who) }; })() : undefined;
   // kids: the same avatar at Roblox's smallest body scales (BodyHeightScale 0.9, BodyWidthScale 0.75)
   const kid = { shape: "classic", scale: { height: 0.9, width: 0.75, depth: 0.75 } };
-  const hero = rb && styles.hero ? styledPerson(rb, styles.hero, "hero") : person("hero", { ...kid, skin: "#f1c27d", shirt: hoodie("#1fa392", "#ffffff", "{ }"), pants: jeans("#2f4f7f", "#f2f2f2", "#19e3c4"), hair: hair("messy", "#5a3a22", { seed: 4 }), expression: "happy", seed: 2, roblox: look("boy", "heroHair", "heroShirt", "heroPants") });
-  const sister = rb && styles.sister ? styledPerson(rb, styles.sister, "sister") : person("sister", { ...kid, skin: "#f5d0b5", shirt: tee("#ff7eb6", "★"), pants: shorts("#6a4c93"), hair: hair("pigtails", "#3b2414", { tie: "#ffd166", seed: 7 }), expression: "angry", seed: 8, roblox: look("girl", "sisterHair", "sisterShirt", "sisterPants") });
+  const hero = rb && styles.hero ? styledPerson(rb, styles.hero, "hero") : person("hero", { ...kid, skin: "#f1c27d", shirt: hoodie("#1fa392", "#ffffff", "{ }"), pants: jeans("#2f4f7f", "#f2f2f2", "#19e3c4"), hair: hair("messy", "#5a3a22", { seed: 4 }), expression: "happy", seed: 2, roblox: look("boy", "heroHair", "heroShirt", "heroPants", "raisedbrow") });
+  const sister = rb && styles.sister ? styledPerson(rb, styles.sister, "sister") : person("sister", { ...kid, skin: "#f5d0b5", shirt: tee("#ff7eb6", "★"), pants: shorts("#6a4c93"), hair: hair("pigtails", "#3b2414", { tie: "#ffd166", seed: 7 }), expression: "angry", seed: 8, roblox: look("girl", "sisterHair", "sisterShirt", "sisterPants", "neutral") });
   const r = rng(99), hairStyles: HairStyle[] = ["swept", "bun", "afro", "slick", "buzz", "spiky"];
   const neighbours = Array.from({ length: 4 }, (_, i) => {
     const c = ["#e63946", "#3a86ff", "#f4a261", "#06d6a0", "#8338ec"][Math.floor(r() * 5)], k = r();
@@ -189,7 +200,7 @@ export function buildCast(rb: RobloxCast | null = null, styles: CastStyles = sto
       shirt: k < 0.5 ? tee(c, ["☺", "♥", "#1", "~"][i % 4]) : hoodie(c, "#ffffff", ["~/", "#", "{}", "$"][i % 4]), pants: r() < 0.6 ? jeans() : shorts(["#023047", "#6a040f"][i % 2]),
       hair: hair(hairStyles[Math.floor(r() * hairStyles.length)], ["#1a1a1a", "#3b2414", "#8a5a2b", "#d9b26f", "#b33c2a"][Math.floor(r() * 5)], { seed: 50 + i }),
       hat: i === 1 ? baseballCap("#ffb703") : undefined, face: i === 2 ? glasses() : undefined, expression: "neutral", seed: 60 + i,
-      roblox: look(i % 2 ? "girl" : "boy", `n${i}Hair`, `n${i}Shirt`, `n${i}Pants`),
+      roblox: look(i % 2 ? "girl" : "boy", `n${i}Hair`, `n${i}Shirt`, `n${i}Pants`, ["chiseled", "rosy", "shades", "freckles"][i]),
     });
   });
   return { hero, sister, neighbours, all: [hero, sister, ...neighbours] };

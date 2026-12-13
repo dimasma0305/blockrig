@@ -6,6 +6,7 @@ import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { fetchRoblox, robloxCli } from "../src/roblox/fetch.js";
+import { selectedDecals } from "../src/roblox/decal-pack.js";
 import { loadRobloxCast } from "../src/roblox/index.js";
 import { writeRbxm } from "./helpers/rbxm-writer.js";
 
@@ -19,6 +20,16 @@ function project(t) {
   const run = () => fetchRoblox({ assets, log: () => {} });
   return { root, folder, select, run };
 }
+
+test("Decal pack selection includes alternate reaction IDs exactly once", t => {
+  const {root}=project(t), assets=path.join(root,"assets");
+  const index=[{item:"faces/41"},{item:"faces/42"},{item:"faces/43"}];
+  fs.writeFileSync(path.join(assets,"reactions.json"), JSON.stringify({
+    smile:{item:"catalogSmile",alternate:"faces/42"},
+    laugh:{item:"faces/41",alternate:"faces/42"},
+  }));
+  assert.deepEqual(selectedDecals(assets,"faces",index),[index[1],index[0]]);
+});
 
 function cloudProject(t) {
   const { root, folder, select } = project(t);

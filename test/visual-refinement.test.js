@@ -29,6 +29,21 @@ test("Head.face Decal follows measured head height, radius and neck offset witho
   assert.equal(head.position.y,-.1);
 });
 
+test("Head.face Decal lowers high printed eyes without moving a mouth or cropping the chin", () => {
+  const r=createRig(), base=faceDecalFit(r);
+  const ink=(top,bottom) => {
+    const data=new Uint8Array(100*4);
+    for (let y=top; y<bottom; y++) data[4*y+3]=255;
+    return {width:1,height:100,data};
+  };
+  const higher=faceDecalFit(r,ink(16,65));
+  assert.ok(higher.y<base.y && higher.y>=base.y-.145);
+  assert.deepEqual(faceDecalFit(r,ink(64,73)),base);
+  assert.deepEqual(faceDecalFit(r,ink(0,100)),base);
+  assert.deepEqual(faceDecalFit(r,ink(0,0)),base);
+  assert.deepEqual(faceDecalFit(r),base);
+});
+
 test("Skater's fringe covers the eyes after Humanoid:AddAccessory, rear hair and transparent pixels stay put", () => {
   const r = createRig(), fringe = layer(r,.66,.31), back = layer(r,.66,.31,.7);
   fringe.material.side = THREE.FrontSide;

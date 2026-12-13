@@ -14,6 +14,7 @@ import { ThreeCanvas } from "@remotion/three";
 import { useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { applyLook, LOOK, TEXTURES, texture, WEATHER, TIMES, createLighting, createWeather, applyFog, applyWetness, suburbanStreet, Materials, applyCamera, V } from "../kit";
+import { expressionName } from "../cast/reactions.js";
 import reactionIndex from "../../assets/reactions.json";
 import { buildCast, refineView } from "../cast/characters";
 import { presetPerson, presetPet } from "../cast/presets";
@@ -60,6 +61,7 @@ type Lead = ReturnType<typeof buildCast>["hero"];
 
 function faceNote(lead: Lead, name: string, rb: RobloxCast) {
   if (lead.dynamic) return "FaceControls";
+  name = expressionName(lead, name);
   if (lead.face?.images?.[name]) return lead.layeredDecals?.has(name) ? "Eyes + mouth" : "Roblox decal";
   const sets = lead.faceSets ?? {};
   const items = sets[name];
@@ -110,7 +112,7 @@ export const FaceBoard: React.FC<{ roblox?: boolean }> = ({ roblox }) => {
       {names.map(name => {
         const note = faceNote(leads[0], name, rb);
         return <div key={name} style={{ width: "25%", textAlign: "center", padding: "17px 0 20px" }}>
-          <div style={{ fontSize: 40, fontWeight: 700 }}>{name}</div>
+          <div style={{ fontSize: 40, fontWeight: 700 }}>{expressionName(leads[0], name)}</div>
           <div style={{ fontSize: 25, marginTop: 5, color: note.startsWith("Missing") ? "#ff9981" : "#9de1dc" }}>{note}</div>
         </div>;
       })}
@@ -139,7 +141,7 @@ export const Lineup: React.FC<{ roblox?: boolean }> = ({ roblox }) => {
   return (
     <AbsoluteFill>
       {rb !== undefined && <Canvas><LineupScene rb={rb} /></Canvas>}
-      <div style={{ ...label, top: 160, left: 60 }}>{faces[Math.floor(frame / 30) % faces.length]}</div>
+      <div style={{ ...label, top: 160, left: 60 }}>{frame % (30 * faces.length) < 30 ? "Resting looks" : faces[Math.floor(frame / 30) % faces.length]}</div>
       <div style={{ ...label, bottom: 120, left: 0, right: 0, display: "flex", justifyContent: "space-around", fontSize: 30 }}>{cast.all.map((q) => <span key={q.name}>{q.name}</span>)}</div>
     </AbsoluteFill>
   );
@@ -177,7 +179,12 @@ function PresetScene({ rb, lib, only, faces = true }: { rb: RobloxCast | null; l
   });
   const midY = ((rows - 1) * dy) / 2 + 2.6;
   // only: a close-up on the named presets' heads (checking hair and face fit)
-  if (only) applyCamera(camera as THREE.PerspectiveCamera, { pos: V(0, 3.4, Math.max(6, cols * dx * 0.75)), target: V(0, 2.6, 0), fov: 30, shake: 0 }, frame);
+  if (only) {
+    const heights = chars.filter(a => !a.pet).map(({ c }) => c.rig.jointPosition("Neck").y + .45);
+    const y = heights.length ? (Math.min(...heights) + Math.max(...heights)) / 2 : 2.6;
+    const distance = Math.max(7, cols*dx / (2*(camera as THREE.PerspectiveCamera).aspect*Math.tan(Math.PI/12)) + 1);
+    applyCamera(camera as THREE.PerspectiveCamera, { pos: V(0, y, distance), target: V(0, y, 0), fov: 30, shake: 0 }, frame);
+  }
   else applyCamera(camera as THREE.PerspectiveCamera, { pos: V(0, midY + 2, 58), target: V(0, midY, 0), fov: 30, shake: 0 }, frame);
   for (const { pet, c } of chars) if (!pet) refineView(c, camera, frame, { protectFace: faces });
   return <>{shelves.map((m, i) => <primitive key={`s${i}`} object={m} />)}{chars.map(({ name, pet, c, tag }) => <group key={name}><primitive object={pet ? c.object : c.rig.object} /><primitive object={tag} /></group>)}</>;

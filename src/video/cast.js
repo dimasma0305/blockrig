@@ -109,9 +109,8 @@ export const CHARACTER_PRESETS = {
   },
   noob: {
     group: "classic", about: "the classic Roblox noob: yellow head and arms, blue torso, green legs, no clothes",
-    body: "blocky", scale: { height: 1, width: 1, depth: 1, head: 1 }, look: BOY, face: "happy", pose: "idle", accent: "#0d69ac",
+    body: "blocky", scale: { height: 1, width: 1, depth: 1, head: 1 }, look: BOY, face: "neutral", pose: "idle", accent: "#0d69ac",
     bodyColors: { HeadColor3: "#f5cd30", LeftArmColor3: "#f5cd30", RightArmColor3: "#f5cd30", TorsoColor3: "#0d69ac", LeftLegColor3: "#a4bd47", RightLegColor3: "#a4bd47" },
-    roblox: { faces: false },
   },
   // ---- grown-ups
   dad: {

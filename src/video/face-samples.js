@@ -22,6 +22,28 @@ function pixels(map) {
   return result;
 }
 
+// Full-face Decals often have uneven transparent padding. Ignore stray pixels
+// at the edges and measure the ink from the top down, as createFace draws it.
+const decalBands = new WeakMap();
+export function decalBand(image) {
+  if (decalBands.has(image)) return decalBands.get(image);
+  const px = pixels({image});
+  if (!px) return null;
+  const counts = new Uint32Array(px.height);
+  let total = 0;
+  for (let y=0; y<px.height; y++) {
+    for (let x=0; x<px.width; x++) {
+      if (px.data[(y*px.width+x)*4+3] >= 32) total++;
+    }
+    counts[y] = total;
+  }
+  if (!total) return null;
+  const row = q => (counts.findIndex(n => n >= total*q)+.5)/px.height;
+  const band = { top: row(.02), bottom: row(.98) };
+  decalBands.set(image,band);
+  return band;
+}
+
 // UVs are interpolated on the triangles, not sampled at vertices. A face accessory
 // can cover the entire head even when the only opaque pixels are two tiny eyes.
 export function alphaTest(mesh) {

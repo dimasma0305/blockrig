@@ -28,6 +28,13 @@ test("presets cover the asked-for groups: kids, teens, popular, cute, baddies, e
   for (const name of ["boy", "girl", "teen-boy", "teen-girl", "popular-boy", "popular-girl", "cute-girl", "fox-baddie", "grandpa", "grandma", "baby", "superhero", "superheroine", "dog"]) assert.ok(CHARACTER_PRESETS[name], name);
 });
 
+test("The classic noob accepts the cast's resting face instead of forcing the stock decal", () => {
+  const actor=castPreset("noob");
+  assert.equal(actor.face,"neutral");
+  assert.notEqual(actor.roblox?.faces,false);
+  assert.equal(actor.bodyColors.HeadColor3,"#f5cd30");
+});
+
 test("every human preset is a valid blocky R15 character: Roblox body scales, a known expression, colours", () => {
   for (const [name, p] of Object.entries(CHARACTER_PRESETS)) {
     assert.ok(p.about, `${name}: about`);

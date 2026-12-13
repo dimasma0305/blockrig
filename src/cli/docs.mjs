@@ -21,8 +21,8 @@ const { story: compiled, errors, warnings, words } = compileStory(read("docs/sto
 if (Object.keys(reactions).length) {
   const items = JSON.parse(read("assets/manifest.json") || "{}").roblox ?? {};
   const packs = new Map();
-  for (const [name, reaction] of Object.entries(reactions)) {
-    const ref = /^([\w-]+)\/([1-9]\d*)$/.exec(reaction?.item);
+  function checkReaction(name, key, alternate = false) {
+    const ref = /^([\w-]+)\/([1-9]\d*)$/.exec(key);
     const source = ref && items[ref[1]];
     if (source?.kind === "decalPack" && Number.isSafeInteger(source.assetId) && source.assetId > 0 && Number.isSafeInteger(Number(ref[2]))) {
       const pack = ref[1];
@@ -31,13 +31,21 @@ if (Object.keys(reactions).length) {
         packs.set(pack, index ? new Set(JSON.parse(index).map(row => row.item)) : null);
       }
       const known = packs.get(pack);
-      if (known && !known.has(reaction.item)) errors.push(`${reaction.item} is absent from ${pack}/index.json`);
-      if (!known) warnings.push(`${reaction.item}: run blockrig roblox to index ${pack}`);
-      continue;
+      if (known && !known.has(key)) errors.push(`${key} is absent from ${pack}/index.json`);
+      if (!known) warnings.push(`${key}: run blockrig roblox to index ${pack}`);
+      return;
     }
-    const item = items[reaction?.item];
+    if (alternate) {
+      errors.push(`assets/reactions.json: "${name}" needs a Roblox decal pack alternate`);
+      return;
+    }
+    const item = items[key];
     if (!["face", "decal"].includes(item?.kind) || !Number.isSafeInteger(item.assetId) || item.assetId <= 0)
       errors.push(`assets/reactions.json: "${name}" needs a Roblox face or decal asset in assets/manifest.json`);
+  }
+  for (const [name, reaction] of Object.entries(reactions)) {
+    checkReaction(name, reaction?.item);
+    if (reaction?.alternate !== undefined) checkReaction(name, reaction.alternate, true);
   }
 }
 

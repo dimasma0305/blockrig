@@ -31,7 +31,7 @@ export function decalIndex(base, roots) {
 export function selectedDecals(assets, base, index) {
   const source = path.join(assets, "reactions.json");
   const reactions = fs.existsSync(source) ? JSON.parse(fs.readFileSync(source, "utf8")) : {};
-  const selected = new Set(Object.values(reactions).map(r => r?.item).filter(k => typeof k === "string" && k.startsWith(base + "/")));
+  const selected = new Set(Object.values(reactions).flatMap(r => [r?.item, r?.alternate]).filter(k => typeof k === "string" && k.startsWith(base + "/")));
   const byItem = new Map(index.map(entry => [entry.item, entry]));
   return [...selected].map(key => {
     if (!byItem.has(key)) throw new Error(`${key} is absent from ${base}/index.json`);
