@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **CTF surfaces and colour.** The plaza had a flat uniform sheen and the tree crowns lost detail against the sky. `tileRelief` adds normal and roughness maps. `wetSurface` restores the dry finish when seeking. Optional `createCascades` transmission keeps existing shader hooks on tagged skin and foliage. `exposureMultiplier` applies stops and post `splitTone` separates cool shade from warm light.
+
 - **CTF exposure review.** `blockrig qa` records per-shot luminance, clipped-pixel fractions and warnings for persistent overexposure, lost shadows or abrupt exposure steps. Decoding errors and empty streams now fail the check.
 
 - **CTF plaza light.** Contact washed out under the team in the rain. `contactShadows` follows each shoe, `localReflection` adds the people and barriers on wet tiles and hands in the display, and `lightShaft` scatters light in mist. The optional `bounce` in `createLighting().update` returns some sun from the ground.

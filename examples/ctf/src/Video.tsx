@@ -42,7 +42,10 @@ function Scene({ lib, rapier, rb, post = true, quality }: { lib: AssetLibrary; r
   const fx = usePost({ ...POST_DEFAULTS, ...budget.post, grade: 0.32, vignette: 0 }, post);
   const { camera, gl, scene } = useThree() as any;
   const cast = useMemo(() => buildCast(rb), [rb]);
-  const world = useMemo(() => buildWorld(gl, scene, lib, humanScale(cast.hero.rig), budget.shadows), [gl, scene, lib, cast, budget]);
+  const world = useMemo(() => buildWorld(gl, scene, lib, humanScale(cast.hero.rig), {
+    ...budget.shadows,
+    transmission: { skin: cast.all.flatMap(({ rig }) => [rig.parts.Head, rig.parts.LeftHand, rig.parts.RightHand].filter(Boolean)) },
+  }), [gl, scene, lib, cast, budget]);
   const contacts = useMemo(() => contactShadows(cast.all.map(q => q.rig)), [cast]);
   useEffect(() => () => contacts.dispose(), [contacts]);
   const wetFloor = useMemo(() => {
@@ -98,6 +101,7 @@ function Scene({ lib, rapier, rb, post = true, quality }: { lib: AssetLibrary; r
   } else fx?.focus(view.target, camera, focalPoints);
   // Keep the same panorama through a shot, including the clearing rain in s12.
   const storm = weatherAt(shot, 0).rain > 0;
+  fx?.set({ splitTone: storm ? .64 : .28 });
   world.update(pose.state, clock, pose.focus, { weather: weatherAt(shot, p), daylight: daylightAt(shot, p), storm: storm || moon || flying, local, camera, people: cast.all.map(q => q.rig.object) });
   const glass = useMemo(() => localReflection({ width: 2, height: 1.25, resolution: 512, blur: .8 }), []);
   useEffect(() => () => glass.dispose(), [glass]);

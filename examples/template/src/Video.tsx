@@ -28,11 +28,14 @@ function Scene({ lib, rb, rapier, post = true, quality }: { lib: AssetLibrary; r
   // ambient occlusion, bloom, ACES, and the cinematic look: depth of field, a warm film grade, a vignette
   // (blockrig/remotion/post); { post: false } renders without
   const budget = useMemo(() => renderQuality(quality), [quality]);
-  const fx = usePost({ ...POST_DEFAULTS, ...budget.post }, post);
+  const fx = usePost({ ...POST_DEFAULTS, ...budget.post, splitTone: .32 }, post);
   const { camera, gl, scene } = useThree() as any;
-  // straight to the canvas with the kit look (ACES Filmic) and soft shadows (an EffectComposer blanks Remotion's frames)
-  const world = useMemo(() => { applyLook(gl); return buildWorld(gl, scene, lib, rb, budget.shadows); }, [gl, scene, lib, rb, budget]);
   const cast = useMemo(() => buildCast(rb), [rb]);
+  // straight to the canvas with the kit look (ACES Filmic) and soft shadows (an EffectComposer blanks Remotion's frames)
+  const world = useMemo(() => { applyLook(gl); return buildWorld(gl, scene, lib, rb, {
+    ...budget.shadows,
+    transmission: { skin: cast.all.flatMap(({ rig }) => [rig.parts.Head, rig.parts.LeftHand, rig.parts.RightHand].filter(Boolean)) },
+  }); }, [gl, scene, lib, rb, cast, budget]);
   const contacts = useMemo(() => contactShadows(cast.all.map(q => q.rig)), [cast]);
   useEffect(() => () => contacts.dispose(), [contacts]);
   const wetFloor = useMemo(() => {

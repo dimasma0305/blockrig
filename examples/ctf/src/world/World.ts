@@ -5,7 +5,7 @@ import * as THREE from "three";
 import { domeMaterial, hologramMaterial, glyphAtlas, beam, burst, glow, tick } from "./vfx";
 import { STREET, LANES, BAKERY, SCHOOL, HERO_STREET, PX, VAULT, TERMINAL, KEYBOARD, BARRIER_Z } from "./layout";
 import { CSM } from "three/examples/jsm/csm/CSM.js";
-import { createCascades, lightShaft, treeCanopy, humanScale, Plan, rect, circle, rng } from "blockrig/video";
+import { createCascades, lightShaft, tileRelief, exposureMultiplier, wetSurface, treeCanopy, humanScale, Plan, rect, circle, rng } from "blockrig/video";
 import { applyLook, createLighting, createWeather, LOOK, type Daylight, type Weather, type AssetLibrary } from "../kit";
 import { SHOPS, SKYSCRAPERS } from "./assets";
 
@@ -35,6 +35,7 @@ function holo(parent: THREE.Object3D, tex: THREE.Texture, w: number, h: number, 
 }
 
 export function buildWorld(renderer: THREE.WebGLRenderer, scene: THREE.Scene, lib: AssetLibrary, m = humanScale(5.1), shadows: CascadeOptions = {}) {
+  const trees: THREE.Object3D[] = [];
   const root = new THREE.Group(), r = rng(7), atlas = glyphAtlas();
   applyLook(renderer);
   const lighting = createLighting({ sky: false, shadowSize: 32, shadowMap: 2048 });
@@ -43,6 +44,7 @@ export function buildWorld(renderer: THREE.WebGLRenderer, scene: THREE.Scene, li
   function makeTree(name: string, height: number, seed: number) {
     const tree = lib.model(name, { height, shadows: true });
     tree.add(treeCanopy({ height, base: height * (name === "treeLarge" ? 0.42 : 0.22), radius: Math.min(2.5, height * 0.245), seed }));
+    trees.push(tree);
     return tree;
   }
   const haze = new THREE.FogExp2("#c4dcf1", 0.004);
@@ -268,7 +270,9 @@ export function buildWorld(renderer: THREE.WebGLRenderer, scene: THREE.Scene, li
   }
   const tileTex = canvasTex(512, 512, (g) => { g.fillStyle = "#394862"; g.fillRect(0, 0, 512, 512); g.strokeStyle = "#172036"; g.lineWidth = 2; for (let i = 0; i <= 512; i += 64) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, 512); g.moveTo(0, i); g.lineTo(512, i); g.stroke(); } });
   tileTex.wrapS = tileTex.wrapT = THREE.RepeatWrapping; tileTex.repeat.set(8, 8);
-  const tiles = new THREE.Mesh(new THREE.CircleGeometry(80, 64), new THREE.MeshStandardMaterial({ color: "#ffffff", map: tileTex, roughness: 0.32, metalness: 0.25 }));
+  const tiles = new THREE.Mesh(new THREE.CircleGeometry(80, 64), new THREE.MeshStandardMaterial({ color: "#ffffff", map: tileTex,
+    ...tileRelief({ tiles: 8, repeat: 8 }), roughness: .81, metalness: .035 }));
+  const wetTiles = wetSurface(tiles.material, { roughness: .38, darken: .14, reflection: 1.45 });
   tiles.rotation.x = -Math.PI / 2; tiles.position.set(0, 0.02, VAULT.z + 10); tiles.receiveShadow = true; plaza.add(tiles);
   const stripe = canvasTex(256, 64, (g) => { for (let i = -64; i < 256; i += 32) { g.fillStyle = "#ffd60a"; g.beginPath(); g.moveTo(i, 64); g.lineTo(i + 16, 64); g.lineTo(i + 48, 0); g.lineTo(i + 32, 0); g.fill(); } });
   stripe.wrapS = THREE.RepeatWrapping; stripe.repeat.set(4, 1);
@@ -376,12 +380,14 @@ export function buildWorld(renderer: THREE.WebGLRenderer, scene: THREE.Scene, li
   function update(s: WorldState, time: number, focus: THREE.Vector3, env: { weather: Weather; daylight: Daylight; storm: boolean; local: number; camera: THREE.Camera; people: THREE.Object3D[] }) {
     tick(root, time);
     const { storm, daylight } = env;
+    wetTiles(env.weather.wet);
+    renderer.toneMappingExposure = LOOK.exposure * exposureMultiplier(storm ? .09 : -.06);
     const { flash } = weather.update(env.weather, time, env.local, env.camera);
     // Lift the shade under the shop awnings and keep sunlight off the white uniforms at full strength.
     const light = storm ? daylight : { ...daylight, sunIntensity: 2.6, fill: 1.4 };
     lighting.update({ time: light, flash, focus, bounce: storm
       ? {color:"#88b9ed",strength:.44} : {color:"#ead8bd",strength:.31} });
-    cascades ??= createCascades(CSM, scene, env.camera as THREE.PerspectiveCamera, { ...shadows, maxFar: 205 });
+    cascades ??= createCascades(CSM, scene, env.camera as THREE.PerspectiveCamera, { ...shadows, transmission: { ...shadows.transmission, foliage: trees }, maxFar: 205 });
     cascades.update(lighting.sun, [root, ...env.people]);
     scene.background = scene.environment = lib.sky(storm ? "storm" : "day");
     scene.backgroundIntensity = (storm ? 0.18 : 1.13) * (1 + 2 * flash);

@@ -214,7 +214,17 @@ export function heroAura(o?: { color?: THREE.ColorRepresentation; accent?: THREE
   update(seconds: number, o?: { position?: THREE.Vector3; camera?: THREE.Camera; strength?: number; lift?: number }): void;
   dispose(): void;
 };
-export type CascadeOptions = { maxFar?: number; cascades?: number; mapSize?: number };
+/** Lighting.ExposureCompensation. Multiply linear light before tone mapping. */
+export function exposureMultiplier(compensation?: number): number;
+/** BlockRig extra. Returned data textures belong to the caller. */
+export function tileRelief(opts?: { tiles?: number; repeat?: number; seed?: number }): { normalMap: THREE.DataTexture; roughnessMap: THREE.DataTexture };
+/** BlockRig extra. Apply absolute wetness from 0 to 1. */
+export function wetSurface(material: THREE.MeshStandardMaterial, opts?: { roughness?: number; darken?: number; reflection?: number }): (wetness: number) => void;
+export type CascadeOptions = {
+  maxFar?: number; cascades?: number; mapSize?: number;
+  /** BlockRig extra. Tag standard materials by tree root or exposed skin mesh. Includes shared materials. */
+  transmission?: { foliage?: readonly THREE.Object3D[]; skin?: readonly THREE.Mesh[] };
+};
 /** BlockRig extra. Pass three's CSM constructor from the video. */
 export function createCascades<T>(CSM: new (options: any) => T, scene: THREE.Scene, camera: THREE.PerspectiveCamera, opts?: CascadeOptions): {
   csm: T; update(sun: THREE.DirectionalLight, extraRoots?: THREE.Object3D[]): void; dispose(): void;

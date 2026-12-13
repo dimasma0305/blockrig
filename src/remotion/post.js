@@ -30,9 +30,12 @@ export const POST_DEFAULTS = { ao: 1.8, aoRadius: 2.5, bloom: 0.6, bloomThreshol
 
 /** The warm film grade, after tone mapping: lifted warm shadows (no pure black), a gentle S-curve, +20% saturation,
  *  slightly teal deep shade and warm light. `amount` 0..1. */
+// BlockRig extra. splitTone (0..1) cools low mids and warms upper mids. Fade out
+// the tint at both endpoints so deep black and bright lettering remain neutral.
 class GradeEffect extends Effect {
   constructor() {
     super("Grade", `uniform float amount;
+    uniform float splitTone;
     void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor) {
       vec3 c = inputColor.rgb;
       float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
@@ -40,8 +43,11 @@ class GradeEffect extends Effect {
       g = g * g * (3.0 - 2.0 * g) * 0.35 + g * 0.65;
       g = g * (1.0 - 0.035) + vec3(0.04, 0.028, 0.018);
       g *= mix(vec3(0.96, 1.0, 1.03), vec3(1.05, 1.0, 0.92), smoothstep(0.15, 0.8, l));
-      outputColor = vec4(mix(c, clamp(g, 0.0, 1.0), amount), inputColor.a);
-    }`, { uniforms: new Map([["amount", new THREE.Uniform(1)]]) });
+      vec3 base = mix(c, clamp(g, 0.0, 1.0), amount);
+      float zone = smoothstep(0.0, 0.09, l) * (1.0 - smoothstep(0.58, 0.96, l));
+      vec3 tint = mix(vec3(-0.016, 0.002, 0.027), vec3(0.027, -0.003, -0.022), smoothstep(0.09, 0.42, l));
+      outputColor = vec4(base + zone * tint * clamp(splitTone, 0.0, 1.0), inputColor.a);
+    }`, { uniforms: new Map([["amount", new THREE.Uniform(1)], ["splitTone", new THREE.Uniform(0)]]) });
   }
 }
 
@@ -75,6 +81,7 @@ export function createPost(gl, scene, camera, w, h, opts = POST_DEFAULTS) {
   const dofPass = new EffectPass(camera, dof); dofPass.enabled = o.dof > 0; composer.addPass(dofPass);
   const grade = new GradeEffect(), vignette = new VignetteEffect({ offset: 0.3, darkness: o.vignette });
   grade.uniforms.get("amount").value = o.grade;
+  grade.uniforms.get("splitTone").value = o.splitTone ?? 0;
   const effects = [bloom, tone, grade, vignette]; if (!o.msaa) effects.push(new SMAAEffect());
   composer.addPass(new EffectPass(camera, ...effects));
   composer.setSize(w, h, false);
@@ -83,6 +90,7 @@ export function createPost(gl, scene, camera, w, h, opts = POST_DEFAULTS) {
     composer,
     set(p) {
       cur = { ...cur, ...p };
+      grade.uniforms.get("splitTone").value = cur.splitTone ?? 0;
       ao.enabled = cur.ao > 0; ao.configuration.intensity = cur.ao; ao.configuration.aoRadius = cur.aoRadius;
       bloom.intensity = cur.bloom; bloom.luminanceMaterial.threshold = cur.bloomThreshold;
       dofPass.enabled = cur.dof > 0; dof.bokehScale = cur.dof; grade.uniforms.get("amount").value = cur.grade; vignette.darkness = cur.vignette;

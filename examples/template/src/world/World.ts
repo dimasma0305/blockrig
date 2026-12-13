@@ -10,7 +10,7 @@ import { HOUSES } from "./assets";
 import { buildRobloxMap } from "blockrig/video";
 import { createCascades, type Cascades } from "../kit/cascades";
 import { Plan, rect, circle } from "blockrig/video";
-import { restOn, treeCanopy, humanScale } from "blockrig/video";
+import { restOn, exposureMultiplier, wetSurface, treeCanopy, humanScale } from "blockrig/video";
 import type { RobloxCast } from "../cast/roblox";
 
 // With the Roblox items (the default once downloaded): a free Toolbox room replaces the Kenney bedroom. Numbers are in the map's own studs (read
@@ -40,8 +40,11 @@ function strip(lib: Lib, tex: string, w: number, d: number, studs: number, y = 0
 
 export function buildWorld(gl: THREE.WebGLRenderer, scene: THREE.Scene, lib: Lib, rb: RobloxCast | null = null, shadows: CascadeOptions = {}) {
   const root = new THREE.Group(); root.name = "World";
-  const r = rng(7), wet: { mat: THREE.MeshStandardMaterial; rough: number }[] = [];
-  const wettable = (m: THREE.MeshStandardMaterial) => { wet.push({ mat: m, rough: m.roughness }); return m; };
+  const trees: THREE.Object3D[] = [];
+  const r = rng(7), wet = new Map<THREE.MeshStandardMaterial, ReturnType<typeof wetSurface>>();
+  const wettable = (m: THREE.MeshStandardMaterial) => {
+    if (m.isMeshStandardMaterial && !wet.has(m)) wet.set(m, wetSurface(m, { roughness: .12 }));
+  };
 
   // ---------------------------------------------------------------- street (along Z)
   const street = new THREE.Group(); root.add(street);
@@ -49,7 +52,7 @@ export function buildWorld(gl: THREE.WebGLRenderer, scene: THREE.Scene, lib: Lib
   for (let z = -length / 2; z <= length / 2; z += CITY) {
     const tile = lib.model(Math.abs(z - 15) < 1 ? "roadCrossing" : "road", { scale: CITY, shadows: false });
     street.add(at(tile, 0, 0.02, z, Math.PI / 2)); // Kenney road tiles run along X: turn them to run along the street (Z)
-    tile.traverse((c: any) => { if (c.isMesh && !wet.some((w) => w.mat === c.material)) wettable(c.material); });
+    tile.traverse((c: any) => { if (c.isMesh) wettable(c.material); });
   }
   for (const s of [-1, 1]) {
     const sw = strip(lib, "concrete", walk, length + 15, 4, 0.35, 0.35); sw.position.x = s * (roadHalf + walk / 2); street.add(sw); wettable(sw.material as THREE.MeshStandardMaterial);
@@ -115,6 +118,7 @@ export function buildWorld(gl: THREE.WebGLRenderer, scene: THREE.Scene, lib: Lib
       const tree = lib.model(name, { scale: CITY * (0.9 + r() * 0.3) });
       const height = tree.userData.size.y;
       tree.add(treeCanopy({ height, base: height * (name === "treeLarge" ? 0.42 : 0.22), seed: Math.round(tx * 51 + tz) }));
+      trees.push(tree);
       street.add(at(tree, tx, 0.2, tz, r() * 6));
     }
     if (r() < 0.6 && plan.place(`planter${side}${i}`, rect(s * (setback - 2), z + 5, 2.6, 2.6))) street.add(at(lib.model("planter", { scale: CITY * 0.7 }), s * (setback - 2), 0.2, z + 5, facing));
@@ -207,10 +211,10 @@ export function buildWorld(gl: THREE.WebGLRenderer, scene: THREE.Scene, lib: Lib
       lighting.update({ time: o.daylight, overcast, flash,
         bounce: inside ? undefined : {color:"#dfc9aa",strength:.25}, focus: inside ? focus : (o.camera as THREE.PerspectiveCamera).position.clone().setY(0) });
       // sun shadows to the horizon: cascaded shadow maps (kit/cascades.ts) instead of one box around the camera
-      cascades ??= createCascades(scene, o.camera as THREE.PerspectiveCamera, { ...shadows, maxFar: 700 }); cascades.update(lighting.sun);
-      gl.toneMappingExposure = LOOK.exposure * o.daylight.exposure * (inside ? 1.05 : 1);
+      cascades ??= createCascades(scene, o.camera as THREE.PerspectiveCamera, { ...shadows, transmission: { ...shadows.transmission, foliage: trees }, maxFar: 700 }); cascades.update(lighting.sun);
+      gl.toneMappingExposure = LOOK.exposure * o.daylight.exposure * exposureMultiplier(inside ? .07 : -.04);
       applyFog(scene, w, new THREE.Color(o.daylight.horizon).lerp(new THREE.Color("#7d8796"), overcast), inside ? 0.001 : 0.0009); // clear days stay crisp to the horizon (reference); weather adds its own haze
-      for (const g of wet) { g.mat.roughness = g.rough + (0.12 - g.rough) * w.wet; g.mat.envMapIntensity = 1 + 1.5 * w.wet; }
+      for (const apply of wet.values()) apply(w.wet);
       porch.update(lamp, step, o.time, overcast*.24);
       // clouds drift with the wind; birds glide in slow loops (hidden in rain)
       for (const c of clouds) { const h = c.userData.home; c.position.set(((h.x + o.time * (2 + w.wind * 6) + 180) % 360) - 180, h.y, h.z); c.visible = !inside; }

@@ -4,6 +4,8 @@ Size street props relative to a standing adult. Keep the same scale when the cam
 
 What the video looks like. The code follows this file; when the look changes, change it here first.
 
+Keep the facets on the trees and the blocky faces. Let sunlight through the green edges of the canopy and soften the shadow edge on exposed skin. Darken porous surfaces as rain collects and keep the blue in the shade subtle.
+
 ## Format
 
 - 1080×1920, 60 fps, H.264 CRF 18. Captions at 62% of the height (debug overlay shows the band).

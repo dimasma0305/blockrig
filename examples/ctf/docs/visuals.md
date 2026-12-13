@@ -1,5 +1,7 @@
 # Visuals: the look bible
 
+Keep the facets on the trees and the blocky faces. Let sunlight through the green edges of the canopy and soften the shadow edge on exposed skin. Give plaza tiles a shallow bevel, rough grout and a broken wet highlight. Let the plaza shadows run cooler than the street while keeping the face warm.
+
 ## Format
 
 1080×1920, 60 fps, H.264 CRF 18 for review and CRF 16 for the high-quality export. Keep faces clear of captions and the app zones. Hold focus on the featured heads and include the receipt in the bakery shot. Track beside the terminal at hand height, then pull focus from the near key to the screen as the final tap lands. Keep the following screen insert sharp across the frame.

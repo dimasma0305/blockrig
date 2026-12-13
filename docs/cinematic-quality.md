@@ -32,7 +32,7 @@ The local full render is `examples/ctf/out/ctf-performance.mp4`. Compare it with
 - [x] Continuous paths, subject framing, lens selection, parallax, handheld motion and physical impact shake.
 - [x] Camera clearance, whip pans, match cuts and timed speed ramps.
 - [x] Bounce approximation, contact shadows, occlusion, screen and local reflections, atmosphere and volumetric light.
-- [ ] PBR surfaces, skin and foliage transmission approximation, exposure and grading.
+- [x] PBR surfaces, skin and foliage transmission approximation, exposure and grading.
 - [x] Draft, high, cinematic and ultra settings, GPU timings and renderer limits.
 
 ### Terminal insert
@@ -81,6 +81,16 @@ A mirrored view of the nearby actors, laptops and barriers appears on the wet pl
 Reviewed 52 samples from the attack through the typing shot, then 23 more on the approach to the dome. The initial searchlights fell outside the frame and the reflections omitted the barriers. The next pass moved the lights closer, reduced the floor reflection and included the barrier stripes. The template passed type checking, 144 staging frames and stills of the walk, porch and sidewalk. CTF passed the story, voice, types and 382 staging frames. All 331 library tests at this checkpoint passed twice including snapshot regeneration. A separate Three.js r128 installation passed all 15 targeted tests for contact, cameras, reflections and presets. The image tests and video renders use the projects' installed renderer versions.
 
 Rendered all 2,290 frames without cache using the cinematic preset and HQ capture in 176.4 s (13.0 frames/s including browser startup). This is a production timing, not a controlled speed comparison. Local files are `examples/ctf/out/ctf-lighting.mp4` and `examples/ctf/out/ctf-lighting-comparison.mp4` versus the camera cut. Check 11.22 s for the searchlights, 13.52 s for wet contact and 21.67 s for the screen glare. The saved `lighting-feet.jpg` compares a 1:1 crop. The soundtrack packet hashes still match the rain cut.
+
+### Skin, foliage and paving
+
+The new optional cascade shader adds sunlight on the backlit side of exposed skin and green canopy facets. The green mask helps separate leaves from trunks in a shared texture. Tagged materials share the effect across all uses. The shader uses colour and surface angles as an approximation. It cannot measure leaf thickness, see intervening branches or scatter light through real skin. It runs on standard materials that keep the lighting shader include. The template and CTF tag heads, hands and tree roots.
+
+The plaza uses generated tile normals, per-tile roughness and a wet response based on the original dry settings. The template uses the same wet response on imported roads, lawns and concrete. The exposure offsets in CTF are −0.06 stops in daylight and +0.09 during the storm. Split toning adds cooler low midtones in the rain. The grade leaves black and white endpoints alone.
+
+Compared all 15 shots in `examples/ctf/out/ctf-material-comparison.mp4` against the lighting cut. The 1:1 crops in `material-detail.jpg` show canopy facets at frame 100, a reflection on the bevel at 775 and warm shade on the smirk at 2120. The full export `ctf-material.mp4` and comparison both have 2,290 frames at 60 fps and identical audio packet hashes to the rain cut. `ctf-material-qa.json` found no problems or exposure warnings. Median shot brightness moved by −2 to +6 code values. Peak white coverage stayed at or below 0.40%. The black bars on the close-up in s14 are intentional.
+
+All 338 tests passed twice including snapshot regeneration. The isolated r128 suite passed 19 targeted tests. Checked the template types, opening still and 144 staging frames, CTF story, voice and types, a 96-frame preview and 382 staging frames. The full cinematic HQ pass on the RTX 4060 took 249.8 s (9.2 fps) with the template and test suites running concurrently for part of it. Benchmark in isolation before attributing a cost to the shaders.
 
 ## 3. World and scale
 
