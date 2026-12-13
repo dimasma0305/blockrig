@@ -56,18 +56,3 @@ export function crest(){
   const tex=new THREE.CanvasTexture(canvas);tex.colorSpace=THREE.SRGBColorSpace;
   return new THREE.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false,toneMapped:false});
 }
-
-export function trophy(){
-  const root=new THREE.Group(),gold=finish("#ffc961",.75,.22);
-  const cup=new THREE.Mesh(new THREE.LatheGeometry([[.32,0],[.32,.11],[.15,.17],[.075,.39],[.12,.54],[.31,.62],[.45,.8],[.48,1.19],[.41,1.19],[.38,.85],[0,.68]].map(([x,y])=>new THREE.Vector2(x,y)),32),gold);
-  root.add(cup);
-  for(const s of [-1,1]){
-    const handle=new THREE.Mesh(new THREE.TorusGeometry(.24,.043,8,26),gold);
-    handle.position.set(.46*s,.92,0);root.add(handle);
-  }
-  const base=new THREE.Mesh(beveledBox(.92,.38,.8,.04),finish("#14192a"));
-  base.position.set(0,-.19,0);root.add(base);
-  const medal=new THREE.Mesh(new THREE.PlaneGeometry(.36,.36),crest());
-  medal.position.copy(V(0,-.18,.409));root.add(medal);
-  return root;
-}

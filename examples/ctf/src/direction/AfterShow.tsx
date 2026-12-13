@@ -14,7 +14,8 @@ import type {RobloxCast} from "../cast/roblox";
 import type {AssetLibrary} from "../kit";
 import {liveFeed,filmFans} from "../world/Fans";
 import {stadium} from "../world/Stadium";
-import {estate,suite} from "../world/Estate";
+import {wake as W} from "./cues.js";
+import {estate,bedroom,phoneAt} from "../world/Estate";
 import {finish,lit} from "../world/ShowPieces";
 
 function mic(){
@@ -77,27 +78,55 @@ function sing(cast:Cast,t:number,microphone:THREE.Group){
   });
 }
 
-function sleep(cast:Cast,t:number,eyes:THREE.Group){
+function wakeUp(cast:Cast,t:number,eyes:THREE.Group){
   const {hero}=cast,rig=hero.rig;
   place(hero,0,0,0);
-  act(hero,[{clip:idle}],t,"neutral");
-  const back=smooth((t-.11)/1.83),relax=smooth((t-1.22)/1.08);
-  const breath=.034*Math.sin(3.74*t);
-  rig.setJoint("UpperTorso",-.09*(1-back)+breath);
-  rig.setJoint("Neck",-.18-.22*Math.sin(back*Math.PI),.32*relax,.065);
+  const sitting=smooth((t-W.sit)/.41)*(1-smooth((t-W.flop)/(W.land-W.flop)));
+  const jolt=Math.exp(-(((t-.88)/.125)**2));
+  const glance=smooth((t-W.turn)/.35)*(1-smooth((t-W.reaction)/.31));
+  const flop=Math.sin(Math.PI*smooth((t-W.flop)/.52));
+  const sink=Math.exp(-(((t-W.land)/.064)**2));
+  act(hero,[{clip:idle}],t,t<1.39?"shocked":t<3.19?"neutral":"sad");
+  rig.setJoint("UpperTorso",.042*Math.sin(t*3.74)-.17*jolt-.23*glance,.36*glance);
+  rig.setJoint("Neck",-.12-.24*glance+.13*jolt,.17*(1-sitting)+.82*glance,.08-.22*flop);
   for(const [i,side] of ["Left","Right"].entries()){
-    rig.setJoint(side+"UpperLeg",1.19*(1-back));
-    rig.setJoint(side+"UpperArm",.42-.22*back,0,(i?1:-1)*(.15+.12*back));
-    rig.setJoint(side+"LowerArm",.61-.28*back,0,(i?-1:1)*.51);
+    const sign=i?1:-1;
+    rig.setJoint(side+"UpperLeg",1.27*sitting);
+    rig.setJoint(side+"UpperArm",.2+.22*sitting+.56*jolt+.34*flop,0,sign*(.25+.55*jolt+.47*flop));
+    rig.setJoint(side+"LowerArm",.33+.28*sitting+.53*jolt,0,-sign*.5);
   }
-  rig.object.rotation.x=-.36-1.14*back;
+  rig.object.rotation.x=-1.5+1.22*sitting+.23*jolt;
   rig.object.updateMatrixWorld(true);
   const support=restOn(1.7,"mattress");
-  rig.object.position.add(V(0,support+.65+.073*back,.13).sub(rig.jointPosition("LowerTorso")));
+  rig.object.position.add(V(0,support+.72-.065*sitting-.072*sink,.13).sub(rig.jointPosition("LowerTorso")));
   rig.object.userData.contact={ground:support,seated:true,x:0,z:.13};
   rig.object.updateMatrixWorld(true);
-  eyes.visible=t>=1.46;
+  eyes.visible=t<W.eyes;
   if(eyes.visible&&hero.faceSets)for(const set of Object.values(hero.faceSets))for(const o of set)o.visible=false;
+}
+
+function morningCam(t:number):Cam{
+  if(t<W.phone){
+    const pull=smooth((t-.48)/.64);
+    return orbitPath(V(.63*pull+1.65*smooth((t-1)/.54),0,-2.54+2.26*pull),[
+      {t:0,angle:-.08,radius:2.53,height:7.2,aim:2.43,fov:43,roll:-.062},
+      {t:.47,angle:.02,radius:2.02,height:6.8,aim:2.52,fov:43,roll:0},
+      {t:.9,angle:.27,radius:7.52,height:6.12,aim:4.32,fov:54,roll:.052},
+      {t:1.55,angle:.58,radius:12.84,height:7.34,aim:3.64,fov:55,roll:0},
+    ],t);
+  }
+  if(t<W.reaction){
+    const p=smooth((t-W.phone)/(W.reaction-W.phone));
+    return {pos:phoneAt.clone().add(V(-.15+.13*p,2.19-.37*p,.5-.3*p)),
+      target:phoneAt.clone(),fov:45,roll:.205-.15*p,shake:0};
+  }
+  const fall=smooth((t-W.flop)/.5);
+  return orbitPath(V(0,0,-.25-2.29*fall),[
+    {t:W.reaction,angle:.67,radius:5.94,height:5.49,aim:4.39,fov:46,roll:0},
+    {t:W.flop,angle:.17,radius:5.33,height:5.49,aim:4.36,fov:44,roll:-.044},
+    {t:W.land,angle:.02,radius:2.82,height:8.88,aim:2.57,fov:48,roll:.04},
+    {t:4.25,angle:-.08,radius:2.14,height:8.71,aim:2.48,fov:46,roll:.016},
+  ],t);
 }
 
 function stageCam(t:number):Cam{
@@ -123,7 +152,7 @@ function stageCam(t:number):Cam{
 type Props={lib:AssetLibrary;rb:RobloxCast|null;rapier:any;quality?:RenderQuality;post:boolean};
 export function AfterShow({lib,rb,rapier,quality,post}:Props){
   const frame=useCurrentFrame();
-  const {shot,p,local:t}=T.shotAt(frame/T.FPS);
+  const {shot,local:t}=T.shotAt(frame/T.FPS);
   const live=shot.id==="s16",home=shot.id==="s17",room=shot.id==="s18";
   const {scene,gl,camera}=useThree() as any;
   // Keep the Remotion canvas through the match cut. Scene owns its cascades,
@@ -135,7 +164,7 @@ export function AfterShow({lib,rb,rapier,quality,post}:Props){
   const feed=useMemo(()=>liveFeed(hero),[hero]);
   const phones=useMemo(()=>filmFans(cast.crowd,feed.screen),[cast,feed]);
   const eyes=useMemo(sleepingFace,[]),microphone=useMemo(mic,[]);
-  const set=useMemo(()=>live?stadium(lib,feed.screen):home?estate(lib):suite(lib),[live,home,lib,feed]);
+  const set=useMemo(()=>live?stadium(lib,feed.screen):home?estate(lib):bedroom(lib),[live,home,lib,feed]);
   useEffect(()=>()=>set.dispose(),[set]);
   useEffect(()=>()=>{phones.dispose();feed.dispose();},[phones,feed]);
   const fx=usePost({...POST_DEFAULTS,...renderQuality(quality).post,grade:.24},post);
@@ -148,17 +177,12 @@ export function AfterShow({lib,rb,rapier,quality,post}:Props){
   eyes.visible=false;
   if(hero.headset)hero.headset.visible=!room;
   if(live)sing(cast,t,microphone);
-  if(room)sleep(cast,t,eyes);
+  if(room)wakeUp(cast,t,eyes);
   const view=live?stageCam(t):home?orbitPath(V(0,0,0),[
     {t:0,angle:.18,radius:86,height:19.5,aim:9.4,fov:66,roll:.024},
     {t:1.79,angle:.035,radius:47,height:7.3,aim:7.7,fov:61,roll:0},
     {t:3.25,angle:-.12,radius:22,height:12,aim:12.6,fov:49,roll:-.02},
-  ],t):orbitPath(V(2.08*(1-smooth(p*2.2)),0,-1.42-1.08*smooth(p)),[
-    {t:0,angle:.35,radius:14.34,height:6.1,aim:3.38,fov:59,roll:.014},
-    {t:1.76,angle:.11,radius:7.42,height:10.65,aim:2.46,fov:52,roll:0},
-    {t:3.59,angle:-.19,radius:3.51,height:9.16,aim:2.35,fov:44,roll:-.04},
-    {t:4.25,angle:-.22,radius:3.39,height:9.1,aim:2.35,fov:44,roll:-.041},
-  ],t);
+  ],t):morningCam(t);
   applyCamera(camera,{...view,fps:T.FPS},frame);camera.updateMatrixWorld(true);
   set.update(t);
   const face=hero.rig.jointPosition("Neck");
@@ -171,7 +195,7 @@ export function AfterShow({lib,rb,rapier,quality,post}:Props){
   const probe=useMemo(()=>rapier?createProbe(rapier,set.root):null,[rapier,set]);
   useEffect(()=>()=>probe?.free(),[probe]);
   if(probe){
-    const angle=live?(t<1.92?"mic":t<3.58?"audience":"lights"):shot.id;
+    const angle=live?(t<1.92?"mic":t<3.58?"audience":"lights"):home?shot.id:t<W.phone?"alarm":t<W.reaction?"reminder":"flop";
     const motion=motionSample(camera,cast.all,{angle});
     console.log("COLLIDE "+JSON.stringify({frame,shot:shot.id,motion,issues:probe.check(camera,cast.all)}));
   }

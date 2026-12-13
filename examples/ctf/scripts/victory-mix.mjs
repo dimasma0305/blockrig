@@ -1,7 +1,7 @@
 // Local mix for Mustafa Saboori's Aura Farming, extended by INSVNIA.
 // https://www.youtube.com/watch?v=Y2_gApid9L4
 import fs from "node:fs";
-import { encore } from "../src/direction/cues.js";
+import { encore, wake } from "../src/direction/cues.js";
 import { execFileSync } from "node:child_process";
 import { createTimeline, rng } from "blockrig/video";
 
@@ -27,6 +27,7 @@ const offset = 17.30 - solo;
 if (offset < 0) throw new Error("The buildup is longer than the selected recording");
 const musicEnd = (home?.start ?? TOTAL) - cue.from;
 const quiet = musicEnd-solo;
+const bedroom = (SHOTS.find(s=>s.id==="s18")?.start ?? TOTAL)-dance.start;
 const stage = (arena?.start ?? TOTAL)-dance.start;
 const raw = execFileSync("ffmpeg", ["-nostdin", "-v", "error", "-ss", String(offset), "-i", source,
   "-t", String(musicEnd+.05), "-ac", "2", "-ar", String(rate), "-f", "f32le", "pipe:1"], { maxBuffer: 16e6 });
@@ -102,6 +103,28 @@ function night(t,side){
   }
   return y;
 }
+// The alarm interrupts the music box. The second hand keeps going during the phone insert.
+function alarm(t,side){
+  const since=t-wake.ring;
+  if(since<0)return 0;
+  let sound=0;
+  if(since<1.48){
+    const cycle=since%.59;
+    const envelope=ramp(cycle/.022)*ramp((.34-cycle)/.13);
+    sound+=.085*envelope*Math.sin(tau*133*since);
+    for(const offset of [0,.14]){
+      const u=cycle-offset;
+      if(u<0 || u>.13)continue;
+      const angle=tau*u*((offset?1175:880)+side*1.7);
+      sound+=.147*ramp(u/.009)*ramp((.13-u)/.055)*(Math.sin(angle)+.22*Math.sin(2*angle));
+    }
+  }
+  const tick=since-2;
+  if(tick>=0)sound+=.18*Math.exp(-26*tick)*Math.sin(tau*1319*tick);
+  const impact=t-wake.land;
+  if(impact>0)sound+=.24*Math.exp(-15*impact)*Math.sin(tau*102*impact);
+  return sound+.58*thump(impact);
+}
 let peak = 0;
 for (let i = 0; i < frames; i++) {
   const t = (i - drop) / rate;
@@ -125,9 +148,11 @@ for (let i = 0; i < frames; i++) {
     const rest=t-quiet, arenaTime=t-stage;
     const swell=.38*Math.exp(-7*Math.abs(arenaTime))+.3*Math.exp(-4*Math.abs(rest+.16));
     const roar=.22*ramp((t-8.4)/1.6)*ramp((.75-rest)/1.1)*(1+.82*Math.exp(-2*Math.abs(t-encore.catch)));
-    const tail=rest<0 ? 0 : .076+.17*Math.exp(-(((rest-5.24)/.59)**2));
+    const morning=t-bedroom;
+    const tail=rest<0 ? 0 : .076+.94*Math.exp(-(((morning-wake.sit-.11)/.12)**2))
+      +1.38*Math.exp(-(((morning-wake.land)/.125)**2));
     const fx = heart + impact + ring + cheers + (air+whoosh+swell)*(wind[side] - rumble[side])
-      + (roar+tail)*rumble[side]+.39*thump(arenaTime)+.21*thump(arenaTime-3.62)+night(rest,side);
+      + (roar+tail)*rumble[side]+.39*thump(arenaTime)+.21*thump(arenaTime-3.62)+night(rest,side)*ramp((wake.ring-morning)/.15)+alarm(morning,side);
     output[j] = (level * (1-.79*pause) * (input[j]??0) * ramp(-rest/.8) + fx) * ramp((frames - 1 - i) / (.64 * rate));
     peak = Math.max(peak, Math.abs(output[j]));
   }

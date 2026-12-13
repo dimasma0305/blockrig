@@ -1,6 +1,7 @@
 import * as THREE from "three";
-import {Plan,rect,rng,smooth,localReflection,V} from "blockrig/video";
-import {pieces,crest,lit,finish,trophy} from "./ShowPieces";
+import {Plan,rect,rng,smooth,localReflection,V,appDevice,panel,text} from "blockrig/video";
+import {wake} from "../direction/cues";
+import {pieces,crest,lit,finish} from "./ShowPieces";
 import type {AssetLibrary} from "../kit";
 
 export function estate(lib:AssetLibrary){
@@ -91,31 +92,36 @@ export function estate(lib:AssetLibrary){
   }};
 }
 
-export function suite(lib:AssetLibrary){
-  const {root,box,add,point,model,sky}=pieces(lib);
+// A real-world reminder of the contest, in place of the dream trophy.
+export const phoneAt=V(5.18,2.018,-2.84);
+export function bedroom(lib:AssetLibrary){
+  const {root,box,add,point,model}=pieces(lib);
   const plan=new Plan();
-  plan.place("bed",rect(0,0,7.5,8.6));
-  for(const sign of [-1,1])plan.place("nightstand"+sign,rect(sign*5.32,-2.4,2.46,2.6));
-  sky();
-  const dark=finish("#33293e"),brass=finish("#edbf73",.55,.22),strip=lit("#ffb557",1.7);
-  const linen=lib.pbr("fabric",{color:"#e5ddf5",repeat:[4,5]});
-  const quilt=lib.pbr("fabric",{color:"#366b8f",repeat:[5,4]});
-  box(32,.4,26,0,-.21,4,dark);
-  box(31,.44,.42,0,10,-5,dark);
-  box(17,5.4,.62,0,2.7,-5,dark,.19);
-  for(let i=-10;i<=10;i++){
-    box(.76,4.22,.47,.78*i,3.1,-4.5,finish(i%2?"#4a3450":"#443454"),.09);
+  plan.place("bed",rect(0,0,7.58,8.6));
+  for(const sign of [-1,1])plan.place("nightstand"+sign,rect(sign*5.29,-2.83,2.74,2.6));
+  const wood=finish("#ae734b"),trimWood=finish("#ffd795");
+  const linen=lib.pbr("fabric",{color:"#f5e9d7",repeat:[4,5]});
+  const quilt=lib.pbr("fabric",{color:"#315e98",repeat:[5,4]});
+  box(24,.4,26,0,-.21,4,wood);
+  box(24,15,.4,0,7.5,-5.14,lib.pbr("concrete",{color:"#73a6ad",repeat:[5,3]}));
+  box(7.6,3.65,.42,0,1.83,-4.6,wood,.12);
+  box(7.67,.19,.53,0,3.63,-4.59,trimWood,.07);
+  const glow=lit("#fff2cb",1.9);
+  box(5.38,5,.12,-3,7,-4.85,glow);
+  for(const x of [-5.7,-3,-.3])box(.12,5.2,.26,x,7,-4.72,trimWood);
+  for(let j=0;j<=10;j++)box(5.6,.095,.25,-3,4.5+.5*j,-4.63,trimWood).rotation.x=.28;
+  for(const y of [5.95,8.35]){
+    box(4.34,.13,.98,3.33,y,-4.35,wood,.03);
+    model("books",1.13,3.57,y+.065,-4.38);
+    model("herb",1.38,2,y+.065,-4.38);
   }
-  box(16.45,.09,.14,0,5.37,-4.63,strip);
-  for(let i=-3;i<=3;i++)box(.14,8,.18,i*4.26,9.4,-5,dark);
-  const rand=rng(74);
-  for(let j=0;j<39;j++){
-    const x=(rand()-.5)*100,y=rand()*18,z=-26-rand()*36;
-    box(3.4,y,4,x,y/2,z,finish("#1a203a"));
-    for(let k=0;k<8;k++)box(.46,.38,.1,x+rand()*2-1,rand()*y,z+2.09,lit(k%3?"#ffd790":"#99e9ff"));
-  }
-  box(7.58,1,8.55,0,.53,0,dark,.18);
-  box(7.59,.084,8.56,0,.75,0,brass);
+  const sun=add(new THREE.DirectionalLight("#ffddaa",2.25),-7,8,-1);
+  sun.castShadow=true;sun.shadow.normalBias=.035;
+  root.add(new THREE.HemisphereLight("#fff6ec","#beacc5",1.72));
+  point(-3,6,-3.76,"#ffe0ae",43,11);
+  point(3,5.8,3.2,"#ffeacc",36,12);
+  box(7.58,1,8.55,0,.53,0,wood,.18);
+  box(7.59,.084,8.56,0,.75,0,trimWood);
   const bed=box(7.34,.75,8.29,0,1.325,0,linen,.22);
   bed.name="mattress";
   const pillow=model("pillowLong",.59,0,1.68,-2.83);
@@ -124,7 +130,7 @@ export function suite(lib:AssetLibrary){
   duvet.userData.noCollide=true;
   const trim=box(7.61,.39,.91,0,2.46,-.34,linen,.17);
   trim.userData.noCollide=true;
-  const bands=[0,1].map(i=>box(7.41,.025,.064,0,2.665,-.6+i*.18,brass));
+  const bands=[0,1].map(i=>box(7.41,.025,.064,0,2.665,-.6+i*.18,trimWood));
   bands.forEach(s=>s.userData.noCollide=true);
   for(let i=0;i<11;i++){
     const fold=box(.08,.054,4.28,(i-5)*.63,2.58,2.07,quilt,.02);
@@ -135,16 +141,37 @@ export function suite(lib:AssetLibrary){
     stand.scale.x=2.74/stand.userData.size.x;
   }
   model("lampRoundTable",2.64,-5.47,1.94,-2.8);
-  add(trophy(),5.18,2.32,-2.81).rotation.y=-.26;
-  model("plantSmall2",2.53,7,0,-3.6);
-  const lamp=point(-4.38,4.08,-2.35,"#ffae62",42,14);
-  const bedside=point(4.18,4.7,-1.1,"#ffd077",28,8);
-  point(1.8,6.6,-.6,"#9bbffa",28,12);
-  return {root,dispose(){},update(t:number){
-    const dim=.96*smooth((t-2.13)/.65);
-    lamp.intensity=54*(1-dim);bedside.intensity=28*(1-dim);
-    strip.color.set("#ffb557").multiplyScalar(1.7*(1-dim));
-    const rise=.044*Math.sin(t*3.74);
+  const phone=add(appDevice("iphone",null,{color:"#14405a",px:96}),phoneAt.x,phoneAt.y,phoneAt.z);
+  phone.rotation.x=-Math.PI/2;
+  phone.screen.visible=false;
+  const reminder=panel(.62,1.34,620,(g,w,h,key)=>{
+    const sky=g.createLinearGradient(0,0,w,h);
+    sky.addColorStop(0,"#133350");sky.addColorStop(.62,"#0c1531");sky.addColorStop(1,"#402854");
+    g.fillStyle=sky;g.fillRect(0,0,w,h);
+    const white="#fffaf2",mint="#40ffd0";
+    g.lineWidth=7;g.strokeStyle="#548396";
+    g.beginPath();g.arc(w/2,265,135,0,Math.PI*2);g.stroke();
+    text(g,"7:00",w/2,267,94,white);
+    text(g,"WORLD CTF",w/2,550,86,mint,w-60);
+    text(g,"STARTS IN",w/2,658,62,white);
+    text(g,key,w/2,788,113,white,w-40);
+    g.fillStyle=mint;g.beginPath();g.roundRect(75,1036,w-150,127,64);g.fill();
+    text(g,"Dismiss",w/2,1103,60,"#082332");
+    g.fillStyle=white;g.fillRect(208,h-41,204,9);
+  });
+  phone.add(reminder);
+  return {root,dispose(){
+    (reminder.material as THREE.MeshBasicMaterial).map?.dispose();
+    (reminder.material as THREE.MeshBasicMaterial).dispose();
+    reminder.geometry.dispose();
+  },update(t:number){
+    const age=Math.max(0,t-wake.ring);
+    const seconds=3600-Math.floor(age);
+    reminder.set(seconds===3600?"01:00:00":"00:59:"+seconds%60);
+    const buzz=age<1.48 && age%.59<.33 ? Math.sin(age*102)*.019 : 0;
+    phone.position.x=phoneAt.x+buzz;
+    phone.rotation.z=.078+buzz*.65;
+    const rise=.04*Math.cos(4*t)+.1*smooth((t-wake.sit)/.36)*(1-smooth((t-wake.flop)/.45));
     trim.position.y=2.46+rise;
     bands.forEach(s=>s.position.y=2.665+rise);
   }};

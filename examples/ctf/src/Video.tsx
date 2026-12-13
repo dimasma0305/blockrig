@@ -254,7 +254,6 @@ export const Video: React.FC<VideoProps> = ({ debug, collide, roblox, post, qual
     size: shot.id==="s09" ? 83 : undefined, holdHighlight:["s04","s12","s13"].includes(shot.id) });
   const ink = beat >= 8 && beat < 8.06 && shot.location !== "street";
   const after=["s16","s17","s18"].includes(shot.id);
-  const lightOut=shot.id==="s18" ? .69*smooth((local-3.49)/.71):0;
   // Match a fan flash into the stage light and carry the warm light inside.
   const dissolve=shot.id==="s15" ? .58*smooth((local-15.05)/.15)
     :shot.id==="s16" ? .58*(1-smooth(local/.22))+.71*smooth((local-6.16)/.34)
@@ -278,7 +277,6 @@ export const Video: React.FC<VideoProps> = ({ debug, collide, roblox, post, qual
         {[true, false].map(top => <div key={String(top)} style={{ position: "absolute", width: "100%", height: iris * (top ? 403 : 885), background: "#03020c", ...(top ? { top: 0 } : { bottom: 0 }) }} />)}
       </AbsoluteFill>}
       {dissolve>0 && <AbsoluteFill style={{background:"radial-gradient(ellipse at 51% 39%, #fffdec 12%, #ffddb9 45%, #a894ef 98%)",opacity:dissolve}}/>}
-      {lightOut>0 && <AbsoluteFill style={{background:"#07102a",opacity:lightOut}}/>}
       <Lightning />
       {shot.id === "s11" && <Scanlines alpha={0.025} />}
       <Vignette strength={0.26} />

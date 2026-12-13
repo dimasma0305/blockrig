@@ -9,7 +9,7 @@ size: 1080x1920
 
 - **Hook:** In this world, everybody plays CTF (capture-the-flag hacking contests), even the bakery and schoolkids.
 - **Plot:** The hero is ranked last. At the World Final the pros throw zero-days, rainbow tables and a botnet at the Vault and fail. The hero views the page source: the flag is in a comment. Rank one.
-- **Twist:** now everybody in this world checks the source first.
+- **Twist:** his phone wakes him up. Even the competition was a dream. It has not started yet.
 - **Weather arc:** sunny street → storm during the attack (lightning on the hits and on "Nothing worked!") → the sky clears when the flag is found.
 
 <!-- Shot format: see examples/template/docs/story.md. Edit this file, then npm run docs. -->
@@ -233,10 +233,11 @@ size: 1080x1920
 - time: night
 - min: 3.25
 
-### s18 · suite
+### s18 · bedroom
 
-- action: the champion leans back against the pillow, closes his eyes and sleeps as the light fades beside his trophy
-- camera: push in from the foot of the bed, settle over his sleeping face and dim to moonlight
+- action: his phone rings in his ordinary bedroom. His eyes snap open, he bolts upright and looks at the phone. The World CTF countdown still has an hour to go. He looks back in disbelief and flops onto the pillow
+- camera: start tight on his sleeping smile, pull back as he sits up, cut to the phone countdown and back to his deflated reaction
 - weather: clear
-- time: night
+- time: day
+- qa: cut
 - min: 4.25
