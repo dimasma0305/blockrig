@@ -42,6 +42,25 @@ const contains = (x, p) => { _s.copy(p).applyMatrix4(x.inverse); return Math.abs
 /** How far along the line from `pos` to `target` the camera must move to see `target` clearly (0 = fine). */
 function clearance(pos, target, walls, bodies, o) {
   const len = pos.distanceTo(target); let need = 0;
+  // BlockRig extra. Sweep the four near-plane corners from the lens. A
+  // post grazing the image can miss the central sight line on a wide lens.
+  // Match applyCamera's 0.3 stud near plane, vertical field of view and roll.
+  // https://create.roblox.com/docs/reference/engine/classes/Camera#FieldOfView
+  if (o.protectLens && len > .3) {
+    const f = target.clone().sub(pos).normalize();
+    const right = f.clone().cross(UP).normalize().applyAxisAngle(f,-o.roll);
+    const up = right.clone().cross(f), half = .3 * Math.tan(o.fov * DEG / 2);
+    const corners = [];
+    for (const dx of [-1,1]) for (const dy of [-1,1])
+      corners.push(pos.clone().addScaledVector(f,.3).addScaledVector(right,dx*half*o.aspect).addScaledVector(up,dy*half));
+    for (const x of [...walls,...bodies]) {
+      if (contains(x,target) || x.box.distanceToPoint(pos) > pos.distanceTo(corners[0])) continue;
+      const c = crossing(x,pos,target,Math.hypot(1,o.aspect)*half);
+      if (c && c.exit > need && corners.some(p => crossing(x,pos,p,0) && reallyHit(x.owner,pos,p))) {
+        need = c.exit; o.by = x.owner;
+      }
+    }
+  }
   // walls: anything solid on the front part of the line; the last few studs before the target are the scene itself
   // (the table in front of a face, the desk under a laptop) and stay
   const front = Math.max(0, len - Math.max(o.keep, len * 0.25));
@@ -68,17 +87,18 @@ function screen(p, pos, target, fov, aspect) {
 /**
  * @param {{ pos: THREE.Vector3, target: THREE.Vector3, fov: number, shake?: number, roll?: number }} cam
  * @param {{ solids?: THREE.Object3D[], people?: THREE.Object3D[], faces?: THREE.Vector3[], aspect?: number,
- *   margin?: number, keep?: number, minDistance?: number, maxTurn?: number, frame?: { x: [number, number], y: [number, number] },
+ *   margin?: number, protectLens?: boolean, keep?: number, minDistance?: number, maxTurn?: number, frame?: { x: [number, number], y: [number, number] },
  *   near?: { x: [number, number], y: [number, number] } }} [o]
  *   solids: the world (a wall on the line pushes the camera past it); people: rigs (only being inside one counts);
  *   faces: head points the shot is about (or { head, forward }: a face turned away is left out): one just off the
  *   frame (inside `near`) is brought inside `frame`;
+ *   protectLens: test the four near-plane corners for clipping as well as the centre ray.
  *   margin: studs kept off any surface (the near plane is 0.3); keep: studs before the target that are the scene;
  *   minDistance: the closest the camera may be pushed to its target before it rises over the obstacle instead.
  * @returns the Cam, moved and re-aimed as little as needed (`guarded`: what changed)
  */
 export function guardCamera(cam, o = {}) {
-  const opt = { by: null, solids: [], people: [], faces: [], aspect: 9 / 16, margin: 0.45, keep: 2.5, minDistance: 1.6,
+  const opt = { fov: cam.fov, roll: cam.roll ?? 0, by: null, solids: [], people: [], faces: [], aspect: 9 / 16, margin: 0.45, keep: 2.5, minDistance: 1.6,
     frame: { x: [0.08, ZONES.buttons.x[0] - 0.02], y: [ZONES.top + 0.02, 0.6] }, near: { x: [-0.45, 1.45], y: [-0.35, 1.25] }, maxTurn: 18, head: 0.75, ...o };
   let pos = cam.pos.clone(), target = cam.target.clone();
   const len = pos.distanceTo(target), guarded = [];
@@ -179,9 +199,9 @@ export function guardCamera(cam, o = {}) {
  * @param {{ samples?: number }} [o] samples per shot (default 48; more for a long, fast move)
  */
 export function guardShot(key, p, sample, { samples = 48 } = {}) {
+  const n = Math.max(2, Math.ceil(samples));
   let plan = PLANS.get(key);
-  if (!plan) {
-    const n = Math.max(2, samples);
+  if (!plan || plan.n !== n) {
     // the choices the camera helpers make (choice.js: screenShot's angle) are voted on by every sample, then fixed
     // for the whole shot, and the samples taken again with them
     const take = () => { const S = []; for (let i = 0; i <= n; i++) { const { cam, opts } = sample(i / n); const g = guardCamera(cam, { ...opts }); S.push({ cam, opts, g }); } return S; };

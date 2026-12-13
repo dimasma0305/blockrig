@@ -29,8 +29,8 @@ The local full render is `examples/ctf/out/ctf-performance.mp4`. Compare it with
 ## 2. Camera and rendering
 
 - [x] Focus pulls between subjects with independent camera motion.
-- [ ] Continuous paths, subject framing, lens selection, parallax, handheld motion and physical impact shake.
-- [ ] Camera clearance, whip pans, match cuts and timed speed ramps.
+- [x] Continuous paths, subject framing, lens selection, parallax, handheld motion and physical impact shake.
+- [x] Camera clearance, whip pans, match cuts and timed speed ramps.
 - [ ] Bounce approximation, contact shadows, occlusion, screen and local reflections, atmosphere and volumetric light.
 - [ ] PBR surfaces, skin and foliage transmission approximation, exposure and grading.
 - [ ] Draft, high, cinematic and ultra settings, GPU timings and renderer limits.
@@ -42,6 +42,16 @@ The side angle exposed the front of the hand touching the display. Use the local
 The 24-frame preview and 382-frame CTF staging check passed, as did the template's 144-frame check. The additional contact marker check covered all 139 typing frames with the catalog avatar. See test/hands.test.js and test/quality.test.js for the generated rig and focus tests.
 
 The 1080p60 render in `examples/ctf/out/ctf-focus.mp4` changed only frames 1240 to 1378 of the performance cut. Frame and audio packet comparisons confirmed the other shots and the soundtrack remained intact. The full render scan found no black frames, flicker or unexpected cuts. See `examples/ctf/out/ctf-focus-comparison.mp4` at 21.28 seconds for the side-by-side with the original rain cut.
+
+### Crane, shield hits and approach
+
+The opening moves across the storefronts while descending. The attack follows a path specified by visible height in studs with slow seeded drift. Each of the ten impacts adds a short lens recoil and roll. The whip carries into a tighter view of the third professional lowering the laptop. The hero and the chase camera use the same time ramp at the turn. The final close-up slides the head toward the first stride's screen position, with the closing bars leaving room for the smirk. Street Walk retains its original camera.
+
+The template uses the path on the opening, drift and recoil on the storm and a near-plane guard. The guard checks four additional rays. A small object between rays, or between timed samples, can still clip. The CTF chase uses 32 guard intervals. The first pass hid a bystander under a caption. Checking every frame caught five frames of overlap on the second caption after moving it lower. The final band starts at 63.5% height for that phrase.
+
+The camera regressions are in test/camera-motion.test.js. All 322 tests passed with and without snapshot updates. The template passed type checking, its opening still and 144 staging samples. CTF passed the story checks, all 125 chase frames and 382 samples across the cut.
+
+Local files `examples/ctf/out/ctf-camera.mp4` and `examples/ctf/out/ctf-camera-comparison.mp4` show the new cut and a synchronized comparison with the focus cut. Inspect at 18.36 s for the reaction and 30.55 s for the match. Checked the closing bars at the last frame before the drop. Exactly 707 video packets changed across the five revised shots, with the remaining shots identical to the focus cut and the audio identical to the rain cut. The 2,290-frame scan was clean.
 
 ## 3. World and scale
 

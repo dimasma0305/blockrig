@@ -22,7 +22,7 @@ size: 1080x1920
 - captions: IN THIS *WORLD*, | EVERYBODY PLAYS *CTF*.
 - action: crane down past the sky scoreboard into the tree-lined street; people walk, rank tags floating over them
 - emotion: flat
-- camera: high crane down from the scoreboard to street level
+- camera: sweep sideways past the scoreboard, then drop between the shopfronts to street level
 - weather: clear
 - time: day
 - mood: hype
@@ -99,7 +99,7 @@ size: 1080x1920
 - action: packet beams and a rainbow beam hit the dome, impacts ripple; a swarm of drones dives in; sparks
 - sfx: zip@0.1s, impact@0.5s x0.65, zip@0.48 x0.7
 - emotion: excited
-- camera: fast side tracking along the beams, camera shake
+- camera: track across the beams, recoil on the dome hits and whip into the failed attempt
 - faces: pros=furious
 - weather: storm; lightning 0.5 1.6
 - time: storm
@@ -112,7 +112,7 @@ size: 1080x1920
 - action: dome flickers and holds; drones drop; the pros slump
 - sfx: error@0.48s x0.45
 - emotion: panic
-- camera: static wide, dome centred
+- camera: finish the pan on the lead professional and push into the reaction as the team slumps
 - faces: pros=sad
 - weather: storm; lightning 0.05
 - time: storm
@@ -127,7 +127,7 @@ size: 1080x1920
 - action: the hero picks up speed, turns through the gap in the crowd and settles in front of the terminal
 - sfx: whoosh@0.38 x0.55
 - emotion: serious
-- camera: behind the hero, tracking forward
+- camera: follow the turn from above, slow at the gap and descend behind the hero toward the terminal
 - faces: hero=determined
 - weather: rain
 - time: storm
@@ -196,7 +196,7 @@ size: 1080x1920
 - action: back on the street, everyone checks the result on their laptops, screens glowing green
 - sfx: keys@0.1 x0.5
 - emotion: smug
-- camera: crane up to the scoreboard, then snap back to the hero for the last breath before the drop
+- camera: crane up to the scoreboard, then snap back to the hero and match his face into the first stride
 - qa: cut
 - faces: baker=smug, kids=grin
 - weather: clear

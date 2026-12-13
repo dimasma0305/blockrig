@@ -8,7 +8,7 @@ import type { WorldState } from "../world/World";
 import { finalePerformance } from "./Finale";
 import { createKeyTrack, reachHand, actingBeat, seedOf, poseAt, groundRig, FEET, type Layer, lookAt, talkBeats, placeTag, useDevice, walkAlong, V, smooth } from "blockrig/video";
 import * as C from "../cast/clips";
-import { clamp01, easeInOut, easeOut, travelProgress } from "blockrig/video";
+import { clamp01, easeInOut, easeOut, speedRamp, travelProgress } from "blockrig/video";
 import { BAKERY, SCHOOL, HERO_STREET, PX, VAULT, TERMINAL, KEYBOARD, BARRIER_Z, STREET, LANES } from "../world/layout";
 import { SHOTS, WIN_BPM, wordsOf } from "../story";
 
@@ -49,7 +49,8 @@ export function emptyState(): WorldState {
 
 // the attack on the dome (shot s07 onwards): hit points on the dome surface, at fixed times
 function domePoint(az: number, el: number) { return new THREE.Vector3(PX + Math.sin(az) * Math.cos(el) * VAULT.radius, Math.sin(el) * VAULT.radius, VAULT.z + Math.cos(az) * Math.cos(el) * VAULT.radius); }
-const HITS = [0.15, 0.32, 0.5, 0.7, 0.9, 1.1, 1.3, 1.5, 1.7, 1.9].map((t, i) => ({ t, p: domePoint(-0.7 + (i % 5) * 0.35, 0.35 + (i % 3) * 0.18) }));
+export const approachProgress = (p: number) => travelProgress(speedRamp(p, [{at:.43,width:.18,speed:.59}]));
+export const HITS = [0.15, 0.32, 0.5, 0.7, 0.9, 1.1, 1.3, 1.5, 1.7, 1.9].map((t, i) => ({ t, p: domePoint(-0.7 + (i % 5) * 0.35, 0.35 + (i % 3) * 0.18) }));
 
 export function perform(shot: Shot, local: number, p: number, time: number, cast: Cast): { state: WorldState; focus: THREE.Vector3 } {
   const s = emptyState(), { hero, baker, kids, pros, crowd, all } = cast, walkers = new Set<Person>();
@@ -173,7 +174,7 @@ export function perform(shot: Shot, local: number, p: number, time: number, cast
       const layers: Layer[] = [{ clip: C.idle, at: -i }];
       if (id === "s08" || id === "s09") {
         const drop = id === "s08" ? smooth((local - i * 0.08) / 0.45) : 1;
-        layers.push({ clip: C.aim, weight: 1 - drop }, { clip: C.slump, at: i * 0.08, weight: drop });
+        layers.push({ clip: C.aim, weight: 1 - drop }, { clip: C.slump, timePosition: drop, weight: drop });
       } else if (id === "s12" || id === "s13") {
         layers.push({ clip: C.gasp, at: id === "s12" ? .1 + i * .06 : -i * .05, fade: .16 });
       } else if (id !== "s05") {
@@ -187,6 +188,7 @@ export function perform(shot: Shot, local: number, p: number, time: number, cast
         surprise && local < cue ? "determined" : mood, surprise || failed ? {
           cue, reaction: surprise ? .85 : -.55, target: V(PX - 1.5, surprise ? 4 : 8, TERMINAL.z), attention: surprise ? .8 : .27,
         } : {});
+      if (failed) q.rig.nudgeJoint("Neck", .47 * smooth((local - i * .08) / .45), -.12, -.08);
       if (id === "s06") C.steps.plant(q.rig, stepIn * 3, {
         ground: .02, weight: walking, path: d => ({ pos: { x, z: BARRIER_Z - 3 - d }, heading: PI + (x - PX) * .03 }),
       });
@@ -215,7 +217,7 @@ export function perform(shot: Shot, local: number, p: number, time: number, cast
     focus.set(PX, 8, VAULT.z + 8);
   }
   if (id === "s09") {
-    const u = travelProgress(p), { pos, heading, length } = walkAlong(approach, u, { ahead: 2.3 });
+    const u = approachProgress(p), { pos, heading, length } = walkAlong(approach, u, { ahead: 2.3 });
     place(hero, pos.x, pos.z, heading);
     const weight = smooth(p / 0.1) * smooth((1 - p) / 0.12);
     play(hero, [{ clip: C.idle }, { ...C.jog.layer(hero.rig, u * length), weight }], local, "determined");
@@ -276,7 +278,7 @@ export function perform(shot: Shot, local: number, p: number, time: number, cast
   for (const q of all) {
     if (!q.rig.object.visible) continue;
     // Let the skyline and the dome read clearly above the crowd in the plaza wides.
-    if (!street && (crowd.includes(q) || id === "s08")) continue;
+    if (!street && (crowd.includes(q) || id === "s08" || id === "s09")) continue;
     if (id === "s14" && shot.dur - local < 0.54) continue;
     if (id === "s15" || (q === hero && id === "s10")) continue; // tight over-shoulder insert
     const won = q === hero && s.heroRank === "one";

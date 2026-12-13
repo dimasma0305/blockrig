@@ -20,11 +20,12 @@ import { cameraFor } from "./direction/camera";
 import { applyCamera, captionBand, guardShot, rigSubject, shotClock, heroAura, eclipseAura, smooth, humanScale, subjectLights } from "blockrig/video";
 
 // In wide shots the crowd fills the lower third. Use the same band for the captions and the staging check.
-const runCaption = T.CAPTIONS.filter(c => c.shot === "s09")[2];
+const runCaptions = T.CAPTIONS.filter(c => c.shot === "s09");
 const ending = T.CAPTIONS.filter(c => c.shot === "s14");
 function captionTop(id: string, time: number) {
   if (id === "s10" || id === "s13") return 0.74; // clear the hands at the terminal and the crouch before the jump
-  if (id === "s09" && runCaption && time >= runCaption.start) return 0.1;
+  // As he passes the barrier the professionals enter from the top. Change bands only between phrases.
+  if (id === "s09") return time >= runCaptions[1]?.start && time < runCaptions[2]?.start ? .635 : .1;
   if (id === "s14" && time >= ending[2]?.start) return 0.1;
   return ["s05", "s07", "s08", "s12"].includes(id) ? 0.14 : CAPTION_TOP;
 }
@@ -60,13 +61,14 @@ function Scene({ lib, rapier, rb, post = true }: { lib: AssetLibrary; rapier: an
   const subjects = () => featured.filter(c => c.rig.object.visible).map(c => rigSubject(c.rig, c.name));
   // guardShot samples the whole shot once, then poses the requested frame last.
   let pose!: ReturnType<typeof perform>;
+  const chase = shot.id === "s09";
   const view = guardShot("ctf:" + shot.id + ":" + shot.location + ":" + shot.dur + ":" + !!rb, p, q => {
     const at = q * shot.dur;
     pose = perform(shot, at, q, shotClock(shot, at), cast);
     const people = cast.all.map(c => c.rig.object).filter(o => o.visible);
     const cam = cameraFor(shot, q, at, cast, world.screen);
-    return { cam, opts: { solids: moon || flying ? [] : [world.root], people, faces: finale ? [] : subjects() } };
-  }, { samples: 12 });
+    return { cam, opts: { protectLens: chase || shot.id === "s01", solids: moon || flying ? [] : [world.root], people, faces: finale ? [] : shot.id === "s08" ? [rigSubject(cast.pros[2].rig)] : subjects() } };
+  }, { samples: chase ? 32 : 12 });
   applyCamera(camera, { ...view, fps: T.FPS }, Math.round(clock * T.FPS));
   camera.updateMatrixWorld(true);
   aura?.update(shot.aura == null || !cast.hero.rig.object.visible ? -1 : local - shot.aura, {
@@ -158,7 +160,7 @@ export const Video: React.FC<VideoProps> = ({ debug, collide, roblox, post }) =>
       </ThreeCanvas>}
       </AbsoluteFill>
       {iris > 0 && <AbsoluteFill>
-        {[true, false].map(top => <div key={String(top)} style={{ position: "absolute", width: "100%", height: iris * 715, background: "#03020c", ...(top ? { top: 0 } : { bottom: 0 }) }} />)}
+        {[true, false].map(top => <div key={String(top)} style={{ position: "absolute", width: "100%", height: iris * (top ? 403 : 885), background: "#03020c", ...(top ? { top: 0 } : { bottom: 0 }) }} />)}
       </AbsoluteFill>}
       <Lightning />
       {shot.id === "s11" && <Scanlines alpha={0.025} />}

@@ -66,7 +66,12 @@ export type Cam = { pos: THREE.Vector3; target: THREE.Vector3; fov: number; shak
 export function V(x: number, y: number, z: number): THREE.Vector3;
 export function move(from: [THREE.Vector3, THREE.Vector3], to: [THREE.Vector3, THREE.Vector3], p: number, fov?: number, shake?: number): Cam;
 export function pushIn(subject: THREE.Vector3, dir: THREE.Vector3, far: number, near: number, p: number, fov?: number, lift?: number): Cam;
-/** BlockRig extra. Sample a continuous camera move. Angles are radians, height and aim are Y offsets in studs. */
+/** BlockRig extra. Camera track with vertical field of view in degrees or visible height in studs at the target. */
+export function cameraPath(keys: readonly ({ t: number; pos: THREE.Vector3; target: THREE.Vector3; roll?: number } & ({ fov?: number; span?: never } | { span: number; fov?: never }))[], time: number): Cam;
+export function matchCut(cam: Cam, anchor: THREE.Vector3, options?: {x?: number; y?: number; aspect?: number}): Cam;
+export function cameraKick(cam: Cam, elapsed: number, options?: {amount?: number; roll?: number; duration?: number}): Cam;
+export function whipPan(cam: Cam, side: "in" | "out", seconds: number, options?: {angle?: number; duration?: number}): Cam;
+/** BlockRig extra. Sample a continuous polar move. Angles are radians, height and aim are Y offsets in studs. */
 export function orbitPath(center: THREE.Vector3, keys: readonly { t: number; angle: number; radius: number; height?: number; aim?: number; fov?: number; roll?: number }[], time: number): Cam;
 export function orbit(center: THREE.Vector3, radius: number, a0: number, a1: number, height: number, p: number, fov?: number): Cam;
 export function follow(subject: THREE.Vector3, offset: THREE.Vector3, ahead?: THREE.Vector3, fov?: number): Cam;
@@ -78,7 +83,7 @@ export function topDown(center: THREE.Vector3, height?: number, tilt?: number, f
  * turned into it. `solids`: the world; `people`: rigs (only being inside one counts); `faces`: head points the shot
  * is about. Returns the Cam (with `guarded`: what changed) or the same Cam when nothing did.
  */
-export function guardCamera<C extends Cam>(cam: C, o?: { solids?: THREE.Object3D[]; people?: THREE.Object3D[]; faces?: (THREE.Vector3 | { head: THREE.Vector3; forward?: THREE.Vector3 })[]; aspect?: number; margin?: number; keep?: number; minDistance?: number; maxTurn?: number; frame?: { x: [number, number]; y: [number, number] }; near?: { x: [number, number]; y: [number, number] }; turn?: [number, number]; noTurn?: boolean; head?: number }): C & { guarded?: string[] };
+export function guardCamera<C extends Cam>(cam: C, o?: { solids?: THREE.Object3D[]; people?: THREE.Object3D[]; faces?: (THREE.Vector3 | { head: THREE.Vector3; forward?: THREE.Vector3 })[]; aspect?: number; margin?: number; protectLens?: boolean; keep?: number; minDistance?: number; maxTurn?: number; frame?: { x: [number, number]; y: [number, number] }; near?: { x: [number, number]; y: [number, number] }; turn?: [number, number]; noTurn?: boolean; head?: number }): C & { guarded?: string[] };
 /** Over the listener's shoulder at the speaker (head positions); side 1 right, -1 left; pushes in a little over p. */
 export function overShoulder(speaker: THREE.Vector3, listener: THREE.Vector3, p?: number, o?: { side?: number; back?: number; out?: number; up?: number; fov?: number; push?: number }): Cam;
 /** Alongside a walker moving along heading, a little ahead. */

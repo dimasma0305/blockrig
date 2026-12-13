@@ -50,6 +50,8 @@ Use one standing adult without accessories as the reference for the whole street
 
 ## Victory
 
+Keep the opening crane smooth as the near shops move across the skyline. Save the short whip and camera recoil for the shield. Put the middle running caption below the team and the other two high, leave off the rank tags during the run and close the pre-drop bars around the eyes. Carry the hero through the turn in one move and settle the lens before the typing insert.
+
 Keep the halo on 'one' in s13 and the pause at the end of s14. In s15 let the pose read without a rank tag or title. Street Walk (B) is the default. All three variants use the same 14 beats.
 
 - Moon. Start at x=0, z=0. Walk along +Z across a shallow reflective surface between the pillars, with the red moon behind the winner. Rework the original river shader to trace ripples from the footfalls. Wind catches a long red scarf, made from two animated meshes so its trailing edge follows the turn.

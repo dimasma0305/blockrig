@@ -47,7 +47,7 @@ function Scene({ lib, rb, rapier, post = true }: { lib: AssetLibrary; rb: Roblox
     for (const c of cast.all) c.rig.object.updateMatrixWorld(true);
     const people = (cast as any).all?.filter((c: any) => c.rig.object.visible) ?? [];
     const named = Object.keys((shot as any).faces ?? {}).map((id) => (cast as any)[id === "me" ? "hero" : id]).filter((c: any) => c?.rig.object.visible);
-    return { cam: cameraFor(shot, q, q * shot.dur, cast, world), opts: { solids: [world.root], people: people.map((c: any) => c.rig.object), faces: named.map((c: any) => rigSubject(c.rig)) } };
+    return { cam: cameraFor(shot, q, q * shot.dur, cast, world), opts: { protectLens: true, solids: [world.root], people: people.map((c: any) => c.rig.object), faces: named.map((c: any) => rigSubject(c.rig)) } };
   });
   applyCamera(camera, { ...view, fps: T.FPS }, Math.round(clock * T.FPS));
   camera.updateMatrixWorld(true);

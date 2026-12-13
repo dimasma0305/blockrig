@@ -5,7 +5,7 @@
 export { rng, clamp01, smooth, easeInOut, easeOut, lerp, travelProgress } from "./motion.js";
 export { createPrecipitation } from "./precipitation.js";
 export { createTimeline, speakersOf, seedOf, shotClock } from "./timeline.js";
-export { V, move, pushIn, orbit, orbitPath, follow, lowAngle, topDown, overShoulder, tracking, drift, dutch, applyCamera, shakeOffset, subjectFocus, rackFocus } from "./camera.js";
+export { V, move, pushIn, orbit, orbitPath, cameraPath, matchCut, cameraKick, whipPan, follow, lowAngle, topDown, overShoulder, tracking, drift, dutch, applyCamera, shakeOffset, subjectFocus, rackFocus } from "./camera.js";
 export { guardCamera, guardShot } from "./guard.js";
 export { shotChoice, withChoices, resolveChoices } from "./choice.js";
 export { screenShot, screenRect } from "./screenshot.js";

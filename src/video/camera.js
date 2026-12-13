@@ -29,20 +29,31 @@ export const orbit = (center, radius, a0, a1, height, p, fov = 50) => {
  */
 export function orbitPath(center, keys, time) {
   if (!keys.length || !Number.isFinite(time)) throw new RangeError("Expected camera keys and a finite time");
-  let i = 0;
   for (let k = 0; k < keys.length; k++) {
     const {t, angle, radius, height = 0, aim = 0, roll = 0, fov = 50} = keys[k];
     if (![t, angle, radius, height, aim, roll, fov].every(Number.isFinite) ||
         radius <= 0 || fov <= 0 || fov >= 180 || (k && t <= keys[k-1].t))
       throw new RangeError("Expected increasing camera times, a positive radius and a valid lens");
-    if (t <= time) i = k;
   }
+  const sample = cameraSampler(keys,time);
+  const angle = sample("angle"), radius = sample("radius");
+  return {
+    pos: center.clone().add(V(Math.sin(angle)*radius, sample("height"), Math.cos(angle)*radius)),
+    target: center.clone().add(V(0, sample("aim"), 0)),
+    fov: sample("fov", 50), roll: sample("roll"), shake: 0,
+  };
+}
+
+// Both path types use the same curve and hold at the ends.
+function cameraSampler(keys, time) {
+  let i = 0;
+  while (i+1 < keys.length && keys[i+1].t <= time) i++;
   const a = keys[i], b = keys[i+1];
   const dt = b ? b.t - a.t : 1;
   const u = Math.max(0, (time - a.t) / dt);
   // Monotone cubic Hermite. Extrema settle to rest and a constant radius stays constant,
   // even through a half-turn where a Cartesian blend would pass through the actor.
-  function sample(field, fallback = 0) {
+  return function sample(field, fallback = 0) {
     const value = k => keys[k][field] ?? fallback;
     if (!b || !u) return value(i);
     function speed(k) {
@@ -53,13 +64,77 @@ export function orbitPath(center, keys, time) {
     }
     return value(i) + (value(i+1) - value(i)) * u*u*(3-2*u)
       + dt*u*(1-u)*((1-u)*speed(i) - u*speed(i+1));
-  }
-  const angle = sample("angle"), radius = sample("radius");
-  return {
-    pos: center.clone().add(V(Math.sin(angle)*radius, sample("height"), Math.cos(angle)*radius)),
-    target: center.clone().add(V(0, sample("aim"), 0)),
-    fov: sample("fov", 50), roll: sample("roll"), shake: 0,
   };
+}
+
+/**
+ * BlockRig extra. Continuous dolly or crane in studs. Use a vertical fov in
+ * degrees or specify the visible vertical span in studs at the aim plane on
+ * every key. Span maintains subject size during a dolly. Times must increase.
+ * https://create.roblox.com/docs/reference/engine/classes/Camera#FieldOfView
+ */
+export function cameraPath(keys, time) {
+  if (!keys.length || !Number.isFinite(time)) throw new RangeError("Invalid camera time or empty path");
+  const fit = keys[0].span != null;
+  const points = keys.map(({t, pos, target, roll = 0, fov, span}, i) => {
+    const lens = fit ? span : fov ?? 50;
+    const {x,y,z} = pos, {x:a,y:b,z:c} = target;
+    if (![t,x,y,z,a,b,c,roll,lens].every(Number.isFinite) || (i && t <= keys[i-1].t) ||
+        !(lens > 0) || (fit ? fov != null : span != null || lens >= 180) || pos.equals(target))
+      throw new RangeError("Expected ordered keys, separate position and target, and one lens mode");
+    return {t,x,y,z,a,b,c,roll,lens};
+  });
+  const at = cameraSampler(points,time);
+  const pos = V(at("x"),at("y"),at("z")), target = V(at("a"),at("b"),at("c"));
+  const d = pos.distanceTo(target);
+  if (d < 1e-6) throw new RangeError("Camera crossed its aim point");
+  const fov = fit ? Math.atan2(at("lens"),2*d)*360/Math.PI : at("lens");
+  return {pos,target,roll:at("roll"),fov,shake:0};
+}
+
+const up = V(0,1,0);
+/**
+ * BlockRig extra. Slide both camera and aim in the image plane to put an
+ * anchor on the same mark across cuts. x and y are fractions from left and top.
+ * Apply before the clearance guard and without additional shake.
+ */
+export function matchCut(cam, anchor, { x=.5, y=.5, aspect=9/16 }={}) {
+  const f = cam.target.clone().sub(cam.pos).normalize();
+  const r = f.clone().cross(up).normalize().applyAxisAngle(f,-(cam.roll ?? 0));
+  const u = r.clone().cross(f);
+  const delta = anchor.clone().sub(cam.pos), depth = delta.dot(f);
+  if (!(depth > 0 && r.lengthSq() > .99 && aspect > 0 && [x,y,aspect].every(Number.isFinite)))
+    throw new RangeError("Expected a visible anchor and a nonvertical view");
+  const h = depth*Math.tan(cam.fov*Math.PI/360);
+  const offset = r.clone().multiplyScalar(delta.dot(r)-(2*x-1)*aspect*h)
+    .addScaledVector(u, delta.dot(u)-(1-2*y)*h);
+  return {...cam,pos:cam.pos.clone().add(offset),target:cam.target.clone().add(offset)};
+}
+
+/**
+ * BlockRig extra. Recoil in studs along the optical axis with a damped
+ * rebound and roll in radians. Pass elapsed seconds since the impact.
+ */
+export function cameraKick(cam, elapsed, { amount=.15, roll=.015, duration=.26 }={}) {
+  if (![elapsed,amount,roll,duration].every(Number.isFinite) || duration <= 0) throw new RangeError("Invalid camera kick");
+  if (elapsed <= 0 || elapsed >= duration) return cam;
+  const t = elapsed/duration, pulse = Math.sin(2*Math.PI*t)*(1-t)**2;
+  const pos = cam.pos.clone().addScaledVector(cam.pos.clone().sub(cam.target).normalize(), amount*pulse);
+  return {...cam,pos,roll:(cam.roll ?? 0)+roll*pulse};
+}
+
+/**
+ * BlockRig extra. For the outgoing view use seconds remaining, for the
+ * incoming view seconds elapsed. Matching signed angles in radians and
+ * durations carry angular velocity through the cut. Positive pans right.
+ */
+export function whipPan(cam, side, seconds, { angle=.24, duration=.15 }={}) {
+  if (!["in","out"].includes(side) || ![seconds,angle,duration].every(Number.isFinite) || duration <= 0)
+    throw new RangeError("Invalid pan side or timing");
+  if (seconds >= duration) return cam;
+  const yaw = (side === "out" ? -angle : angle)*(1-Math.max(0,seconds)/duration)**2;
+  const target = cam.target.clone().sub(cam.pos).applyAxisAngle(up,yaw).add(cam.pos);
+  return {...cam,target};
 }
 
 /** Follow a moving subject from a fixed offset (chase cam), looking slightly ahead. */
