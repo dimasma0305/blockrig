@@ -114,6 +114,7 @@ Keep this table current. **Parity** means it behaves like Roblox. **Approximatio
 | `AudioAnalyzer.RmsLevel` | `detectBeats()` | **Extra**. Offline analysis of a mono recording at a steady tempo, using attacks in three bands |
 | Precipitation impacts and wet surfaces | `rainCover()`, `wetGlass()`, `localReflection` puddles | **Extra**. Height queries against horizontal faces, local glass beads and world-space pools |
 | `Workspace.GlobalWind` | `treeWind()`, `windMotion()`, `leafSpray()`, `grassPatch()`, `driftCloud()`, `dustMotes()` | **Extra**. Horizontal wind in world space, supplied as a Vector3. Motion approximates grass and cloud response and extends it to model foliage |
+| Motor6D.Transform, IKControl.EndEffector, Camera.CFrame and ParticleEmitter.LockedToPart | `motionSample`, `reviewMotion` and `auditWeather` | **Extra**. Review posed joints, contacts, camera motion and precipitation at fixed times with artistic tolerances. |
 | Street detail and motion | `streetTrim()`, `vehiclePass()`, `laneStart()` | **Extra**. Visual geometry and absolute-time staging in studs |
 | Set dressing and devices | `beveledBox()`, `keyBank()`, `windowBlinds()`, detailed laptop and `fabricFinish()` | **Extra**. No changes to Part geometry, default devices or Roblox clothing |
 | Surface detail and grading | `tileRelief()`, `wetSurface()`, cascade `transmission` and post `splitTone` | **Extra**. Procedural normal and roughness maps, direct sun wrap and a two-colour grade |

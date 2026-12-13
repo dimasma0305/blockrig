@@ -27,7 +27,7 @@ const rotation = bone => bone.getWorldQuaternion(new THREE.Quaternion());
  * about the pelvis. No previous frame or retained IKControl is needed.
  */
 export function plantFeet(rig, distance, stride, stance, jog, {
-  ground = 0, path, weight = 1, sway = jog ? .045 : .095,
+  ground = 0, path, weight = 1, audit = false, sway = jog ? .045 : .095,
 } = {}) {
   const blend = clamp01(weight);
   if (!blend) return;
@@ -96,4 +96,10 @@ export function plantFeet(rig, distance, stride, stance, jog, {
     solveLimb(l.hip, l.knee, l.ankle, l.target, l.orientation, forward(l.heading));
   }
   root.userData.contact = { x: support.target.x, z: support.target.z, ground: groundY, seated: false };
+  // Capture only fully weighted stance, excluding jog flight and blends.
+  if(audit && blend>=.999){
+    root.userData.contact.plants=legs.filter(l=>l.p<stance).map(l=>({
+      joint:l.ankle.name,id:Math.round(2*(cycles-l.p)),target:l.target,
+    }));
+  }
 }

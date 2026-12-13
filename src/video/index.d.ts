@@ -359,7 +359,23 @@ export type AssetRule = {
 };
 /** BlockRig extra. Scan visible static models tagged with userData.asset against metre ranges. */
 export function auditAssets(root: THREE.Object3D, metres: (length: number) => number, rules: Record<string, AssetRule>): Issue[];
-export type Issue = { kind: "asset-empty" | "asset-scale" | "asset-material" | "asset-shadow" | "camera-inside" | "hidden" | "inside" | "floating" | "sunk" | "stiff" | "overlap" | "caption-over-face"; who: string; what: string; amount?: number };
+export type WeatherReview = {issues: Issue[]; local:boolean; particles:number; drift:number};
+export function auditWeather(root: THREE.Object3D, camera: THREE.Camera, draw:(camera: THREE.Camera)=>void, options?:{area?:number;local?:boolean}): WeatherReview;
+export type HandCheck = {who:string; side:"Left"|"Right"; target:THREE.Vector3; contact?:THREE.Vector3; tolerance?:number};
+export type MotionSample = {
+  angle:string; camera:{pos:number[]; rotation:number[]; fov:number}; extent:number;
+  joints:number; hands:number; issues:Issue[];
+  feet:{who:string;what:string;id:number;pos:number[];target:number[]}[];
+};
+export function motionSample(camera: THREE.PerspectiveCamera,people: readonly {name:string;rig:import("../index.js").Rig}[],options?:{
+  angle?:string; hands?:readonly HandCheck[]; jointLimits?:Record<string,number>;
+}):MotionSample;
+export function reviewMotion(samples:readonly {frame:number;shot:string;motion:MotionSample}[],options?:{
+  fps?:number;slide?:number;gap?:number;shake?:number;
+}):{frames:number;joints:number;hands:number;feet:number;comparisons:number;maxSlide:number;maxGap:number;maxShake:number;
+  shots:{shot:string;frame:number;angle:string;fov:number;extent:number;pos:number[];rotation:number[]}[];
+  issues:(Issue & {frame:number;shot:string})[];warnings:(Issue & {frame:number;shot:string})[]};
+export type Issue = { kind: "foot-slide" | "foot-float" | "foot-miss" | "foot-clip" | "hand-miss" | "joint-extreme" | "camera-shake" | "repeated-framing" | "weather-invalid" | "weather-tracking" | "asset-empty" | "asset-scale" | "asset-material" | "asset-shadow" | "camera-inside" | "hidden" | "inside" | "floating" | "sunk" | "stiff" | "overlap" | "caption-over-face"; who: string; what: string; amount?: number };
 /** Mark deliberate flight with airborne. This skips only the floating warning. */
 export type Probed = { name: string; airborne?: boolean; rig: { object: THREE.Object3D; jointPosition(n: string, t?: THREE.Vector3): THREE.Vector3 } };
 export interface Probe {
@@ -565,7 +581,7 @@ export function walkCycle(options?: { jog?: boolean }): {
   plant(rig: import("../index.js").Rig, distance: number, options?: {
     ground?: number | ((x: number, z: number) => number);
     path?: (distance: number) => { pos: {x: number; z: number}; heading: number };
-    weight?: number; sway?: number;
+    weight?: number; sway?: number; audit?: boolean;
   }): void;
   layer(rig: import("../index.js").Rig, distance: number): Layer;
 };

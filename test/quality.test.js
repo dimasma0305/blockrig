@@ -28,6 +28,7 @@ test("CTF: seeking from storm to day restores the subject lights even after a bl
   l.update(camera, heads);
   assert.ok(l.rim.color.equals(original));
   l.dispose();
+  assert.equal(scene.children.length,0);
 });
 
 test("CTF: music and effects dip over speech and recover in the silent reveal, independent of seek order", () => {

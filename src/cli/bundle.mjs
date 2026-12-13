@@ -8,6 +8,7 @@
 //   const { serveUrl, hash, reused } = await getBundle()
 //   const inputProps = withStory({ debug: false })
 import fs from "node:fs";
+import {visualSource} from "./visual-cache.mjs";
 import path from "node:path";
 import crypto from "node:crypto";
 const { bundle } = await fromProject("@remotion/bundler");
@@ -42,10 +43,10 @@ const same = (a, b) => path.resolve(a) === path.resolve(b);
 /**
  * A hash of every file the bundle is built from (contents, so a touch without a change keeps the bundle), without
  * the story data: the code hash, which render.mjs keys each shot by together with that shot's own story entry and
- * voice clip, so a re-voiced or rewritten line re-renders that shot only.
+ * voice clip and frame range. Moving a shot changes its absolute animation clock.
  */
 export function bundleHash() {
-  const files = [...new Set([...walk("src"), ...walk(LIB_SRC), ...importedFromOutside(), "package-lock.json", "package.json", "remotion.config.ts"])]
+  const files = [...new Set([...walk("src"), ...walk(LIB_SRC).filter(f=>visualSource(path.relative(LIB_SRC,f))), ...importedFromOutside(), "package-lock.json", "package.json", "remotion.config.ts"])]
     .filter((f) => fs.existsSync(f) && !STORY_DATA.some((d) => same(d, f))).sort();
   const h = crypto.createHash("sha1");
   for (const f of files) { h.update(f.replace(/\\/g, "/")); h.update(fs.readFileSync(f)); }

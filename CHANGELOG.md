@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Three r128 teardown.** `heroAura` and `subjectLights` could throw when removing the effect, lights and their targets. Detach each object through its parent on all supported versions.
+
+- **CTF retiming.** A shifted shot could replay stale breathing or accessory motion. `blockrig render` now checks absolute frame ranges, reuses the picture across CLI-only review or speech changes and skips browser startup on a complete cache hit.
+
+- **CTF rain and foot contact.** A still could hide camera-relative rain, sliding feet or missed keys. Use `auditWeather` to replay the field from an offset lens and `motionSample` with `reviewMotion` to compare planted ankles, hands, joint rotations and camera moves. The template and CTF write `out/motion.json` during staging. Incomplete browser reports now fail the check.
+
 - **CTF reverse angle.** `guardShot` now accepts normalized cut times to keep corrections from the outgoing angle out of the incoming one. CTF hides the rank through the pause, highlights the winning line on the chime and cuts to the returning professional's reaction.
 
 - **CTF captions gave away the last-place joke.** Opt into `captionWords` on `createTimeline` and hold the final highlight for its spoken cue. `captionLayout` and the Remotion `useCaptionLayout` hook fit measured phrases inside the app margins. `createProbe` checks both lines and speaker tags through `captionBoxes`.

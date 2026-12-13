@@ -42,6 +42,8 @@ nothing is wrong. The steps below are what it runs, one by one.
    - a watched face behind the captions ("caption-over-face", while a caption is on screen).
    A character seated with `ON_SEAT` never counts as inside its own seat.
    Fix the staging (World.ts spots, performance.ts, camera.ts) and run it again until it says "nothing found".
+   Use `npm run collide -- --every 1` for final delivery. Read `out/motion.json` for stance drift, missed hand contacts, excessive joint rotation, repeated framing, camera jitter and camera-relative rain. Mark each hard cut with a different `angle` in `motionSample`. Supply intended hand targets in world studs and opt into `audit` on planted walks. Repeated setups are review notes. Inspect reported frames in context before changing a tolerance.
+
    Things that move (clouds, birds, the dog, weather) carry `userData.noCollide`; a Roblox map collides with
    one solid box per part, like in Roblox.
 4. Debug compositions when relevant: `--comp Lineup`, `PoseLab`, `MaterialBoard`, `WeatherLab`, `MapLab` (several frames: `--comp MapLab 480 510 540 570`), and `PlanLab 0 1` for the layout.

@@ -34,7 +34,7 @@ npm run new -- ../my-video "My Video" && cd ../my-video && npm install
 
 The npm scripts are the `blockrig` command (`npx blockrig help`), which lives in the library: videos carry no scripts of their own.
 
-`npm run make` runs everything up to collide and writes `out/report.html`; add `-- --render` to render as well. Renders are cached per shot: no change takes 3 s, and one re-voiced or rewritten line takes about 25 s (168 s before). Only lines whose text, voice or mood changed are voiced again.
+`npm run make` runs everything up to collide and writes `out/report.html`; add `-- --render` to render as well. Renders cache each shot by content and frame range. An unchanged export rejoins the segments without launching a browser. Only lines whose text, voice or mood changed are voiced again.
 
 ## Made with BlockRig
 
@@ -93,6 +93,7 @@ ESM with TypeScript types. `three` is the only required peer dependency; the Rem
 | contact and reflections | `contactShadows`, `localReflection`, `lightShaft` | BlockRig extras. Add `contactShadows(rigs).root` to the scene and call the returned helper's `update()` after posing. Place `localReflection({width, height}).mesh` on a surface facing local +Z and call its `update(gl, camera, actors, { puddles: .8 })` on wet pavement. Aim a `lightShaft()` with `update(from, toward, seconds)`. |
 | lighting, lights | `createSkyCache`, `createLighting`, `TIMES`, `daylight`, `mixDaylight`, `LOOK`, `applyLook`, `avatarAmbient`, `HAZE`, `applyHaze`, `sunbeam`, `lightsByLocation` | BlockRig extra. Use `const skies = createSkyCache(gl)` and `scene.background = skies.get(panorama)` before rendering. Call `skies.dispose()` on teardown. Add the BlockRig extra `bounce: {color: "#dfc9aa"}` to the lighting update for diffuse ground light. |
 | precipitation | `createPrecipitation`, `rainCover`, `wetGlass` | BlockRig extras. Pass `const cover = rainCover()` to `createPrecipitation({ cover })`. Each frame call `cover.clear()`, `cover.actor(rig)` and `cover.object(roof)` before `fx.update({ rain: 1 }, seconds, camera)`. Add `fx.root` to the scene. Attach `wetGlass({width, height}).mesh` to a pane and update the layer with seconds and wetness. |
+| motion checks | `motionSample`, `reviewMotion`, `auditWeather` | BlockRig extras. Pass `{audit:true}` to `cycle.plant`. Collect `{frame,shot,motion:motionSample(camera,people,{hands,angle})}` and call `reviewMotion(rows)`. Replay rain with `auditWeather(field.root,camera,draw,{area})`. |
 | asset checks | `auditAssets` | BlockRig extra. Tag a model with `userData.asset = "bench"` and run `auditAssets(root, humanScale(adult), { bench: { width: [1, 2], lit: true, shadows: true } })` to check size in metres, materials and shadows. |
 | impacts | `lightningAt`, `strikeTrack`, `shockAt`, `particleBurst`, `shardFall`, `forkedBolt` | BlockRig extras. Use `lightningAt([.25, .9], seconds)` for flash brightness and `strikeTrack([{time: 1}])(seconds)` for path fractions and impact age. Pass `shockAt(camera, point, age)` to `post.impact`. Add the root of `particleBurst({trail: .06})`, `shardFall(chips)` or `forkedBolt(a, b)` and call its `update(age)`. |
 | echoes | `poseEcho` | BlockRig extra. Add `poseEcho(actor).root` at the world origin and call the helper's `update(seconds, .25, pose)`. The callback poses the actor at each requested time and restores the current frame. |

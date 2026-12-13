@@ -4,6 +4,7 @@
 //   blockrig collide --no-roblox  without the Roblox items and maps (used by default once downloaded)
 //   blockrig collide --every 2    denser sampling
 // Writes out/collide.json. Exit code 1 when something is found, so it can gate a render.
+import {motionReports} from "./motion-reports.mjs";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -12,6 +13,7 @@ import { getBundle, withStory } from "./bundle.mjs";
 import { fromProject } from "./project.mjs";
 
 const args = process.argv.slice(2), roblox = !args.includes("--no-roblox") && fs.existsSync("assets/roblox/cast.json"), ei = args.indexOf("--every"), every = ei >= 0 ? Number(args[ei + 1]) : 6;
+if(!Number.isSafeInteger(every) || every<1) throw new Error("--every requires a positive integer");
 const inputProps = withStory({ collide: true, roblox, debug: false });
 const browserExecutable = fs.existsSync(".browser-path") ? fs.readFileSync(".browser-path", "utf8").trim() : null;
 await ensureBrowser({ browserExecutable });
@@ -24,7 +26,7 @@ let errors = 0;
 await renderFrames({
   composition, serveUrl, inputProps, outputDir, browserExecutable, chromiumOptions, everyNthFrame: every, imageFormat: "jpeg", jpegQuality: 30, scale: 0.15, muted: true, // no audio: only the logs matter
   concurrency: Math.max(1, Math.min(4, os.cpus().length >> 1)), timeoutInMilliseconds: 180000,
-  onStart: ({ frameCount }) => console.log(`checking ${frameCount} frames (every ${every}th)${roblox ? " with the Roblox items" : ""}...`),
+  onStart: ({ frameCount }) => console.log(`checking ${frameCount} frames (step ${every})${roblox ? " with the Roblox items" : ""}...`),
   onFrameUpdate: () => {},
   onBrowserLog: (l) => {
     if (l.text.startsWith("COLLIDE ")) { const r = JSON.parse(l.text.slice(8)); frames.set(r.frame, r); }
@@ -32,6 +34,16 @@ await renderFrames({
   },
 });
 fs.rmSync(outputDir, { recursive: true, force: true });
+
+const review = motionReports([...frames.values()],composition.fps);
+if(review){
+  fs.mkdirSync("out",{recursive:true});
+  fs.writeFileSync("out/motion.json",JSON.stringify(review,null,1));
+  const {feet,comparisons,hands,joints,weather,warnings}=review;
+  console.log("motion: "+feet+" stance samples, "+comparisons+" slide comparisons, "+hands+" hand checks, "+joints+" joint checks, "+weather.fields+" weather fields");
+  for(const w of warnings) console.log("  review "+w.shot+" "+w.what);
+  for(const {frame,shot,...issue} of review.issues) frames.get(frame).issues.push(issue);
+}
 
 // group: one line per (shot, kind, who, what) with its frame span and worst amount
 const groups = new Map();
@@ -42,6 +54,14 @@ for (const r of [...frames.values()].sort((a, b) => a.frame - b.frame)) for (con
 }
 const fps = composition.fps, sec = (f) => (f / fps).toFixed(2);
 const say = {
+  "foot-slide": g=>g.who+" "+g.what+" slides "+g.worst+" studs",
+  "foot-float": g=>g.who+" "+g.what+" floats "+g.worst+" studs",
+  "foot-clip": g=>g.who+" "+g.what+" penetrates the ground by "+g.worst+" studs",
+  "foot-miss": g=>g.who+" "+g.what+" misses its stance by "+g.worst+" studs",
+  "hand-miss": g=>g.who+" "+g.what+" misses contact"+(g.amount==null?"":" by "+g.worst+" studs"),
+  "joint-extreme": g=>g.who+" "+g.what+" reaches "+g.worst+" degrees",
+  "camera-shake": g=>"camera reverses repeatedly by "+g.worst+" "+g.what,
+  "weather-tracking": g=>g.who+" moves "+g.worst+" studs with the lens",
   "asset-scale": g => g.who + " " + g.what + (g.amount == null ? "" : " (measured " + g.amount + " m)"),
   "asset-empty": g => g.who + " has " + g.what,
   "asset-shadow": g => g.who + " " + g.what,
@@ -57,6 +77,12 @@ const say = {
 };
 const describe = (g) => (say[g.kind] ?? ((x) => `${x.kind}: ${x.who} / ${x.what}`))(g);
 const list = [...groups.values()];
+const expected=Math.ceil(composition.durationInFrames/every);
+const wrongIndex=[...frames.keys()].filter(f=>!Number.isInteger(f) || f<0 || f>=composition.durationInFrames || f%every).length;
+if(frames.size!==expected || errors || wrongIndex){
+  list.push({shot:"staging",kind:"missing-frames",who:"browser",what:frames.size+"/"+expected+" frames, "+errors+" errors, "+wrongIndex+" unexpected indices",
+    first:0,last:composition.durationInFrames-1,count:Math.max(errors,wrongIndex,Math.abs(expected-frames.size))});
+}
 fs.mkdirSync("out", { recursive: true });
 fs.writeFileSync("out/collide.json", JSON.stringify({ every, roblox, frames: frames.size, problems: list }, null, 1));
 if (!frames.size) { console.log("no frames reported: is the probe wired into Video.tsx (collide prop)?"); process.exit(2); }

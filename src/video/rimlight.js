@@ -56,6 +56,6 @@ export function subjectLights(scene, { keyColour = "#fff1e0", rimColour = "#8fd8
       place(fill, toCam.clone().applyAxisAngle(UP, -0.9 * side), 0.1, S.fill);
       place(rim, toCam.clone().negate().applyAxisAngle(UP, 0.5 * side), 0.7, S.rim);
     },
-    dispose() { for (const l of [key, rim, fill]) { l.removeFromParent(); l.target.removeFromParent(); l.dispose?.(); } },
+    dispose() { for (const l of [key, rim, fill]) { l.parent?.remove(l); l.target.parent?.remove(l.target); l.dispose?.(); } },
   };
 }

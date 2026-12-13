@@ -2,6 +2,7 @@
 // glitch cuts, captions), the soundtrack, and the debug overlay when { debug: true }.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AbsoluteFill, useCurrentFrame, useVideoConfig, delayRender, continueRender, cancelRender } from "remotion";
+import { motionSample, type WeatherReview } from "blockrig/video";
 import { useCaptionLayout } from "blockrig/remotion";
 import { captionFont } from "./kit/Captions";
 import { ThreeCanvas } from "@remotion/three";
@@ -68,7 +69,7 @@ function Scene({ lib, captionBoxes, rb, rapier, post = true, quality }: { captio
   // It poses the shot at a few points once per shot, then at p last: `state` is this frame's
   let state: any;
   const view = guardShot(`${shot.id}:${shot.dur}`, p, (q) => {
-    state = perform(shot, q * shot.dur, q, cast, world);
+    state = perform(shot, q * shot.dur, q, cast, world, !!rapier);
     for (const c of cast.all) c.rig.object.updateMatrixWorld(true);
     const people = (cast as any).all?.filter((c: any) => c.rig.object.visible) ?? [];
     const named = Object.keys((shot as any).faces ?? {}).map((id) => (cast as any)[id === "me" ? "hero" : id]).filter((c: any) => c?.rig.object.visible);
@@ -102,7 +103,8 @@ function Scene({ lib, captionBoxes, rb, rapier, post = true, quality }: { captio
     strength: .42 * wet, ripple: wet, puddles: wet * .86, seconds: clock,
   }), -1);
   const light = (shot as any).light as string | undefined; // docs/story.md "- light: golden": a lighting preset for this shot
-  world.update({ rigs: cast.all.map(c => c.rig), traffic: shot.id === "s01" ? local : -1, location: shot.location ?? "street", weather: weatherAt(shot, p), daylight: daylightAt(shot, p), time: clock, local, camera, cloudAt: state.cloudAt, ownLight: !!(light && LIGHT_PRESETS[light]) });
+  const weatherReview: WeatherReview[] | undefined = rapier ? [] : undefined;
+  world.update({ audit: weatherReview, rigs: cast.all.map(c => c.rig), traffic: shot.id === "s01" ? local : -1, location: shot.location ?? "street", weather: weatherAt(shot, p), daylight: daylightAt(shot, p), time: clock, local, camera, cloudAt: state.cloudAt, ownLight: !!(light && LIGHT_PRESETS[light]) });
   // warm haze in the air, thicker indoors (the cinematic look; the weather's own thicker fog wins). For sunlight
   // through windows in a room, add blockrig's sunbeam(from, to) to that place in src/world.
   applyHaze(scene, light === "indoor" ? HAZE.indoor : light === "night" ? HAZE.dim : HAZE.outdoor);
@@ -129,7 +131,7 @@ function Scene({ lib, captionBoxes, rb, rapier, post = true, quality }: { captio
   const lastProbe = useRef<any>(null);
   const probe = useMemo(() => { lastProbe.current?.free?.(); lastProbe.current = rapier ? createProbe(rapier, world.root) : null; return lastProbe.current; }, [rapier, world, shot.id]);
   // while a caption is on screen, a watched face inside its band is a problem too ("caption-over-face")
-  if (probe) console.log("COLLIDE " + JSON.stringify({ frame, shot: shot.id, issues: probe.check(camera, cast.all, { captionBoxes }).concat(frame === 0 ? assetIssues : []) }));
+  if (probe) console.log("COLLIDE " + JSON.stringify({ frame, shot: shot.id, motion:motionSample(camera,cast.all), weather:weatherReview, issues: probe.check(camera, cast.all, { captionBoxes }).concat(frame === 0 ? assetIssues : []) }));
   return (
     <>
       <primitive object={thunder.arc.root} />

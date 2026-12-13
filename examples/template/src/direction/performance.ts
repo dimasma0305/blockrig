@@ -35,7 +35,7 @@ export const facing = (from: THREE.Vector3, to: THREE.Vector3) => Math.atan2(to.
 
 export type Perform = { cloudAt: THREE.Vector3 | null };
 
-export function perform(shot: Shot, local: number, p: number, cast: Cast, world: World): Perform {
+export function perform(shot: Shot, local: number, p: number, cast: Cast, world: World, audit=false): Perform {
   const { hero, sister, neighbours } = cast;
   const clock = shot.start + local;
   for (const q of cast.all) q.rig.object.visible = false;
@@ -48,7 +48,7 @@ export function perform(shot: Shot, local: number, p: number, cast: Cast, world:
     case "s01": { // hero walks down the sunny sidewalk with the dog; neighbours chat
       const distance = openingWalk(local) * C.steps.stride(hero.rig), z = lawn.z - 40 + distance;
       place(hero, sidewalkX, z, 0); act(hero, [C.steps.layer(hero.rig, distance)], local, faceOf(shot, "hero"), world.sidewalkY);
-      C.steps.plant(hero.rig, distance, { ground: world.sidewalkY });
+      C.steps.plant(hero.rig, distance, { audit, ground: world.sidewalkY });
       world.dog.visible = true; world.dog.position.set(sidewalkX + 2.2, world.sidewalkY, z + 1.5); world.dog.rotation.y = 0; world.lib.pose(world.dog, "Walk", local);
       neighbours.forEach((n, i) => { const s = neighbourSpots[i]; place(n, s.x, s.z + 14, i % 2 ? -PI / 2 : PI / 2); act(n, [{ clip: C.crowdIdle, at: -i * 0.7 }], local, "happy", world.sidewalkY); });
       break;

@@ -232,13 +232,13 @@ The CTF cinematic HQ rebuild rendered all 2,290 frames in 182 seconds on the pro
 
 ## 5. Verification and performance
 
-- [ ] Detect foot slide, floating, hand misses, extreme joints, body and camera intersections.
+- [x] Detect foot slide, floating, hand misses, extreme joints, body and camera intersections.
 - [x] Detect freezes and exposure changes in the video.
 - [x] Detect scale errors, missing materials, unlit meshes and missing shadow flags on tagged static models.
-- [ ] Detect weather tracking and excessive shake.
-- [ ] Check repetitive framing and captions over faces.
+- [x] Detect weather tracking and excessive shake.
+- [x] Check repetitive framing and captions over faces.
 - [x] Measure loudness, sample and true peak overload risk, and drift at designated music cues in the encoded mix.
-- [ ] Benchmark render costs, compare at matching timestamps, inspect picture and listen to the final audio. Record tests, staging, render and limitations per phase.
+- [x] Benchmark render costs, compare at matching timestamps, inspect picture and listen to the final audio. Record tests, staging, render and limitations per phase.
 
 ### Audio review
 
@@ -265,3 +265,45 @@ Rebuilt all 2,290 CTF frames in 215.7 s of rendering (10.6 fps). The local `ctf-
 The existing export scan covers cuts, flicker, black frames and freezes. The new checks in `src/cli/exposure.mjs` run on the same decoded 72 × 128 grayscale frames. A warning marks at least 250 ms of 10% near-white pixels, 70% near-black pixels or a 90th percentile below 30/255. The step check compares sustained levels on both sides of a median change of at least 42/255, excluding known cuts. These are review thresholds for the compressed export. They can miss a small blown highlight or flag an intentional fade. They do not measure scene radiance.
 
 A 102-frame encoded fixture with white, midtone and dark sections flagged 30 bright frames at frame 0, the abrupt 95-level change at frame 72 and 30 dark frames at frame 72. An audio-only file was rejected. The camera and lighting cuts both had zero exposure warnings. Per-shot median changes were between 0 and 4 levels out of 255. The maximum near-white share was 0.41% on the lighting cut. See `examples/ctf/out/ctf-lighting-qa.json`. Auditioned the transition from the rank reveal through the end. The heartbeat and first downbeat remain separated by the short pause.
+
+### Contact and camera review
+
+Run `npm run collide -- --every 1` in each example. Review both `out/collide.json` and `out/motion.json`. The former groups staging failures by shot, person and frame range. The latter records the camera setups, worst errors, warnings and sample counts. Missing frame reports or browser errors fail staging. The template and CTF send the final posed transforms only during staging.
+
+- `motionSample` measures the world position of the posed ankle against the terrain target on fully weighted stances. It checks grip or contact offsets on posed hands and measures configured joints relative to bind rotation. Mark hard cuts with an angle ID and supply a stable name for each actor. The CTF keyboard uses the same local contact point on the bottom of each block hand as the posing pass.
+- `reviewMotion` sorts frames before comparing an ankle against its first position in each stance. The default drift limit is 0.055 studs. Vertical and horizontal target errors over 0.065 studs also fail. These checks require annotated targets and exclude swing, flight and partial blends. Rapier handles static intersections, supports and face visibility separately. Neither check measures individual cloth vertices.
+- Two substantial reversals across three equal camera steps can signal jitter. The defaults flag 2° angular moves or 0.35-stud shifts. This can miss sustained one-way movement. Similar midpoint views, median lens angles and apparent head sizes across three setups give an advisory. Intentional returns and stylized joint angles need editorial judgment.
+- `auditWeather` replays Rain and Snow from a translated lens at the same instant, sampling up to 128 positions per layer. Horizontal jumps by a whole tile width are valid for tiled precipitation. Local showers have no wrap allowance. The check restores the original camera and field even when replay throws. It tests particle geometry, independent of the screen-space wet lens.
+
+| Full staging pass | Frames | Planted ankles | Slide comparisons | Hand contacts | Joint angles | Weather fields | Local showers |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| CTF | 2,290 | 3,798 | 3,626 | 278 | 264,408 | 989 | 0 |
+| Template | 862 | 200 | 189 | 0 | 19,360 | 404 | 188 |
+
+Both projects passed with no warnings, no reported stance drift at five decimal places and less than 0.000004 studs of weather drift. The template has no key presses. The retained reports in each example's `out/` use the project name followed by `-motion-full.json` and `-staging-full.json`. The tests inject slow sliding, misplaced feet, an extreme elbow, missed hand targets, a shaking lens, repeated compositions, reordered logs, incomplete reports and two kinds of camera tracking. All 19 targeted motion, lens and caption tests also passed on Three r128.
+
+### Delivery and comparison
+
+From `examples/ctf`, run `npm run render -- --quality cinematic --hq --fresh` for a full rebuild. Run `node ../../src/cli/qa.mjs out/ctf-cinematic-hq.mp4` to enforce QA as a separate gate. Use `npm run render -- --quality cinematic --hq` for edits.
+
+The template and CTF use time across cuts for breathing and loose accessories. The segment key now includes the start and end frames. A time shift invalidates later affected shots. Declaration files and CLI-only speech and review scripts stay out of the browser code hash. Build, renderer and capture settings remain in it. Complete hits with matching composition metadata reuse segments without browser startup. A missing segment, changed inputs, `--fresh` or `--only` takes the browser path. Use `--only` for previews of isolated changes because it can reuse prior shots even when their code changed.
+
+The RTX 4060 Laptop ran the first fresh 15-shot pass in 263 s of drawing while the suites ran, 287 s total. The immediate repeat including QA took 5 s. The full MP4 hashes matched. The older Three.js run then exposed a stale world matrix in the accessory test and unsupported removal calls during teardown. The test now evaluates the initial world transform explicitly. Both `heroAura` and `subjectLights` remove their objects via the parent.
+
+With both test suites idle, drawing the final 2,290 frames took 167.2 s (13.7 fps) and the entire export took 183 s. A warm export with QA took 4 s and matched the fresh file byte for byte. Final SHA-256 was `e5e2cf1c0e15333007b87ca265e0ae2d6f56917543a1ed19ed552cdf8140367f`. Separate fresh GPU renders can vary slightly. Comparing the two full passes gave 50.81 dB average PSNR. Frame-pure animation allows seeking and does not guarantee identical rasterization.
+
+### Local review files
+
+Open `examples/ctf/out/ctf-review.html` next to the media. The side-by-side comparison aligns frame numbers at 60 fps and plays the final mix. Switch to Original to hear the previous mix. The approved footage and the final film each have 2,290 frames. No audio, video, project-only assets or generated review pages are included in the library.
+
+| File in examples/ctf/out | Review |
+| --- | --- |
+| `ctf-final.mp4` | H.264, 1080 × 1920, 60 fps, stereo AAC, 38.17 seconds |
+| `ctf-final-comparison.mp4` | Approved rain cut on the left, final cut on the right |
+| `ctf-final-review.jpg`, `ctf-final-highlights.jpg` | 36 frames across all 15 shots and six matched pairs |
+| `ctf-final-qa.json`, `ctf-final-check.json` | Frame, exposure, loudness and cue checks, plus stream checks against the previous story checkpoint |
+| `ctf-motion-full.json`, `ctf-staging-full.json` | Every-frame review of the motion and scene |
+
+Inspected 36 final frames spanning all shots, compared matched scenes with the approved rain cut, and listened to the entire final soundtrack. Tested the local player's version switching and chapter seek in Edge at desktop width and checked the layout at 390 px. The opening now withholds the rank. At 13.5 s the plaza reflects the team lights through rain. The keyboard insert at 21.3 s exposes the hands, and the comment reveal leads to the rival's double take at 25.5 s. The selected B Street Walk keeps the slow gait, dip, smirk and finish. The last voice line clears the drop. The victory recording matches the retained source by SHA-256. The delivered mix measures −16.49 LUFS and −3.06 dBTP with zero measured offset at all eleven designated cues. Picture QA found no unexpected cuts, flicker, black frames, freezes or exposure flags.
+
+All 405 tests passed on Node 24.9.0 with Three r184 and Node 22.17.1 with Three r128. Snapshot regeneration and README screenshots produced no changes. The browser build, package dry run, both project checks, TypeScript, the template s01 still and dense staging passed. The template's temporary browser path was removed. The remaining Node/Three combinations, including Node 20, are left for CI. This is a local delivery. No package release or media upload was made.

@@ -43,7 +43,7 @@ export function emptyState(): WorldState {
 
 export { approachProgress };
 
-export function perform(shot: Shot, local: number, p: number, time: number, cast: Cast): { state: WorldState; focus: THREE.Vector3 } {
+export function perform(shot: Shot, local: number, p: number, time: number, cast: Cast, audit=false): { state: WorldState; focus: THREE.Vector3 } {
   const s = emptyState(), { hero, baker, kids, pros, crowd, all } = cast;
   for (const q of all) { q.rig.object.visible = false; q.tag.visible = false; if (q.laptop) q.laptop.visible = false; }
   cast.winner.visible = false;
@@ -79,7 +79,7 @@ export function perform(shot: Shot, local: number, p: number, time: number, cast
       place(c, side * (dir > 0 ? LANES.outer : LANES.inner), z, dir > 0 ? 0 : PI);
       const distance = time * speed + i * 1.17;
       play(c, [C.steps.layer(c.rig, distance)], time);
-      C.steps.plant(c.rig, distance, { ground: .245, sway: .065 + .016 * (i % 4) });
+      C.steps.plant(c.rig, distance, { audit, ground: .245, sway: .065 + .016 * (i % 4) });
       // Look at the shop window, then turn back into the direction of travel.
       const shop = side > 0 ? BAKERY : SCHOOL;
       lookAt(c.rig, V(shop.x, 5, shop.z), { weight: 0.55 * smooth(1 - Math.abs(z - shop.z) / 9), body: 0.12 });
@@ -134,7 +134,7 @@ export function perform(shot: Shot, local: number, p: number, time: number, cast
     play(hero, take.layers, local, streetWalk && local >= RETURN ? "smug" : "determined",
       streetWalk ? { cue: RETURN, reaction:.2 } : {});
     take.finish();
-    if (streetWalk) C.steps.plant(hero.rig, take.distance, { ground: .025, sway: .12 });
+    if (streetWalk) C.steps.plant(hero.rig, take.distance, { audit, ground: .025, sway: .12 });
     else groundRig(hero.rig, 0, FEET);
     if (take.float) hero.rig.object.position.y += take.float * (2.65 + .13 * Math.sin(b*1.7));
     hero.rig.object.updateMatrixWorld(true);
@@ -188,7 +188,7 @@ export function perform(shot: Shot, local: number, p: number, time: number, cast
         } : {});
       if (failed) q.rig.nudgeJoint("Neck", .47 * smooth((local - i * .08) / .45), -.12, -.08);
       if (id === "s06") C.steps.plant(q.rig, stepIn * 3, {
-        ground: .02, weight: walking, path: d => ({ pos: { x, z: BARRIER_Z - 3 - d }, heading: PI + (x - PX) * .03 }),
+        audit, ground: .02, weight: walking, path: d => ({ pos: { x, z: BARRIER_Z - 3 - d }, heading: PI + (x - PX) * .03 }),
       });
       if (surprise) {
         const delay=local-cue;
@@ -224,7 +224,7 @@ export function perform(shot: Shot, local: number, p: number, time: number, cast
     const weight = smooth(p / 0.1) * smooth((1 - p) / 0.12);
     play(hero, [{ clip: C.idle }, { ...C.jog.layer(hero.rig, u * length), weight }], local, "determined");
     C.jog.plant(hero.rig, u * length, {
-      path: d => walkAlong(approach, d / length, { ahead: 2.3 }), ground: .02, weight,
+      path: d => walkAlong(approach, d / length, { ahead: 2.3 }), audit, ground: .02, weight,
     });
     lookAt(hero.rig, V(TERMINAL.x, 3.2, TERMINAL.z), { weight: 0.55, body: 0.18 });
     s.flicker = 0.4; focus.set(hero.rig.object.position.x, 2.5, hero.rig.object.position.z);
@@ -244,7 +244,7 @@ export function perform(shot: Shot, local: number, p: number, time: number, cast
           orientation: new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), pitch),
           contact: V(0, -.15, -.49),
         });
-        s.keys.push({ key, depth, target });
+        s.keys.push({ key, depth, target, side });
       }
     }
     s.screen = 1; s.screenReveal = id === "s11" ? clamp01(local / 0.5) : 0; s.flicker = 0.3;

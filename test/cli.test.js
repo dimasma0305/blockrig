@@ -103,3 +103,36 @@ test("blockrig new clears the previous film's delivery and Foley, and supports a
     fs.rmSync(dir,{recursive:true,force:true});
   }
 });
+
+test("CTF performance: moving a shot changes the cache key for its breathing and accessories",async()=>{
+  const {pictureKey,visualSource}=await import("../src/cli/visual-cache.mjs");
+  const key=(start,quality="high")=>pictureKey(JSON.stringify,"code",{}, {id:"s01"},null,
+    {start,end:start+12},"assets",{quality});
+  assert.notEqual(key(3),key(4));
+  assert.notEqual(key(3),key(3,"ultra"));
+  assert.equal(key(3),key(3));
+  for(const file of ["cli/voice/model.py","video/index.d.ts","cli/qa.mjs","cli/audio-qa.mjs"])
+    assert.equal(visualSource(path.normalize(file)),false,file);
+  for(const file of ["video/footsteps.js","cli/webpack.mjs","cli/render.mjs","remotion/index.js","cli/frame-format.mjs"])
+    assert.equal(visualSource(path.normalize(file)),true,file);
+});
+
+test("Warm render: browser-free joins need matching metadata and normal cache policy",async()=>{
+  const {warmSize}=await import("../src/cli/visual-cache.mjs");
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),"blockrig-size-"));
+  try{
+    const file=path.join(dir,"composition.json");
+    const get=(key,options={})=>warmSize(file,key,{fresh:false,only:[],...options});
+    assert.equal(get("a"),undefined);
+    for(const bad of ["{","{}",'{"signature":"a","width":0,"height":1920}']){
+      fs.writeFileSync(file,bad);
+      assert.equal(get("a"),undefined);
+    }
+    const size={width:1080,height:1920};
+    fs.writeFileSync(file,JSON.stringify({...size,signature:"a"}));
+    assert.deepEqual(get("a"),size);
+    assert.equal(get("b"),undefined);
+    assert.equal(get("a",{fresh:true}),undefined);
+    assert.equal(get("a",{only:["s01"]}),undefined);
+  }finally{fs.rmSync(dir,{recursive:true,force:true});}
+});

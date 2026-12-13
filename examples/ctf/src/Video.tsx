@@ -2,6 +2,7 @@
 // glitch cuts, scanlines and a vignette; captions; narration and music; the debug overlay when { debug: true }.
 import { useEffect, useMemo, useState } from "react";
 import { AbsoluteFill, useCurrentFrame, useVideoConfig, delayRender, continueRender, cancelRender } from "remotion";
+import { motionSample, type WeatherReview } from "blockrig/video";
 import { useCaptionLayout } from "blockrig/remotion";
 import { captionFont } from "./kit/Captions";
 import { ThreeCanvas } from "@remotion/three";
@@ -98,7 +99,7 @@ function Scene({ lib, captionBoxes, rapier, rb, post = true, quality }: { captio
   const insert = insertAt(shot)/shot.dur;
   const view = guardShot("ctf:" + shot.id + ":" + shot.location + ":" + shot.dur + ":" + !!rb, p, q => {
     const at = q * shot.dur;
-    pose = perform(shot, at, q, shotClock(shot, at), cast);
+    pose = perform(shot, at, q, shotClock(shot, at), cast, !!rapier);
     const people = cast.all.map(c => c.rig.object).filter(o => o.visible);
     const cam = cameraFor(shot, q, at, cast, world.screen);
     return { cam, opts: { protectLens: chase || shot.id === "s01", solids: moon || flying ? [] : [world.root], people, faces: finale ? [] : (shot.id === "s08" || (shot.id === "s12" && q >= insert)) ? [rigSubject(cast.pros[2].rig)] : subjects() } };
@@ -128,7 +129,8 @@ function Scene({ lib, captionBoxes, rapier, rb, post = true, quality }: { captio
   // Keep the same panorama through a shot, including the clearing rain in s12.
   const storm = weatherAt(shot, 0).rain > 0;
   fx?.set({ splitTone: storm ? .64 : .28 });
-  world.update(pose.state, clock, pose.focus, { gust: walk ? gust(local) : 0, rigs: cast.all.map(c => c.rig), traffic: shot.id === "s01" ? local : -1, weather: weatherAt(shot, p), daylight: daylightAt(shot, p), storm: storm || moon || flying, local, camera, people: cast.all.map(q => q.rig.object) });
+  const weatherReview: WeatherReview[] | undefined = rapier ? [] : undefined;
+  world.update(pose.state, clock, pose.focus, { audit: weatherReview, gust: walk ? gust(local) : 0, rigs: cast.all.map(c => c.rig), traffic: shot.id === "s01" ? local : -1, weather: weatherAt(shot, p), daylight: daylightAt(shot, p), storm: storm || moon || flying, local, camera, people: cast.all.map(q => q.rig.object) });
   const glass = useMemo(() => localReflection({ width: 2, height: 1.25, resolution: 512, blur: .8 }), []);
   useEffect(() => () => glass.dispose(), [glass]);
   const reflected = useMemo(() => [world.barriers,...cast.all.flatMap(q => q.laptop
@@ -173,7 +175,14 @@ function Scene({ lib, captionBoxes, rapier, rb, post = true, quality }: { captio
   useEffect(() => () => probe?.free(), [probe]);
   if (probe) {
     const people = flying ? [{name: cast.hero.name, rig: cast.hero.rig, airborne: true}] : cast.all;
-    console.log("COLLIDE " + JSON.stringify({ frame, shot: shot.id, issues: probe.check(camera, people, { captionBoxes }).concat(frame === 0 ? assetIssues : []) }));
+    const motion=motionSample(camera,people,{
+      angle:p>=insert ? "reverse" : "main",
+      hands:pose.state.keys.map(({side,target})=>({
+        who:cast.hero.name,side,target,contact:new THREE.Vector3(0,-.15,-.49),
+      })),
+    });
+    console.log("COLLIDE " + JSON.stringify({ frame, shot:shot.id, motion, weather:weatherReview,
+      issues:probe.check(camera,people,{captionBoxes}).concat(frame===0 ? assetIssues : []) }));
   }
   return (
     <>

@@ -11,7 +11,7 @@ import { applyLook, createLighting, createWeather, LOOK, type Daylight, type Wea
 import { SHOPS, SKYSCRAPERS } from "./assets";
 
 export type WorldState = {
-  keys: { key: number; depth: number; target: THREE.Vector3 }[];
+  keys: { side:"Left"|"Right"; key: number; depth: number; target: THREE.Vector3 }[];
   receipt: number; sql: number; schoolGlitch: number;
   attackTime: number; alarm: number; flicker: number; shatter: number;
   sources: THREE.Vector3[];
@@ -490,7 +490,7 @@ export function buildWorld(renderer: THREE.WebGLRenderer, scene: THREE.Scene, li
   const weather = createWeather({ cover, area: 72, drops: 22500, splashes: 9200, ground: tiles.position.y });
   weather.root.userData.noCollide = true; root.add(weather.root);
 
-  function update(s: WorldState, time: number, focus: THREE.Vector3, env: { weather: Weather; daylight: Daylight; storm: boolean; local: number; traffic?: number; gust?: number; rigs: readonly import("blockrig").Rig[]; camera: THREE.Camera; people: THREE.Object3D[] }) {
+  function update(s: WorldState, time: number, focus: THREE.Vector3, env: { audit?: import("blockrig/video").WeatherReview[]; weather: Weather; daylight: Daylight; storm: boolean; local: number; traffic?: number; gust?: number; rigs: readonly import("blockrig").Rig[]; camera: THREE.Camera; people: THREE.Object3D[] }) {
     drive(env.traffic ?? -1);
     tick(root, time);
     windows.forEach((blind, i) => blind.set(.45 + .32 * Math.sin(1.55 * time + i * 1.73)));
@@ -514,7 +514,7 @@ export function buildWorld(renderer: THREE.WebGLRenderer, scene: THREE.Scene, li
       cover.roof(TERMINAL.x, TERMINAL.z + .1, 2.14, 1.1, KEYBOARD.top);
       cover.roof(PX, VAULT.z, 12, 12, 44);
     }
-    const { flash } = weather.update(env.weather, time, env.local, env.camera);
+    const { flash } = weather.update(env.weather, time, env.local, env.camera, undefined, env.audit);
     // Lift the shade under the shop awnings and keep sunlight off the white uniforms at full strength.
     const light = storm ? daylight : { ...daylight, sunIntensity: 2.6, fill: 1.4 };
     lighting.update({ time: light, flash, focus, bounce: storm

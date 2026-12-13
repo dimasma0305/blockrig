@@ -2,9 +2,7 @@
 //   - the bundle is reused until the code changes (blockrig/src/cli/bundle.mjs);
 //   - every shot is rendered into its own video segment, cached under out/.cache/shots by a key made of the code (not
 //     the story data), the story's shared settings, the shot's own story entry and voice clip, its length in frames,
-//     the assets it can see and the render settings. A shot's frames depend only on the shot (blockrig/video
-//     shotClock), not on where it sits: re-voicing or rewriting one line re-renders that shot only, even though every
-//     later shot moves;
+//     the assets it can see, absolute start time and the render settings;
 //   - the soundtrack is mixed by ffmpeg (no browser) once per voice / music change;
 //   - each segment is encoded as soon as its shot is drawn, while the browser draws the next shots;
 //   - the final MP4 is the cached segments joined without re-encoding, plus the soundtrack (seconds).
@@ -20,6 +18,7 @@
 //     --no-roblox     without Roblox items (they are used by default once npm run roblox downloaded them)
 // Prints where the time went (bundle, each render run in frames per second, audio, join).
 import fs from "node:fs";
+import {pictureKey,warmSize} from "./visual-cache.mjs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import os from "node:os";
@@ -138,31 +137,42 @@ t = Date.now();
 const { serveUrl, hash: code, reused } = await getBundle(); // code: the bundle without the story data
 lap(reused ? "bundle (cached)" : "bundle", t);
 const browserExecutable = fs.existsSync(".browser-path") ? fs.readFileSync(".browser-path", "utf8").trim() : null;
-await ensureBrowser({ browserExecutable });
-const chromiumOptions = { gl: "angle" };
-// one browser for the whole render: every render run reuses it (and its GPU process), instead of launching its own
-const browser = await openBrowser("chrome", { browserExecutable, chromiumOptions });
-const composition = await selectComposition({ serveUrl, id: "Story", browserExecutable, chromiumOptions, inputProps: props, puppeteerInstance: browser });
-if (composition.durationInFrames !== total || composition.fps !== fps) throw new Error(`composition ${composition.durationInFrames} frames at ${composition.fps} fps, timeline ${total} at ${fps}: rebuild (npm run docs)`);
-
-const settings = { w: composition.width, h: composition.height, fps, CRF, inputProps, v: 4 };
 // what every shot can see of the story: its settings (cast, look, voice...) and what the video reads across shots
 // (any shot naming a light preset turns soft shadows on everywhere). Add here anything Video.tsx reads across shots.
 // (sound effects and ambience are only in the soundtrack: changing them re-mixes the audio, not the pictures)
 const shared = { ...story, voice: { ...story.voice, duckDb: undefined }, shots: undefined, ambience: undefined, anyLight: story.shots.some((s) => s.light) };
 const latestFile = path.join(SHOTS, "latest.json"), latest = fs.existsSync(latestFile) ? JSON.parse(fs.readFileSync(latestFile, "utf8")) : {};
-for (const s of shots) {
-  const entry = { ...story.shots.find((x) => x.id === s.id), sfx: undefined, qa: undefined }, clip = timings.clips?.[s.id] ?? null;
-  // --debug burns the frame number in: there the absolute position is part of the picture
-  s.key = sha(code, shared, entry, clip, s.end - s.start, visualAssets, settings, debug ? s.start : 0);
-  s.file = path.join(SHOTS, `${s.key}.mp4`);
-  // --only: other shots may reuse their latest segment if it covers the same frames
-  const prev = latest[`${s.id}|${JSON.stringify(inputProps)}`];
-  if (only.length && !only.includes(s.id) && !fs.existsSync(s.file) && prev && prev.frames === s.end - s.start && fs.existsSync(prev.file)) { s.file = prev.file; s.reusedOld = true; }
-  s.cached = !fresh && !only.includes(s.id) && fs.existsSync(s.file);
+function plan(composition){
+  const settings = { w: composition.width, h: composition.height, fps, CRF, inputProps, v: 4 };
+  return shots.map(shot=>{
+    const s={...shot};
+    const entry = { ...story.shots.find((x) => x.id === s.id), sfx: undefined, qa: undefined }, clip = timings.clips?.[s.id] ?? null;
+    s.key = pictureKey(sha,code,shared,entry,clip,s,visualAssets,settings);
+    s.file = path.join(SHOTS, `${s.key}.mp4`);
+    // --only: other shots may reuse their latest segment if it covers the same frames
+    const prev = latest[`${s.id}|${JSON.stringify(inputProps)}`];
+    if (!fresh && only.length && !only.includes(s.id) && !fs.existsSync(s.file) && prev && prev.start===s.start && prev.frames === s.end - s.start && fs.existsSync(prev.file)) { s.file = prev.file; s.reusedOld = true; }
+    s.cached = !fresh && !only.includes(s.id) && fs.existsSync(s.file);
+    return s;
+  });
 }
-const todo = shots.filter((s) => !s.cached);
-console.log(`${shots.length} shots, ${total} frames: ${shots.length - todo.length} cached${shots.some((s) => s.reusedOld) ? ` (${shots.filter((s) => s.reusedOld).map((s) => s.id).join(", ")} from the last render)` : ""}, ${todo.length} to render`);
+const sizeFile=path.join(SHOTS,"composition.json");
+const signature=sha([code,props,visualAssets,total,fps]);
+const size=warmSize(sizeFile,signature,{fresh,only});
+let planned=size && plan(size), browser, composition;
+const chromiumOptions = { gl: "angle" };
+if(!planned || planned.some(s=>!s.cached)){
+  await ensureBrowser({browserExecutable});
+  browser = await openBrowser("chrome", { browserExecutable, chromiumOptions });
+  composition = await selectComposition({ serveUrl, id: "Story", browserExecutable, chromiumOptions, inputProps: props, puppeteerInstance: browser });
+  if (composition.durationInFrames !== total || composition.fps !== fps) throw new Error(`composition ${composition.durationInFrames} frames at ${composition.fps} fps, timeline ${total} at ${fps}: rebuild (npm run docs)`);
+  planned=plan(composition);
+  fs.writeFileSync(sizeFile,JSON.stringify({signature,width:composition.width,height:composition.height}));
+}else{
+  times.push("all picture segments cached (no browser)");
+}
+const todo = planned.filter(s=>!s.cached);
+console.log(`${shots.length} shots, ${total} frames: ${shots.length - todo.length} cached${planned.some((s) => s.reusedOld) ? ` (${planned.filter((s) => s.reusedOld).map((s) => s.id).join(", ")} from the last render)` : ""}, ${todo.length} to render`);
 
 // ---- render the missing shots, contiguous ones in one run (each run starts the render tabs once)
 const runs = [];
@@ -204,7 +214,7 @@ for (const run of runs) {
       for (let f = s.start; f < s.end; f++) { const p = get(f); if (!p) throw new Error(`frame ${f} missing`); files.push(p); }
       await encodeSegment(dir, files, s.file);
       encodeSeconds += (Date.now() - t1) / 1000;
-      latest[`${s.id}|${JSON.stringify(inputProps)}`] = { file: s.file, frames: s.end - s.start };
+      latest[`${s.id}|${JSON.stringify(inputProps)}`] = { file: s.file, start:s.start, frames: s.end - s.start };
     } finally { encodeDone(); }
   })());
   await renderFrames({ composition, serveUrl, inputProps: props, outputDir: dir, frameRange: [a, b], ...format.capture, concurrency, browserExecutable, chromiumOptions, puppeteerInstance: browser, timeoutInMilliseconds: 180000,
@@ -230,18 +240,18 @@ for (const run of runs) {
   fs.rmSync(dir, { recursive: true, force: true });
 }
 fs.writeFileSync(latestFile, JSON.stringify(latest, null, 1));
-await browser.close({ silent: true });
+await browser?.close({ silent: true });
 
 // ---- join: the segments as they are (no re-encode) + the soundtrack
 t = Date.now();
 const list = path.join(CACHE, "segments.txt");
-fs.writeFileSync(list, shots.map((s) => `file '${s.file.replace(/\\/g, "/")}'`).join("\n") + "\n");
+fs.writeFileSync(list, planned.map((s) => `file '${s.file.replace(/\\/g, "/")}'`).join("\n") + "\n");
 fs.mkdirSync("out", { recursive: true });
 ffmpeg(["-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", list, "-i", audio, "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "copy", "-movflags", "+faststart", out]);
 lap("join", t);
 
 // ---- keep the cache from growing without end: segments not used by this render and older than a week
-const used = new Set(shots.map((s) => path.resolve(s.file)));
+const used = new Set(planned.map((s) => path.resolve(s.file)));
 for (const f of fs.readdirSync(SHOTS).filter((f) => f.endsWith(".mp4"))) { const p = path.join(SHOTS, f); if (!used.has(p) && Date.now() - fs.statSync(p).mtimeMs > 7 * 864e5) fs.rmSync(p); }
 
 const probe = execFileSync("ffprobe", ["-v", "error", "-show_entries", "format=duration:stream=codec_type,r_frame_rate,nb_frames", "-of", "compact", out]).toString();

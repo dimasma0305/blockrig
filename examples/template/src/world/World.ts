@@ -259,7 +259,7 @@ export function buildWorld(gl: THREE.WebGLRenderer, scene: THREE.Scene, lib: Lib
   }
   return {
     root, skies, audit, lib, lawn, heroHouse: heroHouse!, houses, bedSpot, bedView, roomBox, plan, roadHalf, sidewalkHalf, dog, sidewalkY: 0.35,
-    update(o: { location: string; weather: Weather; daylight: Daylight; time: number; local: number; traffic?: number; rigs: readonly import("blockrig").Rig[]; camera: THREE.Camera; cloudAt?: THREE.Vector3 | null; ownLight?: boolean }) {
+    update(o: { audit?: import("blockrig/video").WeatherReview[]; location: string; weather: Weather; daylight: Daylight; time: number; local: number; traffic?: number; rigs: readonly import("blockrig").Rig[]; camera: THREE.Camera; cloudAt?: THREE.Vector3 | null; ownLight?: boolean }) {
       const inside = o.location === "bedroom";
       focus.copy((LOCATIONS as any)[o.location] ?? LOCATIONS.street);
       const w = inside ? { ...o.weather, rain: 0, snow: 0, wet: 0, fog: 0, lightning: [] } : o.weather;
@@ -274,7 +274,7 @@ export function buildWorld(gl: THREE.WebGLRenderer, scene: THREE.Scene, lib: Lib
           cover.roof(side*(sidewalkHalf+35),0,70,length+15,.2);
         }
       }
-      const { flash } = weather.update(w, o.time, o.local, o.camera);
+      const { flash } = weather.update(w, o.time, o.local, o.camera, undefined, o.audit);
       const skyName = overcast > 0.45 ? "storm" : skyFor(o.daylight);
       scene.background = skies.get(lib.sky(skyName)); if (!o.ownLight) scene.environment = env(skyName); // ownLight: a LightRig preset lights this shot (kit/lightRig.tsx)
       scene.backgroundIntensity = (skyName === "storm" ? 0.55 : 1) * (1 + flash * 2.5); scene.environmentIntensity = LOOK.env * ((skyName === "storm" ? 0.6 : 1) * (inside ? 0.6 : 1));
@@ -303,7 +303,7 @@ export function buildWorld(gl: THREE.WebGLRenderer, scene: THREE.Scene, lib: Lib
         b.rotation.set(0, -a, 0.35 + 0.15 * Math.sin(o.time * 2 + i)); b.visible = !inside && w.rain < 0.3;
       });
       rainCloud.visible = !!o.cloudAt;
-      if (o.cloudAt) { rainCloud.position.copy(o.cloudAt).add(new THREE.Vector3(0, 8, 0)); cloudRain.update({ rain: 0.9, snow: 0, fog: 0, wet: 0, wind: 0, lightning: [] }, o.time, o.local, o.camera, o.cloudAt); }
+      if (o.cloudAt) { rainCloud.position.copy(o.cloudAt).add(new THREE.Vector3(0, 8, 0)); cloudRain.update({ rain: 0.9, snow: 0, fog: 0, wet: 0, wind: 0, lightning: [] }, o.time, o.local, o.camera, o.cloudAt, o.audit); }
       else cloudRain.update({ rain: 0, snow: 0, fog: 0, wet: 0, wind: 0, lightning: [] }, o.time, o.local, o.camera);
       return flash;
     },

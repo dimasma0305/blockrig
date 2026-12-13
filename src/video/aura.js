@@ -160,7 +160,7 @@ export function heroAura({ color = "#00fbd0", accent = "#ffad24", height = 5, bp
       embers.instanceMatrix.needsUpdate = true;
     },
     dispose() {
-      root.removeFromParent();
+      root.parent?.remove(root);
       root.traverse(o => { if (o.isMesh) o.geometry.dispose(); });
       for (const m of [cold, hot, fine, veil, ...waves.map(w => w.material)]) m.dispose();
       ticks.dispose?.(); embers.dispose?.();

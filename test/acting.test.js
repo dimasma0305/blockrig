@@ -70,6 +70,8 @@ test("CTF hair and loose clothes: attachment pivot stays fixed through a gust, s
   item.position.set(2, 3, 1);
   item.rotation.set(.7, .1, .2);
   item.scale.set(1, .75, .9);
+  // Three r128 reads matrixWorld directly in localToWorld.
+  item.updateMatrixWorld(true);
   const origin = item.localToWorld(pivot.clone()), rest = item.quaternion.clone();
   const update = followThrough(item, { pivot });
   update(.8, { wind: .7, cycles: .41, cue: .72 });

@@ -2,7 +2,7 @@
 // lightning. BlockRig anchors particles to world coordinates. Every frame renders the
 // same no matter the order. Pick a preset per shot in docs/story.md ("weather: storm") or pass numbers.
 import * as THREE from "three";
-import { createPrecipitation, lightningAt, rng } from "blockrig/video";
+import { auditWeather, createPrecipitation, lightningAt, rng } from "blockrig/video";
 
 export type Weather = {
   rain: number;      // 0..1 drops
@@ -47,7 +47,7 @@ export { lightningAt };
 export type WeatherFX = {
   root: THREE.Group;
   /** time: seconds since the video start; local: seconds into the shot (for lightning); camera: what we see from. */
-  update(w: Weather, time: number, local: number, camera: THREE.Camera, at?: THREE.Vector3): { flash: number };
+  update(w: Weather, time: number, local: number, camera: THREE.Camera, at?: THREE.Vector3, audit?: import("blockrig/video").WeatherReview[]): { flash: number };
 };
 
 /** Use world-space precipitation by default, or pass a cloud's ground position to update. */
@@ -55,8 +55,11 @@ export function createWeather(options: Parameters<typeof createPrecipitation>[0]
   const field = createPrecipitation(options);
   return {
     root: field.root,
-    update(w, time, local, camera, at) {
-      field.update(w, time, camera, at);
+    update(w, time, local, camera, at, audit) {
+      const draw=(cam: THREE.Camera)=>field.update(w,time,cam,at);
+      if(audit && (w.rain>.001 || w.snow>.001)){
+        audit.push(auditWeather(field.root,camera,draw,{area:options.area,local:!!at}));
+      } else draw(camera);
       return { flash: lightningAt(w.lightning, local) };
     },
   };
