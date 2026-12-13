@@ -1,5 +1,8 @@
 // Per-shot staging: where everyone stands, what they play, their faces, IK, tags and the world's state.
 // Everything is computed from the shot and the time, so any frame can be rendered on its own.
+import {surf} from "./CrowdSurf";
+import {encore} from "./cues.js";
+import type {HandCheck} from "blockrig/video";
 import * as THREE from "three";
 import { robloxLayer } from "blockrig/roblox";
 import type { Cast, Person } from "../cast/characters";
@@ -43,7 +46,9 @@ export function emptyState(): WorldState {
 
 export { approachProgress };
 
-export function perform(shot: Shot, local: number, p: number, time: number, cast: Cast, audit=false): { state: WorldState; focus: THREE.Vector3 } {
+export function perform(shot: Shot, local: number, p: number, time: number, cast: Cast, audit=false): { state: WorldState; focus: THREE.Vector3; grips: HandCheck[]; confettiZ:number } {
+  const grips:HandCheck[]=[];
+  let confettiZ=0;
   const s = emptyState(), { hero, baker, kids, pros, crowd, all } = cast;
   for (const q of all) { q.rig.object.visible = false; q.tag.visible = false; if (q.laptop) q.laptop.visible = false; }
   cast.winner.visible = false;
@@ -130,24 +135,30 @@ export function perform(shot: Shot, local: number, p: number, time: number, cast
     const b = local * WIN_BPM / 60, streetWalk = shot.location === "street";
     const take = finalePerformance(cast, shot.location ?? 'moon', b);
     const z = take.distance + (streetWalk ? 6 : 0);
-    place(hero, 0, z, 0);
-    play(hero, take.layers, local, streetWalk && local >= RETURN ? "smug" : "determined",
-      streetWalk ? { cue: RETURN, reaction:.2 } : {});
-    take.finish();
-    if (streetWalk) C.steps.plant(hero.rig, take.distance, { audit, ground: .025, sway: .12 });
-    else groundRig(hero.rig, 0, FEET);
-    if (take.float) hero.rig.object.position.y += take.float * (2.65 + .13 * Math.sin(b*1.7));
-    hero.rig.object.updateMatrixWorld(true);
-    if (streetWalk) crowd.forEach((c, i) => {
-      const side = i % 2 ? 1 : -1, row = Math.floor(i/2), at = -2 + row*4.7;
-      place(c, side*4.6, at, -side*1.26);
-      const arrival = winnerTravel.timeAt((at - 6) / C.steps.stride(hero.rig));
-      const cue = arrival - .55 + (i % 3) * .09;
-      play(c, [{clip:C.idle, at: -i*.17}], local, local < cue ? "neutral" : "shocked", {
-        cue, reaction: .52, target: V(0,4.3,z), attention: .64 + .06 * (i % 4),
+    if(streetWalk && local>=encore.start){
+      confettiZ=z-5.9;
+      focus.copy(surf(cast,local,z,place,play,grips));
+      s.heroRank="one";
+    }else{
+      place(hero, 0, z, 0);
+      play(hero, take.layers, local, streetWalk && local >= RETURN ? "smug" : "determined",
+        streetWalk ? { cue: RETURN, reaction:.2 } : {});
+      take.finish();
+      if (streetWalk) C.steps.plant(hero.rig, take.distance, { audit, ground: .025, sway: .12 });
+      else groundRig(hero.rig, 0, FEET);
+      if (take.float) hero.rig.object.position.y += take.float * (2.65 + .13 * Math.sin(b*1.7));
+      hero.rig.object.updateMatrixWorld(true);
+      if (streetWalk) crowd.forEach((c, i) => {
+        const side = i % 2 ? 1 : -1, row = Math.floor(i/2), at = -2 + row*4.7;
+        place(c, side*4.6, at, -side*1.26);
+        const arrival = winnerTravel.timeAt((at - 6) / C.steps.stride(hero.rig));
+        const cue = arrival - .55 + (i % 3) * .09;
+        play(c, [{clip:C.idle, at: -i*.17}], local, local < cue ? "neutral" : "shocked", {
+          cue, reaction: .52, target: V(0,4.3,z), attention: .64 + .06 * (i % 4),
+        });
       });
-    });
-    s.heroRank = "one"; focus.set(0, 3, z);
+      s.heroRank = "one"; focus.set(0, 3, z);
+    }
   }
   if (!street) {
     // the plaza: the crowd behind the barrier, the pros in front, the hero among the crowd until s09
@@ -276,5 +287,5 @@ export function perform(shot: Shot, local: number, p: number, time: number, cast
     const from = q === hero ? (id === "s04" ? payoff-.045 : id === "s13" ? rank : -1) : -1;
     placeTag(won ? cast.winner : q.tag, q.rig, local, { from });
   }
-  return { state: s, focus };
+  return { state: s, focus, grips, confettiZ };
 }

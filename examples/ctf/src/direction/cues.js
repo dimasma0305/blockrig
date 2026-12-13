@@ -3,6 +3,8 @@ import { V, speedRamp, travelProgress } from "blockrig/video";
 
 export const WIN_BPM = 110.5;
 const period = 60/WIN_BPM;
+// Times in the continuing instrumental phrase, measured from the first step.
+export const encore = {start:7.6, ear:8.38, open:9.46, wide:10, leap:11.1, overhead:12.18, catch:12.73, lift:13.27, fist:14.35};
 export const contacts = [0, .665, 1.51, 4*period, 2.865, 3.675, 8*period, 5.015, 5.84, 6.645, 7.195];
 
 export const arrivals = [

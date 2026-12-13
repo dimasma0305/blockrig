@@ -206,11 +206,11 @@ size: 1080x1920
 
 ### s15 · street
 
-- action: the winner strides slowly through two rows of spectators who turn in sequence. He dips his chin in the hush, lifts it with a smirk on the bass hit and plants the last step
-- camera: track backwards in one low shot, ease in for the glance, drop low on the returning bass and settle on the planted pose
+- action: the winner strides slowly through two rows of spectators who turn in sequence. He dips his chin in the hush, lifts it with a smirk on the bass hit and plants the last step. He cups an ear, opens his arms to the fans, crouches and jumps backwards. The fans catch him and lift him above the street as he raises a fist
+- camera: track backwards in one low shot, ease in for the glance, drop low on the returning bass and settle on the planted pose. Cut close for the challenge, pull wide for takeoff and sweep overhead for the crowd surf
 - faces: hero=smug
 - weather: clear
 - time: day
 - mood: triumph
 - qa: cut
-- min: 7.6
+- min: 15.2

@@ -1,5 +1,7 @@
 import { HITS } from "../world/Volley";
 import { approachProgress } from "./performance";
+import {surfCamera} from "./CrowdSurf";
+import {encore} from "./cues.js";
 import { finaleCamera } from "./Finale";
 // One camera recipe per shot (position, look-at, lens, shake), eased over the shot. Targets follow the cast.
 import * as THREE from "three";
@@ -87,7 +89,7 @@ export function cameraFor(shot: Shot, p: number, local: number, cast: Cast, scre
       const h = hero.rig.object.position.clone().setY(4.7);
       return { pos: h.clone().add(V(0.72, 0.16, lerp(6.1, 5.85, e))), target: h.clone().add(V(0, 0.5, 0)), fov: 79, shake: 0 };
     }
-    case "s15": return finaleCamera(cast, shot.location ?? 'moon', local * WIN_BPM / 60);
+    case "s15": return shot.location==="street" && local>=encore.start ? surfCamera(cast,local) : finaleCamera(cast, shot.location ?? 'moon', local * WIN_BPM / 60);
     case "s14": if (local >= insertAt(shot)) {
       const remain = (shot.dur - local) / 0.54;
       const h = head(hero.rig);

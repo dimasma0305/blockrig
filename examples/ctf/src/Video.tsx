@@ -2,6 +2,9 @@
 // glitch cuts, scanlines and a vignette; captions; narration and music; the debug overlay when { debug: true }.
 import { useEffect, useMemo, useState } from "react";
 import { AbsoluteFill, useCurrentFrame, useVideoConfig, delayRender, continueRender, cancelRender } from "remotion";
+import {encore} from "./direction/cues.js";
+import {angles} from "./direction/CrowdSurf";
+import {particleBurst,V} from "blockrig/video";
 import { motionSample, type WeatherReview } from "blockrig/video";
 import { useCaptionLayout } from "blockrig/remotion";
 import { captionFont } from "./kit/Captions";
@@ -76,6 +79,11 @@ function Scene({ lib, captionBoxes, rapier, rb, post = true, quality }: { captio
   useEffect(() => () => flare.dispose(), [flare]);
   const finale = shot.id === "s15";
   const walk = finale && shot.location === "street";
+  const surfing=walk && local>=encore.start;
+  const paper=useMemo(()=>[-1,1].map(side=>particleBurst({count:170,speed:7.4,life:3.2,size:.126,seed:927+side,
+    colors:["#ffb43c","#74fbed","#ffe08a","#fffadd"],spread:.58,up:7,
+    acceleration:V(0,-10.4,0),delay:.66})),[]);
+  useEffect(()=>()=>paper.forEach(burst=>burst.dispose()),[paper]);
   const beat = local * WIN_BPM / 60;
   const echo = useMemo(() => poseEcho(cast.hero.rig.object, {
     spacing:.115, depthBias:1.3, colors:["#ffe4a5","#78ddff"],
@@ -103,11 +111,15 @@ function Scene({ lib, captionBoxes, rapier, rb, post = true, quality }: { captio
     const people = cast.all.map(c => c.rig.object).filter(o => o.visible);
     const cam = cameraFor(shot, q, at, cast, world.screen);
     return { cam, opts: { protectLens: chase || shot.id === "s01", solids: moon || flying ? [] : [world.root], people, faces: finale ? [] : (shot.id === "s08" || (shot.id === "s12" && q >= insert)) ? [rigSubject(cast.pros[2].rig)] : subjects() } };
-  }, { samples: chase ? 32 : 12, cuts: insert>0 && insert<1 ? [insert] : [] });
+  }, { samples: chase ? 32 : 12, cuts: walk ? angles.map(t=>t/shot.dur).filter(q=>q<1) : insert>0 && insert<1 ? [insert] : [] });
   applyCamera(camera, { ...view, fps: T.FPS }, Math.round(clock * T.FPS));
   camera.updateMatrixWorld(true);
   echo.update(local, walk ? .36*echoHit(local) : 0, t => {
     pose = perform(shot, t, t/shot.dur, shotClock(shot,t), cast);
+  });
+  paper.forEach((burst,i)=>{
+    burst.root.position.set(i?3.95:-3.95,3.8,pose.confettiZ);
+    burst.update(surfing ? local-encore.catch+.22-.1*i : -1);
   });
   const streak = walk ? rush(local) : 0;
   fx?.impact(walk ? {
@@ -174,12 +186,13 @@ function Scene({ lib, captionBoxes, rapier, rb, post = true, quality }: { captio
   const probe = useMemo(() => rapier ? createProbe(rapier, water?.root ?? eclipse?.root ?? world.root) : null, [rapier, world, water, eclipse, shot.id]);
   useEffect(() => () => probe?.free(), [probe]);
   if (probe) {
-    const people = flying ? [{name: cast.hero.name, rig: cast.hero.rig, airborne: true}] : cast.all;
+    const people = flying ? [{name: cast.hero.name, rig: cast.hero.rig, airborne: true}]
+      : surfing && local>=encore.leap ? cast.all.map(c=>c===cast.hero ? {...c,airborne:true} : c) : cast.all;
     const motion=motionSample(camera,people,{
-      angle:p>=insert ? "reverse" : "main",
-      hands:pose.state.keys.map(({side,target})=>({
+      angle:surfing ? "surf"+angles.filter(t=>t<=local).length : p>=insert ? "reverse" : "main",
+      hands:[...pose.grips,...pose.state.keys.map(({side,target})=>({
         who:cast.hero.name,side,target,contact:new THREE.Vector3(0,-.15,-.49),
-      })),
+      }))],
     });
     console.log("COLLIDE " + JSON.stringify({ frame, shot:shot.id, motion, weather:weatherReview,
       issues:probe.check(camera,people,{captionBoxes}).concat(frame===0 ? assetIssues : []) }));
@@ -188,6 +201,7 @@ function Scene({ lib, captionBoxes, rapier, rb, post = true, quality }: { captio
     <>
       {water && <primitive object={water.root} />}
       {eclipse && <primitive object={eclipse.root} />}
+      {paper.map(burst=><primitive key={burst.root.uuid} object={burst.root} />)}
       <primitive object={echo.root} />
       <primitive object={flare.mesh} />
       <primitive object={contacts.root} />

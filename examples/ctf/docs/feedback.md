@@ -2,6 +2,8 @@
 
 What the user asked for and what changed, newest first.
 
+- 2026-12-13 — Keep the slow Street Walk, then give the winner a second style of celebration. Let him work the crowd like a superstar, jump back into their hands and ride above them.
+
 - 2026-12-13 — Improve character acting, cameras, rendering, environments, sound, editing and quality checks through shared BlockRig tools. Keep downloaded assets local and compare changes against CTF Street Walk.
 - 2026-12-13 — Rain appeared stuck to the camera. Anchor drops and flakes in world space and draw splash rings flat at the impact points. Keep the explicit cloud position for local showers.
 - 2026-12-13 — The user picked B, Street Walk. Keep the uninterrupted low tracking shot and the smirk on the drop as the default. Moon and Eclipse remain optional.

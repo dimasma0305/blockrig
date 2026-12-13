@@ -7,19 +7,20 @@ import { WIN_BPM } from "../story";
 // Use detected attacks in the recording between them, with passing steps on subdivisions.
 const period = 60/WIN_BPM;
 export const RETURN = 8*period;
-import { contacts } from "./cues.js";
+import { contacts, encore } from "./cues.js";
 export { contacts };
 export const streetWalk = footfallTrack(contacts, {movingStart:true});
 export const rimHit = accentTrack([
   {time:0, strength:.61}, {time:contacts[3], strength:.35}, {time:RETURN},
   {time:contacts[7], strength:.35}, {time:contacts[10], strength:.53},
+  {time:encore.open}, {time:encore.leap}, {time:encore.catch}, {time:encore.fist},
 ], {attack:.046, release:.32});
 // Save the fastest accents for the return. Release the contrast well before
 // the longer streaks, so the face reads in natural light as the lens pulls out.
-export const impact = accentTrack([{time:0,strength:.45},{time:RETURN}], {attack:0,release:.095});
-export const rush = accentTrack([{time:0,strength:.54},{time:RETURN+.078}], {attack:.078,release:.42});
+export const impact = accentTrack([{time:0,strength:.45},{time:RETURN},{time:encore.leap,strength:.43},{time:encore.catch,strength:.64}], {attack:0,release:.095});
+export const rush = accentTrack([{time:0,strength:.54},{time:RETURN+.078},{time:encore.leap+.078},{time:encore.catch+.078,strength:.65}], {attack:.078,release:.42});
 export const echoHit = accentTrack([{time:RETURN+.128}], {attack:.128,release:.28});
-export const gust = accentTrack([{time:0,strength:.52},{time:RETURN}], {attack:.16, release:1.15});
+export const gust = accentTrack([{time:0,strength:.52},{time:RETURN},{time:encore.leap},{time:encore.catch}], {attack:.16, release:1.15});
 
 // Moon and Eclipse retain their own timing.
 export function strides(b: number, location: string) {
