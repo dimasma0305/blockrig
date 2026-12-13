@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **CTF's opening impact masked the repeating beat.** `detectBeats` estimates the tempo and timing of recurring attacks from mono samples. The opt-in `blockrig beats` command analyses a cue or shot before the voice and effects are mixed in.
+
 - **Rain passed through CTF players and props.** Optional `rainCover` stops `createPrecipitation` at a top surface and moves splash timing to the hit. `wetGlass` adds pane-local beads and `localReflection` can vary with puddles on pavement.
 
 - **CTF street air.** The canopy stayed rigid while people and rain moved. `treeWind` combines `windMotion` and `leafSpray` for a coherent breeze and individual anchored leaves. `grassPatch` batches plants, `driftCloud` moves clouds and `dustMotes` adds a local particle volume.

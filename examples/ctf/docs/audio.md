@@ -18,6 +18,8 @@ Keep the same young narrator throughout. Let the joke at school land dryly, then
 
 ## Music
 
+Use `npm run beats -- s15` to separate the initial impact from the repeating bass pattern. See `out/beats.json` for the local grid in seconds. Add the section start for video time. A null attack marks a predicted beat without a nearby hit. Keep the track and check by ear when a section has no clear pulse.
+
 - s01: quirky-arp
 - s04: none
 - s05: suspense

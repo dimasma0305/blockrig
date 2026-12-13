@@ -45,3 +45,11 @@ export function wordTimeProblems(id: string, clip: { duration: number; words?: W
 /** The music under a video whose docs list none ("quirky-arp-dream"). */
 export const DEFAULT_MUSIC: string;
 export function musicSections(story: { fps?: number; voice?: { gapSeconds?: number }; shots: { id: string; minSeconds?: number }[]; music?: { theme: string; fromShot: string }[] }, durations: Record<string, number>): { total: number; sections: { theme: string; index: number; silent: boolean; from: number; to: number }[] };
+
+/** BlockRig extra. Times relative to sample zero, in seconds. No pulse returns null. */
+export function detectBeats(samples: ArrayLike<number>, sampleRate: number, options?: {minBpm?: number; maxBpm?: number}): {
+  bpm: number;
+  offset: number;
+  coverage: number;
+  beats: { time: number; attack: number | null; strength: number }[];
+} | null;

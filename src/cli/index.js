@@ -12,6 +12,7 @@ import { CLI_DIR } from "./project.mjs";
 export const COMMANDS = {
   docs: ["docs.mjs", "compile and check docs/story.md + docs/audio.md into src/generated/story.json"],
   voice: ["voice.mjs", "narration (one clip per shot), word timings and music; --music-only keeps the narration"],
+  beats: ["beats.mjs", "estimate tempo and attack times for each music cue or one shot (beats s15) in out/beats.json"],
   music: ["music-preview.mjs", "list the music themes, or hear one: blockrig music happy (its loop in out/music-happy.wav)"],
   sfx: ["sfx.mjs", "list the sound effects, or hear one: blockrig sfx whoosh (out/sfx-whoosh.wav)"],
   check: ["check.mjs", "the voice says the right words, pace, captions (run after voice)"],

@@ -34,6 +34,8 @@ Each shot's `emotion:` in story.md picks how the narrator says it (see the voice
 
 ## Music
 
+Use `npm run beats` to measure the pulse of the music before timing accents. See `out/beats.json` for the local grid in seconds. Add the section start for video time. A null attack marks a predicted beat without a nearby hit. Keep the track and check by ear when a section has no clear pulse.
+
 - s01: quirky-arp-dream
 
 For a victory shot, start the `phonk` theme on that shot in this list. Add `- aura: 0.8` to the same shot in `docs/story.md` to bring in the hero's halo on the first bass hit. The beat lasts 0.4 seconds.

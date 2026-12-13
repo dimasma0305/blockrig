@@ -148,10 +148,19 @@ The cinematic HQ render took 269.8 seconds (8.5 fps). Both the full `examples/ct
 Listening notes from the baseline (integrated loudness -16.9 LUFS, true peak -3.2 dBTP). Keep the pause before "last", the quiet screen reveal and the heartbeat before the first stride. The current short burst of clicks misses the new two-part hand rhythm. Drive individual key sounds from the press timeline.
 
 - [ ] GPU particles, shield impact illumination, distortion and heat, shockwaves, persistent debris, trails and branching lightning.
-- [ ] Detect beats and time footsteps, bass lighting, speed changes, tracking, impact frames, selective motion, wind, afterimages, speed lines and chromatic accents.
+- [x] Detect repeating beats in the music bed and distinguish gaps from measured attacks.
+- [ ] Time footsteps, bass lighting, speed changes, tracking, impact frames, selective motion, wind, afterimages, speed lines and chromatic accents.
 - [ ] Preserve the slow walk and smirk. Shape the drop with an anticipatory head dip, crowd attention and a sustained final pose.
 - [ ] Emotional delivery, pauses and emphasis. Location ambience, surface steps, spatial sound, reverb, impacts, transitions, ducking and silence.
 - [ ] Hook, foreshadowing, professional rivals' failed attempts, reactions, comedic timing, shot variety, transitions, readable captions and reveal.
+
+### Music timing
+
+The CTF mix uses the chosen local recording with a separate opening impact. `npm run beats -- s15` measures the final section from 30.567 s. The recurring attacks fit about 110.85 BPM with the first about 156 ms after the edit. The unmodified local recording over the same interval gave 110.83 BPM and a 156 ms offset. A separate check of the low-frequency envelope puts the following pulses near 0.70, 1.25, 1.80 and 2.35 seconds. This is close to the authored tempo of 110.5 with a phase difference of about nine frames. Preserve the first impact. Use later musical attacks and the extra beat-eight hit deliberately when choosing contacts.
+
+`detectBeats` fits a constant tempo to a clip of mono PCM. It requires at least four matched attacks. The selected mix has 12 matches out of 14, including a gap during the deliberate dip. Tests use generated pulses, a missing beat, a loud isolated impact, a weaker offbeat, silence and a sustained tone. Half or double tempo and weak or syncopated percussion can fool the estimator. Its first pulse is not necessarily a downbeat. Grid offsets and attacks are relative to each reported section start.
+
+The command measured 94.00 BPM in the template with every beat matched. All 360 tests, template types and CTF story and type checks passed. Listened to the last 12 seconds of the wind cut and verified the weather cut keeps that audio. The heartbeat, impact, dip and return remain audible. Beat analysis is offline and leaves the video and audio unchanged.
 
 ## 5. Verification and performance
 
