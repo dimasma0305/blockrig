@@ -15,9 +15,10 @@
 
 ## Voices
 
-- santa: af_heart 1.24
-- mom: af_heart 0.94
-- kai: am_adam 1.36
+- santa: girl
+- mom: girl
+
+Kai uses the default male narrator. The Santa and Mommy tags both use BlockRig’s standard female voice. The change in delivery comes from the shot emotions.
 
 ## Music
 
