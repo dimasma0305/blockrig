@@ -1,0 +1,122 @@
+import { useEffect, useMemo, useState } from "react";
+import { AbsoluteFill, useCurrentFrame, useVideoConfig, delayRender, continueRender, cancelRender } from "remotion";
+import { reviewFaces, editAt, motionSample } from "blockrig/video";
+import { useCaptionLayout } from "blockrig/remotion";
+import { captionFont } from "./kit/Captions";
+import { ThreeCanvas } from "@remotion/three";
+import { useThree } from "@react-three/fiber";
+import * as THREE from "three";
+import { applyLook, Captions, Soundtrack, Vignette, DebugOverlay, applyCamera, useAssetLibrary, type AssetLibrary } from "./kit";
+import { rigSubject } from "blockrig/video";
+import { ASSETS } from "./world/assets";
+import { createProbe, loadRapier } from "./kit/collide";
+import { usePost, POST_DEFAULTS } from "./kit/post";
+import { useRobloxCast, type RobloxCast } from "./cast/roblox";
+import { T, cinema, direction, fixFor } from "./story";
+import { buildCast, refineView } from "./cast/characters";
+import { fabricFinish, contactShadows, renderQuality, type RenderQuality } from "blockrig/video";
+
+// roblox: Roblox items (default once downloaded); collide: log staging problems per frame (npm run collide)
+export type VideoProps = { debug?: boolean; roblox?: boolean; collide?: boolean; post?: boolean; quality?: RenderQuality };
+
+import { hat,workshop,S,K } from "./world/Workshop";
+import {direct} from "./direction/Christmas";
+import {speakersOf} from "blockrig/video";
+
+const tags=speakersOf(T,{santa:{name:"SANTA",colour:"#ff94a6"},kai:{name:"KAI",colour:"#62fbd0"}});
+function Scene({lib,captionBoxes,rb,rapier,post=true,quality}:{
+  captionBoxes?:import("blockrig/video").CaptionBox[];lib:AssetLibrary;rb:RobloxCast|null;rapier:any;post?:boolean;quality?:RenderQuality
+}){
+  const frame=useCurrentFrame(),{shot,local,p}=T.shotAt(frame/T.FPS);
+  const {gl,scene,camera}=useThree() as any;
+  const budget=useMemo(()=>renderQuality(quality),[quality]);
+  const fx=usePost({...POST_DEFAULTS,...budget.post,ao:1.2,grade:.31,aoRadius:.96},post);
+  const world=useMemo(()=>workshop(lib),[lib]);
+  const cast=useMemo(()=>{
+    const people=buildCast(rb);
+    for(const actor of [people.hero,people.sister])fabricFinish(actor.rig,lib.pbr("fabric",{repeat:[2,2]}),{strength:.46});
+    return people;
+  },[rb,lib]);
+  const cap=useMemo(hat,[]);
+  const contacts=useMemo(()=>contactShadows([cast.sister.rig,cast.hero.rig]),[cast]);
+  useEffect(()=>()=>{contacts.dispose();world.confetti.dispose()},[world,contacts]);
+  const id=shot.id,fix=fixFor(shot);
+  const view=direct(world,cast,shot,local,p,cap);
+  const insert=["wish","flag","win"].includes(id);
+  const santa=["list","stats","ask","dinner"].includes(id);
+  const lead=santa?cast.sister:cast.hero;
+  const plan=direction.shots[id];
+  if(!insert){
+    view.fov*=fix.zoom??1;
+    view.pos.sub(view.target).applyAxisAngle(new THREE.Vector3(0,1,0),fix.yaw??0).add(view.target);
+  }
+  applyCamera(camera,{...view,fps:T.FPS},frame);
+  camera.updateMatrixWorld(true);
+  for(const actor of cast.all)refineView(actor,camera,frame);
+  const faces=insert||id==="dinner"?[]:[rigSubject(lead.rig,lead.name)];
+  if(cinema?.review)console.log("CINE "+JSON.stringify({frame,faces:reviewFaces(camera,faces),captions:captionBoxes??[]}));
+  contacts.update();
+  applyLook(gl);
+  gl.toneMappingExposure=1.02*2**(fix.ev??0);
+  scene.environment=lib.sky("night");
+  scene.environmentIntensity=.29;
+  const focal=faces[0]?.head??view.target;
+  fx?.set({bloom:.43,bloomThreshold:1.34,splitTone:.32,dof:insert?0:(fix.softness??3)*.74,grade:.27,vignette:.19});
+  fx?.film(insert?undefined:{look:santa?"dawn":"twilight",strength:.58,pulse:editAt(plan,local,shot.dur).pulse});
+  fx?.focus(focal,camera);
+  const probe=useMemo(()=>rapier?createProbe(rapier,world.solids):null,[rapier,world]);
+  useEffect(()=>()=>probe?.free(),[probe]);
+  if(probe){
+    const motion=motionSample(camera,cast.all);
+    const issues=probe.check(camera,cast.all,{captionBoxes});
+    console.log("COLLIDE "+JSON.stringify({frame,shot:id,motion,issues}));
+  }
+  return <>
+    <color attach="background" args={["#132443"]}/>
+    <hemisphereLight args={["#ffe3d1","#d08f86",1.05]}/>
+    <directionalLight position={[-4,9,6]} intensity={1.54*(fix.fill??1)} color="#ffe3bf" castShadow
+      shadow-mapSize={[1536,1536]} shadow-camera-left={-10} shadow-camera-right={10}
+      shadow-camera-top={10} shadow-camera-bottom={-10} shadow-normalBias={.026} shadow-bias={-.0002}/>
+    <pointLight position={[S-1.8,4.45,2.76]} color="#ff883d" intensity={12} distance={8}/>
+    <pointLight position={[K,4.12,1.7]} color={id==="thanks"?"#45ffb5":"#66beff"} intensity={4.5} distance={6}/>
+    <pointLight position={[.1,6.4,-3]} color="#739eff" intensity={54} distance={13}/>
+    <pointLight position={[S-2,5,-2.65]} color="#ffad33" intensity={30} distance={8}/>
+    <primitive object={world.root}/>
+    <primitive object={contacts.root}/>
+    <primitive object={cap}/>
+    {cast.all.map(a=><primitive key={a.name} object={a.rig.object}/>)}
+  </>;
+}
+
+/** Rapier for the collision check: undefined while loading, null when off. */
+function useRapier(enabled: boolean) {
+  const [r, setR] = useState<any>(enabled ? undefined : null);
+  const [handle] = useState(() => (enabled ? delayRender("Loading Rapier") : null));
+  useEffect(() => { if (handle !== null) loadRapier().then((x) => { setR(x); continueRender(handle); }).catch((e) => cancelRender(e)); }, [handle]);
+  return r;
+}
+
+export const Video: React.FC<VideoProps> = ({ debug, roblox, collide, post, quality }) => {
+  const { width, height } = useVideoConfig();
+  const now=useCurrentFrame()/T.FPS, caption = T.captionAt(now);
+  const shot=T.shotAt(now).shot;
+  const layout = useCaptionLayout(T, captionFont, { top:fixFor(shot).top??(shot.id==="wish"?.756:.697),speakers:tags,emphasis:true,holdHighlight:true });
+  // downloaded models, skies and textures: loaded before the canvas mounts (delayRender holds the render), because
+  // ThreeCanvas only redraws on frame changes, not on state changes inside it
+  const lib = useAssetLibrary(ASSETS);
+  const rb = useRobloxCast(!!roblox); // undefined while loading, null when off
+  const rapier = useRapier(!!collide);
+  return (
+    <AbsoluteFill style={{ background: "#0b0d14" }}>
+      {layout !== undefined && lib && rb !== undefined && rapier !== undefined && <ThreeCanvas key={quality ?? "high"} width={width} height={height} shadows dpr={1}
+        gl={{ antialias: post === false, outputColorSpace: THREE.SRGBColorSpace, preserveDrawingBuffer: true }}
+        camera={{ fov: 50, near: 0.3, far: 2000, position: [0, 10, 30] }}>
+        <Scene captionBoxes={layout?.boxes} quality={quality} lib={lib} rb={rb} rapier={rapier} post={post !== false} />
+      </ThreeCanvas>}
+      <Vignette strength={.24} />
+      <Captions speakers={tags} highlight={shot.speaker==="kai"?"#74ffe1":"#ffe674"} captions={T.CAPTIONS} layout={layout} />
+      <Soundtrack timeline={T} />
+      {debug ? <DebugOverlay timeline={T} /> : null}
+    </AbsoluteFill>
+  );
+};

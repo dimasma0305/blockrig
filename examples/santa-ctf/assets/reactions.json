@@ -1,0 +1,147 @@
+{
+  "pout": {
+    "item": "altiWyre/133153328930281",
+    "eyes": "faceSharpEyes",
+    "fallback": "embarrassed"
+  },
+  "toothy": {
+    "item": "funGrin",
+    "fallback": "grin"
+  },
+  "smirk": {
+    "item": "funSmirk",
+    "fallback": "smug"
+  },
+  "deadpan": {
+    "item": "funDeadpan",
+    "fallback": "neutral"
+  },
+  "gasp": {
+    "item": "funGasp",
+    "fallback": "shocked"
+  },
+  "stunned": {
+    "item": "funShock",
+    "fallback": "shocked"
+  },
+  "nervous": {
+    "item": "funNervous",
+    "fallback": "embarrassed"
+  },
+  "goofy": {
+    "item": "funGoofy",
+    "fallback": "dazed"
+  },
+  "sob": {
+    "item": "funSob",
+    "fallback": "sad"
+  },
+  "widegrin": {
+    "item": "rxWidegrin",
+    "alternate": "altiWyre/10150887492",
+    "fallback": "grin"
+  },
+  "doubtful": {
+    "item": "rxDoubtful",
+    "alternate": "altiWyre/6443770957",
+    "fallback": "neutral"
+  },
+  "stretch": {
+    "item": "rxStretch",
+    "alternate": "altiWyre/78056758297724",
+    "fallback": "smug"
+  },
+  "grimace": {
+    "item": "rxGrimace",
+    "alternate": "altiWyre/112001529103107",
+    "fallback": "angry"
+  },
+  "plotting": {
+    "item": "rxPlotting",
+    "alternate": "altiWyre/6443708593",
+    "fallback": "grin"
+  },
+  "puffed": {
+    "item": "rxPuffed",
+    "alternate": "altiWyre/92092797392686",
+    "fallback": "furious"
+  },
+  "sidelong": {
+    "item": "rxSidelong",
+    "alternate": "altiWyre/6511108957",
+    "fallback": "smug"
+  },
+  "sideeye": {
+    "item": "rxSideeye",
+    "alternate": "altiWyre/79739184826206",
+    "fallback": "determined"
+  },
+  "twitch": {
+    "item": "rxTwitch",
+    "alternate": "altiWyre/7802853058",
+    "fallback": "shocked"
+  },
+  "knowing": {
+    "item": "rxKnowing",
+    "alternate": "altiWyre/6443709454",
+    "fallback": "happy"
+  },
+  "swagger": {
+    "item": "rxSwagger",
+    "alternate": "altiWyre/72790099869278",
+    "fallback": "smug"
+  },
+  "scream": {
+    "item": "rxScream",
+    "alternate": "altiWyre/95974376818858",
+    "fallback": "scared"
+  },
+  "shout": {
+    "item": "rxShout",
+    "alternate": "altiWyre/10150888210",
+    "fallback": "furious"
+  },
+  "stare": {
+    "item": "rxStare",
+    "alternate": "altiWyre/6553092722",
+    "fallback": "neutral"
+  },
+  "suspicious": {
+    "item": "rxSuspicious",
+    "alternate": "altiWyre/6443708320",
+    "fallback": "determined"
+  },
+  "yell": {
+    "item": "rxFurious",
+    "alternate": "altiWyre/83468249646042",
+    "fallback": "angry"
+  },
+  "beaming": {
+    "item": "altiWyre/6375861659",
+    "fallback": "grin"
+  },
+  "freckles": {
+    "item": "altiWyre/117512847315949",
+    "fallback": "happy"
+  },
+  "rockstar": {
+    "item": "altiWyre/17298406592",
+    "fallback": "smug"
+  },
+  "raisedbrow": {
+    "item": "altiWyre/17752918944",
+    "fallback": "smug"
+  },
+  "chiseled": {
+    "item": "altiWyre/7802851702",
+    "fallback": "determined"
+  },
+  "rosy": {
+    "item": "altiWyre/17308334920",
+    "fallback": "happy"
+  },
+  "shades": {
+    "item": "altiWyre/10151323452",
+    "fallback": "smug"
+  }
+}

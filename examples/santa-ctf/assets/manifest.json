@@ -1,0 +1,485 @@
+{
+  "$about": "Assets this video uses (assets skill). `npm run assets` downloads them into git-ignored folders and writes assets/credits.json. Roblox catalog items and Toolbox maps: used freely in videos (Roblox allows it), files never committed (npm run roblox fetches them).",
+  "kenney": {
+    "city-kit-suburban": {},
+    "city-kit-roads": {},
+    "car-kit": {},
+    "furniture-kit": {},
+    "nature-kit": {}
+  },
+  "github": {
+    "kenney-platformer": {
+      "base": "https://raw.githubusercontent.com/KenneyNL/Starter-Kit-3D-Platformer/main/models/",
+      "files": [
+        "cloud.glb",
+        "Textures/colormap.png"
+      ],
+      "licence": "CC0 1.0",
+      "author": "Kenney (kenney.nl)",
+      "page": "https://github.com/KenneyNL/Starter-Kit-3D-Platformer"
+    }
+  },
+  "hdri": {
+    "day": {
+      "id": "kloofendal_48d_partly_cloudy_puresky",
+      "res": "2k"
+    },
+    "golden": {
+      "id": "qwantani_dusk_2_puresky",
+      "res": "2k"
+    },
+    "storm": {
+      "id": "overcast_soil_puresky",
+      "res": "2k"
+    },
+    "night": {
+      "id": "rogland_clear_night",
+      "res": "2k"
+    }
+  },
+  "textures": {
+    "asphalt": {
+      "id": "asphalt_02",
+      "res": "1k"
+    },
+    "planks": {
+      "id": "brown_planks_04",
+      "res": "1k"
+    },
+    "fabric": {
+      "id": "denim_fabric",
+      "res": "1k"
+    },
+    "concrete": {
+      "id": "brushed_concrete",
+      "res": "1k"
+    }
+  },
+  "ambientcg": {
+    "grass": {
+      "id": "Grass004",
+      "res": "1K-JPG"
+    }
+  },
+  "polypizza": {
+    "shiba": {
+      "id": "y4wdQpg767"
+    },
+    "bird": {
+      "id": "8Ph79kHbt9s"
+    }
+  },
+  "roblox": {
+    "$about": "Free Roblox catalog items (official, or community UGC at price 0) and Toolbox maps: used in posted videos (Roblox allows it); the files are git-ignored, never committed. npm run roblox (see the assets skill). Pick by quality: the most-favourited items (SortType=1), premium UGC included (assetdelivery serves them).",
+    "boyHead": {
+      "bundle": 949,
+      "kind": "head"
+    },
+    "girlHead": {
+      "bundle": 948,
+      "kind": "head"
+    },
+    "heroHair": {
+      "assetId": 101109395111164,
+      "kind": "hair"
+    },
+    "heroShirt": {
+      "assetId": 398633584,
+      "kind": "shirt",
+      "about": "Denim Jacket with White Hoodie"
+    },
+    "heroPants": {
+      "assetId": 398633812,
+      "kind": "pants",
+      "about": "Black Jeans with White Shoes"
+    },
+    "sisterHair": {
+      "assetId": 89707605927173,
+      "kind": "hair"
+    },
+    "sisterShirt": {
+      "assetId": 6876555875,
+      "kind": "shirt",
+      "about": "y2k aesthetic girl vintage trendy soft gray cute (uaeu)"
+    },
+    "sisterPants": {
+      "assetId": 5197702014,
+      "kind": "pants",
+      "about": "Cute ripped Jeans Y2k aesthetic vintage girl (uaeu)"
+    },
+    "n0Hair": {
+      "assetId": 6823338112,
+      "kind": "hair",
+      "about": "Messy Boy Hair in Black (Rush_X)"
+    },
+    "n0Shirt": {
+      "assetId": 7919545692,
+      "kind": "shirt",
+      "about": "Emo y2k black shirt aesthetic boy (reysia)"
+    },
+    "n0Pants": {
+      "assetId": 382537569,
+      "kind": "pants"
+    },
+    "n1Hair": {
+      "assetId": 7284206648,
+      "kind": "hair",
+      "about": "Aesthetic Split Bangs Hair in Blonde (Lukacors)"
+    },
+    "n1Shirt": {
+      "assetId": 5042211670,
+      "kind": "shirt",
+      "about": "purple cool crop-top (retrogirlz)"
+    },
+    "n1Pants": {
+      "assetId": 1160488459,
+      "kind": "pants",
+      "about": "Pink! Trendy Girls Cute Casual Outfit (Boho Clothing)"
+    },
+    "n2Hair": {
+      "assetId": 5644883846,
+      "kind": "hair",
+      "about": "Cool Boy Hair (genkroco)"
+    },
+    "n2Shirt": {
+      "assetId": 144076436,
+      "kind": "shirt",
+      "about": "Grey Striped Shirt with Denim Jacket"
+    },
+    "n2Pants": {
+      "assetId": 398635338,
+      "kind": "pants"
+    },
+    "n3Hair": {
+      "assetId": 6501746646,
+      "kind": "hair",
+      "about": "Popular Girl Blonde & Brown Hair (bunnexh)"
+    },
+    "n3Shirt": {
+      "assetId": 6170187890,
+      "kind": "shirt",
+      "about": "y2k vamp girl vintage aesthetic (uaeu)"
+    },
+    "n3Pants": {
+      "assetId": 5246950670,
+      "kind": "pants",
+      "about": "skirt + converse boots y2k (h34rtSICK)"
+    },
+    "faceAnime": {
+      "assetId": 131886627952212,
+      "kind": "face"
+    },
+    "faceFang": {
+      "assetId": 106459314796536,
+      "kind": "face"
+    },
+    "faceRanker": {
+      "assetId": 114738498874820,
+      "kind": "face"
+    },
+    "facePotato": {
+      "assetId": 71083397812129,
+      "kind": "face"
+    },
+    "faceCrying": {
+      "assetId": 140335885709847,
+      "kind": "face"
+    },
+    "faceSparkle": {
+      "assetId": 117530109834139,
+      "kind": "face"
+    },
+    "faceSmile": {
+      "assetId": 73803306079949,
+      "kind": "face"
+    },
+    "faceSharpEyes": {
+      "assetId": 87283810049324,
+      "kind": "face"
+    },
+    "faceAngerVein": {
+      "assetId": 96729799003786,
+      "kind": "face"
+    },
+    "faceChibi": {
+      "assetId": 96980015396127,
+      "kind": "face"
+    },
+    "faceHearts": {
+      "assetId": 100152234940998,
+      "kind": "face"
+    },
+    "mapHouseA": {
+      "assetId": 317197851,
+      "kind": "map",
+      "about": "Suburban House (Toolbox, free)"
+    },
+    "mapBedroomA": {
+      "assetId": 9659331819,
+      "kind": "map",
+      "about": "Random Bedroom (Toolbox, free)"
+    },
+    "mapBedroomB": {
+      "assetId": 17681009469,
+      "kind": "map",
+      "about": "Modern Bedroom (Toolbox, free)"
+    },
+    "faceLaugh": {
+      "assetId": 12064732367,
+      "kind": "face",
+      "about": "Blushing Big Smile Face (3D) (Headpets)"
+    },
+    "faceDizzy": {
+      "assetId": 10924889010,
+      "kind": "face",
+      "about": "Epic Dizzy Face (3D) (Headpets)"
+    },
+    "faceSleepy": {
+      "assetId": 11720215989,
+      "kind": "face",
+      "about": "Cute Sleepy Face (Blizzei)"
+    },
+    "faceBlush": {
+      "assetId": 10716153814,
+      "kind": "face",
+      "about": "Blush Sticker Filter (Blizzei): layered on for embarrassed"
+    },
+    "altiWyre": {
+      "kind": "decalPack",
+      "assetId": 6557969904,
+      "about": "AltiWyre's Face Pack by AltiWyre. Keep the model and decal images local."
+    },
+    "funGrin": {
+      "assetId": 11436970727,
+      "kind": "face",
+      "about": "Retro Big Grin Face (3D) by Headpets"
+    },
+    "funSmirk": {
+      "assetId": 127193655501005,
+      "kind": "face",
+      "about": "Smirk 3D Face by Dremer's UGC Store"
+    },
+    "funDeadpan": {
+      "assetId": 17448968424,
+      "kind": "face",
+      "about": "Realistic Deadpan Stare Face [White] by e_dn"
+    },
+    "funGasp": {
+      "assetId": 12131900643,
+      "kind": "face",
+      "about": "Cartoony shocked Face by VitiGang"
+    },
+    "funShock": {
+      "assetId": 84292986256054,
+      "kind": "face",
+      "about": "Very Shocked 3D Face by Dremer's UGC Store"
+    },
+    "funNervous": {
+      "assetId": 13876984455,
+      "kind": "face",
+      "about": "Nervous Sweat Anime Derp Face by EGOTISMS UGC"
+    },
+    "funGoofy": {
+      "assetId": 17645207276,
+      "kind": "face",
+      "about": "Shocked Goofy Face by Tycoon Company"
+    },
+    "funSob": {
+      "assetId": 17357597705,
+      "kind": "face",
+      "about": "Sobbing Crying Tears Sad Face by Tycoon Company"
+    },
+    "rxWidegrin": {
+      "assetId": 16380595417,
+      "kind": "decal",
+      "about": "Crazy Happy Face by supergabriel381"
+    },
+    "rxDoubtful": {
+      "assetId": 719949068,
+      "kind": "decal",
+      "about": "Derp Face by pwnchycat"
+    },
+    "rxStretch": {
+      "assetId": 8576316258,
+      "kind": "decal",
+      "about": "the funny face!!! by ReynDeveloper"
+    },
+    "rxGrimace": {
+      "assetId": 4017415482,
+      "kind": "decal",
+      "about": "Annoyed Face by 3_hongkong"
+    },
+    "rxPlotting": {
+      "assetId": 101757600245687,
+      "kind": "decal",
+      "about": "Conduct face by PahrizPSPR"
+    },
+    "rxPuffed": {
+      "assetId": 15440785500,
+      "kind": "decal",
+      "about": "Angry grin face by Luck_PainKiLLer"
+    },
+    "rxSidelong": {
+      "assetId": 929592476,
+      "kind": "decal",
+      "about": "Smug Face by Vhego"
+    },
+    "rxSideeye": {
+      "assetId": 119309809928956,
+      "kind": "decal",
+      "about": "Glaring side-eye David face by femmedenis"
+    },
+    "rxTwitch": {
+      "assetId": 1192312835,
+      "kind": "decal",
+      "about": "scared face by DOGS_THEYRESOCUTE"
+    },
+    "rxKnowing": {
+      "assetId": 7799307919,
+      "kind": "decal",
+      "about": "Funny face by LittleDev_0"
+    },
+    "rxSwagger": {
+      "assetId": 87186202577752,
+      "kind": "decal",
+      "about": "suspicious face by rakishafiansyah"
+    },
+    "rxScream": {
+      "assetId": 2521798094,
+      "kind": "decal",
+      "about": "Scared Face by ZProductionss"
+    },
+    "rxShout": {
+      "assetId": 1517225718,
+      "kind": "decal",
+      "about": "mad face by Bobbysayhi"
+    },
+    "rxStare": {
+      "assetId": 7460890346,
+      "kind": "decal",
+      "about": "Derpy Neutral Stare Face by FunnehDreamsCake2"
+    },
+    "rxSuspicious": {
+      "assetId": 90953334918447,
+      "kind": "decal",
+      "about": "smug smile by unknow_username555"
+    },
+    "rxFurious": {
+      "assetId": 85228447251247,
+      "kind": "decal",
+      "about": "Picsart_25-06-28_18-41-39-813 by qwrtyu0151"
+    },
+    "h4Hair": {
+      "assetId": 5891039736,
+      "kind": "hair",
+      "about": "Black Anime Hair (PolarCub)"
+    },
+    "h5Hair": {
+      "assetId": 323476364,
+      "kind": "hair",
+      "about": "Brown Scene Hair (Roblox)"
+    },
+    "h6Hair": {
+      "assetId": 10323360626,
+      "kind": "hair",
+      "about": "Black Fluffy Middle Swept Hair (Rush_X)"
+    },
+    "h7Hair": {
+      "assetId": 4875445470,
+      "kind": "hair",
+      "about": "Black Short Parted Hair (Homemade_Meal)"
+    },
+    "g5Hair": {
+      "assetId": 15227777707,
+      "kind": "hair",
+      "about": "Straight Hair with Headphones (Black) (DIDIgamedev)"
+    },
+    "g6Hair": {
+      "assetId": 13251161977,
+      "kind": "hair",
+      "about": "Braided Ponytail (Brown) (DIDIgamedev)"
+    },
+    "girlBody": { "kind": "body", "optional": true, "bundle": 108, "about": "ROBLOX Girl by Roblox" },
+    "boyBody": { "kind": "body", "optional": true, "bundle": 109, "about": "ROBLOX Boy by Roblox" },
+    "womanBody": { "kind": "body", "optional": true, "bundle": 239, "about": "Woman by Roblox" },
+    "manBody": { "kind": "body", "optional": true, "bundle": 238, "about": "Man by Roblox" },
+    "blocky": {
+      "kind": "default",
+      "about": "Roblox's default blocky R15 avatar: characterR15.rbxm, the classic head mesh, the default face and the R15 compositing meshes from the Roblox install, plus its 15 body meshes (assets 1699715537-1699715652)"
+    },
+    "foxEars": {
+      "assetId": 6076612186,
+      "kind": "accessory",
+      "about": "Black Fox Ears (JohnDrinkin): fox-baddie preset"
+    },
+    "foxTail": {
+      "assetId": 5804102871,
+      "kind": "accessory",
+      "about": "Black Fox Tail (PolarCub): fox-baddie preset"
+    },
+    "hairBow": {
+      "assetId": 6201860992,
+      "kind": "accessory",
+      "about": "White Flowy Bow (Ellzd): cute-girl preset"
+    },
+    "nerdGlasses": {
+      "assetId": 11884330,
+      "kind": "accessory",
+      "about": "Nerd Glasses (Roblox): nerd preset"
+    },
+    "readingGlasses": {
+      "assetId": 4197739997,
+      "kind": "accessory",
+      "about": "Reading Glasses (WhoToTrus): grandpa and grandma presets"
+    },
+    "pacifier": {
+      "assetId": 103153123715372,
+      "kind": "accessory",
+      "about": "pacifier (angelsfearme): baby preset"
+    },
+    "heroCape": {
+      "assetId": 5890452566,
+      "kind": "accessory",
+      "about": "Red Void Cape (IDontHaveAUse): superhero preset"
+    },
+    "heroineCape": {
+      "assetId": 9764374800,
+      "kind": "accessory",
+      "about": "White Royal Knight's Cape (DIDIgamedev): superheroine preset"
+    },
+    "villainCape": {
+      "assetId": 9764302228,
+      "kind": "accessory",
+      "about": "Black Royal Knight's Cape (DIDIgamedev): supervillain preset"
+    },
+    "grandpaHair": {
+      "assetId": 5891091101,
+      "kind": "hair",
+      "about": "White Anime Hair (PolarCub): grandpa preset"
+    },
+    "grandmaHair": {
+      "assetId": 6216526940,
+      "kind": "hair",
+      "about": "Loose White Anime Side Buns (bunnexh): grandma preset"
+    },
+    "whiteFoxEars": {
+      "assetId": 4684602091,
+      "kind": "accessory",
+      "about": "Grey Fox Ears (Onigiri_Tsuki): fox-girl preset"
+    },
+    "kitsuneTail": {
+      "assetId": 4524992705,
+      "kind": "accessory",
+      "about": "Kitsune Tail (WhoToTrus): fox-girl preset"
+    },
+    "foxGirlHair": {
+      "assetId": 6413290259,
+      "kind": "hair",
+      "about": "Blonde Flowy Pigtails (simplyalemon): fox-girl preset"
+    }
+  },
+  "packs": {
+    "rthro": "bundle:356",
+    "korblox": "bundle:192"
+  }
+}
