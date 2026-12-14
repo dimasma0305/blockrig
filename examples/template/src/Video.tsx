@@ -2,7 +2,7 @@
 // glitch cuts, captions), the soundtrack, and the debug overlay when { debug: true }.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AbsoluteFill, useCurrentFrame, useVideoConfig, delayRender, continueRender, cancelRender } from "remotion";
-import { editAt, motionSample, type WeatherReview } from "blockrig/video";
+import { reviewFaces, editAt, motionSample, type WeatherReview } from "blockrig/video";
 import { useCaptionLayout } from "blockrig/remotion";
 import { captionFont } from "./kit/Captions";
 import { ThreeCanvas } from "@remotion/three";
@@ -143,13 +143,7 @@ function Scene({ lib, captionBoxes, rb, rapier, post = true, quality }: { captio
     lights.update(camera, heads, { night, strength:fix.fill??1 });
     lights.rim.intensity*=1+pulse*.38;
     if(cinema?.review){
-      const faces=heads.map((h:THREE.Vector3,i:number)=>{
-        const center=h.clone().project(camera);
-        const depth=-h.clone().applyMatrix4(camera.matrixWorldInverse).z;
-        const radius=.33/(Math.max(.01,depth)*Math.tan(camera.fov*Math.PI/360));
-        const x=(1+center.x)/2, y=(1-center.y)/2, w=radius/camera.aspect;
-        return {name:who[i].name,left:x-w,right:x+w,top:y-radius,bottom:y+radius};
-      });
+      const faces=reviewFaces(camera,heads.map((head:THREE.Vector3,i:number)=>({head,name:who[i].name})));
       console.log("CINE "+JSON.stringify({frame,faces,captions:captionBoxes??[]}));
     }
     if(!plan.locked) lights.rim.intensity *= 1 + .32 * shotAccent(shot, T.CAPTIONS, local).weight;

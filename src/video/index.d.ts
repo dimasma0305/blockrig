@@ -565,6 +565,8 @@ export function decalPoster(img: CanvasImageSource & { width: number; height: nu
 export interface FramingSubject { name: string; head: THREE.Vector3; forward?: THREE.Vector3; root?: THREE.Object3D; speaking?: boolean; important?: boolean }
 /** A rig's face position and facing (world space), for checkFraming. */
 export function rigSubject(rig: any, name?: string): FramingSubject;
+/** BlockRig extra. Normalized bounds for the face regions in a rendered preview. */
+export function reviewFaces(camera:THREE.PerspectiveCamera, subjects:readonly FramingSubject[], radius?:number):(CaptionBox & {name:string})[];
 /** Problems with a shot's framing: speakers / important subjects behind the camera, off screen, under the captions, too small, or facing away. */
 export function checkFraming(camera: THREE.PerspectiveCamera, subjects: FramingSubject[], o?: { minSize?: number; away?: number; avoid?: [number, number][]; margin?: number; occluders?: THREE.Object3D[] | null }): { name: string; problem: "behind" | "offscreen" | "cut" | "captions" | "small" | "away" | "hidden"; detail: string }[];
 

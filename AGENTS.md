@@ -108,7 +108,7 @@ Keep this table current. **Parity** means it behaves like Roblox. **Approximatio
 | Camera.FieldOfView and highlighted words | `shotAccent`, `captionLayout` emphasis | **Extra**. A timed lens push and text compression sampled from measured word starts. |
 | FaceControls, gaze and accessory motion | `actingBeat`, `followThrough` | **Extra**. Timed acting on top of animated joints and optional dynamic heads. Loose accessories pivot around a local attachment. |
 | Weather effects inspired by `ParticleEmitter.LockedToPart = false` | `createPrecipitation` | **Extra**. World-space rain, snow and flat ground rings, or an explicit local cloud. |
-| Camera.FieldOfView (vertical degrees) | `cameraPath` uses vertical angles or fits a span in studs. `matchCut`, `cameraKick`, `whipPan` and `guardCamera` with `protectLens` are opt-in shot direction. | Extra |
+| Camera.FieldOfView (vertical degrees) | `cameraPath` uses vertical angles or fits a span in studs. `reviewFaces` projects featured heads for cinematic checks. `matchCut`, `cameraKick`, `whipPan` and `guardCamera` with `protectLens` are opt-in shot direction. | Extra |
 | Lighting.GlobalShadows and DepthOfFieldEffect | `renderQuality` adjusts shadow maps, occlusion sampling and depth-of-field resolution for a render. | Extra |
 | BasePart.CastShadow, Lighting.EnvironmentDiffuseScale / EnvironmentSpecularScale, Atmosphere, SpotLight | `contactShadows`, `createLighting().update({bounce})`, `localReflection` and `lightShaft` approximate additional light transport. | Extra |
 | `Sky` | `createSkyCache()` | **Extra**. Prepare the six sides of a sky from a panorama before drawing the scene. |

@@ -26,6 +26,12 @@ Keep the original plot, outfit of the lead and the measured Street Walk drum pat
 | 20 | Show the real keystroke from his side of the laptop. Highlight both words of "signed up". Keep the two desk speakers outside the reach of the arms. |
 | 21 | Give the last-place tag one more beat. Close the eyes briefly before the smile. Bridge back to the question on the scoreboard with the chime and flare. |
 
+## Cinematic review
+
+From `examples/ctf`, run `npm run cinematic -- --preview` for paired stills or `npm run cinematic` for the full pass. The latter checks every frame and renders `out/ctf-cinematic-hq-directed.mp4` on the cinematic tier with local avatars. Open the run named in `out/cinematic/latest.json` and compare the original and trial frames in `index.html`. The starting preview includes the new music accents. Use the preserved `out/ctf-directors-cut.mp4` to check the previous edit.
+
+The 21 shots keep their authored blocking, expressions, cue points and sound effects. The street walk and concert keep their own lenses. The music grid adds small changes in rim light and bloom. The two screen-reading shots have explicit locks. For a retake, run `npm run voice` first so this project's victory mix runs after voice generation. Check the timeline and the beat offsets in `out/qa.json` again.
+
 ## Local assets
 
 The shop fronts use the installed Kenney commercial buildings with trim sized to each facade. Kenney Furniture Kit supplies the radio, plants and desk speakers. The stage truss, mist, balcony rails and notes are original fittings sized to this set. The phone flashes and light shafts use the scene clock. Hair, clothes and reaction items use the local manifests. Keep the music recording, renders, and creator files local.

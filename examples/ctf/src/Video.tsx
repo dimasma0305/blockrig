@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { AbsoluteFill, useCurrentFrame, useVideoConfig, delayRender, continueRender, cancelRender } from "remotion";
 import {audience,filmFans,liveFeed,phoneCut} from "./world/Fans";
 import {ShotTransition} from "blockrig/remotion";
+import {reviewShot, shotFinish} from "./direction/cinematic";
 import {AfterShow} from "./direction/AfterShow";
 import {encore} from "./direction/cues.js";
 import {angles} from "./direction/CrowdSurf";
@@ -19,7 +20,7 @@ import { ASSETS } from "./world/assets";
 import { useRobloxCast, type RobloxCast } from "./cast/roblox";
 import { createProbe, loadRapier } from "./kit/collide";
 import { usePost, POST_DEFAULTS } from "./kit/post";
-import { T, WIN_BPM, daylightAt, weatherAt } from "./story";
+import { T, WIN_BPM, daylightAt, weatherAt, cinema, direction } from "./story";
 import { buildCast, refineCast } from "./cast/characters";
 import { stillwater } from "./world/Stillwater";
 import { poseEcho, fabricFinish, contactShadows, localReflection, renderQuality, type RenderQuality } from "blockrig/video";
@@ -80,6 +81,7 @@ function Scene({ lib, captionBoxes, rapier, rb, post = true, quality }: { captio
   const aura = useMemo(() => T.SHOTS.some(s => s.aura != null) ? heroAura({ bpm: WIN_BPM }) : null, []);
   useEffect(() => () => aura?.dispose(), [aura]);
   const { shot, local, p } = T.shotAt(time);
+  const finish = shotFinish(shot,local);
   const flare = useMemo(eyeFlare, []);
   useEffect(() => () => flare.dispose(), [flare]);
   const finale = shot.id === "s15";
@@ -122,7 +124,7 @@ function Scene({ lib, captionBoxes, rapier, rb, post = true, quality }: { captio
     const base = cameraFor(shot, q, at, cast, world.screen);
     const cam = ["s02","s03","s04","s06","s08","s13"].includes(shot.id)
       ? shotAccent(shot,T.CAPTIONS,at).frame(base,shot.id==="s04"?1.65:1) : base;
-    return { cam, opts: { protectLens: chase || shot.id === "s01", solids: moon || flying ? [] : [world.root], people, faces: finale || shot.id==="s14" ? [] : (shot.id === "s08" || (shot.id === "s12" && q >= insert)) ? [rigSubject(cast.pros[2].rig)] : subjects() } };
+    return { cam:finish.lens(cam), opts: { protectLens: chase || shot.id === "s01", solids: moon || flying ? [] : [world.root], people, faces: finale || shot.id==="s14" ? [] : (shot.id === "s08" || (shot.id === "s12" && q >= insert)) ? [rigSubject(cast.pros[2].rig)] : subjects() } };
   }, { samples: chase ? 32 : 12, cuts: walk ? angles.map(t=>t/shot.dur).filter(q=>q<1) : insert>0 && insert<1 ? [insert] : [] });
   applyCamera(camera, { ...view, fps: T.FPS }, Math.round(clock * T.FPS));
   camera.updateMatrixWorld(true);
@@ -145,11 +147,19 @@ function Scene({ lib, captionBoxes, rapier, rb, post = true, quality }: { captio
   } : shot.id === "s07" ? shieldShock(camera, local) : undefined);
   aura?.update(shot.aura == null || !cast.hero.rig.object.visible ? -1 : local - shot.aura, {
     position: cast.hero.rig.object.position, camera,
+    strength: cinema && !direction.shots[shot.id].locked && shot.aura != null ? smooth((local-shot.aura)/.14) : 1,
   });
+  // Follow the subject of each angle, excluding off-camera bystanders and screen inserts.
+  reviewShot(frame,camera,()=>{
+    if (shot.id==="s11" || (surfing && phoneCut(local))) return [];
+    if (shot.id==="s08" || (shot.id==="s12" && p>=insert)) return [rigSubject(cast.pros[2].rig,"lead pro")];
+    if (shot.id==="s14" && p>=insert) return [rigSubject(cast.hero.rig,"hero")];
+    return subjects();
+  },captionBoxes);
   const heads = subjects().map(s => s.head);
   const focalPoints = shot.id === "s02" ? [...heads, world.receipt.getWorldPosition(new THREE.Vector3())] : heads;
   // Keep the text insert and the establishing shots sharp from edge to edge.
-  fx?.set({ dof: ["s01", "s05", "s07", "s08", "s11", "s12", "s14"].includes(shot.id) ? 0 : 2.2 });
+  fx?.set({ dof: ["s01", "s05", "s07", "s08", "s11", "s12", "s14"].includes(shot.id) ? 0 : finish.focus(2.2) });
   if (shot.id === "s10") {
     const key = pose.state.keys[0]?.target ?? pose.focus;
     fx?.focus(world.screen.getWorldPosition(new THREE.Vector3()), camera, [], {
@@ -161,7 +171,8 @@ function Scene({ lib, captionBoxes, rapier, rb, post = true, quality }: { captio
   const storm = weatherAt(shot, 0).rain > 0;
   fx?.set({ splitTone: storm ? .68 : walk ? .44 : .31, grade: storm ? .39 : .32 });
   const weatherReview: WeatherReview[] | undefined = rapier ? [] : undefined;
-  world.update(pose.state, clock, pose.focus, { audit: weatherReview, gust: walk ? gust(local) : 0, rigs: cast.all.map(c => c.rig), traffic: shot.id === "s01" ? local : -1, weather: weatherAt(shot, p), daylight: daylightAt(shot, p), storm: storm || moon || flying, local, camera, people: cast.all.map(q => q.rig.object) });
+  world.update(pose.state, clock, pose.focus, { gloss:finish.gloss, audit: weatherReview, gust: walk ? gust(local) : 0, rigs: cast.all.map(c => c.rig), traffic: shot.id === "s01" ? local : -1, weather: weatherAt(shot, p), daylight: daylightAt(shot, p), storm: storm || moon || flying, local, camera, people: cast.all.map(q => q.rig.object) });
+  gl.toneMappingExposure *= finish.exposure;
   const glass = useMemo(() => localReflection({ width: 2, height: 1.25, resolution: 512, blur: .8 }), []);
   useEffect(() => () => glass.dispose(), [glass]);
   const reflected = useMemo(() => [world.barriers,...cast.all.flatMap(q => q.laptop
@@ -172,7 +183,7 @@ function Scene({ lib, captionBoxes, rapier, rb, post = true, quality }: { captio
   useFrame(() => {
     const floor = ["s05","s06","s07","s08","s09","s12"].includes(shot.id);
     wetFloor.update(gl,camera,reflected, {
-      strength: floor ? .53 * wet : 0, ripple: wet, puddles: wet * .86, seconds: clock,
+      strength: floor ? .53 * wet * finish.gloss : 0, ripple: wet, puddles: wet * .86, seconds: clock,
     });
     // Keep text legible on the square-on reveal. Only the typing view catches the hands.
     world.screen.getWorldPosition(glass.mesh.position);
@@ -195,9 +206,9 @@ function Scene({ lib, captionBoxes, rapier, rb, post = true, quality }: { captio
     scene.backgroundIntensity = .036;
     scene.environmentIntensity = .08;
     fx?.set({ bloom: .56, dof: 0, vignette: .32 });
-  } else fx?.set({ bloom: POST_DEFAULTS.bloom, vignette: 0 });
-  lights.update(camera, targets, { night: storm || moon || flying, rim: moon ? "#ff3022" : flying ? "#59d6ff" : walk ? "#ffd484" : undefined, strength: moon || flying ? 1 : shot.id === "s10" ? .42 : storm ? .81 : .52 });
-  lights.rim.intensity *= 1 + stress*.45;
+  } else fx?.set({ bloom: POST_DEFAULTS.bloom + (walk ? .15 * finish.pulse : 0), vignette: 0 });
+  lights.update(camera, targets, { night: storm || moon || flying, rim: moon ? "#ff3022" : flying ? "#59d6ff" : walk ? "#ffd484" : undefined, strength: finish.fill * (moon || flying ? 1 : shot.id === "s10" ? .42 : storm ? .81 : .52) });
+  lights.rim.intensity *= 1 + stress*.45 + finish.pulse*.36;
   if (walk) {
     // subjectLights resets the base intensities on every frame.
     lights.rim.intensity *= 1 + 6.2*rimHit(local);
@@ -259,7 +270,7 @@ export const Video: React.FC<VideoProps> = ({ debug, collide, roblox, post, qual
   const { width, height, fps } = useVideoConfig();
   const time = useCurrentFrame() / fps, { shot, local } = T.shotAt(time);
   const beat = shot.id === "s15" ? local * WIN_BPM / 60 : -1;
-  const layout = useCaptionLayout(T, captionFont, { emphasis:true, top:shot.id==="s12" && local>=insertAt(shot) ? .677 : captionTop(shot.id,time),
+  const layout = useCaptionLayout(T, captionFont, { emphasis:true, top:shotFinish(shot,local).caption ?? (shot.id==="s12" && local>=insertAt(shot) ? .677 : captionTop(shot.id,time)),
     size: shot.id==="s09" ? 83 : undefined, holdHighlight:["s04","s12","s13","s21"].includes(shot.id) });
   const ink = beat >= 8 && beat < 8.06 && shot.location !== "street";
   const after=["s16","s17","s18","s19","s20","s21"].includes(shot.id);

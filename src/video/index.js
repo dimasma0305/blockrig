@@ -17,7 +17,7 @@ export { shotChoice, withChoices, resolveChoices } from "./choice.js";
 export { screenShot, screenRect } from "./screenshot.js";
 export { nameTag, placeTag, tagPop } from "./nametag.js";
 export { pendulum, releaseArc, hangFrom, chaseCam, ropeCam, speedRamp, fovPunch, impactShake } from "./action.js";
-export { frame, screenOf, checkFraming, rigSubject } from "./frame.js";
+export { frame, screenOf, checkFraming, rigSubject, reviewFaces } from "./frame.js";
 export { poseAt, groundRig, FEET, KNEEL, SEAT, ON_SEAT } from "./pose.js";
 export { surfaces, placeOn } from "./place.js";
 export { screenSurface, fitToScreen } from "./screens.js";

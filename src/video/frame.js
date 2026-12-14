@@ -118,3 +118,20 @@ export function checkFraming(camera, subjects, { minSize = 0.04, away = -0.15, a
   }
   return issues;
 }
+
+/** BlockRig extra. Project featured heads to normalized preview bounds, after applyCamera.
+ * https://create.roblox.com/docs/reference/engine/classes/Camera#FieldOfView
+ * The camera's projection matrix incorporates vertical FOV, aspect and zoom.
+ * The default review radius approximates half the height of a classic head. */
+export function reviewFaces(camera, subjects, radius = .66) {
+  const m = camera.projectionMatrix.elements;
+  return subjects.flatMap(({name, head}) => {
+    const eye = head.clone().applyMatrix4(camera.matrixWorldInverse);
+    const depth = -eye.z;
+    if (depth <= camera.near || depth > camera.far) return [];
+    const center = eye.applyMatrix4(camera.projectionMatrix);
+    const x = (1 + center.x) / 2, y = (1 - center.y) / 2;
+    const w = radius * m[0] / (2 * depth), h = radius * m[5] / (2 * depth);
+    return [{ name, left:x-w, right:x+w, top:y-h, bottom:y+h }];
+  });
+}

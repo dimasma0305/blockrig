@@ -15,7 +15,8 @@ import type {RobloxCast} from "../cast/roblox";
 import type {AssetLibrary} from "../kit";
 import {liveFeed,filmFans} from "../world/Fans";
 import {stadium} from "../world/Stadium";
-import {fabricFinish,shotAccent} from "blockrig/video";
+import {reviewShot,shotFinish} from "./cinematic";
+import {fabricFinish,shotAccent,rigSubject} from "blockrig/video";
 import {wake as W,enterAt} from "./cues.js";
 import {estate,bedroom,phoneAt} from "../world/Estate";
 import {finish,lit} from "../world/ShowPieces";
@@ -189,12 +190,15 @@ type Props={captionBoxes?:import("blockrig/video").CaptionBox[];lib:AssetLibrary
 export function AfterShow({captionBoxes,lib,rb,rapier,quality,post}:Props){
   const frame=useCurrentFrame();
   const {shot,local:t}=T.shotAt(frame/T.FPS);
+  const finish=shotFinish(shot,t);
   const live=shot.id==="s16",home=shot.id==="s17",room=shot.location==="bedroom";
   const desk=shot.location==="desk",retry=shot.id==="s19",last=shot.id==="s21";
   const {scene,gl,camera}=useThree() as any;
   // Keep the Remotion canvas through the match cut. Scene owns its cascades,
   // while these sets share one lighting setup per shot.
   applyLook(gl);
+  // applyLook resets exposure every frame, including when shots render out of order.
+  gl.toneMappingExposure *= finish.exposure;
   scene.backgroundIntensity=1;
   scene.backgroundRotation.y=0;
   const cast=useMemo(()=>{
@@ -225,15 +229,19 @@ export function AfterShow({captionBoxes,lib,rb,rapier,quality,post}:Props){
     if(part?.userData.outline)part.userData.outline.visible=showBody;
   }
   if(room)wakeUp(cast,t,retry);
-  const view=live?stageCam(t):home?orbitPath(V(0,0,0),[
+  const view=finish.lens(live?stageCam(t):home?orbitPath(V(0,0,0),[
     {t:0,angle:.18,radius:86,height:19.5,aim:9.4,fov:66,roll:.024},
     {t:1.79,angle:.035,radius:47,height:7.3,aim:7.7,fov:61,roll:0},
     {t:3.25,angle:-.12,radius:22,height:12,aim:12.6,fov:49,roll:-.02},
-  ],t):desk?register(cast,t,last):retry?retryCam(t):morningCam(t);
+  ],t):desk?register(cast,t,last):retry?retryCam(t):morningCam(t));
   const take=shotAccent(shot,T.CAPTIONS,t);
   applyCamera(camera,{...take.frame(view,last ? 1.45 : .64),fps:T.FPS},frame);camera.updateMatrixWorld(true);
   refineCast(cast,camera,shot.id);
   set.update(desk?(last?t+T.byId("s20").dur:t)-enter:retry?t+T.byId("s18").dur:t);
+  reviewShot(frame,camera,()=>{
+    const phone=room && !retry && t>=W.phone && t<W.reaction;
+    return home || !showBody || phone || (live && t>=1.92 && t<3.58) ? [] : [rigSubject(hero.rig,"hero")];
+  },captionBoxes);
   const face=hero.rig.jointPosition("Neck");
   phones.update(live?t:-1,face,true);
   useFrame(()=>{
@@ -242,9 +250,10 @@ export function AfterShow({captionBoxes,lib,rb,rapier,quality,post}:Props){
   },-2);
   const close=last||retry||(live&&t<1.92);
   fx?.focus(close ? face.clone().add(V(0,.48,0)) : view.target,camera,[]);
-  fx?.set({dof:close ? 1.45 : 0, grade:live ? .35 : room ? .22 : .28,
-    bloom:live ? .49 : home ? .4 : .28,splitTone:room ? .43 : live ? .55 : .31,
+  fx?.set({dof:close ? finish.focus(1.45) : 0, grade:live ? .35 : room ? .22 : .28,
+    bloom:live ? .49+.16*finish.pulse : home ? .4 : .28,splitTone:room ? .43 : live ? .55 : .31,
     vignette:room ? .27 : .18});
+  if (hero.rig.object.visible && showBody) gl.toneMappingExposure *= 1 + (finish.fill-1)*.36;
   const probe=useMemo(()=>rapier?createProbe(rapier,set.root):null,[rapier,set]);
   useEffect(()=>()=>probe?.free(),[probe]);
   if(probe){

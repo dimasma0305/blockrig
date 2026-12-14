@@ -20,6 +20,7 @@ size: 1080x1920
 > In this world, everybody plays CTF.
 
 - captions: IN THIS *WORLD*, | EVERYBODY PLAYS *CTF*.
+- staging: directed
 - action: open on a mystery rank for YOU and crane down past the sky scoreboard into the tree-lined street; people walk, rank tags floating over them
 - emotion: neutral
 - camera: sweep sideways past the scoreboard, then drop between the shopfronts to street level
@@ -31,6 +32,7 @@ size: 1080x1920
 > Even the bakery hides a flag in its receipts.
 
 - captions: EVEN THE *BAKERY* | HIDES A *FLAG* | IN ITS RECEIPTS.
+- staging: directed
 - action: the baker hands over bread; a receipt hologram pops up with a glowing flag{...} line
 - sfx: pop@0.82s x0.55
 - emotion: neutral
@@ -44,6 +46,7 @@ size: 1080x1920
 > Kids learn SQL injection before multiplication.
 
 - captions: *KIDS* LEARN | *SQL* INJECTION | BEFORE MULTIPLICATION.
+- staging: directed
 - action: two kids outside the school cheer and clap at a floating ' OR 1=1-- hologram; the school sign glitches
 - sfx: blip@0.12s x0.5
 - emotion: flat
@@ -57,6 +60,8 @@ size: 1080x1920
 > And me? Rank... last.
 
 - captions: AND *ME*? | RANK... *LAST*.
+- staging: directed
+- style: comic-failure
 - action: the hero alone on the pavement, the rank tag above them pops up with the number #8,000,000,000; glance up, then slump on the last word
 - sfx: error@1.22s x0.4
 - emotion: sad
@@ -70,6 +75,7 @@ size: 1080x1920
 > Tonight is the World Final. One flag, locked inside the Vault.
 
 - captions: *TONIGHT* IS | THE WORLD *FINAL*. | ONE *FLAG*, | LOCKED INSIDE THE *VAULT*.
+- staging: directed
 - action: reveal the Vault tower under the hex firewall dome, searchlights sweeping, crowd behind barriers
 - sfx: boom@0.4s x0.55
 - emotion: serious
@@ -82,6 +88,7 @@ size: 1080x1920
 > The pros threw everything.
 
 - captions: THE *PROS* | THREW *EVERYTHING*.
+- staging: directed
 - action: the pro team steps forward in formation and raises their laptops
 - sfx: swish@0.42s x0.55
 - emotion: serious
@@ -95,6 +102,7 @@ size: 1080x1920
 > Zero-days. Rainbow tables. An actual botnet.
 
 - captions: ZERO-DAYS. | *RAINBOW* TABLES. | AN ACTUAL *BOTNET*.
+- staging: directed
 - action: packet beams and a rainbow beam hit the dome, impacts ripple; a swarm of drones dives in; sparks
 - sfx: zip@0s x0.39, zip@0.48 x0.29, swish@3.05s x0.48
 - emotion: serious
@@ -109,6 +117,7 @@ size: 1080x1920
 
 - say: NOTHING worked?!
 - captions: *NOTHING* WORKED.
+- staging: directed
 - action: dome flickers and holds; drones drop; the pros slump
 - sfx: error@0.48s x0.45
 - emotion: shocked
@@ -124,6 +133,7 @@ size: 1080x1920
 
 - say: So, I tried the one thing nobody did.
 - captions: SO I *TRIED* | THE *ONE* THING | *NOBODY* DID.
+- staging: directed
 - action: the hero picks up speed, turns through the gap in the crowd and settles in front of the terminal
 - sfx: whoosh@0.38 x0.23
 - emotion: serious
@@ -138,6 +148,7 @@ size: 1080x1920
 
 - say: I viewed... the page source.
 - captions: I *VIEWED* | THE PAGE *SOURCE*.
+- staging: directed
 - action: the hero's hand on the keyboard (IK), the screen fills with HTML
 - emotion: flat
 - camera: side insert on the moving hands at the keyboard
@@ -147,6 +158,8 @@ size: 1080x1920
 
 ### s11 · terminal
 
+- staging: directed
+- locked: true
 - action: silent beat: the screen scrolls and one green comment line lights up: <!-- flag{it_was_in_the_source} -->
 - sfx: ding@0.32s x0.75
 - camera: push into the selected comment on the chime, then hold it to read
@@ -161,6 +174,7 @@ size: 1080x1920
 
 - say: The FLAG was in a comment?!
 - captions: THE *FLAG* | WAS IN A *COMMENT*.
+- staging: directed
 - action: the dome shatters into hexes, the Vault opens, glyph confetti bursts, the crowd's jaws drop
 - sfx: glass@0.08s x0.28, boom@0.39s x0.2
 - emotion: shocked
@@ -177,6 +191,8 @@ size: 1080x1920
 
 - say: Now I'm rank ONE!
 - captions: *NOW* I'M | RANK *ONE*.
+- staging: directed
+- style: cinematic-victory
 - action: the sky scoreboard flips; the hero's tag pops up as #1; wind up, jump and land on bent knees
 - sfx: pop@0.29s x0.7, ding@0.41s x0.8
 - emotion: excited
@@ -193,6 +209,7 @@ size: 1080x1920
 
 - say: And everybody in this world... checks the source first.
 - captions: AND *EVERYBODY* | IN THIS *WORLD* | CHECKS THE *SOURCE* | FIRST.
+- staging: directed
 - action: back on the street, everyone checks the result on their laptops, screens glowing green
 - emotion: smug
 - camera: crane up to the scoreboard, then snap back to the hero and match his face into the first stride
@@ -205,6 +222,8 @@ size: 1080x1920
 
 ### s15 · street
 
+- staging: directed
+- style: aura-farming
 - action: the winner strides slowly through two rows of spectators who turn in sequence. He dips his chin in the hush, lifts it with a smirk on the bass hit and plants the last step. He cups an ear, opens his arms to the fans, crouches and jumps backwards. A crowd films the jump on their phones. Camera flashes go off as the fans catch him and lift him above the street as he raises a fist
 - camera: track backwards in one low shot, ease in for the glance, drop low on the returning bass and settle on the planted pose. Cut close for the challenge, pull wide for takeoff and sweep overhead for the crowd surf
 - faces: hero=smug
@@ -216,6 +235,8 @@ size: 1080x1920
 
 ### s16 · arena
 
+- staging: directed
+- style: superstar
 - action: the raised fist carries into a sold-out night concert. He brings the mic to his mouth and throws an arm to the thousands of fans. The crowd answers with a sea of lights
 - camera: match the fist, swing out behind him over the runway, then come back to the front on the big hit
 - weather: clear
@@ -229,6 +250,8 @@ size: 1080x1920
 
 - captions: I EVEN BOUGHT | MY *MOM* | A *MANSION*.
 - emotion: happy
+- staging: directed
+- style: dream-sequence
 - action: stage light gives way to moonlight over his palm-lined estate. His car is parked by the illuminated pool and his gold number one crest hangs above the doors
 - camera: glide over the pool into the light of the upper floor
 - weather: clear
@@ -237,6 +260,8 @@ size: 1080x1920
 
 ### s18 · bedroom
 
+- staging: directed
+- style: dream-sequence
 - action: his phone rings in his ordinary bedroom. His eyes snap open, he bolts upright and looks at the phone. The World CTF countdown still has an hour to go. He looks back in disbelief and flops onto the pillow
 - camera: start tight on his sleeping smile, pull back as he sits up, cut to the phone countdown and back to his deflated reaction
 - weather: clear
@@ -248,6 +273,8 @@ size: 1080x1920
 > Wait. I still have an hour.
 
 - captions: *WAIT*. | I STILL HAVE | AN *HOUR*.
+- staging: directed
+- style: emotional-reveal
 - action: the tears stop as he remembers the timer. He pushes himself upright and looks towards his desk
 - camera: hold on the pillow after the landing, widen as he turns
 - faces: hero=determined
@@ -260,6 +287,8 @@ size: 1080x1920
 > So I signed up for real.
 
 - captions: SO I *SIGNED UP* | FOR *REAL*.
+- staging: directed
+- locked: true
 - action: at a small desk the hero presses a key on his laptop. His real entry is confirmed
 - camera: his point of view over the keyboard as the screen changes
 - emotion: serious
@@ -272,6 +301,8 @@ size: 1080x1920
 > Last place. For now.
 
 - captions: *LAST PLACE*. | FOR *NOW*.
+- staging: directed
+- style: cinematic-victory
 - action: the same last-place number from the street appears above the laptop. This time he straightens his shoulders and smiles
 - camera: return to his face over the screen and push in on the smile
 - emotion: smug

@@ -1,10 +1,28 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {createTimeline,directStory,editAt,chooseDressing,footfallTrack} from "blockrig/video";
+import {PerspectiveCamera,Vector3} from "three";
+import {reviewFaces,createTimeline,directStory,editAt,chooseDressing,footfallTrack} from "blockrig/video";
 import {musicStructure,pace} from "blockrig/voice";
 import {reelGain} from "../src/cli/audio-qa.mjs";
 import {measurePicture,profile} from "../src/cli/picture-review.mjs";
 import {reference,suggest,decide} from "../src/cli/refinement.mjs";
+
+test("CTF Camera.FieldOfView keeps the measured face area aligned on vertical and zoomed shots",()=>{
+  const camera=new PerspectiveCamera(90,9/16,.1,100);
+  camera.position.set(1,0,2);
+  camera.updateMatrixWorld(true);
+  const head=new Vector3(1,0,0);
+  const subjects=[{name:"hero",head},{name:"behind",head:new Vector3(0,0,3)}];
+  const [box,...others]=reviewFaces(camera,subjects,.5);
+  assert.equal(box.name,"hero");
+  assert.deepEqual(others,[]);
+  assert.ok(Math.abs(box.top-.375)<1e-8 && Math.abs(box.bottom-.625)<1e-8);
+  assert.ok(Math.abs((box.right-box.left)*camera.aspect-.25)<1e-8);
+  camera.zoom=2;
+  camera.updateProjectionMatrix();
+  assert.ok(Math.abs(reviewFaces(camera,subjects,.5)[0].top-.25)<1e-8);
+  assert.deepEqual(head.toArray(),[1,0,0]);
+});
 
 const timeline=shots=>createTimeline({fps:60,width:1080,height:1920,
   shots:shots.map((s,i)=>({id:"take"+i,location:"street",minSeconds:1.6,...s}))});
