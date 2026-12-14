@@ -63,7 +63,7 @@ export type StoryShot = {
 };
 export type StoryFile = {
   title: string; slug: string; fps: number; width: number; height: number;
-  voice?: { gapSeconds?: number; duckDb?: number; [k: string]: unknown }; music?: { theme: string; fromShot: string }[]; shots: StoryShot[]; cast?: CastRow[];
+  voice?: { engine?: string; gapSeconds?: number; duckDb?: number; [k: string]: unknown }; music?: { theme: string; fromShot: string }[]; shots: StoryShot[]; cast?: CastRow[];
 };
 export type Foley = {file:string; quiet:{from:number; to:number; fade?:number}[]; key:string};
 export type Timings = { foley?: Foley; clips: Record<string, { duration: number; words: Word[]; directed?: boolean; sourceWords?: Word[] }>; music: { file: string | null; from: number; to: number; theme: string; loop?: boolean; gain?: number }[]; total: number };

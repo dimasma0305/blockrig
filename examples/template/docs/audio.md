@@ -8,7 +8,7 @@ fast (200-330 wpm) with a 0.35-0.65 s beat between them; matter-of-fact lines fl
 and very fast; hooks and reactions lively (5-15 st), excited lines jumping 30-50% higher. Here: one narrator on every
 line (one voice sample), the hook `flat` (calm, normal speed), every word clear first.
 
-- engine: chatterbox-js
+- engine: fish-speech
 - expressive: 5
 - voice: am_adam
 - duckDb: 4
@@ -22,7 +22,11 @@ line (one voice sample), the hook `flat` (calm, normal speed), every word clear 
 - panic: exaggeration 1.4, cfg 0.3, gain 2
 - shift: pitch 1.344, tempo 1.232
 
-With `expressive: 5`, Chatterbox JS auditions five performances for each line or connected passage. Choose 5–10. Remove the setting to stop at the first acceptable take. Expect longer uncached synthesis. When reactions run too high, later takes reduce exaggeration. If every reading fails, unshifted voice samples can try Kokoro directly as a final fallback. The report identifies the engine. Reuse approved takes by running `npm run direct` for word-level edits.
+Fish Speech S2 Pro is the default. Run `npm run setup-voice` once with Git, uv, hf and FFmpeg available. The pinned CPU environment uses Python 3.12. Weights take about 11 GB plus dependencies. Setup uses `~/.venvs/blockrig-fish` or reuses the Santa benchmark checkout at `~/.venvs/blockrig-bench/fish`. Set `BLOCKRIG_FISH_DIR` for a different checkout with its own `.venv` and `checkpoints/s2-pro`. The first voice pass also needs Kokoro speaker samples and the Whisper model. Fish synthesis runs locally. [Fish Audio's model license](https://huggingface.co/fishaudio/s2-pro/blob/main/LICENSE.md) requires separate commercial permission.
+
+With `expressive: 5`, Fish Speech and Chatterbox JS compare five readings of each line or connected passage. Choose 5–10. Expect several minutes per uncached passage on CPU. Fish uses emotion tags and the same Kokoro voice samples for every take. A failed Fish audition preserves approved clips. Read the rejected attempts under `assets/audio/auditions/fish-speech` and retry with clearer punctuation or a different `say` pronunciation. Use `npm run direct` for edits to existing recordings.
+
+Chatterbox JS supports the extra `exaggeration`, `cfg` and `panic` controls. Remove `expressive` when using Chatterbox JS to stop at the first acceptable take. Only Chatterbox JS tries a direct Kokoro backup after failed expressive takes at normal speaker pitch.
 
 A spoken shot can set `intensity` (0–1), `delivery` (explosive, animated, teasing, tender, restrained or fading), `emphasis` (one word as spoken) and `breath` (gasp, sigh, hesitate or none). Without overrides, the mood and caption highlight guide the performance. Drop a short mono recording at `assets/audio/breaths/gasp.wav` or `sigh.wav` for a real breath. The fallback is a synthetic air sound. Hesitation adds silence. Keep breath files local.
 
@@ -30,12 +34,14 @@ Give adjacent fragments the same speaker, location and delivery. A trailing comm
 
 Run `npm run audition -- --shots s03,s06` to listen before changing production audio. Inspect `out/voice-audition/report.json` for the words, pitch range and selected take. The reel plays each original and its alternate, followed by any comparison files in `out/voice-audition/fish-speech/<shot>.wav` and `out/voice-audition/indextts2/<shot>.wav`. Use `--compare-only` to compare existing readings. Missing files are marked null.
 
-Engines (`npm run setup-voice` installs the offline ones):
+The engine setting in this file overrides BlockRig’s default. Set `VOICE_ENGINE` to select an engine for one run.
 
 | Engine | What | Needs |
 |---|---|---|
-| chatterbox | expressive, emotion control; voice copied from a Kokoro sample; very short lines fall back to Kokoro | NVIDIA GPU, `npm run setup-voice` (~3 GB) |
-| kokoro | clean, flat intonation, fast | `npm run setup-voice` (~340 MB) |
+| fish-speech | Default local Fish Speech S2 Pro with per-line acting | `npm run setup-voice` |
+| chatterbox-js | Chatterbox ONNX with word checks | Node and FFmpeg, no Python setup |
+| chatterbox | expressive, emotion control; voice copied from a Kokoro sample; very short lines fall back to Kokoro | NVIDIA GPU, `npm run setup-voice -- --legacy` (~3 GB) |
+| kokoro | clean, flat intonation, fast | `npm run setup-voice -- --no-chatterbox` (~340 MB) |
 | edge | Microsoft neural voices | `pip install edge-tts`; sends the text to Microsoft (ask the user first) |
 | sapi | Windows' built-in voice | nothing; robotic placeholder |
 

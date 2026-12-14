@@ -7,6 +7,8 @@ export type Line = { id?: string; text?: string; narration?: string; emotion?: s
 export type Emotion = { ex: number; cfg: number; tempo: number; gain: number };
 
 /** BlockRig extras. Audition, score and align a performance to a story cut. */
+export const DEFAULT_VOICE_ENGINE: "fish-speech";
+export function fishPrompt(line:Line,take?:number):string;
 export function planPerformance(line:Line,take?:number,base?:Emotion,highTakes?:number):Emotion & {
   mood:string; delivery:NonNullable<Line["delivery"]>; intensity:number; stress:number;
   emphasis:Record<string,number>; breath:NonNullable<Line["breath"]>; duck:number; text:string; span:number;

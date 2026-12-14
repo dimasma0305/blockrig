@@ -1,18 +1,19 @@
 // Narration (one clip per shot) + word timings + music sections, from story.json.
 //   blockrig voice --music-only   keep the narration, rebuild the music (after changing docs/audio.md "Music")
 //   VOICE_ENGINE=chatterbox (expressive, offline on a GPU; see make_voice_chatterbox.py) | kokoro (open model, offline) | edge (Microsoft neural voice, online;
-//   ask the user first) | sapi (Windows' built-in voice, offline placeholder). Default: story.voice.engine, else sapi.
+//   ask the user first) | sapi (Windows' built-in voice, offline placeholder). Default: story.voice.engine, else Fish Speech.
 import fs from "node:fs";
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { compose, loopOf, scored, writeWav } from "./music.mjs";
 import { familyOf, loopSeconds, SCORE_THEMES } from "./music-score.mjs";
+import {voiceSettings} from "./voice-js/settings.mjs";
 import { cueBreath, trimToSpeech, encodeWav, estimateWords, musicSections } from "blockrig/voice";
 import path from "node:path";
 import { CLI_DIR } from "./project.mjs";
 
 const story = JSON.parse(fs.readFileSync("src/generated/story.json", "utf8"));
-const engine = process.env.VOICE_ENGINE || story.voice?.engine || "sapi";
+const {engine, fish, expressive} = voiceSettings(story.voice);
 const outDir = "assets/audio";
 fs.mkdirSync(outDir, { recursive: true });
 const py = process.platform === "win32" ? "python" : "python3";
@@ -34,7 +35,6 @@ function trimClip(file, words, breath) {
   return { duration: +(shaped.x.length/SR).toFixed(3), words: shaped.words };
 }
 
-const expressive=engine==="chatterbox-js" && story.voice?.chatterbox?.expressive;
 const cues=new Map();
 function breathFor(s){
   if(!expressive || !["gasp","sigh","hesitate"].includes(s.breath))return;
@@ -55,14 +55,16 @@ const timings = { engine, fps: story.fps, clips: {} };
 const musicOnly = process.argv.includes("--music-only");
 if (musicOnly) {
   if (!fs.existsSync(`${outDir}/timings.json`)) throw new Error("no voice yet: run npm run voice first");
-  timings.clips = JSON.parse(fs.readFileSync(`${outDir}/timings.json`, "utf8")).clips;
+  const previous = JSON.parse(fs.readFileSync(`${outDir}/timings.json`, "utf8"));
+  timings.engine = previous.engine;
+  timings.clips = previous.clips;
 } else {
   // Cached JS takes are already trimmed and faded, with word cues relative
   // to the trimmed audio. Reapplying both operations drifts those cues.
   const previous=fs.existsSync(outDir+"/timings.json") ? JSON.parse(fs.readFileSync(outDir+"/timings.json","utf8")) : {};
   const digest=f=>createHash("sha256").update(fs.readFileSync(f)).digest("hex");
   const cached=new Map();
-  if(engine==="chatterbox-js" && previous.engine===engine){
+  if((fish || engine==="chatterbox-js") && previous.engine===engine){
     for(const [id,clip] of Object.entries(previous.clips??{})){
       const file=outDir+"/"+id+".wav";
       if(fs.existsSync(file)) cached.set(id,{hash:digest(file),clip});
@@ -73,12 +75,13 @@ if (musicOnly) {
     const lines = story.shots.filter((s) => s.narration).map((s) => ({ id: s.id, text: s.say || s.narration, emotion: s.emotion, speaker: s.speaker, out: `${outDir}/${s.id}.wav` }));
     fs.writeFileSync(`${outDir}/lines.json`, JSON.stringify(lines));
     execFileSync(voicePy, [path.join(CLI_DIR, "voice", "make_voice_chatterbox.py"), "--lines", `${outDir}/lines.json`, "--config", JSON.stringify(story.voice?.chatterbox || {})], { stdio: ["ignore", "inherit", "ignore"] });
-  }  // the same voice in plain Node, no Python (scripts/voice-js): Chatterbox via onnxruntime-node, Whisper via Transformers.js
-  if (engine === "chatterbox-js") {
+  }
+  // Both engines use the same speaker references, word checks and caption timings.
+  if (fish || engine === "chatterbox-js") {
     const manual=expressive && fs.existsSync("docs/delivery.json") ? JSON.parse(fs.readFileSync("docs/delivery.json","utf8")) : {};
     // Cache complete dry takes independently. A rejected audition must not
     // leave the production folder half updated or pitch-shift an old clip twice.
-    const dryDir=expressive?outDir+"/auditions":outDir;
+    const dryDir=fish ? outDir+"/auditions/fish-speech" : expressive ? outDir+"/auditions" : outDir;
     fs.mkdirSync(dryDir,{recursive:true});
     const lines = story.shots.flatMap((s,idx) => s.narration ? [{
       id:s.id,text:s.say||s.narration,emotion:s.emotion,speaker:s.speaker,out:dryDir+"/"+s.id+".wav",
@@ -88,7 +91,7 @@ if (musicOnly) {
     }] : []);
     const dryList=dryDir+"/lines.json";
     fs.writeFileSync(dryList,JSON.stringify(lines));
-    execFileSync(process.execPath, [path.join(CLI_DIR, "voice-js", "make_voice.mjs"), "--lines", dryList, "--config", JSON.stringify(story.voice?.chatterbox || {})], { stdio: "inherit" });
+    execFileSync(process.execPath, [path.join(CLI_DIR, "voice-js", "make_voice.mjs"), "--lines", dryList, "--engine", engine, "--config", JSON.stringify(story.voice?.chatterbox || {})], { stdio: "inherit" });
     if(expressive){
       fs.writeFileSync(outDir+"/lines.json",JSON.stringify(lines.map(l=>({...l,out:outDir+"/"+l.id+".wav"}))));
       const selected=lines.filter(l=>!process.env.VOICE_ONLY||process.env.VOICE_ONLY.split(",").includes(l.id));
@@ -107,7 +110,7 @@ if (musicOnly) {
       execFileSync(py, [path.join(CLI_DIR, "voice", "make_voice_neural.py"), "--text", s.narration, "--out", out, "--style", story.voice?.style || "boy", ...(story.voice?.rate ? [`--rate=${story.voice.rate}`] : []), "--fps", String(story.fps)], { stdio: "inherit" });
       const info = JSON.parse(fs.readFileSync(out + ".json", "utf8"));
       timings.clips[s.id] = { duration: info.duration, words: (info.words || []).map((w) => ({ word: w.word ?? w.text, start: w.start, end: w.end })) };
-    } else if (engine === "chatterbox" || engine === "chatterbox-js") {
+    } else if (fish || engine === "chatterbox" || engine === "chatterbox-js") {
       const info = JSON.parse(fs.readFileSync(out + ".json", "utf8"));
       // docs/audio.md "shift: pitch 1.344, tempo 1.232": the narrator's finished lines pitched up and sped up afterwards,
       // the squeaky fast voice of AI story shorts. Done by resampling (pitch and speed together, like a faster tape: no

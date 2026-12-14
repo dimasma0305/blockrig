@@ -8,8 +8,10 @@ cd examples/template
 npm run new -- ../my-video "My Video"
 cd ../my-video && npm install
 npm run assets        # download the models, skies and textures in assets/manifest.json (Kenney, Poly Haven, ambientCG, poly.pizza)
-# voice: plain Node, no Python (chatterbox-js; first run downloads ~1.6 GB of models)
+npm run setup-voice  # local Fish Speech S2 Pro, once per machine
 ```
+
+Fish Speech needs Git, uv and hf. Downloading weights takes about 11 GB plus dependencies. Review [setup and commercial terms](docs/audio.md) before using the default. To use Chatterbox JS, set `- engine: chatterbox-js` in `docs/audio.md` and skip setup.
 
 Then write `docs/story.md`, `docs/visuals.md` and `docs/audio.md`, and:
 

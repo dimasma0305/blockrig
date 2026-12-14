@@ -1,5 +1,6 @@
 // BlockRig extra. Run from a video made with examples/template.
 // https://www.remotion.dev/docs/renderer/render-frames
+import {voiceSettings} from "./voice-js/settings.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import {execFileSync} from "node:child_process";
@@ -48,7 +49,7 @@ async function cinematic(){
   const stale=story().shots.some(s=>s.narration && (!old.clips[s.id] || !fs.existsSync("assets/audio/"+s.id+".wav") ||
     (lines.length && !lines.some(l=>l.id===s.id && l.text===(s.say||s.narration) && l.emotion===s.emotion && l.speaker===s.speaker))));
   // Expressive cache keys also cover linked runs, breath audio and level edits.
-  if(has("--voice") || old.placeholder || stale || story().voice?.chatterbox?.expressive) run("voice",...(story().shots.some(s=>s.narration)?[]:["--music-only"]));
+  if(has("--voice") || old.placeholder || stale || voiceSettings(story().voice).expressive) run("voice",...(story().shots.some(s=>s.narration)?[]:["--music-only"]));
   if(fs.existsSync("docs/delivery.json")) run("direct","--auto");
   run("beats");
   const {sections}=read("out/beats.json");

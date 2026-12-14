@@ -1,12 +1,17 @@
-// Install the offline voices into one Python environment (~/.venvs/blockrig-voice), outside the project:
+// Fish Speech uses an isolated Python 3.12 environment (see voice-js/fish.mjs).
+// Legacy engines share ~/.venvs/blockrig-voice outside the project.
 //   - Kokoro (open TTS model, Apache 2.0, ~340 MB of model files in ~/.cache/kokoro)
 //   - faster-whisper (checks every take says the right words, and times the captions)
 //   - Chatterbox (expressive TTS, MIT) with CUDA torch, only if an NVIDIA GPU is present (~3 GB)
 // Needs Python 3.10/3.11 (Chatterbox does not support 3.13 yet) and ffmpeg on the PATH.
-//   blockrig setup-voice [--no-chatterbox]
+//   blockrig setup-voice [--fish | --legacy | --no-chatterbox]
 import fs from "node:fs";
 import path from "node:path";
 import { execFileSync, spawnSync } from "node:child_process";
+
+import {voiceSettings} from "./voice-js/settings.mjs";
+import {parseAudio} from "blockrig/video";
+import {setupFish} from "./voice-js/fish.mjs";
 
 const win = process.platform === "win32", home = process.env.USERPROFILE || process.env.HOME;
 const venv = path.join(home, ".venvs", "blockrig-voice"), vpy = path.join(venv, win ? "Scripts/python.exe" : "bin/python");
@@ -14,6 +19,13 @@ const run = (cmd, args) => { console.log(`> ${cmd} ${args.join(" ")}`); execFile
 const ok = (cmd, args) => spawnSync(cmd, args, { stdio: "ignore" }).status === 0;
 
 if (!ok("ffmpeg", ["-version"])) { console.error("ffmpeg is not on the PATH: install it first (winget install ffmpeg / brew install ffmpeg)."); process.exit(1); }
+const audio=fs.existsSync("docs/audio.md")?fs.readFileSync("docs/audio.md","utf8"):"";
+const {fish}=voiceSettings(parseAudio(audio).voice);
+if(process.argv.includes("--fish") || (fish &&
+    !process.argv.includes("--legacy") && !process.argv.includes("--no-chatterbox"))){
+  setupFish();
+  process.exit(0);
+}
 if (!fs.existsSync(vpy)) {
   const pick = win ? ["3.11", "3.10"].find((v) => ok("py", [`-${v}`, "--version"])) : ["python3.11", "python3.10"].find((p) => ok(p, ["--version"]));
   if (!pick) { console.error("Python 3.11 or 3.10 is needed (Chatterbox does not run on 3.13 yet)."); process.exit(1); }

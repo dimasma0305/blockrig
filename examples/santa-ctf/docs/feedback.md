@@ -1,5 +1,7 @@
 # Feedback log
 
+- 2026-12-14 — After comparing both full renders, the user preferred Fish Speech over Chatterbox. Use `out/santa-ctf-fish-speech-1080p.mp4` as the voice reference for future edits of this short. The finished dialogue clips are in `out/voice-films/fish-speech/assets/audio/directed/`.
+
 - Give the voices more emotion. Keep the normal female pitch and the default male voice. Let Santa go from incredulous to teasing, then give Kai a confident punchline and a quiet, disappointed ending.
 
 - Make the Lost Kitten preview flow naturally from the workshop into the snow, through the dance and back to the alarm. Keep the shots on the music without little jumps.

@@ -1,6 +1,6 @@
 ---
 name: voice
-description: Make the narration (one clip per shot, word timings) and music from docs/audio.md - engines (Chatterbox, Kokoro, Edge, SAPI), pitch, pace, panic lines, checking takes you cannot hear. Use after the story is approved, and whenever the video needs a voice, voiceover, narration, text-to-speech, pitched-up voice, background music or a soundtrack, or the voice sounds wrong, robotic, too low, too fast or flat.
+description: Make the narration (one clip per shot, word timings) and music from docs/audio.md - engines (Fish Speech, Chatterbox, Kokoro, Edge, SAPI), pitch, pace, panic lines, checking takes you cannot hear. Use after the story is approved, and whenever the video needs a voice, voiceover, narration, text-to-speech, pitched-up voice, background music or a soundtrack, or the voice sounds wrong, robotic, too low, too fast or flat.
 ---
 
 # Voice and music
@@ -11,7 +11,7 @@ music into `assets/audio/timings.json`. Shot lengths and captions follow it.
 Takes are kept while a line's text, voice sample, mood settings and pauses are unchanged (`key` in its .wav.json):
 `npm run voice` only voices what changed, and loads no model when nothing did. `VOICE_ONLY=s03,s07` forces lines.
 
-The scripts only run the models (Chatterbox, Kokoro, Whisper, ffmpeg). Every decision is BlockRig's
+The scripts only run the models (Fish Speech, Chatterbox, Kokoro, Whisper, ffmpeg). Every decision is BlockRig's
 (`blockrig/voice`, tested there): the mood of a line (`moodOf`, `EMOTIONS`), which voice speaks it (`voiceOf`),
 whether a take is good (`judgeTake`: words, then pitch, then length), the caption word times (`whisperWords` for the JS decoder, `alignWords` for normal word starts), pauses
 at punctuation (`addPauses`), trimming (`trimToSpeech`), pace and pitch checks (`pace`, `pitchReport`) and music
@@ -21,7 +21,9 @@ low): `npm run check` only compares pitches measured the same way.
 
 ## Emotional auditions
 
-Use the template’s `expressive: 5` Voice setting with Chatterbox JS. It tries 5–10 readings per passage. The script checks pitch and words, then ranks pitch movement, ending and stress for the requested delivery. A quiet or sad line can win with a narrower range. Check `audition.trials` in each WAV’s JSON and listen to the final wording. In Santa CTF a raw “Ara ara” passed, then the processed take sounded like “our our” to Whisper. Check the mix after changes to the volume envelope.
+Use Fish Speech S2 Pro by default. Respect explicit engine choices. Run `npm run setup-voice` once for Fish. Reuse the existing Santa installation where available. See [audio.md](../../../docs/audio.md) for disk requirements and licensing. The CLI generates Fish tags from the story. Keep tags out of the dialogue, captions and `say`. Use a normal-pitch `af_bella 1` for Santa and the standard narrator for Kai when comparing voices.
+
+Use the template’s `expressive: 5` Voice setting with Fish Speech or Chatterbox JS. It tries 5–10 readings per passage. The script checks pitch and words, then ranks pitch movement, ending and stress for the requested delivery. A quiet or sad line can win with a narrower range. Check `audition.trials` in each WAV’s JSON and listen to the final wording. In Santa CTF a raw “Ara ara” passed, then the processed take sounded like “our our” to Whisper. Check the mix after changes to the volume envelope.
 
 Set intensity, delivery, breath and emphasis on the shot as described in [audio.md](../../../docs/audio.md). Compare an important line with `npm run audition -- --shots s03` before approving. The files in `out/voice-audition/` are for listening. `npm run voice` produces the timed clips. Verify each connected reading splits on silence, check the stressed word against the face and let an intentional hold survive the edit. Keep authored markers when the matching recording is available.
 
@@ -31,7 +33,7 @@ A young, slightly high male voice with real intonation, ~160 wpm overall (measur
 2.7 words/s including pauses), short gaps. 300 wpm was "too fast"; a flat read was "not good enough"; "!" lines
 should sound panicked.
 
-Default (docs/audio.md): `engine: chatterbox-js`, `voice: am_adam`, `pitch: 1`, `exaggeration: 0.6`, `cfg: 0.5`,
+The starter uses `engine: fish-speech`, `voice: am_adam`, `pitch: 1`,
 `tempo: 1.12`, `gap: 0.12`, `commaPause: 0.14`, `stopPause: 0.25`, `shift: pitch 1.344, tempo 1.232`.
 Why (user, 2026-11-29): the old 1.35 sample pitch with exaggeration 0.9 / cfg 0.35 sounded synthetic, "a bit glitchy";
 the opening was too slow. Then (same day) "a sharp edge, like it's synthesized, sometimes": the sample had been pitched x1.2 with Rubber Band
@@ -43,8 +45,9 @@ dialogue speakers with their own voice are left alone and keep `tempo`): the use
 
 | Engine | How | Notes |
 |---|---|---|
-| **chatterbox-js** (default) | plain Node, no Python, CPU: Chatterbox (MIT, ONNX via onnxruntime-node) with classifier-free guidance, voice copied from a kokoro-js `am_adam` sample as it is (then `shift`); every take checked by Whisper (Transformers.js) | same voice as the Python engine; ~10–15 s per take on a laptop CPU; first run downloads ~1.6 GB of models to `~/.cache` (tell the user) |
-| chatterbox | the same model in Python on an NVIDIA GPU (`npm run setup-voice`) | faster with a GPU; adds per-word clarity scores |
+| **fish-speech** (default) | S2 Pro with Kokoro speaker prompts, then Whisper | Local Python 3.12 CPU batch, 5–10 takes and no engine substitution |
+| chatterbox-js | plain Node, no Python, CPU: Chatterbox (MIT, ONNX via onnxruntime-node) with classifier-free guidance, voice copied from a kokoro-js `am_adam` sample as it is (then `shift`); every take checked by Whisper (Transformers.js) | same voice as the Python engine; ~10–15 s per take on a laptop CPU; first run downloads ~1.6 GB of models to `~/.cache` (tell the user) |
+| chatterbox | the same model in Python on an NVIDIA GPU (`npm run setup-voice -- --legacy`) | faster with a GPU; adds per-word clarity scores |
 | kokoro | open model (Apache 2.0), offline, fast | clean but flat; male voices are adult, so pitch up ×1.3–1.4 with formant shift |
 | edge | Microsoft neural (edge-tts) | needs the user's OK: the text goes to Microsoft; a 403 means an outdated package: `pip install --upgrade edge-tts` (7.2.8 failed, 7.3.1 worked) |
 | sapi | Windows voice | placeholder only |
@@ -106,7 +109,7 @@ emotions in `docs/audio.md` (`- emotions: ...` is passed to the script as `emoti
 
 ## You cannot hear it
 
-Every Chatterbox take is transcribed (Whisper: Transformers.js in chatterbox-js, faster-whisper in Python) and retried until it says the script; the match is saved next
+Every Fish Speech or Chatterbox take is transcribed (Whisper: Transformers.js for Fish and Chatterbox JS, faster-whisper in Python) and retried until it says the script; the match is saved next
 to each clip and `npm run check` flags anything below 85%. Still: tell the user you can't hear, and when they
 dislike the voice, make numbered samples of the same line (vary voice, pitch, exaggeration, tempo) and let them
 pick. To compare with a reference video, put its script in out/ref (git-ignored) and render it with each option at

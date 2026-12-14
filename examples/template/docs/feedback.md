@@ -3,6 +3,8 @@
 What the user asked for and what changed, newest first. Read this before changing anything, so a fix is not
 undone later. One line per item: date, what they said, what we did, where.
 
+- 2026-12-14 — The user preferred Fish Speech in the Santa CTF comparison. Make Fish Speech the BlockRig and starter default, retaining explicit engine selections.
+
 - 2026-12-14 — Compare emotional takes before choosing one. Keep each speaker recognizable, carry the same performance across connected cuts, and time gestures and the background mix to the selected reading. Check the Christmas CTF skit against the previous takes.
 
 - 2026-12-14 — Use the full CTF director’s cut as a read-only benchmark for the automatic production workflow. Evaluate rendered previews before accepting corrections. Carry direction, camera choices, crowd reactions, lighting and sound into newly generated projects.

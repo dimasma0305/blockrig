@@ -32,7 +32,10 @@ npm ci
 npm run new -- ../my-video "My Video"
 cd ../my-video
 npm install
+npm run setup-voice
 ```
+
+Fish Speech S2 Pro is the default local engine. Setup needs Git, uv and the Hugging Face CLI (`hf`) and downloads about 11 GB of weights plus dependencies. [Fish Audio’s license](https://huggingface.co/fishaudio/s2-pro/blob/main/LICENSE.md) requires separate commercial permission. For the Node-only engine, set `- engine: chatterbox-js` in [audio.md](examples/template/docs/audio.md) and skip setup.
 
 1. **Write the story.** Edit [`docs/story.md`](examples/template/docs/story.md) in your copy. Set the cast and locations in [`docs/visuals.md`](examples/template/docs/visuals.md) and the voices and music in [`docs/audio.md`](examples/template/docs/audio.md). Remove `staging: directed` when replacing a demo shot so BlockRig can plan the new action.
 2. **Prepare the cast.** Run `npm run assets` for the starter models and textures. For a Roblox cast, follow [Roblox items](#a-videos-roblox-items) and run `npm run refine` to review clothing, hair and faces.
@@ -127,7 +130,7 @@ The library ships ES modules and TypeScript declarations. Only `three` is requir
 |---|---|---|
 | text | `spellNumbers`, `normalizeWords`, `matchScore` | Did the take say the line ("$5,000" = "five thousand dollars", homophones)? |
 | takes | `moodOf`, `emotionSettings`, `voiceOf`, `judgeTake`, `alignWords` | One voice per speaker in every mood (no pitch shifting); takes judged on words, then pitch, then length. |
-| performance | `planPerformance`, `scorePerformance`, `dialogueGroups`, `splitDialogue`, `cueBreath` | BlockRig extras. Set `- expressive: 5` under Voice in [audio.md](examples/template/docs/audio.md) to audition five takes, time a gesture to a word and duck music by mood. Try `npm run audition -- --shots s03,s06` in the starter. |
+| performance | `DEFAULT_VOICE_ENGINE`, `fishPrompt`, `planPerformance`, `scorePerformance`, `dialogueGroups`, `splitDialogue`, `cueBreath` | BlockRig extras. Set `- expressive: 5` under Voice in [audio.md](examples/template/docs/audio.md) to audition five takes, time a gesture to a word and duck music by mood. Try `npm run audition -- --shots s03,s06` in the starter. |
 | delivery | `directSpeech`, `whisperWords` | BlockRig extra. `directSpeech(pcm, 48000, words, {emphasis: {last: -2}})` adjusts word levels and can move a pause without changing clip length. The JS voice pipeline uses the timestamped Whisper model. In the template, edit `docs/delivery.json` and run `npm run direct` on existing takes. |
 | beats | `detectBeats`, `musicStructure` | `musicStructure(pcm, rate, grid)` marks energy changes in seconds. BlockRig extra. `detectBeats(monoPCM, 24000)` estimates constant tempo, grid and attacks in seconds or returns null. In a video run `npm run beats -- s01` to analyse the music under one shot, or omit the shot for whole cues. |
 | audio, mix | `medianPitch`, `trimToSpeech`, `addPauses`, `encodeWav`, `speechGain`, `backgroundGain`, `spatialGain` | Pitch, trimming, pauses and background ducking. Set `- duckDb: 4` under Voice in `docs/audio.md` to lower music, effects and ambience by 4 dB during narration (BlockRig extra). |

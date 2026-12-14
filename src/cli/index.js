@@ -30,7 +30,7 @@ export const COMMANDS = {
   roblox: ["fetch-roblox.mjs", "download Roblox items via browser, or --open-cloud <decalPack|--bodies> for automatic face or R15 body downloads"],
   pack: ["pack.mjs", "whole Roblox packs by id: bundle:356 rthro, user:Roblox player, asset:<id> name"],
   new: ["new-video.mjs", "start a new video from the template: blockrig new ../my-video \"Title\""],
-  "setup-voice": ["setup-voice.mjs", "install the optional Python voices (Kokoro, Chatterbox) outside the project"],
+  "setup-voice": ["setup-voice.mjs", "set up Fish Speech locally (--fish) or Python Chatterbox and Kokoro (--legacy)"],
   bench: ["bench.mjs", "render-speed benchmark: frames per second under different settings"],
   "fast-gpu": ["fast-gpu.mjs", "render on the fast GPU on a Windows laptop with two (asks first)"],
   "asset-sizes": ["asset-sizes.mjs", "print GLB model sizes, to pick a scale before placing"],

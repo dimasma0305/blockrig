@@ -5,6 +5,7 @@
 // out/report.html: what passed, what didn't (with each problem's shot and frames), what needs the user (a sign-in,
 // a missing asset), the pace and pitch notes, the contact sheet and every shot's still. Open it after every run.
 // Exit code 1 when a step finds problems (the render is skipped then).
+import {voiceSettings} from "./voice-js/settings.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
@@ -26,7 +27,8 @@ function run(name, script, extra = [], { optional = false } = {}) {
 
 run("docs", "docs");
 const timings = fs.existsSync("assets/audio/timings.json") ? JSON.parse(fs.readFileSync("assets/audio/timings.json", "utf8")) : { placeholder: true };
-const expressive=fs.existsSync("src/generated/story.json") && JSON.parse(fs.readFileSync("src/generated/story.json","utf8")).voice?.chatterbox?.expressive;
+const voice=fs.existsSync("src/generated/story.json") && JSON.parse(fs.readFileSync("src/generated/story.json","utf8")).voice;
+const expressive=voiceSettings(voice).expressive;
 if (want("--voice") || timings.placeholder || expressive) run("voice", "voice");
 const manifest = JSON.parse(fs.readFileSync("assets/manifest.json", "utf8"));
 if (Object.keys(manifest.packs ?? {}).length) {

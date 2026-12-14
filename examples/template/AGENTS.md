@@ -46,7 +46,8 @@ Use the classic Roblox `blocky` R15 body for human characters by default. Give t
 
 ```bash
 npm install
-# the voice is plain Node (chatterbox-js, first run downloads ~1.6 GB of models); npm run setup-voice only for the Python engines
+# Fish Speech S2 Pro runs locally. Check docs/audio.md for setup and commercial terms.
+npm run setup-voice      # once per machine, reuse an installed checkout
 npm run docs             # compile + check docs/ (every other command runs it first)
 npm run audition -- --shots s03,s06  # optional comparison with production clips
 npm run voice            # five readings per spoken passage, word timings, music

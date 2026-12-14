@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Fish Speech by default.** Santa CTF's preferred Fish Speech performance was only available through a comparison script. The BlockRig extras `DEFAULT_VOICE_ENGINE` and `fishPrompt` now select local Fish Speech S2 Pro and direct each reading. The compiler, CLI, auditions and starter use the same choice. Explicit engine selections remain available. Run `npm run setup-voice` once in a new project. Fish weights and Python dependencies stay outside the package.
+
 - **Voice direction.** The Christmas CTF skit could keep a flat first take or cut a single thought into unrelated readings. The BlockRig extras `planPerformance`, `scorePerformance`, `dialogueGroups`, `splitDialogue` and `cueBreath` support expressive Chatterbox JS auditions. The template compares five readings, uses measured words in `shotAccent`, and adapts `speechGain` to the delivery. `cueBreath` rounds both sides of a word boundary together so a hesitation cannot invalidate a clear take. `blockrig audition` compares local recordings without replacing production audio. Existing stories opt in with the Voice setting `expressive`.
 
 - **CTF lighting and victory.** Trial camera adjustments left the overall picture largely unchanged. The BlockRig extras `directStory(T, {film:true})` and `post.film` select six scene palettes with depth-aware edge light, haze and shafts. `victoryCrown` adds a floating jeweled crown, orbiting light and beat-driven sparks. CTF and the starter enable these with `npm run cinematic`. Use `-- --classic` to keep the previous finish.

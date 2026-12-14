@@ -5,6 +5,14 @@ import { pitchFrames } from "./audio.js";
 import { moodOf, emotionSettings, judgeTake, LOUD_EMOTIONS } from "./takes.js";
 import { breaths, gapAt } from "./delivery.js";
 
+/** BlockRig extra. Local speech engine for a project without an explicit choice. */
+export const DEFAULT_VOICE_ENGINE = "fish-speech";
+
+// Fish S2 Pro inline controls. https://huggingface.co/fishaudio/s2-pro
+const tags = {
+  shocked:"shocked", excited:"excited", happy:"delight", angry:"angry", panic:"shocked",
+  scared:"surprised", smug:"laughing tone", sad:"sad", whisper:"whisper",
+};
 const styles = {
   explosive: [10, 2.8, 1.04, -1], animated: [7, 2, 1, 0],
   teasing: [6, 1.6, .96, 1], restrained: [3, .9, 1, 1],
@@ -43,6 +51,19 @@ export function planPerformance(line, take=0, base=emotionSettings(moodOf(line))
     ex:clamp((base.ex*(.64+.56*intensity)+variant)*(1-ease),.25,1.45),
     cfg:clamp(base.cfg-variant*.18+ease*.22,.26,.78),
     tempo:base.tempo*(1+(tempo-1)*intensity+variant*.09),gain:base.gain};
+}
+
+/** BlockRig extra. Build a Fish prompt separately from the transcript used for
+ * recognition and captions. Alternate restrained readings keep hot lines in range. */
+export function fishPrompt(line, take=0) {
+  const p=planPerformance(line,take);
+  const style={teasing:"laughing tone",tender:"low volume",fading:"sad",
+    explosive:tags[p.mood]??"excited",animated:tags[p.mood]??"excited",restrained:""};
+  let tag=line.delivery ? style[line.delivery] : tags[p.mood]??"";
+  if(p.intensity===0 || take%5===4) tag="";
+  else if(p.intensity<.35 || take%5===2) tag=tag==="shocked"?"surprised":"low volume";
+  else if(p.intensity>.8 && take%5===3 && p.delivery==="explosive") tag="volume up";
+  return (tag ? "["+tag+"] " : "")+p.text;
 }
 
 function energy(x,sr,from,to) {

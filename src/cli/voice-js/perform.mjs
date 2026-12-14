@@ -6,7 +6,7 @@ import {planPerformance,scorePerformance,splitDialogue,whisperWords,addPauses,
   maxTakeSeconds,matchScore,encodeWav} from "blockrig/voice";
 
 export async function perform(group, refPitch, ctx) {
-  const {cfg,base,cb,asr,readPcm,ff,tmp,voiceOf,takeKey,pauses,kokoro}=ctx;
+  const {cfg,base,cb,fish,asr,readPcm,ff,tmp,voiceOf,takeKey,pauses,kokoro}=ctx;
   const count=cfg.expressive, sr=48000;
   if(!Number.isInteger(count)||count<5||count>10) throw Error("Expected 5–10 expressive takes");
   const text=group.map(l=>l.text).join(" "), counts=group.map(l=>l.text.trim().split(/\s+/).length);
@@ -17,24 +17,30 @@ export async function perform(group, refPitch, ctx) {
   async function audition(i,backup=false){
     const high=report.filter(t=>t.lines?.some(l=>l.pitch>refPitch && l.off>l.limit)).length;
     const plans=group.map(l=>planPerformance(l,i,base,high)), p=plans[0];
-    const script=plans.map(v=>v.text).join(" ");
-    const seed=1000+i*7919+text.length;
+    const job=fish?.take(group,i);
+    const script=job?.text??plans.map(v=>v.text).join(" ");
+    const seed=job?.seed??(1000+i*7919+text.length);
+    const engine=job?"fish-speech":backup?"kokoro":"chatterbox-js";
+    if(job && !fs.existsSync(job.file)){
+      report.push({take:i,engine,seed,ok:false,heard:"",error:"no audio"});
+      return;
+    }
     if(backup){
       const voice=who==="narrator"?cfg.voice:cfg.voices[who].voice;
       const raw=await kokoro.generate(text,{voice,speed:1});
       fs.writeFileSync(tmp+"/raw.wav",Buffer.from(raw.toWav()));
-    }else{
+    }else if(!job){
       const raw=await cb.speak(script,{exaggeration:p.ex,cfg:p.cfg,seed,
         maxTokens:Math.round(maxTakeSeconds(text)*25)});
       fs.writeFileSync(tmp+"/raw.wav",encodeWav(raw,24000));
     }
     const filters=["atempo="+p.tempo,"silenceremove=start_periods=1:start_threshold=-45dB",
       "loudnorm=I="+(-16+p.gain)+":TP=-1.5:LRA=7"];
-    ff(tmp+"/raw.wav",tmp+"/take.wav",filters.join(","));
+    ff(job?.file??tmp+"/raw.wav",tmp+"/take.wav",filters.join(","));
     const pcm=readPcm(tmp+"/take.wav",16000), x=readPcm(tmp+"/take.wav",sr);
     const heard=await asr(pcm,{return_timestamps:"word"});
-    const entry={take:i,engine:backup?"kokoro":"chatterbox-js",seed,heard:heard.text.trim(),
-      settings:backup?undefined:{script,exaggeration:p.ex,cfg:p.cfg,tempo:p.tempo},
+    const entry={take:i,engine,seed,heard:heard.text.trim(),
+      settings:job?{script,tempo:p.tempo}:backup?undefined:{script,exaggeration:p.ex,cfg:p.cfg,tempo:p.tempo},
       match:matchScore(text,heard.text),ok:false};
     report.push(entry);
     if(group.length>1 && (entry.match<1 || heard.chunks?.length!==counts.reduce((a,b)=>a+b,0)))return;
@@ -88,7 +94,7 @@ export async function perform(group, refPitch, ctx) {
     for(const l of group)await perform([l],refPitch,ctx);
     return;
   }
-  if(!best && (who==="narrator"?cfg.pitch:cfg.voices[who].pitch)===1){
+  if(!best && !fish && (who==="narrator"?cfg.pitch:cfg.voices[who].pitch)===1){
     pool.length=0;
     await audition(count,true);
     best=await choose();

@@ -15,7 +15,7 @@
 // narrator's finished lines pitched / sped up afterwards by resampling, "pitch 1.344, tempo 1.232"),
 //           "## Voices" (- mom: af_heart 1.0), "## Music" (- s01: goofy-piano).
 import { FACS_EXPRESSIONS } from "../facs.js";
-import { planPerformance } from "../voice/performance.js";
+import { DEFAULT_VOICE_ENGINE, planPerformance } from "../voice/performance.js";
 import { EMOTION_NAMES, parseVoice } from "../voice/takes.js";
 import { TIMES } from "./lighting.js";
 import { parseCast, checkCast } from "./cast.js";
@@ -70,7 +70,7 @@ export function parseAudio(md) {
   const vb = bullets(section("Voice"));
   const voice = {
     ...(vb.duckDb !== undefined ? { duckDb: Number(vb.duckDb) } : {}),
-    engine: vb.engine ?? "sapi", gapSeconds: num(vb.gap) ?? 0.12, style: vb.style, rate: vb.rate,
+    engine: vb.engine ?? DEFAULT_VOICE_ENGINE, gapSeconds: num(vb.gap) ?? 0.12, style: vb.style, rate: vb.rate,
     chatterbox: { ...(vb.expressive!==undefined ? {expressive:Number(vb.expressive)} : {}), voice: vb.voice ?? "am_adam", pitch: num(vb.pitch) ?? 1, exaggeration: num(vb.exaggeration) ?? 0.6, cfg: num(vb.cfg) ?? 0.5, tempo: num(vb.tempo) ?? 1.12, commaPause: num(vb.commaPause) ?? 0.14, stopPause: num(vb.stopPause) ?? 0.25, panic: sub(vb.panic), shift: vb.shift === "none" ? undefined : vb.shift ? sub(vb.shift) : { pitch: 1.344, tempo: 1.232 } },
     kokoro: { voice: vb.voice ?? "am_adam", pitch: num(vb.pitch) ?? 1.35, speed: num(vb.speed) ?? 1.0 },
   };
@@ -94,8 +94,8 @@ export function checkStory(story, o = {}) {
   const norm = (s) => s.toUpperCase().replace(/[^A-Z0-9' ]/g, " ").split(/\s+/).filter(Boolean).join(" ");
   const errors = [], warnings = [], ids = new Set();
   const takes = story.voice?.chatterbox?.expressive;
-  if (takes!==undefined && (!Number.isInteger(takes) || takes<5 || takes>10 || story.voice.engine!=="chatterbox-js"))
-    errors.push("Voice expressive requires chatterbox-js and an integer from 5 to 10");
+  if (takes!==undefined && (!Number.isInteger(takes) || takes<5 || takes>10 || !["chatterbox-js","fish-speech"].includes(story.voice.engine??DEFAULT_VOICE_ENGINE)))
+    errors.push("Voice expressive requires fish-speech or chatterbox-js and an integer from 5 to 10");
   const duck = story.voice?.duckDb;
   if (duck !== undefined && (!Number.isFinite(duck) || duck < 0)) errors.push("Voice duckDb must be a non-negative number of decibels");
   let total = 0;

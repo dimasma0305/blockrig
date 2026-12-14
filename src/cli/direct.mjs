@@ -1,5 +1,6 @@
 // Offline narration direction for an existing production. Always start from
 // the source clips so revisions can be replayed or undone without revoicing.
+import {voiceSettings} from "./voice-js/settings.mjs";
 import fs from "node:fs";
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
@@ -9,7 +10,7 @@ const read=file=>JSON.parse(fs.readFileSync(file,"utf8"));
 import {createTimeline,directStory} from "blockrig/video";
 const config=fs.existsSync("docs/delivery.json") ? read("docs/delivery.json") : {};
 const story=fs.existsSync("src/generated/story.json") ? read("src/generated/story.json") : {};
-const performances=new Map(story.voice?.chatterbox?.expressive ?
+const performances=new Map(story.shots && voiceSettings(story.voice).expressive ?
   story.shots.filter(s=>s.narration).map(s=>[s.id,planPerformance(s)]) : []);
 const file="assets/audio/timings.json", timing=read(file), sr=48000;
 if(timing.placeholder) throw new Error("Run blockrig voice before directing a performance");

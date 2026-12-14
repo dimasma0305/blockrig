@@ -1,5 +1,5 @@
 // Checks an agent can run without hearing or watching: run after `npm run voice` and before a render.
-//   - every narrated shot has a clip, and (chatterbox) the take says the right words
+//   - every narrated shot has a clip, and the take says the right words
 //   - one voice per speaker: each clip's pitch near its voice's median (a big jump sounds like another person)
 //   - pace: overall words per minute over the spoken shots against the target in docs/audio.md (~160)
 //   - caption word times move forward and stay inside their clip

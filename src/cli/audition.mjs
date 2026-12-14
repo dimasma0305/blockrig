@@ -6,11 +6,14 @@ import os from "node:os";
 import path from "node:path";
 import {execFileSync} from "node:child_process";
 import {fromProject,CLI_DIR} from "./project.mjs";
+import {voiceSettings} from "./voice-js/settings.mjs";
 import {planPerformance,scorePerformance,encodeWav,whisperWords} from "blockrig/voice";
 
 const read=f=>JSON.parse(fs.readFileSync(f,"utf8"));
 const story=read("src/generated/story.json");
-const cfg=story.voice.chatterbox, root="out/voice-audition/";
+const cfg=story.voice?.chatterbox??{}, root="out/voice-audition/";
+const {fish:useFish}=voiceSettings(story.voice);
+const dry=useFish?root+"fish-dry/":root;
 const value=k=>process.argv.includes(k)?process.argv[process.argv.indexOf(k)+1]:undefined;
 const takes=Number(value("--takes")??cfg.expressive??5);
 if(!Number.isInteger(takes)||takes<5||takes>10)throw Error("Choose 5–10 takes");
@@ -22,19 +25,19 @@ const lines=story.shots.flatMap((s,idx)=>{
   const {delivery,emphasis,intensity,breath}=Object.assign({},s,options[s.id]);
   const line={id:s.id,text:s.say||s.narration,emotion:s.emotion,speaker:s.speaker,
     idx,location:s.location,continuity:s.continuity,locked:String(s.locked)==="true",connect:s.connect,captions:s.captions,
-    delivery,emphasis,intensity,breath,out:root+s.id+".wav"};
+    delivery,emphasis,intensity,breath,out:dry+s.id+".wav"};
   planPerformance(line);
   return [line];
 });
 if(!lines.length || ids?.some(id=>!lines.some(l=>l.id===id)))throw Error("Choose spoken shot IDs");
-fs.mkdirSync(root,{recursive:true});
-const input=root+"lines.json";
+fs.mkdirSync(dry,{recursive:true});
+const input=dry+"lines.json";
 fs.writeFileSync(input,JSON.stringify(lines));
 const envVars={...process.env};
 delete envVars.VOICE_ONLY;
 if(!process.argv.includes("--compare-only")){
   execFileSync(process.execPath,[path.join(CLI_DIR,"voice-js/make_voice.mjs"),"--lines",input,
-    "--config",JSON.stringify({...cfg,expressive:takes})],{stdio:"inherit",env:envVars});
+    "--engine",useFish?"fish-speech":"chatterbox-js","--config",JSON.stringify({...cfg,expressive:takes})],{stdio:"inherit",env:envVars});
 }
 
 const sr=48000;
@@ -49,8 +52,10 @@ for(const l of lines){
   const row={id:l.id,text:l.text,delivery:plan.delivery,recordings:{}};
   const file="assets/audio/"+(timing.clips?.[l.id]?.directed?"directed/":"")+l.id+".wav";
   for(const engine of sources){
-    const target=root+engine+"/"+l.id+".wav";
-    if(engine==="chatterbox" && fs.existsSync(raw)){
+    let target=root+engine+"/"+l.id+".wav";
+    if(engine===(useFish?"fish-speech":"chatterbox") && fs.existsSync(raw)){
+      // Keep externally supplied Fish recordings untouched.
+      if(useFish)target=root+"fish-selected/"+l.id+".wav";
       const meta=read(raw+".json");
       fs.mkdirSync(path.dirname(target),{recursive:true});
       fs.writeFileSync(target,finish(raw,meta,l,cfg));
