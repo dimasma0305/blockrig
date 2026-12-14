@@ -22,6 +22,8 @@ Kai uses the default male narrator. Santa and Mommy use the same af_bella sample
 
 ## Performance
 
+[Listen to and reproduce the three-line audition](voice-audition.md) with the original dialogue and three local engines.
+
 Santa catches on “What”, snaps at the last word, then checks the list in disbelief. Let “maxed” and the final question stand out. Ease back for “Ara ara”, linger on “sweetheart” and tease him on “even”. Kai volunteers without hesitation, takes a beat to think, then commits to the punchline. After the alarm, let the breath after “Oh” hang and let “dream” fall away.
 
 ## Music
