@@ -142,5 +142,8 @@ export function cueBreath(x,sr,words,kind,recording){
     }
   }
   y.set(x,lead);
-  return {x:y,words:words.map(w=>({...w,start:w.start+lead/sr,end:w.end+lead/sr}))};
+  // directSpeech and trimToSpeech use milliseconds. Round both sides of a
+  // shared boundary together (0.145 + 0.18 can be 0.32499999999999996).
+  const shifted=t=>+(t+lead/sr).toFixed(3);
+  return {x:y,words:words.map(w=>({...w,start:shifted(w.start),end:shifted(w.end)}))};
 }

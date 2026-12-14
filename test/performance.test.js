@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {planPerformance, scorePerformance, dialogueGroups, splitDialogue, cueBreath, backgroundGain} from "blockrig/voice";
+import {planPerformance, scorePerformance, dialogueGroups, splitDialogue, cueBreath, directSpeech, backgroundGain} from "blockrig/voice";
 import {compileStory, createTimeline, directStory, shotAccent} from "blockrig/video";
 const sr=16000;
 function voice(span=0,fall=false){
@@ -74,6 +74,10 @@ test("A gasp or held breath moves the first caption and gesture without changing
   const sample=Float32Array.of(.01,.03,.05);
   assert.deepEqual(cueBreath(x,sr,words,"sigh",sample).x.slice(0,3),sample);
   assert.equal(words[0].start,0);
+});
+test("The template denial lost a valid take when the hesitation shifted a shared word boundary",()=>{
+  const a=cueBreath(voice(),sr,[{word:"I",start:0,end:.145},{word:"said",start:.145,end:.5}],"hesitate");
+  assert.equal(directSpeech(a.x,sr,a.words).words[1].start,.325);
 });
 const md="### a · room\n> What the fuck?!\n- captions: WHAT THE | FUCK?!\n- emotion: shocked\n- intensity: 0.95\n- emphasis: fuck\n- delivery: explosive\n- breath: gasp\n- connect: false";
 const audio="## Voice\n- engine: chatterbox-js\n- expressive: 5\n- duckDb: 4";
