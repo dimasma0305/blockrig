@@ -15,7 +15,7 @@ npm run cinematic -- --preview --quality cinematic
 npm run cinematic -- --quality cinematic
 ```
 
-After rendering, double-click [preview-dream.cmd](preview-dream.cmd) on Windows or run `npm run dream:preview` with Chrome installed and an internet connection. Click **Play dream** to watch the montage alongside the reference Short or **Full film** to include the setup. Leave both windows open and use the animation window to pause or scrub. This preview leaves the MP4 unchanged.
+After rendering, double-click [preview-dream.cmd](preview-dream.cmd) on Windows or run `npm run dream:preview` with Chrome installed and an internet connection. Click **Play dream** to watch the montage alongside the reference Short or **Full film** to include the setup. Leave both windows open and use the animation window to pause or scrub. The Short fades in two beats before the snow. **Song in** starts at 12.25 seconds in that specific Short. This preview leaves the MP4 unchanged.
 
 The [Lost Kitten reference](https://www.youtube.com/shorts/WVKFdpq5w28) inspired the new POV sequence. The standard export keeps the dream free of background music. Add Metric’s song in Shorts, from the first snowy close-up until the frame when she vanishes. Run `npm run dream` for precise times in `out/shorts-music.json`. With a licensed local recording, `npm run dream -- song.wav 0` after the full render mixes a separate `out/santa-ctf-lost-kitten.mp4`. The last argument is the start in seconds within the recording.
 

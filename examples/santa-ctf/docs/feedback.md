@@ -1,5 +1,7 @@
 # Feedback log
 
+- Make the Lost Kitten preview flow naturally from the workshop into the snow, through the dance and back to the alarm. Keep the shots on the music without little jumps.
+
 - Preview the dream with Metric’s Lost Kitten before posting. Keep the music cue separate from the clean master.
 
 - Make the snowy montage feel like the Lost Kitten POV reference. Have Kai wake alone and realize the entire wish was a dream. Keep a version for adding the track inside YouTube Shorts.

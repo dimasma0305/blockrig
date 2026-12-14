@@ -22,35 +22,50 @@ input{width:76px;padding:6px}label{color:#cec4d6;font-size:13px}
 <h1>Lost Kitten · Metric</h1></header>
 <video id="film" playsinline controls preload="auto" src="../out/santa-ctf-cinematic-hq-film.mp4"></video>
 <nav><button id="dream" disabled>Play dream</button><button id="full" disabled>Full film</button>
-<label>Song offset <input type="number" min="0" max="28" step="0.1" value="0" id="offset"> s</label></nav>
+<label>Song in <input type="number" min="0" max="27.5" step="0.01" value="12.25" id="offset"> s</label></nav>
 <p role="status" id="status">Opening the reference Short in a second window…</p>
 </main>
 <script>
 const film=document.querySelector("video"),offset=document.querySelector("#offset");
 const note=value=>{const p=document.querySelector("#status");if(p.textContent!==value)p.textContent=value};
-let waiting=false,serial=0,adjusting=false;
-film.addEventListener("seeking",()=>{
-  if(!adjusting)serial++;
-  adjusting=false;
-});
-window.prepare=start=>{
-  film.currentTime=start;
+let waiting=false,serial=0;
+film.addEventListener("seeking",()=>{serial++});
+window.prepare=({preview,shots})=>{
+  offset.value=preview.offset;
+  // Brief focus pulls on changes of location. Leave the hand match and alarm alone.
+  const cuts=shots.filter(s=>["spark","dash","chase","sway","reach"].includes(s.shot));
+  function focusCut(_,frame){
+    let blur=0,light=0;
+    for(const {shot,video} of cuts){
+      const entry=shot==="spark",dt=frame.mediaTime-video;
+      const u=Math.max(0,1-Math.abs(dt)/(entry ? .32 : .14));
+      const ease=u*u*(3-2*u);
+      blur+=ease*(entry?6:3);
+      light+=ease*(entry ? .32 : .08);
+    }
+    film.style.filter=blur?"blur("+blur+"px) brightness("+(1+light)+")":"";
+    film.requestVideoFrameCallback(focusCut);
+  }
+  film.requestVideoFrameCallback(focusCut);
+  const opening=preview.from-.12;
+  film.currentTime=opening;
   function play(at){
-    waiting=false;serial++;film.currentTime=at;
+    waiting=false;film.playbackRate=1;film.currentTime=at;
     film.play().catch(()=>note("Press Play on the animation to begin."));
   }
-  for(const [id,at] of [["dream",start],["full",0]]){
+  for(const [id,at] of [["dream",opening],["full",0]]){
     const b=document.getElementById(id);
     b.disabled=false;b.onclick=()=>play(at);
   }
-  note("Keep both windows open. The song stops when Santa disappears.");
+  note("Keep both windows open. The music fades as Santa disappears.");
 };
-window.snapshot=()=>({time:film.currentTime,play:!film.paused||waiting,offset:Math.min(28,Math.max(0,+offset.value||0)),serial});
+window.snapshot=()=>({time:film.currentTime,play:!film.paused||waiting,offset:Math.min(+offset.max,Math.max(0,+offset.value||0)),serial});
 window.follow=({time,buffering,message})=>{
-  if(Number.isFinite(time)&&Math.abs(film.currentTime-time)>.12&&!film.seeking){
-    adjusting=true;
-    film.currentTime=time;
-  }
+  // Small speed changes preserve the whole motion. Only the viewer seeks.
+  const drift=time-film.currentTime;
+  const rate=buffering||!Number.isFinite(drift)||Math.abs(drift)<.015
+    ?1:1+Math.max(-.06,Math.min(.06,drift*1.8));
+  if(Math.abs(rate-film.playbackRate)>.003)film.playbackRate=rate;
   if(buffering&&!waiting){waiting=true;film.pause()}
   if(!buffering&&waiting){waiting=false;film.play().catch(()=>note("Press Play to resume."))}
   note(message);

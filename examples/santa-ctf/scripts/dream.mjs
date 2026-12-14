@@ -19,7 +19,12 @@ const sheet=beats.map(([id,beat])=>{
   return {shot:id,beat,frame:startFrame,video:at,relative:at-start};
 });
 assert.ok(!timing.music.some(m=>m.file&&m.to>start+.001),"Remove the old backing track before exporting");
-const cue={song:"Lost Kitten",artist:"Metric",reference:"https://www.youtube.com/shorts/WVKFdpq5w28",
+// The reference edit has a pickup. Its 13.15 s kick lines up with spark.
+// The lag between the two clocks must not accumulate across the 58 beats.
+const beat=60/133;
+const preview={from:start-2*beat,offset:12.25,fadeOut:3*beat};
+assert.ok(preview.from>=T.byId("stare").start);
+const cue={preview,song:"Lost Kitten",artist:"Metric",reference:"https://www.youtube.com/shorts/WVKFdpq5w28",
   bpm:133,start,stop,seconds,shots:sheet};
 fs.mkdirSync("out",{recursive:true});
 fs.writeFileSync("out/shorts-music.json",JSON.stringify(cue,null,2));
