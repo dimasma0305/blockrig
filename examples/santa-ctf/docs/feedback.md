@@ -1,5 +1,7 @@
 # Feedback log
 
+- Keep Kai’s default male voice. Use `af_bella` at natural pitch for Santa and Mommy. The `girl` preset raised the pitch by 10%, which sounded too high.
+
 - Use the library defaults for both characters. Keep Kai’s speaker label with the default male narrator and use the `girl` preset for Santa throughout. Keep the change in emotion on “Ara ara” without retuning the voices.
 
 - The lunch-box version lost the original joke. Keep “What the fuck?!”, “mommy fineshyt” and Kai volunteering. Use the supplied meme as the actual prop. Punch up the spoken punctuation, use high quick voices, then give Santa a lower, gentle “Ara ara” register. The punchline is “Capture the fineshyt!”

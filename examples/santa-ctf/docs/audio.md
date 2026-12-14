@@ -15,10 +15,10 @@
 
 ## Voices
 
-- santa: girl
-- mom: girl
+- santa: af_bella 1
+- mom: af_bella 1
 
-Kai uses the default male narrator. The Santa and Mommy tags both use BlockRig’s standard female voice. The change in delivery comes from the shot emotions.
+Kai uses the default male narrator. Santa and Mommy use the same af_bella sample at its original pitch. The change in delivery comes from the shot emotions.
 
 ## Music
 
