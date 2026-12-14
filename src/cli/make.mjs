@@ -26,7 +26,8 @@ function run(name, script, extra = [], { optional = false } = {}) {
 
 run("docs", "docs");
 const timings = fs.existsSync("assets/audio/timings.json") ? JSON.parse(fs.readFileSync("assets/audio/timings.json", "utf8")) : { placeholder: true };
-if (want("--voice") || timings.placeholder) run("voice", "voice");
+const expressive=fs.existsSync("src/generated/story.json") && JSON.parse(fs.readFileSync("src/generated/story.json","utf8")).voice?.chatterbox?.expressive;
+if (want("--voice") || timings.placeholder || expressive) run("voice", "voice");
 const manifest = JSON.parse(fs.readFileSync("assets/manifest.json", "utf8"));
 if (Object.keys(manifest.packs ?? {}).length) {
   // packs: only what the cache can fill on its own (no waiting for the browser here)

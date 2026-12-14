@@ -48,7 +48,8 @@ Use the classic Roblox `blocky` R15 body for human characters by default. Give t
 npm install
 # the voice is plain Node (chatterbox-js, first run downloads ~1.6 GB of models); npm run setup-voice only for the Python engines
 npm run docs             # compile + check docs/ (every other command runs it first)
-npm run voice            # narration clips, word timings, music
+npm run audition -- --shots s03,s06  # optional comparison with production clips
+npm run voice            # five readings per spoken passage, word timings, music
 # compare the narration with reference shorts (tempo, pauses, pitch, expression): docs/references.md, voice skill
 ~/.venvs/chatterbox/Scripts/python node_modules/blockrig/src/cli/voice/analyze_ref.py out/ref/*.m4a   # then: ... --ours
 npm run check            # voice says the right words, pace, captions, types

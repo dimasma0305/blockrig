@@ -52,6 +52,9 @@ export type StoryShot = {
   /** who says the line in a dialogue shot (a cast key); the narrator when absent */
   speaker?: string;
   /** how the narrator says it (blockrig/voice moods) */ emotion?: string;
+  /** BlockRig extras. Per-line controls when expressive takes are enabled. */
+  intensity?: number; delivery?: "explosive"|"animated"|"teasing"|"restrained"|"tender"|"fading";
+  breath?: "gasp"|"sigh"|"hesitate"|"none"; emphasis?: string; connect?: boolean;
   /** how a name is pronounced (same word count) */ say?: string;
   /** BlockRig extra. Start the hero aura this many seconds into the shot. */ aura?: number;
   /** on-screen explainer */ note?: string;
@@ -67,6 +70,8 @@ export type Timings = { foley?: Foley; clips: Record<string, { duration: number;
 export type Shot = StoryShot & {
   /** Measured seconds of narration, excluding the hold after a line. */
   audioDuration?: number;
+  /** BlockRig extras. Seconds from cut and relative sidechain attenuation in dB. */
+  voiceCue?: number; duckOffset?: number;
   idx: number; faces: Record<string, string>; start: number; end: number; dur: number; startFrame: number; endFrame: number; audio: string | null;
   /** 0..999 from the shot id: for clocks and randomness that stay the same wherever the shot sits */
   seed: number;

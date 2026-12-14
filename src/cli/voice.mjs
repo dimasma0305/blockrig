@@ -7,7 +7,7 @@ import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { compose, loopOf, scored, writeWav } from "./music.mjs";
 import { familyOf, loopSeconds, SCORE_THEMES } from "./music-score.mjs";
-import { trimToSpeech, encodeWav, estimateWords, musicSections } from "blockrig/voice";
+import { cueBreath, trimToSpeech, encodeWav, estimateWords, musicSections } from "blockrig/voice";
 import path from "node:path";
 import { CLI_DIR } from "./project.mjs";
 
@@ -25,14 +25,31 @@ if ((engine === "chatterbox" || engine === "kokoro") && !voicePy) { console.erro
 // lines) and shift the word timings to match. Pauses inside a line ("Rank... last.") are kept. The decisions (where
 // the speech is, estimated word times, music sections) are BlockRig's (blockrig/voice), tested there.
 const SR = 48000;
-function trimClip(file, words) {
+function trimClip(file, words, breath) {
   const buf = execFileSync("ffmpeg", ["-nostdin", "-v", "error", "-i", file, "-f", "f32le", "-ac", "1", "-ar", String(SR), "pipe:1"], { maxBuffer: 1e9 });
   const x = new Float32Array(buf.buffer, buf.byteOffset, buf.byteLength / 4);
   const t = trimToSpeech(x, SR, words, { quiet: 0.01 }); // about -40 dB under the peak, as ffmpeg's silencedetect was
-  fs.writeFileSync(file, encodeWav(t.x, SR));
-  return { duration: t.duration, words: t.words };
+  const shaped=cueBreath(t.x,SR,t.words,breath?.kind,breath?.samples);
+  fs.writeFileSync(file, encodeWav(shaped.x, SR));
+  return { duration: +(shaped.x.length/SR).toFixed(3), words: shaped.words };
 }
 
+const expressive=engine==="chatterbox-js" && story.voice?.chatterbox?.expressive;
+const cues=new Map();
+function breathFor(s){
+  if(!expressive || !["gasp","sigh","hesitate"].includes(s.breath))return;
+  if(!cues.has(s.breath)){
+    const file=outDir+"/breaths/"+s.breath+".wav";
+    const cue={kind:s.breath};
+    if(s.breath!=="hesitate" && fs.existsSync(file)){
+      const buf=execFileSync("ffmpeg",["-nostdin","-v","error","-i",file,"-t","1","-f","f32le","-ac","1","-ar",String(SR),"pipe:1"]);
+      cue.samples=new Float32Array(buf.buffer,buf.byteOffset,buf.byteLength/4);
+      cue.hash=createHash("sha256").update(buf).digest("hex");
+    }
+    cues.set(s.breath,cue);
+  }
+  return cues.get(s.breath);
+}
 const timings = { engine, fps: story.fps, clips: {} };
 // --music-only: keep the voiced lines and their timings (assets/audio/timings.json), rebuild only the music
 const musicOnly = process.argv.includes("--music-only");
@@ -58,9 +75,29 @@ if (musicOnly) {
     execFileSync(voicePy, [path.join(CLI_DIR, "voice", "make_voice_chatterbox.py"), "--lines", `${outDir}/lines.json`, "--config", JSON.stringify(story.voice?.chatterbox || {})], { stdio: ["ignore", "inherit", "ignore"] });
   }  // the same voice in plain Node, no Python (scripts/voice-js): Chatterbox via onnxruntime-node, Whisper via Transformers.js
   if (engine === "chatterbox-js") {
-    const lines = story.shots.filter((s) => s.narration).map((s) => ({ id: s.id, text: s.say || s.narration, emotion: s.emotion, speaker: s.speaker, out: `${outDir}/${s.id}.wav` }));
-    fs.writeFileSync(`${outDir}/lines.json`, JSON.stringify(lines));
-    execFileSync(process.execPath, [path.join(CLI_DIR, "voice-js", "make_voice.mjs"), "--lines", `${outDir}/lines.json`, "--config", JSON.stringify(story.voice?.chatterbox || {})], { stdio: "inherit" });
+    const manual=expressive && fs.existsSync("docs/delivery.json") ? JSON.parse(fs.readFileSync("docs/delivery.json","utf8")) : {};
+    // Cache complete dry takes independently. A rejected audition must not
+    // leave the production folder half updated or pitch-shift an old clip twice.
+    const dryDir=expressive?outDir+"/auditions":outDir;
+    fs.mkdirSync(dryDir,{recursive:true});
+    const lines = story.shots.flatMap((s,idx) => s.narration ? [{
+      id:s.id,text:s.say||s.narration,emotion:s.emotion,speaker:s.speaker,out:dryDir+"/"+s.id+".wav",
+      ...(expressive ? {idx,location:s.location,continuity:s.continuity,locked:String(s.locked)==="true",
+        intensity:s.intensity,delivery:s.delivery,breath:s.breath,recording:breathFor(s)?.hash,
+        connect:s.connect,emphasis:s.emphasis,captions:s.captions,levels:Object.hasOwn(manual,s.id)?manual[s.id]?.emphasis??{}:undefined} : {})
+    }] : []);
+    const dryList=dryDir+"/lines.json";
+    fs.writeFileSync(dryList,JSON.stringify(lines));
+    execFileSync(process.execPath, [path.join(CLI_DIR, "voice-js", "make_voice.mjs"), "--lines", dryList, "--config", JSON.stringify(story.voice?.chatterbox || {})], { stdio: "inherit" });
+    if(expressive){
+      fs.writeFileSync(outDir+"/lines.json",JSON.stringify(lines.map(l=>({...l,out:outDir+"/"+l.id+".wav"}))));
+      const selected=lines.filter(l=>!process.env.VOICE_ONLY||process.env.VOICE_ONLY.split(",").includes(l.id));
+      for(const line of selected){
+        const dest=outDir+"/"+line.id+".wav";
+        for(const suffix of ["",".json"])fs.copyFileSync(line.out+suffix,dest+suffix);
+        cached.delete(line.id);
+      }
+    }
   }
 
   for (const s of story.shots) {
@@ -104,7 +141,7 @@ if (musicOnly) {
     if(prev && prev.hash===digest(out)){
       const {duration,sourceWords,words}=prev.clip;
       Object.assign(timings.clips[s.id],{duration,words:sourceWords??words});
-    }else Object.assign(timings.clips[s.id], trimClip(out, timings.clips[s.id].words));
+    }else Object.assign(timings.clips[s.id], trimClip(out, timings.clips[s.id].words,breathFor(s)));
     console.log(`${s.id}  ${timings.clips[s.id].duration.toFixed(2)}s  ${s.narration}`);
   }
 }
@@ -130,4 +167,4 @@ timings.music = sections.map((m) => {
 timings.total = total;
 fs.writeFileSync(`${outDir}/timings.json`, JSON.stringify(timings, null, 1));
 console.log(`total ${total.toFixed(2)}s, music: ${timings.music.map((m) => `${m.theme} ${m.from.toFixed(1)}-${m.to.toFixed(1)}`).join(", ")}`);
-if(!musicOnly && fs.existsSync("docs/delivery.json")) await import("./direct.mjs");
+if(!musicOnly && (expressive || fs.existsSync("docs/delivery.json"))) await import("./direct.mjs");

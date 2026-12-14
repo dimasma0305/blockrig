@@ -1,6 +1,22 @@
 export type Word = { word: string; start: number; end: number };
-export type Line = { id?: string; text?: string; narration?: string; emotion?: string; speaker?: string };
+export type Line = { id?: string; text?: string; narration?: string; emotion?: string; speaker?: string;
+  say?: string; intensity?: number; delivery?: "explosive"|"animated"|"teasing"|"restrained"|"tender"|"fading";
+  emphasis?:string; breath?: "gasp"|"sigh"|"hesitate"|"none"; connect?:boolean;
+  captions?: readonly {highlight?:string}[]; idx?:number; location?:string; locked?:boolean|string; continuity?:string;
+};
 export type Emotion = { ex: number; cfg: number; tempo: number; gain: number };
+
+/** BlockRig extras. Audition, score and align a performance to a story cut. */
+export function planPerformance(line:Line,take?:number,base?:Emotion,highTakes?:number):Emotion & {
+  mood:string; delivery:NonNullable<Line["delivery"]>; intensity:number; stress:number;
+  emphasis:Record<string,number>; breath:NonNullable<Line["breath"]>; duck:number; text:string; span:number;
+};
+export function scorePerformance(x:Float32Array,sr:number,options:{line:Line;heard:string;refPitch?:number;words?:readonly Word[]}):ReturnType<typeof judgeTake> & {
+  pitch:number; span:number; ending:number; stress:number; expression:number;
+};
+export function dialogueGroups<L extends Line>(lines:readonly L[]):L[][];
+export function splitDialogue(x:Float32Array,sr:number,words:readonly Word[],counts:readonly number[]):{x:Float32Array;words:Word[]}[]|null;
+export function cueBreath(x:Float32Array,sr:number,words:Word[],kind?:Line["breath"],recording?:Float32Array):{x:Float32Array;words:Word[]};
 
 // ---- text
 export function numberWords(n: number): string;
@@ -46,8 +62,8 @@ export function estimateWords(text: string, phrases: { start: number; end: numbe
 /** BlockRig extra. Music, ambience and effects gain at a time in seconds. */
 /** BlockRig extras. Pan a mono source and shape the background independently of speech. */
 export function spatialGain(pan?: number, distance?: number): [number,number];
-export function backgroundGain(shots: readonly { start: number; audioDuration?: number }[], duckDb?: number, quiet?: readonly {from:number; to:number; fade?:number}[]): (seconds: number) => number;
-export function speechGain(shots: readonly { start: number; audioDuration?: number }[], duckDb?: number): (seconds: number) => number;
+export function backgroundGain(shots: readonly { start: number; audioDuration?: number; duckOffset?: number }[], duckDb?: number, quiet?: readonly {from:number; to:number; fade?:number}[]): (seconds: number) => number;
+export function speechGain(shots: readonly { start: number; audioDuration?: number; duckOffset?: number }[], duckDb?: number): (seconds: number) => number;
 export function pace(shots: { narration?: string; minSeconds?: number }[], total: number, o?: { target?: number; fast?: number; slow?: number }): { words: number; seconds: number; silent: number; wpm: number; problem?: string };
 export function pitchReport(clips: { id: string; pitch: number; mood?: string; speaker?: string }[], voices?: Record<string, unknown>): { medians: Record<string, number>; outliers: { id: string; voice: string; pitch: number; median: number; off: number }[]; problems: string[]; notes: string[] };
 export function wordTimeProblems(id: string, clip: { duration: number; words?: Word[]; directed?: boolean } | undefined): string[];

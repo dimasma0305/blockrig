@@ -70,6 +70,10 @@ How to write a shot (blockrig/src/cli/docs.mjs compiles this file into src/gener
 - staging: directed
 - action: the hero looks embarrassed through the pause, then forces a grin and shrugs on the denial
 - emotion: panic
+- intensity: 0.9
+- delivery: explosive
+- emphasis: me
+- breath: hesitate
 - camera: close-up on the hero, quick push in
 - faces: hero=grin
 - weather: clear

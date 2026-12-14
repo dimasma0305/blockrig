@@ -9,6 +9,7 @@
 //   T.CAPTIONS                                            // each pops in on its first spoken word
 //   speakersOf(T, { mom: { name: "MOM", colour: "#d6457a" } })   // shot id -> speaker tag for dialogue lines
 
+import {planPerformance} from "../voice/performance.js";
 const words = (s) => (s ? s.split(/\s+/).filter(Boolean).length : 0);
 /** A stable number 0..999 from a string (a shot id): seeds that stay the same wherever the shot sits. */
 export function seedOf(str) { let h = 2166136261; for (const c of String(str)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return (h >>> 0) % 1000; }
@@ -37,6 +38,11 @@ export function createTimeline(story, timings, {captionWords=false}={}) {
     const shot = { ...s, idx, faces: s.faces ?? {}, start: frames / FPS, end: (frames + n) / FPS, dur: n / FPS, startFrame: frames, endFrame: frames + n, audio: clip ? `audio/${clip.directed ? "directed/" : ""}${s.id}.wav` : null,
       // a seed of the shot's own, for anything that wants a clock or randomness that is the same wherever the shot sits
       audioDuration: clip?.duration ?? 0, seed: seedOf(s.id) };
+    if(story.voice?.chatterbox?.expressive && s.narration && clip){
+      const plan=planPerformance(s);
+      shot.duckOffset=plan.duck;
+      shot.voiceCue=clip.words?.[plan.stress]?.start;
+    }
     frames += n;
     return shot;
   });

@@ -13,6 +13,7 @@
     "docs": "blockrig docs",
     "setup-voice": "blockrig setup-voice",
     "voice": "blockrig docs && blockrig voice",
+    "audition": "blockrig docs && blockrig audition",
     "direct": "blockrig direct && blockrig foley",
     "foley": "blockrig docs && blockrig foley",
     "beats": "blockrig docs && blockrig beats",

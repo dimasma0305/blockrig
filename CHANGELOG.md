@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Voice direction.** The Christmas CTF skit could keep a flat first take or cut a single thought into unrelated readings. The BlockRig extras `planPerformance`, `scorePerformance`, `dialogueGroups`, `splitDialogue` and `cueBreath` support expressive Chatterbox JS auditions. The template compares five readings, uses measured words in `shotAccent`, and adapts `speechGain` to the delivery. `blockrig audition` compares local recordings without replacing production audio. Existing stories opt in with the Voice setting `expressive`.
+
 - **CTF lighting and victory.** Trial camera adjustments left the overall picture largely unchanged. The BlockRig extras `directStory(T, {film:true})` and `post.film` select six scene palettes with depth-aware edge light, haze and shafts. `victoryCrown` adds a floating jeweled crown, orbiting light and beat-driven sparks. CTF and the starter enable these with `npm run cinematic`. Use `-- --classic` to keep the previous finish.
 
 - **CTF cinematic workflow.** CTF's custom competition and dream sets lacked the preview measurements used by the starter. Both now use the BlockRig extra `reviewFaces` to project named heads for picture review. CTF retains its choreographed inserts, adjusts the wet floor and subject lights with the selected plan, and uses the measured track for rim light and concert bloom.

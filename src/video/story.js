@@ -15,6 +15,7 @@
 // narrator's finished lines pitched / sped up afterwards by resampling, "pitch 1.344, tempo 1.232"),
 //           "## Voices" (- mom: af_heart 1.0), "## Music" (- s01: goofy-piano).
 import { FACS_EXPRESSIONS } from "../facs.js";
+import { planPerformance } from "../voice/performance.js";
 import { EMOTION_NAMES, parseVoice } from "../voice/takes.js";
 import { TIMES } from "./lighting.js";
 import { parseCast, checkCast } from "./cast.js";
@@ -45,6 +46,11 @@ export function parseStory(md) {
         if (!v.trim() || !Number.isFinite(+v) || +v < 0) errors.push(shot.id + ": aura needs a non-negative start time in seconds");
         else shot.aura = +v;
       }
+      else if (k === "intensity") shot.intensity = v.trim() ? Number(v) : NaN;
+      else if (k === "connect") {
+        if (!["true","false"].includes(v.trim())) errors.push(shot.id+": connect must be true or false");
+        shot.connect = v.trim()==="true";
+      }
       else if (k === "min") shot.minSeconds = Number(v);
       else shot[k] = v;
     }
@@ -65,7 +71,7 @@ export function parseAudio(md) {
   const voice = {
     ...(vb.duckDb !== undefined ? { duckDb: Number(vb.duckDb) } : {}),
     engine: vb.engine ?? "sapi", gapSeconds: num(vb.gap) ?? 0.12, style: vb.style, rate: vb.rate,
-    chatterbox: { voice: vb.voice ?? "am_adam", pitch: num(vb.pitch) ?? 1, exaggeration: num(vb.exaggeration) ?? 0.6, cfg: num(vb.cfg) ?? 0.5, tempo: num(vb.tempo) ?? 1.12, commaPause: num(vb.commaPause) ?? 0.14, stopPause: num(vb.stopPause) ?? 0.25, panic: sub(vb.panic), shift: vb.shift === "none" ? undefined : vb.shift ? sub(vb.shift) : { pitch: 1.344, tempo: 1.232 } },
+    chatterbox: { ...(vb.expressive!==undefined ? {expressive:Number(vb.expressive)} : {}), voice: vb.voice ?? "am_adam", pitch: num(vb.pitch) ?? 1, exaggeration: num(vb.exaggeration) ?? 0.6, cfg: num(vb.cfg) ?? 0.5, tempo: num(vb.tempo) ?? 1.12, commaPause: num(vb.commaPause) ?? 0.14, stopPause: num(vb.stopPause) ?? 0.25, panic: sub(vb.panic), shift: vb.shift === "none" ? undefined : vb.shift ? sub(vb.shift) : { pitch: 1.344, tempo: 1.232 } },
     kokoro: { voice: vb.voice ?? "am_adam", pitch: num(vb.pitch) ?? 1.35, speed: num(vb.speed) ?? 1.0 },
   };
   // "## Voices": a voice sample per dialogue speaker ("- mom: af_heart 1.0" = Kokoro voice, pitch; or a standard
@@ -87,12 +93,18 @@ export function checkStory(story, o = {}) {
   const emotions = o.emotions ?? EMOTION_NAMES, lights = o.lights ?? LIGHT_PRESET_NAMES, themes = o.themes;
   const norm = (s) => s.toUpperCase().replace(/[^A-Z0-9' ]/g, " ").split(/\s+/).filter(Boolean).join(" ");
   const errors = [], warnings = [], ids = new Set();
+  const takes = story.voice?.chatterbox?.expressive;
+  if (takes!==undefined && (!Number.isInteger(takes) || takes<5 || takes>10 || story.voice.engine!=="chatterbox-js"))
+    errors.push("Voice expressive requires chatterbox-js and an integer from 5 to 10");
   const duck = story.voice?.duckDb;
   if (duck !== undefined && (!Number.isFinite(duck) || duck < 0)) errors.push("Voice duckDb must be a non-negative number of decibels");
   let total = 0;
   for (const s of story.shots) {
     if (ids.has(s.id)) errors.push(`${s.id}: duplicate shot id`); ids.add(s.id);
     if (s.narration) {
+      if(takes!==undefined){
+        try { planPerformance(s); } catch(e) { errors.push(s.id+": "+e.message); }
+      }
       total += words(s.narration);
       const covered = norm((s.captions ?? []).map((c) => c.text).join(" "));
       if (covered !== norm(s.narration)) errors.push(`${s.id}: captions "${covered}" do not cover the narration "${norm(s.narration)}"`);

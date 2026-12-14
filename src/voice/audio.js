@@ -11,7 +11,13 @@ import { breaths, gapAt } from "./delivery.js";
  * Median voiced pitch (Hz) by YIN (de Cheveigné & Kawahara 2002): 40 ms frames, 70-400 Hz, the cumulative-mean-
  * normalised difference's first dip under 0.15 (robust to the octave errors plain autocorrelation makes). 0 if silent.
  */
-export function medianPitch(x, sr = 16000, { minHz = 70, maxHz = 400, threshold = 0.15 } = {}) {
+export function medianPitch(x, sr = 16000, options) {
+  const out = pitchFrames(x, sr, options).sort((a,b)=>a-b);
+  return out.length ? out[out.length >> 1] : 0;
+}
+
+// Keep the time order for performance review. Unvoiced frames are omitted.
+export function pitchFrames(x, sr = 16000, { minHz = 70, maxHz = 400, threshold = 0.15 } = {}) {
   const n = Math.round(0.04 * sr), hop = n >> 1, minL = Math.floor(sr / maxHz), maxL = Math.ceil(sr / minHz), out = [], d = new Float32Array(maxL + 1);
   for (let s = 0; s + n + maxL < x.length; s += hop) {
     let e = 0; for (let i = 0; i < n; i++) e += x[s + i] * x[s + i];
@@ -30,8 +36,7 @@ export function medianPitch(x, sr = 16000, { minHz = 70, maxHz = 400, threshold 
     }
     if (lag) out.push(sr / lag);
   }
-  out.sort((a, b) => a - b);
-  return out.length ? out[out.length >> 1] : 0;
+  return out;
 }
 
 const rmsAt = (x, i, hop) => { let e = 0, n = 0; for (let k = Math.max(0, i); k < Math.min(x.length, i + hop); k++, n++) e += x[k] * x[k]; return Math.sqrt(e / (n || 1)); };

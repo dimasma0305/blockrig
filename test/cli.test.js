@@ -14,7 +14,7 @@ const run = (args, cwd = root) => spawnSync(process.execPath, [cli, ...args], { 
 
 test("blockrig: help lists every pipeline command; an unknown command fails", async () => {
   const help = run(["help"]); assert.equal(help.status, 0);
-  for (const c of ["docs", "voice", "direct", "foley", "beats", "cinematic", "check", "stills", "collide", "render", "make", "preview", "assets", "roblox", "pack", "new"]) assert.ok(help.stdout.includes("  " + c + " "), c);
+  for (const c of ["docs", "voice", "audition", "direct", "foley", "beats", "cinematic", "check", "stills", "collide", "render", "make", "preview", "assets", "roblox", "pack", "new"]) assert.ok(help.stdout.includes("  " + c + " "), c);
   const bad = run(["nope"]); assert.equal(bad.status, 1); assert.match(bad.stderr, /unknown command "nope"/);
   assert.ok(JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8")).bin.blockrig === "src/cli/index.js", "package.json bin");
 });

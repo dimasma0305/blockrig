@@ -74,7 +74,7 @@ let t;
 // on the template, for hours on a 49-input video) and with a fixed-length pad gave a different length on some runs.
 const duckDb = story.voice?.duckDb ?? 0;
 const scoreOnly=!!props.cinematic && !edit && T.MUSIC.length>0 && !T.SHOTS.some(s=>s.audio);
-const audio = path.join(CACHE, `audio-${sha(audioKey, scoreOnly, edit, shots.map(s => [s.id, s.start, s.end]), total, fps, 5, T.FOLEY ?? null, duckDb, story.shots.map((s) => s.sfx ?? ""), JSON.stringify(story.ambience ?? []), sfxVersion())}.m4a`);
+const audio = path.join(CACHE, `audio-${sha(audioKey, scoreOnly, edit, shots.map(s => [s.id, s.start, s.end]), total, fps, 5, T.FOLEY ?? null, duckDb, T.SHOTS.map(s=>s.duckOffset), story.shots.map((s) => s.sfx ?? ""), JSON.stringify(story.ambience ?? []), sfxVersion())}.m4a`);
 if (!fs.existsSync(audio) || fresh) {
   t = Date.now();
   const RATE = 48000, at = (sec) => Math.round(sec * RATE), mix = new Float32Array(at(total / fps) * 2);

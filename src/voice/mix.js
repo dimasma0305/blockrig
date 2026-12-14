@@ -9,6 +9,39 @@
 export function speechGain(shots, duckDb = 0) {
   const attack = 0.08, release = 0.32, low = 10 ** (-duckDb / 20);
   if (!(duckDb > 0)) return () => 1;
+  // A quiet line needs more space. Crossfade directly between neighboring
+  // levels instead of bringing music up between words in the same exchange.
+  if(shots.some(s=>s.duckOffset)) {
+    const knots=[];
+    let end=-Infinity, previous=1;
+    for(const {start,audioDuration,duckOffset=0} of shots){
+      if(!(audioDuration>0))continue;
+      const gain=10**(-Math.max(0,duckDb+duckOffset)/20);
+      let enter=start;
+      if(start-end>attack+release){
+        if(knots.length)knots.push([end+release,1]);
+        knots.push([start-attack,1]);
+      }else{
+        const lastStart=knots.at(-2)[0];
+        const at=gain<previous ? Math.max(lastStart,Math.min(end,start-attack)) : Math.min(end,start);
+        knots[knots.length-1][0]=at;
+        enter=Math.min(start+audioDuration,Math.max(start,at+attack));
+      }
+      knots.push([enter,gain]);
+      end=start+audioDuration;
+      knots.push([end,gain]);
+      previous=gain;
+    }
+    if(!knots.length)return ()=>1;
+    knots.push([end+release,1]);
+    return time=>{
+      let a=0,b=knots.length;
+      while(a<b){const mid=(a+b)>>>1;if(knots[mid][0]<=time)a=mid+1;else b=mid;}
+      if(!a||a===knots.length)return 1;
+      const [t,g]=knots[a-1],[next,h]=knots[a], u=(time-t)/(next-t);
+      return g+(h-g)*u*u*(3-2*u);
+    };
+  }
   const spans = [];
   for (const { start, audioDuration } of shots) {
     if (!(audioDuration > 0)) continue;

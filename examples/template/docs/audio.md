@@ -9,6 +9,7 @@ and very fast; hooks and reactions lively (5-15 st), excited lines jumping 30-50
 line (one voice sample), the hook `flat` (calm, normal speed), every word clear first.
 
 - engine: chatterbox-js
+- expressive: 5
 - voice: am_adam
 - duckDb: 4
 - pitch: 1
@@ -20,6 +21,14 @@ line (one voice sample), the hook `flat` (calm, normal speed), every word clear 
 - stopPause: 0.25
 - panic: exaggeration 1.4, cfg 0.3, gain 2
 - shift: pitch 1.344, tempo 1.232
+
+With `expressive: 5`, Chatterbox JS auditions five performances for each line or connected passage. Choose 5–10. Remove the setting to stop at the first acceptable take. Expect longer uncached synthesis. When reactions run too high, later takes reduce exaggeration. If every reading fails, unshifted voice samples can try Kokoro directly as a final fallback. The report identifies the engine. Reuse approved takes by running `npm run direct` for word-level edits.
+
+A spoken shot can set `intensity` (0–1), `delivery` (explosive, animated, teasing, tender, restrained or fading), `emphasis` (one word as spoken) and `breath` (gasp, sigh, hesitate or none). Without overrides, the mood and caption highlight guide the performance. Drop a short mono recording at `assets/audio/breaths/gasp.wav` or `sigh.wav` for a real breath. The fallback is a synthetic air sound. Hesitation adds silence. Keep breath files local.
+
+Give adjacent fragments the same speaker, location and delivery. A trailing comma, ellipsis, semicolon, colon or em dash links them. Use `connect: true` to request a link or `connect: false` to break it. Silent reactions, locks, changed intentions and unsafe splits keep separate readings. A line's measured stressed word drives the gesture and camera. With positive `duckDb`, the bed dips farther for quiet delivery. The manual `docs/delivery.json` plan takes precedence over automatic emphasis.
+
+Run `npm run audition -- --shots s03,s06` to listen before changing production audio. Inspect `out/voice-audition/report.json` for the words, pitch range and selected take. The reel plays each original and its alternate, followed by any comparison files in `out/voice-audition/fish-speech/<shot>.wav` and `out/voice-audition/indextts2/<shot>.wav`. Use `--compare-only` to compare existing readings. Missing files are marked null.
 
 Engines (`npm run setup-voice` installs the offline ones):
 

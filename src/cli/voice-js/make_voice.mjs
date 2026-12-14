@@ -22,6 +22,8 @@ const { pipeline, env } = await fromProject("@huggingface/transformers");
 const { KokoroTTS } = await fromProject("kokoro-js");
 import { loadChatterbox, SR } from "./chatterbox.mjs";
 import { emotionSettings, moodOf, voiceOf as voiceFor, judgeTake, maxTakeSeconds, medianPitch, whisperWords, addPauses, encodeWav, pitchReport } from "blockrig/voice";
+import { dialogueGroups } from "blockrig/voice";
+import { perform } from "./perform.mjs";
 import { fromProject } from "../project.mjs";
 
 env.cacheDir = path.join(os.homedir(), ".cache", "transformers-js");
@@ -39,7 +41,6 @@ const lines = JSON.parse(fs.readFileSync(arg("--lines"), "utf8")).filter((l) => 
 // a speaker's own speed (a standard old voice talks slower) scales the mood's tempo
 const EMO = (mood, who) => { const e = emotionSettings(mood, cfg.shift && who === "narrator" ? { ...cfg, tempo: 1 } : cfg), k = (cfg.voices ?? {})[who]?.tempo ?? 1; return Math.abs(k - 1) > 1e-3 ? { ...e, tempo: +(e.tempo * k).toFixed(4) } : e; };
 
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "voice-js-"));
 const readPcm = (file, sr) => { const b = execFileSync("ffmpeg", ["-v", "error", "-i", file, "-f", "f32le", "-ac", "1", "-ar", String(sr), "pipe:1"], { maxBuffer: 1e9 }); return new Float32Array(b.buffer, b.byteOffset, b.byteLength / 4); };
 const writeWav = (file, x, sr) => fs.writeFileSync(file, encodeWav(x, sr));
 const ff = (src, dst, af, sr = 48000) => execFileSync("ffmpeg", ["-y", "-v", "error", "-i", src, "-af", af, "-ar", String(sr), "-ac", "1", dst]);
@@ -50,16 +51,19 @@ const PAUSES = { commaPause: cfg.commaPause ?? 0.22, stopPause: cfg.stopPause ??
 // settings, the pauses, the number of takes); VOICE_ONLY forces lines. Saves the long CPU runs for unchanged lines.
 const VOICES = cfg.voices ?? {}, voiceOf = (L) => voiceFor(L, VOICES);
 const takeOf = (l) => { try { return JSON.parse(fs.readFileSync(l.out + ".json", "utf8")); } catch { return null; } };
+const runs = cfg.expressive ? dialogueGroups(lines) : [];
+const runOf = new Map(runs.flatMap(group=>group.map(line=>[line,group])));
 const takeKey = (L) => { const who = voiceOf(L), mood = moodOf(L);
-  return crypto.createHash("sha1").update(JSON.stringify({ v: 2, text: L.text, voice: who === "narrator" ? { voice: cfg.voice, pitch: cfg.pitch } : VOICES[who], prompt: cfg.prompt, mood, emo: EMO(mood, who), pauses: PAUSES, takes: cfg.takes })).digest("hex").slice(0, 16); };
+  return crypto.createHash("sha1").update(JSON.stringify({ v: 2, ...(cfg.expressive ? { review: 3, expressive: cfg.expressive, group: runOf.get(L), shift:cfg.shift } : {}), text: L.text, voice: who === "narrator" ? { voice: cfg.voice, pitch: cfg.pitch } : VOICES[who], prompt: cfg.prompt, mood, emo: EMO(mood, who), pauses: PAUSES, takes: cfg.takes })).digest("hex").slice(0, 16); };
 const cached = (L) => !only && takeOf(L)?.key === takeKey(L) && fs.existsSync(L.out);
-const todo = lines.filter((L) => !cached(L));
-if (todo.length < lines.length) console.log(`${lines.length - todo.length} line(s) unchanged since they were voiced: kept (VOICE_ONLY=<ids> forces them)`);
+const todo = cfg.expressive ? runs.filter(g=>g.some(l=>!cached(l))).map(g=>g[0]) : lines.filter((L) => !cached(L));
+if (!cfg.expressive && todo.length < lines.length) console.log(`${lines.length - todo.length} line(s) unchanged since they were voiced: kept (VOICE_ONLY=<ids> forces them)`);
 // nothing to voice and nobody off their voice's pitch: done without loading any model
 const pitchOutliers = () => pitchReport(ALL0.map((l) => { const m = takeOf(l); return { id: l.id, speaker: l.speaker, mood: moodOf(l), pitch: m?.yin >= 2 ? m.pitch : 0 }; }), VOICES).outliers;
 const ALL0 = JSON.parse(fs.readFileSync(arg("--lines"), "utf8"));
 if (!todo.length && !pitchOutliers().length) { console.log("every line is voiced and up to date"); process.exit(0); }
 
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "voice-js-"));
 console.log("loading Kokoro, Chatterbox and Whisper (ONNX, CPU)...");
 const kokoro = await KokoroTTS.from_pretrained("onnx-community/Kokoro-82M-v1.0-ONNX", { dtype: "fp32", device: "cpu" });
 const cb = await loadChatterbox();
@@ -112,7 +116,10 @@ for (const L of todo) {
     refPitch = voiced.length >= 3 ? voiced[voiced.length >> 1] : pitch(readPcm(`${tmp}/prompt.wav`, 16000));
     console.log(`${current} pitch ${refPitch.toFixed(0)} Hz${voiced.length >= 3 ? " (median of its other lines)" : ""}`);
   }
-  await voiceLine(L, refPitch);
+  if(cfg.expressive){
+    await perform(runOf.get(L),refPitch,{cfg,base:EMO(moodOf(L),current),cb,asr,readPcm,ff,tmp,
+      voiceOf,takeKey,pauses:PAUSES,kokoro});
+  }else await voiceLine(L, refPitch);
 }
 
 // one voice per speaker, as npm run check measures it: takes were judged against the voice sample (or the other
@@ -120,7 +127,18 @@ for (const L of todo) {
 // that are off their voice's median are voiced once more against it (new seeds); a better take replaces the old.
 const report = pitchReport(ALL.map((l) => { const m = takeOf(l); return { id: l.id, speaker: l.speaker, mood: moodOf(l), pitch: m?.yin >= 2 ? m.pitch : 0 }; }), VOICES);
 const again = report.outliers.filter((o) => lines.some((l) => l.id === o.id));
-if (again.length) {
+if (cfg.expressive && again.length) {
+  const retried=new Set();
+  for(const o of again){
+    const line=lines.find(l=>l.id===o.id), run=runOf.get(line);
+    if(!run || retried.has(run))continue;
+    retried.add(run);
+    if(current!==o.voice){current=o.voice;await useVoice(current);}
+    await perform(run,o.median,{cfg,base:EMO(moodOf(line),current),cb,asr,readPcm,ff,tmp,
+      voiceOf,takeKey,pauses:PAUSES,kokoro});
+  }
+}
+if (!cfg.expressive && again.length) {
   console.log(`re-voicing ${again.length} line(s) off their voice's median pitch: ${again.map((o) => `${o.id} ${(o.off * 100).toFixed(0)}%`).join(", ")}`);
   current = null;
   for (const o of again.sort((a, b) => a.voice.localeCompare(b.voice))) {

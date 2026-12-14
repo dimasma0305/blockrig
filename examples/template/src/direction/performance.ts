@@ -97,7 +97,7 @@ export function perform(shot: Shot, local: number, p: number, cast: Cast, world:
       place(sister, st.x, st.z, facing(st, seat));
       // Keep the guilty look until the spoken denial, even after retiming the voice.
       const denial = shot.id === "s03" ? T.CAPTIONS.find(c => c.shot === shot.id && /\bnot\b/i.test(c.text)) : undefined;
-      const cue = denial ? denial.start - shot.start : .27;
+      const cue = shot.voiceCue ?? (denial ? denial.start - shot.start : .27);
       const waiting = denial && local < cue;
       act(hero, [{ clip: C.sit }, ...(shot.id === "s03" ? [{ clip: C.shrug, at: Math.max(0, cue - .15), fade: 0.15 }] : [])],
         local, waiting ? "embarrassed" : faceOf(shot, "hero"), world.bedSpot.top, ON_SEAT, {

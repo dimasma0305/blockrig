@@ -34,6 +34,7 @@ export function shotAccent(shot,captions,local){
     const at=(cap.wordStarts?.[i]??cap.start)-shot.start;
     if(at>=0 && at<shot.dur && (cue===undefined || at>cue)) cue=at;
   }
+  if(Number.isFinite(shot.voiceCue) && shot.voiceCue>=0 && shot.voiceCue<shot.dur) cue=shot.voiceCue;
   const d=cue===undefined ? Infinity : local-cue;
   const edge=Math.min(local,shot.dur-local);
   const weight=smooth((d+.32)/.32)*smooth((.54-d)/.43)*smooth(edge/.1);

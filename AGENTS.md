@@ -133,7 +133,8 @@ Keep this table current. **Parity** means it behaves like Roblox. **Approximatio
 | `DepthOfFieldEffect.FocusDistance` | `subjectFocus`, `rackFocus` and `post.focus` select camera distance in studs | **Extra**. The post renderer uses a smooth falloff in place of a hard `InFocusRadius`. |
 | `TextLabel.TextBounds` and `TextService:GetTextBoundsAsync()` | `captionLayout`, `useCaptionLayout`, `createProbe` | **Extra**. Measure with the video font, balance two caption lines and compare their screen rectangles to projected faces. |
 | `KeyframeMarker`, `Material`, `AudioEmitter:SetDistanceAttenuation`, `AudioReverb` and `AudioFader.Volume` | `stepTimes`, `spatialGain`, `backgroundGain`, `blockrig foley` | **Extra**. Infer contacts from continuous gait clocks. Render authored stereo movement and distance in studs, room tails and quiet intervals offline. |
-| `AudioCompressor` sidechain ducking | `speechGain` lowers the background using measured line timings | **Extra**. Fixed reduction with lookahead. |
+| `AudioTextToSpeech` voice, speed and pitch | `planPerformance`, `scorePerformance`, `dialogueGroups`, `splitDialogue`, `cueBreath` | **Extra**. Offline expressive auditions, connected speech and shifted word cues. |
+| `AudioCompressor` sidechain ducking | `speechGain` lowers the background using measured line timings | **Extra**. Fixed reduction with lookahead by default. Expressive shots can offset the reduction by mood. |
 | `Lighting.GlobalShadows`, `BasePart.CastShadow` | `createCascades`, `treeCanopy` | **Extra**. Camera-following shadow maps supplied by the video, seeded instanced foliage. |
 | `SunRaysEffect`, `ColorCorrectionEffect` | `post.film`, `directStory` with `film` | **Extra**. Artistic depth lighting, world-space light bands and palettes. |
 | `Beam.LightEmission`, `ParticleEmitter` | `heroAura`, `victoryCrown` | **Extra**. A seekable additive effect using world-space geometry and a shader. |

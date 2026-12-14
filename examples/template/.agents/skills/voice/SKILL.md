@@ -19,6 +19,12 @@ sections. The docs are compiled and checked by `compileStory` (`blockrig/video`)
 it there with a test, not only in these scripts. Takes record `yin: 2` (BlockRig's YIN; the old tracker read ~7%
 low): `npm run check` only compares pitches measured the same way.
 
+## Emotional auditions
+
+Use the template’s `expressive: 5` Voice setting with Chatterbox JS. It tries 5–10 readings per passage. The script checks pitch and words, then ranks pitch movement, ending and stress for the requested delivery. A quiet or sad line can win with a narrower range. Check `audition.trials` in each WAV’s JSON and listen to the final wording. In Santa CTF a raw “Ara ara” passed, then the processed take sounded like “our our” to Whisper. Check the mix after changes to the volume envelope.
+
+Set intensity, delivery, breath and emphasis on the shot as described in [audio.md](../../../docs/audio.md). Compare an important line with `npm run audition -- --shots s03` before approving. The files in `out/voice-audition/` are for listening. `npm run voice` produces the timed clips. Verify each connected reading splits on silence, check the stressed word against the face and let an intentional hold survive the edit. Keep authored markers when the matching recording is available.
+
 ## The narrator users want
 
 A young, slightly high male voice with real intonation, ~160 wpm overall (measured on a popular short: 161 wpm,
@@ -43,7 +49,7 @@ dialogue speakers with their own voice are left alone and keep `tempo`): the use
 | edge | Microsoft neural (edge-tts) | needs the user's OK: the text goes to Microsoft; a 403 means an outdated package: `pip install --upgrade edge-tts` (7.2.8 failed, 7.3.1 worked) |
 | sapi | Windows voice | placeholder only |
 
-chatterbox-js needs only `npm install` (`blockrig/src/cli/voice-js/`). Each line gets up to 8 seeded takes and keeps the first
+chatterbox-js needs only `npm install` (`blockrig/src/cli/voice-js/`). With expressive auditions disabled, each line gets up to 8 seeded takes and keeps the first
 that Whisper hears word for word *and* whose pitch is within the check's limits of the other lines' median (so
 `VOICE_ONLY=s04 npm run voice` re-voices one line to match the rest). CFG matters: without it 1 in 4 takes slurred
 or babbled; with it every CTF line passed in 1–3 takes. Per-emotion `cfg` is in `EMOTIONS`.

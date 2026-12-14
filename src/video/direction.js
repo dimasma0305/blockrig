@@ -72,7 +72,7 @@ export function directStory(T,{sections=[],film=false}={}){
       }
     }
     const accent=shotAccent(s,T.CAPTIONS,0).cue;
-    const cue=s.aura??drops.find(t=>t<s.dur-.14)??accent??beats.find(t=>t>.2 && t<s.dur*.65)??s.dur*.35;
+    const cue=s.aura??s.voiceCue??drops.find(t=>t<s.dur-.14)??accent??beats.find(t=>t>.2 && t<s.dur*.65)??s.dur*.35;
     const lead=s.speaker==="sister" || (s.faces?.sister && !s.faces.hero && !s.faces.me)?"sister":"hero";
     const pair=!!(s.faces?.sister && (s.faces.hero||s.faces.me)) || /both|together|two-shot/i.test(s.camera??"");
     const crowd=style==="superstar" || /crowd|fans|cheer/.test(text);

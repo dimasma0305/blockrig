@@ -47,7 +47,8 @@ async function cinematic(){
   const old=timing();
   const stale=story().shots.some(s=>s.narration && (!old.clips[s.id] || !fs.existsSync("assets/audio/"+s.id+".wav") ||
     (lines.length && !lines.some(l=>l.id===s.id && l.text===(s.say||s.narration) && l.emotion===s.emotion && l.speaker===s.speaker))));
-  if(has("--voice") || old.placeholder || stale) run("voice",...(story().shots.some(s=>s.narration)?[]:["--music-only"]));
+  // Expressive cache keys also cover linked runs, breath audio and level edits.
+  if(has("--voice") || old.placeholder || stale || story().voice?.chatterbox?.expressive) run("voice",...(story().shots.some(s=>s.narration)?[]:["--music-only"]));
   if(fs.existsSync("docs/delivery.json")) run("direct","--auto");
   run("beats");
   const {sections}=read("out/beats.json");
