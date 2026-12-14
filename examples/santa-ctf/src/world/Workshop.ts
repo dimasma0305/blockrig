@@ -235,3 +235,5 @@ export function workshop(lib:AssetLibrary){
   return {root,solids,plan,pc,list,update,confetti,hearts:hearts(decor)};
 }
 export type Workshop=ReturnType<typeof workshop>;
+
+export {group,box,mesh,orb,mat,glow,cyl,cord,stars,hearts};

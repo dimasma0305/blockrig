@@ -21,5 +21,14 @@ export default function foley(T){
   cue("win",.19,"chime",.41);
   cue("win",.24,"whoop",.16,.1);
   cue("stare",.74,"paper",.16,-.1);
+  cue("spark",.64,"cloth",.19,-.28);
+  cue("lap",0,"shield",.34);
+  cue("flex",.08,"chime",.18,.23);
+  for(let i=0;i<12;i++)cue("chase",i*30/110.5,"cloth",.07,i%2?.28:-.28);
+  cue("lookback",.4,"cloth",.2);
+  cue("waltz",1.74,"chime",.14,-.3);
+  cue("duet",0,"whoop",.17);
+  cue("pose",0,"shield",.41);
+  cue("pose",.14,"chime",.2);
   return {events};
 }

@@ -186,3 +186,91 @@ Santa reads a ridiculous wish at the Christmas CTF. Kai knows exactly what the i
 - mood: festive
 - staging: directed
 - min: 1.04
+
+### spark · aurora
+- action: Kai raises an eyebrow in the snow
+- camera: Start close on his reaction
+- faces: hero=raisedbrow
+- time: night
+- weather: clear
+- mood: festive
+- staging: directed
+- min: 1.08333
+- locked: true
+
+### lap · aurora
+- action: Reveal Kai lying across the bench with his head in Santa's lap as she strokes his hair
+- camera: Swing out from his cheek to reveal them both
+- faces: hero=smirk, sister=rosy
+- time: night
+- weather: clear
+- mood: festive
+- staging: directed
+- min: 3.26667
+- locked: true
+
+### flex · aurora
+- action: Kai puts on his coolest face without getting up
+- camera: Punch in on his grin
+- faces: hero=chiseled
+- time: night
+- weather: clear
+- mood: festive
+- staging: directed
+- min: 1.08333
+- locked: true
+
+### chase · aurora
+- action: Santa leads Kai by the hand down a snowy lane
+- camera: Run behind Santa from Kai's point of view
+- faces: sister=rosy
+- time: night
+- weather: clear
+- mood: festive
+- staging: directed
+- min: 3.25000
+- locked: true
+
+### lookback · aurora
+- action: Santa turns back to pull him into a dance
+- camera: Follow the hand into a close-up
+- faces: sister=knowing
+- time: night
+- weather: clear
+- mood: festive
+- staging: directed
+- min: 1.08333
+- locked: true
+
+### waltz · aurora
+- action: Santa sways with Kai and spins under his arm
+- camera: Orbit from his point of view
+- faces: sister=rosy
+- time: night
+- weather: clear
+- mood: festive
+- staging: directed
+- min: 4.35000
+- locked: true
+
+### duet · aurora
+- action: They dance in sync on the moonlit ice
+- camera: Swing wide for the footwork
+- faces: hero=smirk, sister=rosy
+- time: night
+- weather: clear
+- mood: festive
+- staging: directed
+- min: 4.35000
+- locked: true
+
+### pose · aurora
+- action: They lean back together as the heart lights up
+- camera: Low-angle two-shot
+- faces: hero=chiseled, sister=knowing
+- time: night
+- weather: clear
+- mood: festive
+- staging: directed
+- min: 2.16667
+- locked: true

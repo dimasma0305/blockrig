@@ -10,4 +10,8 @@ Standing positions at x = -2.6 and 2.6, z = 0. Oak table along z = 2. Santa stan
 
 ## Shots
 
-The uploaded meme stays on a square print in Santa’s hands. Put the early captions over her hat and leave the print legible in the insert. Kai raises his hand with a straight face. Candy hearts float past Santa on the voice switch. Hold on Kai’s hand at his chin before snapping to his smug close-up. The laptop accepts his expansion of CTF for 500 points. End on Santa’s silent stare.
+The uploaded meme stays on a square print in Santa’s hands. Put the early captions over her hat and leave the print legible in the insert. Kai raises his hand with a straight face. Candy hearts float past Santa on the voice switch. Hold on Kai’s hand at his chin before snapping to his smug close-up. The laptop accepts his expansion of CTF for 500 points. Hold on Santa’s silent stare before cutting to Kai.
+
+## Snowy park
+
+Open tight on Kai and pull back on the drop to show his head resting on Santa’s lap. Follow her through the fairy lights from Kai’s perspective. Match his navy sleeve and turquoise cuff to the competition hoodie. Keep her wrist in frame as she turns back, then circle her on the ice. Cut wide for the synchronized dance and settle low on both faces as the heart lights up.
