@@ -4,6 +4,10 @@ A vertical short (1080×1920, 60 fps) set in a world where everyone, from bakers
 
 > *In this world, everybody plays CTF… The pros threw everything. Nothing worked. So I tried the one thing nobody did. I viewed the page source.*
 
+[**▶ Watch the film with sound**](../../docs/ctf.mp4) · [Shot notes](docs/cinematic-pass.md) · [Back to BlockRig](../../README.md)
+
+The repository copy uses the cinematic picture and an original BlockRig instrumental timed to the winner’s first step. The local music edit stays outside Git.
+
 ## Run it
 
 Made from [`examples/template`](../template/README.md), so it works the same way: `docs/` is the source of truth.
@@ -20,6 +24,8 @@ npx blockrig music phonk-130 8.18333 --seed 5  # preview the victory cue in out/
 npm run check          # every take says its line, pace, captions
 npm run collide        # Rapier staging check: cameras in walls, hidden faces, people in props or in each other
 npm run stills         # one still per shot + out/contact-sheet.jpg
+npm run cinematic -- --preview  # compare the starting frames with trial corrections
+npm run cinematic      # full staging check, film lighting, HQ export and QA
 npm run render         # out/ctf.mp4
 npm run render -- --hq # out/ctf-hq.mp4 with lossless intermediate frames
 npm run render -- --hq --track s13 none  # keep the voice and effects for adding the song in an editor
