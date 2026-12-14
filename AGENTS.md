@@ -135,7 +135,8 @@ Keep this table current. **Parity** means it behaves like Roblox. **Approximatio
 | `KeyframeMarker`, `Material`, `AudioEmitter:SetDistanceAttenuation`, `AudioReverb` and `AudioFader.Volume` | `stepTimes`, `spatialGain`, `backgroundGain`, `blockrig foley` | **Extra**. Infer contacts from continuous gait clocks. Render authored stereo movement and distance in studs, room tails and quiet intervals offline. |
 | `AudioCompressor` sidechain ducking | `speechGain` lowers the background using measured line timings | **Extra**. Fixed reduction with lookahead. |
 | `Lighting.GlobalShadows`, `BasePart.CastShadow` | `createCascades`, `treeCanopy` | **Extra**. Camera-following shadow maps supplied by the video, seeded instanced foliage. |
-| `Beam.LightEmission`, `ParticleEmitter` | `heroAura` | **Extra**. A seekable additive effect using world-space geometry and a shader. |
+| `SunRaysEffect`, `ColorCorrectionEffect` | `post.film`, `directStory` with `film` | **Extra**. Artistic depth lighting, world-space light bands and palettes. |
+| `Beam.LightEmission`, `ParticleEmitter` | `heroAura`, `victoryCrown` | **Extra**. A seekable additive effect using world-space geometry and a shader. |
 
 ### Known differences (fix these toward parity when you touch them)
 

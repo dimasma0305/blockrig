@@ -20,6 +20,7 @@ import { useEffect, useMemo } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { useCurrentFrame, useVideoConfig } from "remotion";
 import * as THREE from "three";
+import { filmSettings, airShader, printShader } from "./film.js";
 import { impactSettings, impactShader } from "./impact.js";
 import { EffectAttribute, EffectComposer, RenderPass, EffectPass, BloomEffect, ToneMappingEffect, ToneMappingMode, SMAAEffect, Effect, DepthOfFieldEffect, VignetteEffect } from "postprocessing";
 import { N8AOPostPass } from "n8ao";
@@ -37,6 +38,7 @@ class GradeEffect extends Effect {
   constructor() {
     super("Grade", `uniform float amount;
     uniform float splitTone;
+    ${printShader}
     void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor) {
       vec3 c = inputColor.rgb;
       float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
@@ -47,8 +49,11 @@ class GradeEffect extends Effect {
       vec3 base = mix(c, clamp(g, 0.0, 1.0), amount);
       float zone = smoothstep(0.0, 0.09, l) * (1.0 - smoothstep(0.58, 0.96, l));
       vec3 tint = mix(vec3(-0.016, 0.002, 0.027), vec3(0.027, -0.003, -0.022), smoothstep(0.09, 0.42, l));
-      outputColor = vec4(base + zone * tint * clamp(splitTone, 0.0, 1.0), inputColor.a);
-    }`, { uniforms: new Map([["amount", new THREE.Uniform(1)], ["splitTone", new THREE.Uniform(0)]]) });
+      vec3 result = base + zone * tint * clamp(splitTone, 0.0, 1.0);
+      outputColor = vec4(printPower > 0.0 ? printColour(result) : result, inputColor.a);
+    }`, { uniforms: new Map([["amount", new THREE.Uniform(1)], ["splitTone", new THREE.Uniform(0)],
+      ["printPower",new THREE.Uniform(0)],["printSaturation",new THREE.Uniform(1)],
+      ["printKey",new THREE.Uniform(new THREE.Vector3())],["printShade",new THREE.Uniform(new THREE.Vector3())]]) });
   }
 }
 
@@ -75,6 +80,20 @@ export function createPost(gl, scene, camera, w, h, opts = POST_DEFAULTS) {
   ao.enabled = o.ao > 0;
   composer.addPass(ao);
   composer.addPass(new EffectPass(camera, new SanitizeEffect()));
+  // Depth-aware lighting in linear HDR, before defocus and bloom.
+  const air = new Effect("Air", airShader, {
+    attributes: EffectAttribute.CONVOLUTION | EffectAttribute.DEPTH,
+    uniforms: new Map([
+      ...["keyTint","shadeTint","airTint"].map(name=>[name,new THREE.Uniform(new THREE.Vector3())]),
+      ...["rimPower","beamPower","hazeDensity"].map(name=>[name,new THREE.Uniform(0)]),
+      ["eyeWorld",new THREE.Uniform(new THREE.Matrix4())],
+      ["lensScale",new THREE.Uniform(new THREE.Vector2())],
+      ["planes",new THREE.Uniform(new THREE.Vector2())],
+    ]),
+  });
+  const airPass = new EffectPass(camera,air);
+  airPass.enabled = false;
+  composer.addPass(airPass);
   const bloom = new BloomEffect({ intensity: o.bloom, luminanceThreshold: o.bloomThreshold, luminanceSmoothing: 0.25, mipmapBlur: false });
   const tone = new ToneMappingEffect({ mode: ToneMappingMode.ACES_FILMIC });
   // depth of field: sharp on what the camera looks at (focus() per frame), soft before and behind it
@@ -103,6 +122,22 @@ export function createPost(gl, scene, camera, w, h, opts = POST_DEFAULTS) {
   let cur = { ...o }, warm = false;
   return {
     composer,
+    /** BlockRig extra. Select a palette per shot. Omit options to restore the original grade. */
+    film(options) {
+      const u=air.uniforms, g=grade.uniforms, v=options && filmSettings(options);
+      airPass.enabled=!!v?.power && !!camera.isPerspectiveCamera;
+      g.get("printPower").value=v?.power ?? 0;
+      if (!v?.power) return;
+      g.get("printSaturation").value=v.saturation;
+      g.get("printKey").value.fromArray(v.key);
+      g.get("printShade").value.fromArray(v.shade);
+      u.get("keyTint").value.fromArray(v.key);
+      u.get("shadeTint").value.fromArray(v.shade);
+      u.get("airTint").value.fromArray(v.air);
+      u.get("rimPower").value=v.rim;
+      u.get("beamPower").value=v.shafts;
+      u.get("hazeDensity").value=v.density;
+    },
     /** BlockRig extra. Call with absolute seconds and strengths or no arguments to disable. */
     impact(options) {
       const v=impactSettings(options), u=impact.uniforms;
@@ -134,6 +169,13 @@ export function createPost(gl, scene, camera, w, h, opts = POST_DEFAULTS) {
     },
     /** `seconds`: the video time. N8AO seeds its noise from performance.now(); it gets the video time instead. */
     render(seconds = 0) {
+      if (airPass.enabled) {
+        camera.updateWorldMatrix(true,false);
+        const u=air.uniforms, p=camera.projectionMatrix.elements;
+        u.get("eyeWorld").value.copy(camera.matrixWorld);
+        u.get("lensScale").value.set(1/p[0],1/p[5]);
+        u.get("planes").value.set(camera.near,camera.far);
+      }
       const tm = gl.toneMapping; gl.toneMapping = THREE.NoToneMapping;
       const now = performance.now; performance.now = () => seconds * 1000;
       try { if (!warm) { composer.render(); warm = true; } composer.render(); } finally { performance.now = now; gl.toneMapping = tm; }

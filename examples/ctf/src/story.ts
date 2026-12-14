@@ -18,7 +18,7 @@ const voice = (live?.timings ?? timings) as unknown as Timings;
 export const wordsOf = (id: string) => voice.clips[id]?.words ?? [];
 
 type Correction={ev?:number; fill?:number; zoom?:number; yaw?:number; softness?:number; top?:number; gloss?:number};
-export const cinema=(getInputProps() as {cinematic?:{review?:boolean; sections?:MusicAnalysis[]; fixes?:Record<string,Correction>}}).cinematic;
+export const cinema=(getInputProps() as {cinematic?:{film?:boolean; review?:boolean; sections?:MusicAnalysis[]; fixes?:Record<string,Correction>}}).cinematic;
 export const direction=directStory(T,cinema);
 export const fixFor=(shot:Shot):Correction=>direction.shots[shot.id].locked ? {} : cinema?.fixes?.[shot.id]??{};
 

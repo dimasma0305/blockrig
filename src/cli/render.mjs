@@ -44,8 +44,8 @@ const only = (after("--only") ?? "").split(",").filter(Boolean), fresh = has("--
 const quality = has("--quality") ? after("--quality") ?? "" : undefined;
 const format = frameFormat(has("--hq"), quality), ext = format.capture.imageFormat;
 const edit = musicEdit(args, story);
-const out = `out/${story.slug}${roblox ? "" : "-cc0"}${debug ? "-debug" : ""}${format.suffix}${process.env.BLOCKRIG_CINEMA_PLAN ? "-directed" : ""}${edit?.suffix ?? ""}.mp4`;
 const inputProps = { debug, roblox, ...(quality ? {quality} : {}) }, props = withStory(inputProps); // props: what the video gets (with the story data)
+const out = `out/${story.slug}${roblox ? "" : "-cc0"}${debug ? "-debug" : ""}${format.suffix}${props.cinematic?.film ? "-film" : process.env.BLOCKRIG_CINEMA_PLAN ? "-directed" : ""}${edit?.suffix ?? ""}.mp4`;
 // 4 tabs in the one shared browser: measured on an RTX 4060 laptop (blockrig/src/cli/bench.mjs, SHARED=1), 4 tabs draw 15
 // frames/s and start in 7.5 s, 8 tabs 10-11 frames/s and 10 s (full render under the same load: 107 s vs 167 s).
 // remotion.config.ts keeps 8 for the plain Remotion CLI, which starts a fresh browser each time.

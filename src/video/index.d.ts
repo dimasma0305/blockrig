@@ -87,13 +87,14 @@ export interface Timeline {
   FOLEY?: Foley;
 }
 export type CutDirection = {
+  film?:{look:"sunlight"|"triumph"|"stage"|"storm"|"twilight"|"dawn"; crown:boolean};
   style:string; lead:"hero"|"sister"; pair:boolean; crowd:boolean; authored:boolean; locked:boolean;
   fov:number; elevation:number; push:number; face:string; power:number; beats:number[]; cue:number;
   steps:number[]; shutters:number[]; wide:boolean; close:boolean;
 };
 export type MusicAnalysis = {start:number; end:number; grid?:{coverage:number; beats:{time:number; attack?:number|null}[]} | null; structure?:{kind:string; time:number}[]};
 /** BlockRig extras. Timed direction and scene dressing. */
-export function directStory(T:Timeline,options?:{sections?:MusicAnalysis[]}):{
+export function directStory(T:Timeline,options?:{sections?:MusicAnalysis[];film?:boolean}):{
   shots:Record<string,CutDirection>; transitions:TransitionCue[]; notes:{shot:string;reason:string}[];
   events:{shot:string;at:number;sound:string;gain:number;space:string}[]; delivery:Record<string,{emphasis:Record<string,number>}>;
 };
@@ -287,6 +288,12 @@ export function eclipseAura(o?: { bpm?: number; seed?: number }): {
 };
 /** BlockRig extra. R15 celebration with root lift. Eight beats by default, fourteen for the Pacu Jalur routine. */
 export function auraDance(o?: { bpm?: number; style?: "pacu" }): import("../index.js").Clip;
+/** BlockRig extra. Attach root to the scene. Pass world head centre in studs, strengths in [0,1]. */
+export function victoryCrown(o?: { seed?:number; color?:THREE.ColorRepresentation; jewel?:THREE.ColorRepresentation }): {
+  root: THREE.Group;
+  update(seconds:number,o:{head:THREE.Vector3; camera?:THREE.Camera; strength?:number; pulse?:number}):void;
+  dispose():void;
+};
 /** BlockRig extra. Seek a world-space halo, streamers, shockwaves and embers from an absolute time. */
 export function heroAura(o?: { color?: THREE.ColorRepresentation; accent?: THREE.ColorRepresentation; height?: number; bpm?: number; seed?: number }): {
   root: THREE.Group;

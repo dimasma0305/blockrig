@@ -2,6 +2,8 @@
 
 What the user asked for and what changed, newest first.
 
+- 2026-12-14 — The first automatic corrections were hard to see. Apply BlockRig’s stronger scene lighting, depth treatment and victory effects. Compare the same frames with the prior cinematic version.
+
 - 2026-12-14 — Apply the cinematic workflow to this cut. Keep the director’s cut, authored staging, contact timing and score. Review both the competition and the dream ending, then export a separate movie.
 
 - 2026-12-14 — Direct the full CTF film shot by shot. Bring repeatable acting, camera, lighting, caption and sound improvements into BlockRig and the starter video. Preserve the approved plot and Street Walk.

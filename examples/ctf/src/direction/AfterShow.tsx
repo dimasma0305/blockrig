@@ -2,11 +2,11 @@ import * as THREE from "three";
 import {useEffect,useMemo} from "react";
 import {useThree,useFrame} from "@react-three/fiber";
 import {useCurrentFrame} from "remotion";
-import {V,applyLook,applyCamera,smooth,orbitPath,placeTag,reachHand,motionSample,groundRig,FEET,restOn,renderQuality,
+import {victoryCrown,V,applyLook,applyCamera,smooth,orbitPath,placeTag,reachHand,motionSample,groundRig,FEET,restOn,renderQuality,
   type RenderQuality, type Cam} from "blockrig/video";
 import {createProbe} from "../kit/collide";
 import {usePost,POST_DEFAULTS} from "../kit/post";
-import {T,wordsOf} from "../story";
+import {T,wordsOf,cinema,direction} from "../story";
 import {entryDesk,deskHeight} from "../world/EntryDesk";
 import {act,place} from "./performance";
 import {idle} from "../cast/clips";
@@ -250,6 +250,14 @@ export function AfterShow({captionBoxes,lib,rb,rapier,quality,post}:Props){
   },-2);
   const close=last||retry||(live&&t<1.92);
   fx?.focus(close ? face.clone().add(V(0,.48,0)) : view.target,camera,[]);
+  const insert=room && !retry && t>=W.phone && t<W.reaction;
+  const film=direction.shots[shot.id].film;
+  const crown=useMemo(()=>cinema?.film ? victoryCrown() : null,[]);
+  useEffect(()=>()=>crown?.dispose(),[crown]);
+  crown?.update(live && film?.crown ? t : -1,{camera,head:face.clone().add(V(0,.6,0)),pulse:finish.pulse});
+  fx?.film(film && !insert ? {
+    look:live || home ? film.look : "dawn", pulse:finish.pulse,
+  } : undefined);
   fx?.set({dof:close ? finish.focus(1.45) : 0, grade:live ? .35 : room ? .22 : .28,
     bloom:live ? .49+.16*finish.pulse : home ? .4 : .28,splitTone:room ? .43 : live ? .55 : .31,
     vignette:room ? .27 : .18});
@@ -262,6 +270,7 @@ export function AfterShow({captionBoxes,lib,rb,rapier,quality,post}:Props){
     console.log("COLLIDE "+JSON.stringify({frame,shot:shot.id,motion,issues:probe.check(camera,cast.all,{captionBoxes})}));
   }
   return <>
+    {crown && <primitive object={crown.root}/>}
     <primitive object={set.root}/>
     <primitive object={phones.root}/>
     <primitive object={feed.fill}/>

@@ -4,6 +4,8 @@ Work from a new copy of the starter. Keep the classic cast and the project's own
 
 The CLI compiles the story, prepares missing starter assets and narration, directs recorded words, measures the music and builds a stereo effects stem. It checks the project and renders two sets of stills. The full pass stages every frame, rolls back revised shots with reported issues once, exports an HQ movie and runs frame QA. Any unresolved staging problem stops the export.
 
+The starter runs `blockrig cinematic --film`. Both sets of stills include the film treatment so the comparison isolates framing and exposure corrections. On unlocked shots, `directStory` selects sunlight, storm, triumph, stage, twilight or dawn. Aura and superstar shots add a gold crown above the lead. The movie ends in `-hq-film.mp4`. Use `npm run cinematic -- --classic` to render the previous finish to `-hq-directed.mp4`.
+
 ## Direct a new shot
 
 ```md

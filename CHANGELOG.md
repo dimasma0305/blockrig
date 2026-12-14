@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **CTF lighting and victory.** Trial camera adjustments left the overall picture largely unchanged. The BlockRig extras `directStory(T, {film:true})` and `post.film` select six scene palettes with depth-aware edge light, haze and shafts. `victoryCrown` adds a floating jeweled crown, orbiting light and beat-driven sparks. CTF and the starter enable these with `npm run cinematic`. Use `-- --classic` to keep the previous finish.
+
 - **CTF cinematic workflow.** CTF's custom competition and dream sets lacked the preview measurements used by the starter. Both now use the BlockRig extra `reviewFaces` to project named heads for picture review. CTF retains its choreographed inserts, adjusts the wet floor and subject lights with the selected plan, and uses the measured track for rim light and concert bloom.
 
 - **Automatic direction.** New shot IDs could leave an empty stage and generated projects lost the starter's Foley. The BlockRig extras `directStory`, `editAt`, `musicStructure` and `chooseDressing` plan performances, edits, sound and set dressing. The template's `npm run cinematic` measures trial renders against a numeric profile of the 21-shot CTF cut, keeps improvements by shot and checks staging before a separate HQ export. Explicit staging and voice cues take priority. Silent reels no longer fail the `pace` check. A sudden halo at the beat looked like an extra cut. `editAt` eases in the automatic aura, and cinematic music-only exports get a measured, peak-limited gain adjustment.

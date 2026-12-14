@@ -51,7 +51,8 @@ async function cinematic(){
   if(fs.existsSync("docs/delivery.json")) run("direct","--auto");
   run("beats");
   const {sections}=read("out/beats.json");
-  const plan={sections,fixes:{}};
+  const film=has("--film") && !has("--classic");
+  const plan={sections,fixes:{},film};
   save(planFile,plan);
   process.env.BLOCKRIG_CINEMA_PLAN=path.resolve(planFile);
   run("foley");
@@ -69,7 +70,7 @@ async function cinematic(){
 
   const devices=new Set();
   async function review(label,fixes){
-    const inputProps=withStory({roblox,quality,cinematic:{sections,fixes,review:true}});
+    const inputProps=withStory({roblox,quality,cinematic:{sections,fixes,film,review:true}});
     const composition=await selectComposition({...common,id:"Story",inputProps});
     const outputDir=path.resolve(dir,label), meta=new Map();
     console.log(label+": "+count+" samples");
@@ -132,7 +133,7 @@ async function cinematic(){
     stage();
   }
   run("render","--quality",quality,"--hq",...assetArgs);
-  const movie="out/"+T.story.slug+(roblox?"":"-cc0")+"-"+quality+"-hq-directed.mp4";
+  const movie="out/"+T.story.slug+(roblox?"":"-cc0")+"-"+quality+"-hq-"+(film?"film":"directed")+".mp4";
   report.export=benchmark(movie,T);
   for(const name of ["qa","motion","collide","delivery","foley"]){
     if(fs.existsSync("out/"+name+".json")) fs.copyFileSync("out/"+name+".json",dir+"/"+name+".json");

@@ -31,7 +31,7 @@ import { perform } from "./direction/performance";
 import { gust, rimHit, impact, rush, echoHit } from "./direction/Finale";
 import { eyeFlare } from "./direction/Impact";
 import { cameraFor, insertAt } from "./direction/camera";
-import { shotAccent, applyCamera, guardShot, rigSubject, shotClock, heroAura, eclipseAura, smooth, humanScale, subjectLights } from "blockrig/video";
+import { shotAccent, applyCamera, guardShot, rigSubject, shotClock, victoryCrown, heroAura, eclipseAura, smooth, humanScale, subjectLights } from "blockrig/video";
 
 // In wide shots the crowd fills the lower third. Use the same band for the captions and the staging check.
 const runCaptions = T.CAPTIONS.filter(c => c.shot === "s09");
@@ -169,6 +169,19 @@ function Scene({ lib, captionBoxes, rapier, rb, post = true, quality }: { captio
   // Keep the same panorama through a shot, including the clearing rain in s12.
   const stress = shotAccent(shot,T.CAPTIONS,local).weight;
   const storm = weatherAt(shot, 0).rain > 0;
+  const film = direction.shots[shot.id].film;
+  const crown = useMemo(() => cinema?.film ? victoryCrown() : null, []);
+  useEffect(() => () => crown?.dispose(), [crown]);
+  // Lift off before the overhead shot. The raised fist carries the cut to the arena.
+  if (crown) crown.update(walk && film?.crown ? local : -1, {
+    camera, head:cast.hero.rig.jointPosition("Neck").add(new THREE.Vector3(0,.6,0)),
+    strength:smooth(local/.26)*smooth((encore.leap+.48-local)/.45),
+    pulse:Math.max(rimHit(local),finish.pulse),
+  });
+  fx?.film(film ? {
+    look: shot.id==="s14" ? "triumph" : storm ? "storm" : film.look,
+    strength: shot.id==="s10" ? .45 : 1, pulse:finish.pulse,
+  } : undefined);
   fx?.set({ splitTone: storm ? .68 : walk ? .44 : .31, grade: storm ? .39 : .32 });
   const weatherReview: WeatherReview[] | undefined = rapier ? [] : undefined;
   world.update(pose.state, clock, pose.focus, { gloss:finish.gloss, audit: weatherReview, gust: walk ? gust(local) : 0, rigs: cast.all.map(c => c.rig), traffic: shot.id === "s01" ? local : -1, weather: weatherAt(shot, p), daylight: daylightAt(shot, p), storm: storm || moon || flying, local, camera, people: cast.all.map(q => q.rig.object) });
@@ -183,7 +196,7 @@ function Scene({ lib, captionBoxes, rapier, rb, post = true, quality }: { captio
   useFrame(() => {
     const floor = ["s05","s06","s07","s08","s09","s12"].includes(shot.id);
     wetFloor.update(gl,camera,reflected, {
-      strength: floor ? .53 * wet * finish.gloss : 0, ripple: wet, puddles: wet * .86, seconds: clock,
+      strength: floor ? (film ? .76 : .53) * wet * finish.gloss : 0, ripple: wet, puddles: wet * .86, seconds: clock,
     });
     // Keep text legible on the square-on reveal. Only the typing view catches the hands.
     world.screen.getWorldPosition(glass.mesh.position);
@@ -231,6 +244,7 @@ function Scene({ lib, captionBoxes, rapier, rb, post = true, quality }: { captio
   return (
     <>
       {water && <primitive object={water.root} />}
+      {crown && <primitive object={crown.root} />}
       {eclipse && <primitive object={eclipse.root} />}
       <primitive object={feed.fill} />
       <primitive object={phones.root} />

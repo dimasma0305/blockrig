@@ -52,6 +52,7 @@ export { eclipseAura } from "./eclipse.js";
 export { strikeTrack, shockAt, forkedBolt, lightningAt } from "./strike.js";
 export { particleBurst, shardFall } from "./burst.js";
 export { poseEcho } from "./echo.js";
+export { victoryCrown } from "./crown.js";
 export { heroAura } from "./aura.js";
 export { windMotion, leafSpray, treeWind, grassPatch, driftCloud, dustMotes } from "./wind.js";
 export { streetTrim, vehiclePass, laneStart } from "./street.js";

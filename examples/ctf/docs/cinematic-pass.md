@@ -28,7 +28,9 @@ Keep the original plot, outfit of the lead and the measured Street Walk drum pat
 
 ## Cinematic review
 
-From `examples/ctf`, run `npm run cinematic -- --preview` for paired stills or `npm run cinematic` for the full pass. The latter checks every frame and renders `out/ctf-cinematic-hq-directed.mp4` on the cinematic tier with local avatars. Open the run named in `out/cinematic/latest.json` and compare the original and trial frames in `index.html`. The starting preview includes the new music accents. Use the preserved `out/ctf-directors-cut.mp4` to check the previous edit.
+From `examples/ctf`, run `npm run cinematic -- --preview` for paired stills or `npm run cinematic` for the full pass. The latter checks every frame and renders `out/ctf-cinematic-hq-film.mp4` on the cinematic tier with local avatars. Open the run named in `out/cinematic/latest.json` and compare the original and trial frames in `index.html`. Both previews include the film lighting. Compare against `out/ctf-cinematic-hq-directed.mp4` at matching timestamps. Use `-- --classic` to rebuild that earlier treatment.
+
+The film pass cools the storm, warms the victory and brings the crown from the concert screens into the walk. It recedes before the overhead jump and returns on stage. Keep the phone countdown, source insert and final registration screen free of this treatment.
 
 The 21 shots keep their authored blocking, expressions, cue points and sound effects. The street walk and concert keep their own lenses. The music grid adds small changes in rim light and bloom. The two screen-reading shots have explicit locks. For a retake, run `npm run voice` first so this project's victory mix runs after voice generation. Check the timeline and the beat offsets in `out/qa.json` again.
 

@@ -75,7 +75,7 @@ test("blockrig new clears the previous film's delivery and Foley, and supports a
     const created=run(["new",dir,"Sound check"]);
     assert.equal(created.status,0,created.stderr);
     assert.deepEqual(read("docs/delivery.json"),{});
-    assert.equal(read("package.json").scripts.cinematic,"blockrig cinematic");
+    assert.equal(read("package.json").scripts.cinematic,"blockrig cinematic --film");
     for(const sub of ["src/generated","assets/audio"]) fs.mkdirSync(path.join(dir,sub),{recursive:true});
     write("src/generated/story.json",JSON.stringify({fps:60,shots:[{id:"intro",minSeconds:1}]}));
     const data="assets/audio/timings.json", script="scripts/foley.mjs";

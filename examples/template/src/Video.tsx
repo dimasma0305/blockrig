@@ -10,7 +10,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { ShotTransition } from "blockrig/remotion";
 import { applyLook, Captions, Soundtrack, Vignette, LightningFlash, DebugOverlay, applyCamera, shotClock, useAssetLibrary, type AssetLibrary } from "./kit";
-import { applyHaze, HAZE, guardShot, rigSubject, heroAura, subjectLights } from "blockrig/video";
+import { applyHaze, HAZE, guardShot, rigSubject, smooth, victoryCrown, heroAura, subjectLights } from "blockrig/video";
 import { ASSETS } from "./world/assets";
 import { createProbe, loadRapier } from "./kit/collide";
 import { usePost, POST_DEFAULTS } from "./kit/post";
@@ -113,9 +113,16 @@ function Scene({ lib, captionBoxes, rb, rapier, post = true, quality }: { captio
     { strength: .74, speed: 22, life: .44 }) : undefined);
   contacts.update();
   const wet = shot.location === "street" ? weatherAt(shot, p).wet : 0;
+  const crown=useMemo(()=>cinema?.film ? victoryCrown() : null,[]);
+  useEffect(()=>()=>crown?.dispose(),[crown]);
+  const lead=cast[plan.lead].rig;
+  crown?.update(plan.film?.crown && lead.object.visible ? local : -1,{
+    camera, head:rigSubject(lead).head, pulse, strength:smooth(local/.24),
+  });
+  fx?.film(plan.film ? {look:plan.film.look,pulse} : undefined);
   fx?.set({splitTone: .31+.37*wet,grade:.32+.07*wet,bloom:.6+.28*pulse,dof:fix.softness??3});
   useFrame(() => wetFloor.update(gl, camera, cast.all.map(q => q.rig.object), {
-    strength: .53 * wet, ripple: wet, puddles: wet * .86, seconds: clock,
+    strength: (plan.film ? .76 : .53) * wet, ripple: wet, puddles: wet * .86, seconds: clock,
   }), -1);
   const light = (shot as any).light as string | undefined; // docs/story.md "- light: golden": a lighting preset for this shot
   const weatherReview: WeatherReview[] | undefined = rapier ? [] : undefined;
@@ -161,6 +168,7 @@ function Scene({ lib, captionBoxes, rb, rapier, post = true, quality }: { captio
       <primitive object={contacts.root} />
       <primitive object={wetFloor.mesh} />
       {phones && <primitive object={phones.root} />}
+      {crown && <primitive object={crown.root} />}
       {aura && <primitive object={aura.root} />}
       {/* soft (PCSS) shadows for the whole video (soft-edged like the reference's sunlight); a shot's image-based light */}
       <SoftShadows size={18} samples={16} focus={0.6} />

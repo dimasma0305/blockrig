@@ -24,9 +24,20 @@ function styleFor(s,text){
   return "story";
 }
 
+// Keep stage lighting at concerts, even in a nighttime setting. A wet
+// exterior gets the cool palette before the generic victory or daylight look.
+function shotFilm(shot,style){
+  const stage=style==="superstar", aura=style==="aura-farming";
+  const look=stage ? "stage" : /rain|storm/i.test(shot.weather??"") ? "storm"
+    : aura || style==="cinematic-victory" ? "triumph"
+    : shot.time==="night" ? "twilight"
+    : style==="dream-sequence" || shot.location==="bedroom" ? "dawn" : "sunlight";
+  return {look,crown:stage || aura};
+}
+
 /** BlockRig extra. Compile shot direction, music accents, continuity notes and sound cues.
  * Beat and energy times are relative to each music section. No changes to story or rig defaults. */
-export function directStory(T,{sections=[]}={}){
+export function directStory(T,{sections=[],film=false}={}){
   const notes=[], events=[], transitions=[], delivery={}, shots=Object.create(null);
   let run=0;
   for(const [i,s] of T.SHOTS.entries()){
@@ -74,6 +85,7 @@ export function directStory(T,{sections=[]}={}){
     shots[s.id]={style,lead,pair,crowd,authored,locked,fov,elevation,push,face,power,beats,cue,steps,shutters,
       wide:/wide|establish/i.test(s.camera??""),close:/close|tight/i.test(s.camera??"")};
     if(locked) continue;
+    if(film) shots[s.id].film=shotFilm(s,style);
     const emphasis=Object.fromEntries((s.captions??[]).filter(c=>c.highlight).map(c=>[c.highlight,style==="emotional-reveal"?-.9:.65+power*.6]));
     if(Object.keys(emphasis).length) delivery[s.id]={emphasis};
     if(authored) continue;
