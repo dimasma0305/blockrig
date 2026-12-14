@@ -1,1 +1,13 @@
-{}
+{
+  "wtf": {"emphasis":{"what":2.2,"the":-2.5,"fuck":3.8}},
+  "list": {"emphasis":{"who":2.5,"put":-1}},
+  "wish": {"emphasis":{"mommy":2,"fine":-1.5,"shit":3}},
+  "stats": {"emphasis":{"with":-2,"maxed":3.6,"out":1.4,"motherly":-1.2,"instincts":2.3}},
+  "team": {"emphasis":{"on":-2,"their":-1,"CTF":2,"wish":1,"list":3}},
+  "me": {"emphasis":{"me":2.2}},
+  "ara": {"emphasis":{"sweetheart":-1.8}},
+  "ask": {"emphasis":{"do":-2,"you":-1,"even":2.2,"know":1,"what":-1.4,"CTF":2,"for":-1}},
+  "capture": {"emphasis":{"capture":0.7,"the":-3.5}},
+  "punch": {"emphasis":{"fine":1.6,"shit":3.8}},
+  "alone": {"emphasis":{"oh":-1.5,"it":-2,"was":-1,"all":1.7,"just":-1,"a":-2.3,"dream":-3.2}}
+}

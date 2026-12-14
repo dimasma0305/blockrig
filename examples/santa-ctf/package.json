@@ -12,7 +12,7 @@
     "new": "blockrig new",
     "docs": "blockrig docs",
     "setup-voice": "blockrig setup-voice",
-    "voice": "blockrig docs && blockrig voice && node scripts/pickup.mjs && npm run soundtrack && blockrig direct",
+    "voice": "blockrig docs && blockrig voice && node scripts/pickup.mjs && node scripts/kai.mjs && npm run soundtrack && blockrig direct",
     "soundtrack": "blockrig docs && blockrig voice --music-only && node scripts/dream.mjs",
     "dream": "node scripts/dream.mjs",
     "dream:preview": "node scripts/dream.mjs && node scripts/preview-dream.mjs",

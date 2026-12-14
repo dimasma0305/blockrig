@@ -1,5 +1,7 @@
 # Feedback log
 
+- Give the voices more emotion. Keep the normal female pitch and the default male voice. Let Santa go from incredulous to teasing, then give Kai a confident punchline and a quiet, disappointed ending.
+
 - Make the Lost Kitten preview flow naturally from the workshop into the snow, through the dance and back to the alarm. Keep the shots on the music without little jumps.
 
 - Preview the dream with Metric’s Lost Kitten before posting. Keep the music cue separate from the clean master.

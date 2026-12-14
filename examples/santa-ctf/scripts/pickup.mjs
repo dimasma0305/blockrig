@@ -1,5 +1,5 @@
-// Read the opening from Santa's unpitched Kokoro voice. Short breaths
-// separate the words that Chatterbox ran together on the wish list.
+// Read the wish in short bursts, then let the two "ara"s fall in pitch naturally.
+// The last number is the available speech time in the original picture edit.
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -11,14 +11,15 @@ const json=f=>JSON.parse(fs.readFileSync(f,"utf8"));
 const root="assets/audio/";
 const {voice}=json("src/generated/story.json").voice.chatterbox.voices.santa;
 const readings={
-  wtf:["What... the fuck?!",1.12],
-  list:["Who put...",1.12],
-  wish:["Mommy, fine shit!",1.04],
-  stats:["With maxed out motherly instincts!",1.12],
+  wtf:["What?! The fuck?!",1.1,.95],
+  list:["Who... put?!",1.08,.70],
+  wish:["Mommy?! Fine shit?!",1.07,1.19],
+  stats:["With maxed out... motherly instincts?!",1.12,1.625],
+  ara:["Ara, ara... sweetheart.",.94,1.64],
 };
 // Leave changed dialogue to the regular voice pass.
 const lines=json(root+"lines.json").filter(({id,speaker,text})=>
-  speaker==="santa" && Object.hasOwn(readings,id) && matchScore(text,readings[id][0])===1);
+  (speaker==="santa" || speaker==="mom") && Object.hasOwn(readings,id) && matchScore(text,readings[id][0])===1);
 const raw=id=>root+"pickup-"+id+".wav";
 
 // Keep the two ONNX runtimes in separate processes.
@@ -42,15 +43,26 @@ if(process.argv.includes("--speak")){
       const b=execFileSync("ffmpeg",["-nostdin","-v","error","-i",raw(id),"-af",filter,"-ar",String(sr),"-ac","1","-f","f32le","pipe:1"]);
       return new Float32Array(b.buffer,b.byteOffset,b.length/4);
     };
-    const sample=pcm(16000), heard=await asr(sample,{return_timestamps:"word"});
+    const limit=readings[id][2];
+    const speech=trimToSpeech(pcm(16000),16000,[],{quiet:.01});
+    const speed=Math.max(1,speech.duration/limit);
+    const filter="atempo="+speed.toFixed(4)+",loudnorm=I="+(id==="ara"?-17:-15)+":TP=-2:LRA=7";
+    const sample=pcm(16000,filter), heard=await asr(sample,{return_timestamps:"word"});
     const match=matchScore(text,heard.text);
     if(match<.95) throw Error(id+" pickup mismatch: "+heard.text);
-    const x=pcm(48000,"loudnorm=I=-15:TP=-2:LRA=7");
+    const x=pcm(48000,filter);
     const take=trimToSpeech(x,48000,whisperWords(text,heard.chunks,x,48000),{quiet:.01});
-    const {duration,words}=take;
+    const words=take.words;
+    // Keep the cut exact without clipping a spoken consonant.
+    const size=Math.round(limit*48000);
+    const fitted=new Float32Array(size);
+    if(take.x.length-size>.038*48000)throw Error(id+" runs past the shot");
+    fitted.set(take.x.subarray(0,size));
+    const duration=limit;
+    for(const word of words)word.end=Math.min(duration,word.end);
     timing.clips[id]={duration,words,voice:"kokoro"};
-    const meta={duration,words,match,pitch:medianPitch(sample),yin:2,engine:"kokoro",voice:"santa"};
-    ready.push({out,meta,wav:encodeWav(take.x,48000)});
+    const meta={duration,words,match,pitch:medianPitch(sample),yin:2,engine:"kokoro",voice:id==="ara"?"mom":"santa"};
+    ready.push({out,meta,wav:encodeWav(fitted,48000)});
     console.log(id,heard.text,match);
   }
   for(const {out,meta,wav} of ready){
