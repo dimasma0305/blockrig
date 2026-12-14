@@ -15,6 +15,7 @@
     "voice": "blockrig docs && blockrig voice && node scripts/pickup.mjs && npm run soundtrack && blockrig direct",
     "soundtrack": "blockrig docs && blockrig voice --music-only && node scripts/dream.mjs",
     "dream": "node scripts/dream.mjs",
+    "dream:preview": "node scripts/dream.mjs && node scripts/preview-dream.mjs",
     "direct": "blockrig direct && blockrig foley",
     "foley": "blockrig docs && blockrig foley",
     "beats": "blockrig docs && blockrig beats",
@@ -61,6 +62,7 @@
     "draco3d": "^1.5.7",
     "kokoro-js": "^1.2.1",
     "onnxruntime-node": "^1.30.0",
+    "playwright-core": "^1.66.0",
     "typescript": "5.9.3"
   }
 }

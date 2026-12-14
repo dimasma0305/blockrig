@@ -32,4 +32,6 @@ Kai uses the default male narrator. Santa and Mommy use the same af_bella sample
 - spark: none
 - gone: none
 
+Run `npm run dream:preview` after the film render to audition the cut locally alongside the visible YouTube player. Start the reference Short at zero or adjust the song position by ear. The YouTube player requires internet access.
+
 Keep the montage free of baked-in music for the Shorts editor. Cue Metric’s Lost Kitten on spark, then cut to silence when she disappears after 58 beats at 133 BPM. Play the bedside alarm in pairs, let it stop when Kai sits up, then leave room for his quiet realization.
