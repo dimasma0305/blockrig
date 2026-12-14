@@ -2,7 +2,7 @@ import * as G from "three";
 import {heroAura,rng} from "blockrig/video";
 import {group,box,mesh,orb,mat,glow,cyl,cord,stars,hearts,S} from "./Workshop";
 
-export const bpm=110.5,seat=1.36,iceZ=-12;
+export const bpm=133,seat=1.36,iceZ=-12;
 const V=(x:number,y:number,z:number)=>new G.Vector3(x,y,z);
 const tau=2*Math.PI;
 
@@ -41,7 +41,7 @@ function polarSky(root:G.Group){
 }
 
 // Group repeated decorations by geometry and finish to keep draw calls low.
-function batch(parent:G.Group,geometry:G.BufferGeometry,material:G.Material){
+export function batch(parent:G.Group,geometry:G.BufferGeometry,material:G.Material){
   const matrices:G.Matrix4[]=[];
   return {
     add(x:number,y:number,z:number,w:number,h=w,d=w,angle=0){

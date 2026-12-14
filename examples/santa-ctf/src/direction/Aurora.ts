@@ -8,10 +8,10 @@ import * as C from "../cast/clips";
 
 const pi=Math.PI,up=new G.Vector3(0,1,0);
 const V=(x:number,y:number,z:number)=>new G.Vector3(x,y,z);
-const jog=walkCycle({jog:true}),dance=auraDance({bpm});
+const jog=walkCycle({jog:true}),dance=auraDance({bpm,style:"pacu"});
 const calm={arms:false,stance:0};
 const view=(pos:G.Vector3,target:G.Vector3,fov:number,roll=0):Cam=>({pos,target,fov,roll,shake:0});
-export const pov=(id:string)=>["chase","lookback","waltz"].includes(id);
+export const pov=(id:string)=>["chase","lookback","waltz","reach","gone"].includes(id);
 
 // The cuff and hand are in world space. Attach to the animated wrist after IK,
 // then aim the sleeve back through the bottom of the first-person frame.
@@ -35,7 +35,7 @@ function bench(w:Aurora,cast:Cast,id:string,t:number,p:number,sec:number){
   sr.nudgeJoint("UpperTorso",-.07,0,.054);
   groundRig(sr,seat,ON_SEAT);
   place(k,0,0,0);
-  act(k,[{clip:C.idle}],sec,spark?"raisedbrow":flex?"chiseled":"smirk",0,FEET,calm);
+  act(k,[{clip:C.idle}],sec,spark?"raisedbrow":flex?"widegrin":"smirk",0,FEET,calm);
   kr.object.rotation.set(-.22,0,-1.27,"XZY");
   kr.setJoint("RightUpperArm",.49,0,.09);
   kr.setJoint("RightLowerArm",1.52,0,-1.06);
@@ -87,7 +87,7 @@ function spin(w:Aurora,cast:Cast,t:number,p:number){
   const pivot=V(.39*wave,0,iceZ+.23*Math.sin(4*pi*p));
   const around=(x:number,y:number,z:number)=>V(x,y,z).applyAxisAngle(up,angle).add(pivot);
   place(s,pivot.x,pivot.z,angle+2*pi*twirl);
-  act(s,[{clip:C.idle}],t,p>.73?"knowing":"rosy",0,FEET,calm);
+  act(s,[{clip:C.idle}],t,p>.73?"beaming":"rosy",0,FEET,calm);
   sr.nudgeJoint("UpperTorso",.06,.09*wave,.12*wave);
   sr.nudgeJoint("Neck",.03,.09,-.21*wave-.15);
   for(const sign of [-1,1]){
@@ -116,6 +116,29 @@ function spin(w:Aurora,cast:Cast,t:number,p:number){
   return view(eye,around(0,3.43+.42*lift,0),67,.056*wave-.1*lift);
 }
 
+// Keep the lens, grip and sleeve continuous through the cut to the empty rink.
+function lastTouch(w:Aurora,cast:Cast,id:string,t:number,p:number){
+  const gone=id==="gone",a=gone?1:smooth(p),release=gone?smooth(p):0;
+  const s=cast.sister,sr=s.rig;
+  const x=.14-.12*a;
+  const eye=V(.51-.47*a,4.53-.14*a,iceZ+5.5-1.44*a);
+  const target=V(x,3.46+.53*a-.61*release,iceZ+.25);
+  place(s,x,iceZ,.15-.18*a);
+  act(s,[{clip:C.idle}],gone?T.byId("reach").dur:t,a<.33?"beaming":"rosy",0,FEET,calm);
+  sr.nudgeJoint("UpperTorso",-.13*a,0,.035);
+  sr.nudgeJoint("Neck",.06,0,-.22*a);
+  groundRig(sr,0,FEET);
+  reachHand(sr,"Left",V(.89-.32*a,2.71+.54*a,iceZ+1.69),{pole:V(2.4,2.3,iceZ+.47)});
+  reachHand(sr,"Right",V(-1.3+.47*a,3.1+.87*a,iceZ+.76),{pole:V(-2.17,2.62,iceZ+.19)});
+  const wrist=sr.jointPosition("LeftHand");
+  const arm=w.arms[1];
+  clasp(arm,wrist,eye,1,0);
+  arm.position.y-=release*.82;
+  arm.rotateX(-release*.15);
+  sr.object.visible=!gone;
+  return view(eye,target,64-7*a+release*7,.037-.056*a);
+}
+
 function pair(cast:Cast,id:string,t:number,p:number){
   const pose=id==="pose",a=smooth(p),swing=Math.sin(t*bpm*pi/60);
   for(const sign of [-1,1]){
@@ -141,7 +164,7 @@ export function directAurora(w:Aurora,cast:Cast,shot:Shot,t:number,p:number,cap:
   w.love.visible=id==="pose"||id==="duet";
   w.love.scale.setScalar(id==="pose"?.87+.13*smooth(t/.21):.74+.26*smooth(p));
   const camera=["spark","lap","flex"].includes(id)?bench(w,cast,id,t,p,sec):
-    id==="waltz"?spin(w,cast,t,p):pov(id)?run(w,cast,id,t,p):pair(cast,id,t,p);
+    id==="reach"||id==="gone"?lastTouch(w,cast,id,t,p):id==="waltz"?spin(w,cast,t,p):pov(id)?run(w,cast,id,t,p):pair(cast,id,t,p);
   for(const actor of [cast.hero,cast.sister])if(actor.rig.object.visible){
     actor.rig.updateFace(0);
     actor.rig.object.updateMatrixWorld(true);

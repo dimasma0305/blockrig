@@ -15,3 +15,11 @@ The uploaded meme stays on a square print in Santa’s hands. Put the early capt
 ## Snowy park
 
 Open tight on Kai and pull back on the drop to show his head resting on Santa’s lap. Follow her through the fairy lights from Kai’s perspective. Match his navy sleeve and turquoise cuff to the competition hoodie. Keep her wrist in frame as she turns back, then circle her on the ice. Cut wide for the synchronized dance and settle low on both faces as the heart lights up.
+
+## Wake up
+
+Return to Kai’s point of view for the last handhold. Match the empty rink to morning light on his upturned hand. Follow him upright on the alarm. Let him see the second pillow, then cut to the real CTF reminder on his phone.
+
+## Bridge
+
+Intercut the blue snow scenes with warmer handheld glimpses on a riverside footbridge. Let the city lights sweep by as Santa laughs, skips and waves down to Kai from above the rail.

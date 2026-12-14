@@ -195,7 +195,7 @@ Santa reads a ridiculous wish at the Christmas CTF. Kai knows exactly what the i
 - weather: clear
 - mood: festive
 - staging: directed
-- min: 1.08333
+- min: 0.90000
 - locked: true
 
 ### lap · aurora
@@ -206,7 +206,7 @@ Santa reads a ridiculous wish at the Christmas CTF. Kai knows exactly what the i
 - weather: clear
 - mood: festive
 - staging: directed
-- min: 3.26667
+- min: 2.71667
 - locked: true
 
 ### flex · aurora
@@ -217,7 +217,29 @@ Santa reads a ridiculous wish at the Christmas CTF. Kai knows exactly what the i
 - weather: clear
 - mood: festive
 - staging: directed
-- min: 1.08333
+- min: 0.90000
+- locked: true
+
+### dash · bridge
+- action: She runs ahead under amber street lamps
+- camera: Handheld follow at shoulder level
+- faces: sister=rosy
+- time: night
+- weather: clear
+- mood: festive
+- staging: directed
+- min: 1.80000
+- locked: true
+
+### laugh · bridge
+- action: Santa looks back laughing and brushes her hat
+- camera: Sway in close from the side
+- faces: sister=beaming
+- time: night
+- weather: clear
+- mood: festive
+- staging: directed
+- min: 1.80000
 - locked: true
 
 ### chase · aurora
@@ -228,7 +250,7 @@ Santa reads a ridiculous wish at the Christmas CTF. Kai knows exactly what the i
 - weather: clear
 - mood: festive
 - staging: directed
-- min: 3.25000
+- min: 2.71667
 - locked: true
 
 ### lookback · aurora
@@ -239,7 +261,7 @@ Santa reads a ridiculous wish at the Christmas CTF. Kai knows exactly what the i
 - weather: clear
 - mood: festive
 - staging: directed
-- min: 1.08333
+- min: 0.90000
 - locked: true
 
 ### waltz · aurora
@@ -250,7 +272,7 @@ Santa reads a ridiculous wish at the Christmas CTF. Kai knows exactly what the i
 - weather: clear
 - mood: festive
 - staging: directed
-- min: 4.35000
+- min: 3.60000
 - locked: true
 
 ### duet · aurora
@@ -261,7 +283,7 @@ Santa reads a ridiculous wish at the Christmas CTF. Kai knows exactly what the i
 - weather: clear
 - mood: festive
 - staging: directed
-- min: 4.35000
+- min: 2.71667
 - locked: true
 
 ### pose · aurora
@@ -272,5 +294,85 @@ Santa reads a ridiculous wish at the Christmas CTF. Kai knows exactly what the i
 - weather: clear
 - mood: festive
 - staging: directed
-- min: 2.16667
+- min: 0.90000
+- locked: true
+
+### sway · bridge
+- action: She skips across the footbridge and swings her arms wide
+- camera: Sweep low past the skyline
+- faces: sister=rosy
+- time: night
+- weather: clear
+- mood: festive
+- staging: directed
+- min: 1.80000
+- locked: true
+
+### rail · bridge
+- action: She leans over the railing and beckons to Kai
+- camera: Look up from below the handrail
+- faces: sister=beaming
+- time: night
+- weather: clear
+- mood: festive
+- staging: directed
+- min: 1.80000
+- locked: true
+
+### reach · aurora
+- action: She takes his hand and leans closer. Everything slows down
+- camera: Kai's eye level on the rink
+- faces: sister=rosy
+- time: night
+- weather: clear
+- mood: festive
+- staging: directed
+- min: 3.61667
+- locked: true
+
+### gone · aurora
+- action: Her hand vanishes. Only his sleeve and the snow remain
+- camera: Hold the identical composition
+- time: night
+- weather: clear
+- mood: festive
+- staging: directed
+- min: 0.90000
+- locked: true
+
+### wake · bedroom
+- action: Kai reaches in his sleep. An alarm sounds and he bolts upright
+- camera: Tilt up with him from above his pillow
+- faces: hero=gasp
+- time: day
+- weather: clear
+- mood: quiet
+- staging: directed
+- min: 1.83
+- locked: true
+
+### alone · bedroom
+> Oh... it was all just a dream.
+
+- captions: OH... | IT WAS ALL | JUST A *DREAM.*
+- speaker: kai
+- emotion: sad
+- action: He checks the empty pillow and lets his arm fall
+- camera: Pull back slowly into the empty space
+- faces: hero=deadpan
+- time: day
+- weather: clear
+- mood: quiet
+- staging: directed
+- min: 2.37
+- locked: true
+
+### solo · bedroom
+- action: His alarm confirms he still needs a teammate
+- camera: Fill the frame with the phone on the nightstand
+- time: day
+- weather: clear
+- mood: quiet
+- staging: directed
+- min: 1.85
 - locked: true

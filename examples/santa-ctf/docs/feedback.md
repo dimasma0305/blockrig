@@ -1,5 +1,7 @@
 # Feedback log
 
+- Make the snowy montage feel like the Lost Kitten POV reference. Have Kai wake alone and realize the entire wish was a dream. Keep a version for adding the track inside YouTube Shorts.
+
 - Keep Kai’s default male voice. Use `af_bella` at natural pitch for Santa and Mommy. The `girl` preset raised the pitch by 10%, which sounded too high.
 
 - Use the library defaults for both characters. Keep Kai’s speaker label with the default male narrator and use the `girl` preset for Santa throughout. Keep the change in emotion on “Ara ara” without retuning the voices.

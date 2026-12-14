@@ -21,6 +21,10 @@ export type VideoProps = { debug?: boolean; roblox?: boolean; collide?: boolean;
 
 import { hat,workshop,S,K } from "./world/Workshop";
 import {direct} from "./direction/Christmas";
+import {bridge} from "./world/Bridge";
+import {bedroom} from "./world/Bedroom";
+import {directWake} from "./direction/Wake";
+import {directBridge} from "./direction/Bridge";
 import {aurora} from "./world/Aurora";
 import {directAurora,pov} from "./direction/Aurora";
 import {speakersOf} from "blockrig/video";
@@ -35,7 +39,10 @@ function Scene({lib,captionBoxes,rb,rapier,post=true,quality}:{
   const fx=usePost({...POST_DEFAULTS,...budget.post,ao:1.2,grade:.31,aoRadius:.96},post);
   const world=useMemo(()=>workshop(lib),[lib]);
   const park=useMemo(aurora,[]);
-  const encore=shot.location==="aurora",stage=encore?park:world;
+  const room=useMemo(()=>bedroom(lib),[lib]);
+  const river=useMemo(()=>bridge(lib),[lib]);
+  const encore=shot.location==="aurora",awake=shot.location==="bedroom",city=shot.location==="bridge";
+  const stage=awake?room:city?river:encore?park:world;
   useEffect(()=>()=>park.dispose(),[park]);
   const cast=useMemo(()=>{
     const people=buildCast(rb);
@@ -46,9 +53,10 @@ function Scene({lib,captionBoxes,rb,rapier,post=true,quality}:{
   const contacts=useMemo(()=>contactShadows([cast.sister.rig,cast.hero.rig]),[cast]);
   useEffect(()=>()=>{contacts.dispose();world.confetti.dispose()},[world,contacts]);
   const id=shot.id,fix=fixFor(shot);
-  const view=encore?directAurora(park,cast,shot,local,p,cap):direct(world,cast,shot,local,p,cap);
-  const insert=["wish","win"].includes(id);
-  const santa=pov(id)||shot.speaker==="santa"||shot.speaker==="mom"||id==="stare";
+  cap.visible=!awake&&id!=="gone";
+  const view=awake?directWake(room,cast,shot,local,p):city?directBridge(cast,shot,local,p,cap):encore?directAurora(park,cast,shot,local,p,cap):direct(world,cast,shot,local,p,cap);
+  const insert=["wish","win","gone","solo"].includes(id);
+  const santa=city||pov(id)||shot.speaker==="santa"||shot.speaker==="mom"||id==="stare";
   const lead=santa?cast.sister:cast.hero;
   const plan=direction.shots[id];
   if(!insert){
@@ -69,10 +77,10 @@ function Scene({lib,captionBoxes,rb,rapier,post=true,quality}:{
   applyLook(gl);
   gl.toneMappingExposure=1.02*2**(fix.ev??0);
   scene.environment=lib.sky("night");
-  scene.environmentIntensity=.29;
+  scene.environmentIntensity=city?.14:awake?.23:.29;
   const focal=faces[0]?.head??view.target;
-  fx?.set({bloom:encore?.59:.43,bloomThreshold:1.34,splitTone:.32,dof:insert?0:encore?1.32:(fix.softness??3)*.74,grade:.27,vignette:.19});
-  fx?.film(insert?undefined:{look:santa?"dawn":"twilight",strength:.58,pulse:editAt(plan,local,shot.dur).pulse});
+  fx?.set({bloom:city?.78:encore?.52:.43,bloomThreshold:1.34,splitTone:.32,dof:insert?0:city?2.1:encore?1.58:(fix.softness??3)*.74,grade:.27,vignette:.19});
+  fx?.film(insert?undefined:{look:awake||city?"twilight":santa?"dawn":"twilight",strength:.58,pulse:editAt(plan,local,shot.dur).pulse});
   fx?.focus(focal,camera);
   const probe=useMemo(()=>rapier?createProbe(rapier,stage.solids):null,[rapier,stage]);
   useEffect(()=>()=>probe?.free(),[probe]);
@@ -82,8 +90,22 @@ function Scene({lib,captionBoxes,rb,rapier,post=true,quality}:{
     console.log("COLLIDE "+JSON.stringify({frame,shot:id,motion,issues}));
   }
   return <>
-    <color attach="background" args={["#132443"]}/>
-    {encore?<><fog attach="fog" args={["#473866",12,55]}/>
+    <color attach="background" args={[city?"#100f22":"#132443"]}/>
+    {awake?<><hemisphereLight args={["#e5eaff","#aa91aa",1.11]}/>
+      <directionalLight position={[4,7,-4]} color="#ffe2b1" intensity={2.52} castShadow
+        shadow-mapSize={[1536,1536]} shadow-camera-left={-9} shadow-camera-right={9}
+        shadow-camera-top={9} shadow-camera-bottom={-9} shadow-normalBias={.024}/>
+      <pointLight position={[-2.15,5.63,3]} color="#a8dfff" intensity={27} distance={10}/>
+      <pointLight position={[4.6,4.5,-1.4]} color="#ffbb74" intensity={13} distance={9}/>
+    </>:city?<><fog attach="fog" args={["#231e3b",19,81]}/>
+      <hemisphereLight args={["#9bafff","#77404a",.81]}/>
+      <directionalLight position={[-2,6,4]} color="#ffcc9e" intensity={1.39}/>
+      <directionalLight position={[3,2,-4]} color="#84acff" intensity={1.08}/>
+      <pointLight position={[7.4,4.6,1]} color="#ffe4cd" intensity={19} distance={10}/>
+      <pointLight position={[3.12,6.6,-7]} color="#ff9542" intensity={49} distance={13}/>
+      <pointLight position={[2.93,6.25,1]} color="#ff9849" intensity={39} distance={12}/>
+      <pointLight position={[-3,4.8,3]} color="#ff5359" intensity={24} distance={11}/>
+    </>:encore?<><fog attach="fog" args={["#473866",12,55]}/>
       <hemisphereLight args={["#e0efff","#d596da",1.24]}/>
       <directionalLight position={[-4,9,6]} intensity={1.74} color="#fff0d5"/>
       <directionalLight position={[2,4,-5]} intensity={2.26} color="#83caff"/>
@@ -139,9 +161,10 @@ export const Video: React.FC<VideoProps> = ({ debug, roblox, collide, post, qual
         <Scene captionBoxes={layout?.boxes} quality={quality} lib={lib} rb={rb} rapier={rapier} post={post !== false} />
       </ThreeCanvas>}
       <Vignette strength={.24} />
-      {["lap","chase","duet","pose"].includes(shot.id)&&<AbsoluteFill style={{
-        background:"radial-gradient(ellipse,#fff9ed,#ffafd3)",opacity:.54*Math.max(0,1-(now-shot.start)/.126)**2
+      {["lap","chase","sway","wake"].includes(shot.id)&&<AbsoluteFill style={{
+        background:"radial-gradient(ellipse,#fff9ed,#ffafd3)",opacity:(shot.id==="wake"?.76:.34)*Math.max(0,1-(now-shot.start)/.126)**2
       }}/>}
+      {shot.id==="reach"&&<AbsoluteFill style={{background:"#fff3de",opacity:.87*Math.max(0,1-(shot.start+shot.dur-now)/.12)**2}}/>}
       <Captions speakers={tags} highlight={shot.speaker==="kai"?"#74ffe1":"#ffe674"} captions={T.CAPTIONS} layout={layout} />
       <Soundtrack timeline={T} />
       {debug ? <DebugOverlay timeline={T} /> : null}

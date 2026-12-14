@@ -236,4 +236,4 @@ export function workshop(lib:AssetLibrary){
 }
 export type Workshop=ReturnType<typeof workshop>;
 
-export {group,box,mesh,orb,mat,glow,cyl,cord,stars,hearts};
+export {panel,label,group,box,mesh,orb,mat,glow,cyl,cord,stars,hearts};

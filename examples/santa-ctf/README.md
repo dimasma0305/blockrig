@@ -15,7 +15,7 @@ npm run cinematic -- --preview --quality cinematic
 npm run cinematic -- --quality cinematic
 ```
 
-The snow sequence uses the same [Aura Farming edit](https://www.youtube.com/watch?v=Y2_gApid9L4) as the CTF short. The [mix script](scripts/aurora-mix.mjs) reads a local copy at `../ctf/out/amv/insvnia.webm` with the drop at 17.30 seconds. A first setup without that file uses a synthesized guide. Run `npm run soundtrack` to replace the guide once the recording is available. This preserves the voice takes.
+The [Lost Kitten reference](https://www.youtube.com/shorts/WVKFdpq5w28) inspired the new POV sequence. The standard export keeps the dream free of background music. Add Metric’s song in Shorts, from the first snowy close-up until the frame when she vanishes. Run `npm run dream` for precise times in `out/shorts-music.json`. With a licensed local recording, `npm run dream -- song.wav 0` after the full render mixes a separate `out/santa-ctf-lost-kitten.mp4`. The last argument is the start in seconds within the recording.
 
 The full pass checks staging and exports `out/santa-ctf-cinematic-hq-film.mp4`. Run `npm run refine` to compare the cast before and after automatic fitting in the dialogue shots. Use `npm run studio` to scrub the timeline in Story.
 
@@ -24,4 +24,4 @@ The full pass checks staging and exports `out/santa-ctf-cinematic-hq-film.mp4`. 
 - [Story](docs/story.md) sets the English dialogue, captions and shot lengths. Regenerate the voice after changing dialogue.
 - [Audio](docs/audio.md) sets the voices and music sections. The [pickup script](scripts/pickup.mjs) records Santa’s first four lines directly with the base voice and checks the words. Kai uses BlockRig’s default `am_adam` narrator. Santa uses `af_bella` at natural pitch for both her shocked reading and her softer “Ara ara” delivery. [Foley](scripts/foley.mjs) cues the paper, keyboard and score chime.
 - [Workshop](src/world/Workshop.ts) builds the set, meme print, laptop and floating hearts.
-- [Direction](src/direction/Christmas.ts) animates the actors and props and chooses the camera for each shot. [Snowy park](src/world/Aurora.ts) and [dance direction](src/direction/Aurora.ts) stage the lap reveal, first-person run and twirl, and the final duet. [Video](src/Video.tsx) handles lighting, focus, review and captions.
+- [Direction](src/direction/Christmas.ts) animates the actors and props and chooses the camera for each shot. [Snowy park](src/world/Aurora.ts) and [dance direction](src/direction/Aurora.ts) stage the lap reveal, first-person run and twirl, and a duet and the vanishing hand. [Bridge](src/direction/Bridge.ts) follows Santa on the waterfront. [Wake](src/direction/Wake.ts) brings Kai back to his bedroom. [Video](src/Video.tsx) handles lighting, focus, review and captions.
