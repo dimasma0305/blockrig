@@ -1,155 +1,188 @@
 ---
-title: Maxed Out Mom
+title: Capture the Fineshyt
 slug: santa-ctf
 fps: 60
 size: 1080x1920
 ---
 
-# Maxed Out Mom
+# Capture the Fineshyt
 
-A Christmas CTF player asks for a teammate with maxed out maternal instincts. Santa delivers the missing flag with his food.
+Santa reads a ridiculous wish at the Christmas CTF. Kai knows exactly what the initials mean.
 
 ## Shots
 
-### list · workshop
-> Okay, who asked Santa for a CTF teammate...
+### wtf · workshop
+> What the fuck?!
 
-- captions: OKAY, *WHO* ASKED | SANTA FOR A | *CTF* TEAMMATE
+- captions: WHAT THE *FUCK?!*
 - speaker: santa
-- emotion: serious
-- action: Santa unrolls the list, looks up at the room
-- camera: push from the parchment to Santa's eyes
-- faces: sister=deadpan
+- emotion: shocked
+- action: Santa snaps her head up from the meme print
+- camera: Punch into her shocked face
+- faces: sister=stunned
 - time: night
 - weather: clear
 - mood: festive
 - staging: directed
-- min: 2.8
+- min: 0.94
 
-### wish · workshop
-> with mommy vibes...
+### list · workshop
+> Who put...
 
-- captions: WITH *MOMMY* VIBES
+- captions: *WHO* PUT...
 - speaker: santa
 - emotion: shocked
-- action: Santa holds the request up to the camera
-- camera: square insert of the wish list
+- action: Santa checks the request again
+- camera: Pull out to show her mittens
+- faces: sister=doubtful
+- time: night
+- weather: clear
+- mood: festive
+- staging: directed
+- min: 0.78
+
+### wish · workshop
+> Mommy fine shyt!
+
+- captions: *MOMMY* FINE SHYT!
+- say: Mommy fine shit!
+- speaker: santa
+- emotion: shocked
+- action: She turns the absurd wish towards us
+- camera: Frame the whole print
 - faces: sister=gasp
 - time: night
 - weather: clear
 - mood: festive
 - staging: directed
-- min: 1.3
+- min: 1.05
 - locked: true
 
 ### stats · workshop
-> and maxed out motherly instincts?
+> with maxed out motherly instincts!
 
-- captions: AND *MAXED* OUT | MOTHERLY *INSTINCTS*
+- captions: WITH *MAXED* OUT | MOTHERLY *INSTINCTS*!
 - speaker: santa
 - emotion: shocked
-- action: Santa peeks over the list and looks right at the culprit
-- camera: snap close on her side eye
-- faces: sister=shocked
+- action: Santa lowers the list slowly
+- camera: Keep her eyes and the print visible
+- faces: sister=suspicious
 - time: night
 - weather: clear
 - mood: festive
 - staging: directed
-- min: 1.75
+- min: 1.24
+
+### team · workshop
+> on their CTF wish list?!
+
+- captions: ON THEIR *CTF* | WISH *LIST?!*
+- speaker: santa
+- emotion: shocked
+- action: Santa scans the room for the culprit
+- camera: Zoom on the last word
+- faces: sister=shout
+- time: night
+- weather: clear
+- mood: festive
+- staging: directed
+- min: 1.22
 
 ### me · workshop
-> Me.
+> Me!
 
-- captions: *ME.*
+- captions: *ME!*
 - speaker: kai
 - emotion: excited
-- action: Kai raises one hand very high at his laptop
-- camera: wide then punch in on the volunteer
-- faces: hero=grin
+- action: Kai raises one hand without a trace of shame
+- camera: Hold in silence
+- faces: hero=deadpan
+- time: night
+- weather: clear
+- mood: festive
+- staging: directed
+- min: 1.34
+- locked: true
+
+### ara · workshop
+> Ara ara, sweetheart...
+
+- captions: ARA *ARA,* | SWEETHEART...
+- speaker: mom
+- emotion: smug
+- action: Santa switches from disbelief to a sweet smile and tilts her head
+- camera: Gentle push on Santa
+- faces: sister=rosy
+- time: night
+- weather: clear
+- mood: festive
+- staging: directed
+- min: 1.72
+
+### ask · workshop
+> Do you even know what CTF stands for?
+
+- captions: DO YOU *EVEN* KNOW | WHAT *CTF* | STANDS FOR?
+- speaker: mom
+- emotion: smug
+- action: Santa folds her arms and waits
+- camera: Slow push on her raised eyebrow
+- faces: sister=knowing
+- time: night
+- weather: clear
+- mood: festive
+- staging: directed
+- min: 2.14
+
+### capture · workshop
+> Capture the...
+
+- captions: *CAPTURE* THE...
+- speaker: kai
+- emotion: serious
+- action: Kai looks up as if he is thinking very hard
+- camera: Glide toward the desk
+- faces: hero=raisedbrow
 - time: night
 - weather: clear
 - mood: festive
 - staging: directed
 - min: 1.26
 
-### ask · workshop
-> Have you eaten?
+### punch · workshop
+> Fine shyt!
 
-- captions: HAVE YOU *EATEN?*
-- speaker: santa
-- emotion: serious
-- action: Santa tilts her head and folds one arm
-- camera: close on a raised brow
-- faces: sister=smug
-- time: night
-- weather: clear
-- mood: festive
-- staging: directed
-- min: 1.12
-
-### night · workshop
-> No, I've been looking for this flag all night!
-
-- captions: *NO,* I'VE BEEN | LOOKING FOR THIS | *FLAG* ALL NIGHT!
+- captions: FINE *SHYT!*
+- say: Fine shit!
 - speaker: kai
-- emotion: panic
-- action: Kai slumps over his laptop and flings his arms up
-- camera: sweep from the keyboard to his exhausted face
-- faces: hero=embarrassed
+- emotion: excited
+- action: Kai looks straight down the lens and smiles
+- camera: Crash zoom
+- faces: hero=chiseled
 - time: night
 - weather: clear
 - mood: festive
 - staging: directed
-- min: 2.72
+- min: 0.98
+- locked: true
 
-### dinner · workshop
-> Then open your lunch box.
-
-- captions: THEN *OPEN* | YOUR LUNCH BOX.
-- speaker: santa
-- emotion: smug
-- action: Santa pushes a wrapped dinner across the desk
-- camera: track the red box
-- faces: sister=happy
-- time: night
-- weather: clear
-- mood: festive
-- staging: directed
-- min: 1.55
-
-### flag · workshop
-- action: The lid pops open and the flag springs up above the rice
-- camera: overhead close insert
+### win · workshop
+- action: The judges accept his ridiculous answer
+- camera: Kai's laptop fills the frame
 - faces: hero=gasp
 - time: night
 - weather: clear
 - mood: festive
 - staging: directed
-- min: 1.82
+- min: 1.27
 - locked: true
 
-### win · workshop
-- action: The flag scores first blood on the laptop
-- camera: show accepted status and the team scoreboard
-- faces: hero=shocked
+### stare · workshop
+- action: Santa stares into the camera and lifts the list again
+- camera: Match the opening close-up
+- faces: sister=deadpan
 - time: night
 - weather: clear
 - mood: festive
 - staging: directed
-- min: 1.24
-- locked: true
-
-### thanks · workshop
-> Thanks, Mom.
-
-- captions: THANKS, *MOM.*
-- speaker: kai
-- emotion: happy
-- action: Kai beams and the confetti lands
-- camera: push on his grateful expression
-- faces: hero=happy
-- time: night
-- weather: clear
-- mood: festive
-- staging: directed
-- min: 1.45
+- min: 1.04

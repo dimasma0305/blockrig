@@ -23,7 +23,7 @@ import { hat,workshop,S,K } from "./world/Workshop";
 import {direct} from "./direction/Christmas";
 import {speakersOf} from "blockrig/video";
 
-const tags=speakersOf(T,{santa:{name:"SANTA",colour:"#ff94a6"},kai:{name:"KAI",colour:"#62fbd0"}});
+const tags=speakersOf(T,{santa:{name:"SANTA",colour:"#ff94a6"},mom:{name:"MOMMY",colour:"#ffb9dd"},kai:{name:"KAI",colour:"#62fbd0"}});
 function Scene({lib,captionBoxes,rb,rapier,post=true,quality}:{
   captionBoxes?:import("blockrig/video").CaptionBox[];lib:AssetLibrary;rb:RobloxCast|null;rapier:any;post?:boolean;quality?:RenderQuality
 }){
@@ -42,8 +42,8 @@ function Scene({lib,captionBoxes,rb,rapier,post=true,quality}:{
   useEffect(()=>()=>{contacts.dispose();world.confetti.dispose()},[world,contacts]);
   const id=shot.id,fix=fixFor(shot);
   const view=direct(world,cast,shot,local,p,cap);
-  const insert=["wish","flag","win"].includes(id);
-  const santa=["list","stats","ask","dinner"].includes(id);
+  const insert=["wish","win"].includes(id);
+  const santa=shot.speaker==="santa"||shot.speaker==="mom"||id==="stare";
   const lead=santa?cast.sister:cast.hero;
   const plan=direction.shots[id];
   if(!insert){
@@ -53,7 +53,7 @@ function Scene({lib,captionBoxes,rb,rapier,post=true,quality}:{
   applyCamera(camera,{...view,fps:T.FPS},frame);
   camera.updateMatrixWorld(true);
   for(const actor of cast.all)refineView(actor,camera,frame);
-  const faces=insert||id==="dinner"?[]:[rigSubject(lead.rig,lead.name)];
+  const faces=insert?[]:[rigSubject(lead.rig,lead.name)];
   if(cinema?.review)console.log("CINE "+JSON.stringify({frame,faces:reviewFaces(camera,faces),captions:captionBoxes??[]}));
   contacts.update();
   applyLook(gl);
@@ -77,8 +77,8 @@ function Scene({lib,captionBoxes,rb,rapier,post=true,quality}:{
     <directionalLight position={[-4,9,6]} intensity={1.54*(fix.fill??1)} color="#ffe3bf" castShadow
       shadow-mapSize={[1536,1536]} shadow-camera-left={-10} shadow-camera-right={10}
       shadow-camera-top={10} shadow-camera-bottom={-10} shadow-normalBias={.026} shadow-bias={-.0002}/>
-    <pointLight position={[S-1.8,4.45,2.76]} color="#ff883d" intensity={12} distance={8}/>
-    <pointLight position={[K,4.12,1.7]} color={id==="thanks"?"#45ffb5":"#66beff"} intensity={4.5} distance={6}/>
+    <pointLight position={[S-1.8,4.45,2.76]} color={shot.speaker==="mom"?"#ff9cbf":"#ff883d"} intensity={shot.speaker==="mom"?16:12} distance={8}/>
+    <pointLight position={[K,4.12,1.7]} color={id==="punch"?"#45ffb5":"#66beff"} intensity={4.5} distance={6}/>
     <pointLight position={[.1,6.4,-3]} color="#739eff" intensity={54} distance={13}/>
     <pointLight position={[S-2,5,-2.65]} color="#ffad33" intensity={30} distance={8}/>
     <primitive object={world.root}/>
@@ -100,7 +100,13 @@ export const Video: React.FC<VideoProps> = ({ debug, roblox, collide, post, qual
   const { width, height } = useVideoConfig();
   const now=useCurrentFrame()/T.FPS, caption = T.captionAt(now);
   const shot=T.shotAt(now).shot;
-  const layout = useCaptionLayout(T, captionFont, { top:fixFor(shot).top??(shot.id==="wish"?.756:.697),speakers:tags,emphasis:true,holdHighlight:true });
+  // Keep the spoken syllables timed separately while rendering the meme spelling.
+  const line = caption && /FINE SHYT/.test(caption.text) ? {
+    ...caption,text:caption.text.replace("FINE SHYT","FINESHYT"),
+    highlight:"FINESHYT",wordStarts:caption.wordStarts?.slice(0,-1)
+  } : caption;
+  const abovePrint=shot.speaker==="santa"&&shot.id!=="wish";
+  const layout = useCaptionLayout({...T,captionAt:()=>line}, captionFont, { top:abovePrint?.143:shot.id==="wish"?.756:fixFor(shot).top??.697,speakers:tags,emphasis:true,holdHighlight:true });
   // downloaded models, skies and textures: loaded before the canvas mounts (delayRender holds the render), because
   // ThreeCanvas only redraws on frame changes, not on state changes inside it
   const lib = useAssetLibrary(ASSETS);

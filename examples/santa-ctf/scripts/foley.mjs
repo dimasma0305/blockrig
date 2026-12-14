@@ -1,21 +1,25 @@
-// The dinner lid and laptop change state on shot-local beats.
+// The punchline gets a single thump. Let the pauses on either side stay quiet.
 export default function foley(T){
   const events=[];
   function cue(shot,at,sound,gain,pan=0){
     events.push({shot,at,sound,gain,space:"room",pan,seed:events.length+124});
   }
-  cue("list",.035,"paper",.2,-.35);
-  cue("wish",.06,"chime",.12);
+  function accent(id) {
+    const caption=T.CAPTIONS.find(c=>c.shot===id);
+    return Math.max(.01,(caption.wordStarts?.at(-1)??caption.start)-T.byId(id).start);
+  }
+  cue("wtf",accent("wtf"),"shield",.23);
+  cue("list",.035,"paper",.22,-.35);
+  cue("wish",.04,"cloth",.19);
   cue("stats",.24,"paper",.11,-.2);
-  cue("me",.04,"cloth",.23,.22);
-  cue("ask",.03,"cloth",.1,-.24);
-  for(let i=0;i<9;i++)cue("night",.06+i*.18,"key",.078,.34);
-  cue("dinner",.24,"paper",.14,-.3);
-  cue("dinner",1.18,"key",.16,.12);
-  cue("flag",.06,"cloth",.2);
-  cue("flag",.39,"chime",.27);
-  cue("win",.05,"key",.23);
-  cue("win",.19,"chime",.29);
-  cue("thanks",.05,"paper",.11);
+  cue("team",.06,"cloth",.17);
+  cue("me",.04,"cloth",.16,.22);
+  cue("ara",.14,"chime",.19,-.12);
+  cue("capture",.11,"cloth",.09);
+  cue("punch",accent("punch"),"shield",.35);
+  cue("win",.05,"key",.26);
+  cue("win",.19,"chime",.41);
+  cue("win",.24,"whoop",.16,.1);
+  cue("stare",.74,"paper",.16,-.1);
   return {events};
 }

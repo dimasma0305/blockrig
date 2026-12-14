@@ -1,10 +1,10 @@
-# Maxed Out Mom
+# Capture the Fineshyt
 
-An English, vertical Christmas short made from the [BlockRig template](../template). Kai asks Santa for a CTF teammate with maxed-out motherly instincts. Her first question is whether he's eaten.
+An English, vertical Christmas short made from the [BlockRig template](../template). Santa finds an unusual wish on the Christmas CTF list. Kai has his own answer to what CTF stands for. Contains strong language.
 
 ## Render locally
 
-Run from this folder with Node, FFmpeg and the parent BlockRig checkout. Use the template's [asset workflow](../template/.agents/skills/assets/SKILL.md) to prepare the local cast. The short uses the classic R15 body, catalog hair and reaction decals. The imported assets, generated voice files and video stay local.
+Run from this folder with Node, FFmpeg and the parent BlockRig checkout. Use the template's [asset workflow](../template/.agents/skills/assets/SKILL.md) to prepare the local cast. The short uses the classic R15 body, catalog hair and reaction decals. Place the original 576 × 1280 screenshot at `assets/brands/santa-meme.jpg`. That file, imported assets, generated voices and video stay local.
 
 ```sh
 npm install
@@ -20,6 +20,6 @@ The full pass checks staging and exports `out/santa-ctf-cinematic-hq-film.mp4`. 
 ## Edit the short
 
 - [Story](docs/story.md) sets the English dialogue, captions and shot lengths. Regenerate the voice after changing dialogue.
-- [Audio](docs/audio.md) picks the two voices and music sections. [Foley](scripts/foley.mjs) cues the paper, keyboard and score chime.
-- [Workshop](src/world/Workshop.ts) builds the set, scroll, laptop and lunch box. Keep the flag text on the card and laptop identical.
+- [Audio](docs/audio.md) sets the voices and music sections. The [pickup](scripts/pickup.mjs) checks the short “Who put…” line and rerecords it with the base voice when needed. The [voice pass](scripts/registers.mjs) lifts both characters’ pitch and drops Santa into a warm lower register on “Ara ara.” [Foley](scripts/foley.mjs) cues the paper, keyboard and score chime.
+- [Workshop](src/world/Workshop.ts) builds the set, meme print, laptop and floating hearts.
 - [Direction](src/direction/Christmas.ts) animates the actors and props and chooses the camera for each shot. [Video](src/Video.tsx) handles lighting, focus, review and captions.

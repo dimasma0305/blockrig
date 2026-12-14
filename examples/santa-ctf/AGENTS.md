@@ -1,4 +1,4 @@
-# AGENTS.md: "Maxed Out Mom" (made from examples/template)
+# AGENTS.md: "Capture the Fineshyt" (made from examples/template)
 
 **The rules and the skills live in the template, once:** read [`../template/AGENTS.md`](../template/AGENTS.md) and
 follow it here. Where it says `.agents/skills/<stage>`, read [`../template/.agents/skills/<stage>/SKILL.md`](../template/.agents/skills/).
@@ -7,6 +7,6 @@ specific to this video below.
 
 ## This video
 
-Maxed Out Mom is an English Christmas CTF skit in a single workshop. Keep the wish list, lunch reveal and scoreboard legible.
+Capture the Fineshyt is an English Christmas CTF skit in a single workshop. Keep the original meme in Santa’s hands. The only Indonesian text is on that print. The English voice and captions should preserve the profanity and the CTF wordplay.
 
 Read `docs/feedback.md` first.

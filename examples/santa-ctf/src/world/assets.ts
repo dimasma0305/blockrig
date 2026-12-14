@@ -6,6 +6,7 @@ const SUB = "kenney/city-kit-suburban/", ROAD = "kenney/city-kit-roads/", CAR = 
 export const HOUSES = ["building-type-a", "building-type-b", "building-type-c", "building-type-d", "building-type-f", "building-type-k", "building-type-l", "building-type-q"];
 
 export const ASSETS: AssetList = {
+  prints: { wish: "brands/santa-meme.jpg" },
   models: {
     ...Object.fromEntries(HOUSES.map((h) => [h, `${SUB}${h}.glb`])),
     road: `${ROAD}road-straight.glb`, roadCrossing: `${ROAD}road-crossing.glb`, streetLight: `${ROAD}light-curved.glb`, stopSign: `${ROAD}road-sign-stop.glb`,

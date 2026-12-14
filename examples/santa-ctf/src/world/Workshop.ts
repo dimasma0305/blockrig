@@ -82,31 +82,17 @@ export function hat(){
   return hat;
 }
 
-function scroll(p:G.Object3D){
-  const g=group(p);
-  box(g,cream,0,0,0,2.34,2.22,.05);
-  const seal=group(g);
-  cyl(seal,red,0,0,.046,.34,.04).rotation.x=Math.PI/2;
-  stars(seal,0,0,.079,.226);
-  const writing=panel(g,0,0,.028,2.34,2.22,c=>{
-    const grad=c.createLinearGradient(0,0,0,970);
-    grad.addColorStop(0,"#d2a667");grad.addColorStop(.19,"#fff2cc");grad.addColorStop(.85,"#ffeabb");grad.addColorStop(1,"#c5955c");
-    c.fillStyle=grad;c.fillRect(0,0,1024,980);c.strokeStyle="#a4753e";c.lineWidth=6;c.strokeRect(32,40,960,880);
-    label(c,"★    NORTH POLE    ★",158,51,"#aa192a");
-    label(c,"WISH LIST",276,120,"#732331","Georgia");
-    c.fillStyle="#a4753e";c.fillRect(118,359,788,4);
-    label(c,"CTF TEAMMATE",445,76,"#252334");
-    label(c,"Mommy vibes",553,90,"#b21b33","Georgia");
-    label(c,"Motherly instincts",681,71,"#252334");
-    for(let i=0;i<10;i++){c.fillStyle="#117553";c.fillRect(100+i*62,755,52,63);}
-    c.font="900 68px Arial";
-    c.fillStyle="#b21b33";c.fillText("MAX",829,788);
-  });
-  for(const sy of [-1,1]){
-    cyl(g,"#f4d39c",0,sy*1.1,.04,.11,2.5).rotation.z=Math.PI/2;
-    for(const sx of [-1,1])orb(g,gold,sx*1.29,sy*1.1,.04,.112);
-  }
-  return Object.assign(g,{writing,seal});
+// The supplied screenshot is 576 x 1280. Map just the square artwork onto
+// the front of the print. The source stays untouched in assets/brands.
+function printWish(p:G.Object3D,photo:G.Texture){
+  const g=group(p), map=photo.clone();
+  map.repeat.set(1,576/1280);
+  map.offset.set(0,352/1280);
+  map.anisotropy=8;
+  map.needsUpdate=true;
+  box(g,cream,0,0,0,2.38,2.39,.045,.018);
+  mesh(g,new G.PlaneGeometry(2.29,2.29),new G.MeshBasicMaterial({map}),0,.01,.025);
+  return g;
 }
 
 function laptop(p:G.Object3D){
@@ -130,55 +116,38 @@ function laptop(p:G.Object3D){
     c.fillStyle=ok?"#083939":"#351632";c.fillRect(12,12,1000,608);
     c.fillStyle="#0b1325";c.fillRect(27,27,970,575);
     label(c,"★   CHRISTMAS CTF   ★",100,51,"#ffd284","Consolas");
-    label(c,ok?"FIRST BLOOD":"FLAG MISSING",253,114,ok?"#50ffd0":"#ff8294");
-    label(c,ok?"CTF{eat_first_kid}":"CTF{????????}",402,75,"#ffffff","Consolas");
-    label(c,ok?"KAI   +500 PTS":"0 SOLVES",533,60,"#ffe594");
+    label(c,"CAPTURE THE",226,89,"#ffffff");
+    label(c,ok?"FINESHYT":"________",358,136,ok?"#50ffd0":"#ff8294");
+    label(c,ok?"ACCEPTED   +500":"CHECKING...",520,69,"#ffe594");
   }));
   return {g,variants,screen};
 }
 const matKey=mat("#51556f");
 
-function dinner(p:G.Object3D){
-  const g=group(p,0,deskY,2.48),r=rng(511);
-  box(g,red,0,.265,0,2.65,.52,1.94,.12);
-  box(g,gold,0,.449,0,2.675,.059,1.95,.02);
-  box(g,"#471722",0,.526,0,2.52,.03,1.8);
-  box(g,cream,-.44,.57,0,1.5,.118,1.61,.055);
-  for(let i=0;i<90;i++){
-    const rice=orb(g,cream,-1.13+r()*1.35,.64,r()*1.43-.715,.052);
-    rice.scale.set(1,.48,.7);
-  }
-  // Sunny-side up egg, roast pieces and greens in their own compartment.
-  orb(g,"#fffbea",-.51,.665,-.08,.523).scale.y=.17;
-  orb(g,"#ffab12",-.53,.745,-.08,.235).scale.y=.51;
-  for(let j=0;j<3;j++){
-    const a=box(g,"#ba5124",.8,.614,-.6+j*.32,.67,.22,.27,.094);
-    a.rotation.y=.11;
-    for(let k=0;k<4;k++)orb(a,cream,r()*.45-.2,.109,r()*.14-.07,.024);
-  }
-  for(let j=0;j<14;j++)orb(g,j%2?"#29a458":"#72bc39",.57+r()*.47,.62+r()*.09,.34+r()*.33,.141);
-  for(const x of [-.91,-.62,-.33])orb(g,"#ee2924",x,.676,.626,.125);
-  const lid=group(g,0,.55,-.96);
-  box(lid,red,0,.22,.96,2.725,.29,1.99,.095);
-  box(lid,gold,0,.377,.96,.28,.04,1.98);
-  box(lid,gold,0,.38,.96,2.72,.041,.25);
-  for(const d of [-1,1]){
-    const ring=mesh(lid,new G.TorusGeometry(.218,.067,8,24),gold,d*.19,.519,.96);
-    ring.scale.y=.58;ring.rotation.z=d*.39;
-  }
-  // A printed card springs upright from the bento.
-  const flag=group(g,0,.65,-.73);
-  cyl(flag,gold,-1.04,.35,0,.026,.71);
-  box(flag,night,0,.92,0,2.51,.763,.053,.019);
-  panel(flag,0,.92,.029,2.46,.714,c=>{
-    c.fillStyle="#052727";c.fillRect(0,0,1024,320);
-    c.strokeStyle="#65efb7";c.lineWidth=10;c.strokeRect(8,8,1008,281);
-    label(c,"★  CHRISTMAS CTF  ★",73,47,"#ffda83");
-    label(c,"CTF{eat_first_kid}",188,90,"#a9ffdc","Consolas");
-  });
-  const heat=[-1,0,1].map(i=>cord(g,[V(0,0,0),V(.04,.12,0),V(-.04,.29,0),V(0,.41,0)],.014,
-    new G.MeshBasicMaterial({transparent:true,opacity:.36,color:"#fff0da",depthWrite:false})));
-  return {g,lid,flag,heat};
+// A handful of small candy hearts lift from her shoulders on "Ara ara".
+function hearts(p:G.Group) {
+  const outline=new G.Shape();
+  outline.moveTo(0,-1);
+  outline.bezierCurveTo(-.43,-.46,-1,.01,-1,.46);
+  outline.bezierCurveTo(-1,.99,-.39,1.2,0,.68);
+  outline.bezierCurveTo(.39,1.2,1,.99,1,.46);
+  outline.bezierCurveTo(1,.01,.43,-.46,0,-1);
+  const geometry=new G.ExtrudeGeometry(outline,{depth:.25,bevelSize:.08,bevelThickness:.08,bevelSegments:3});
+  const colors=["#ff4688","#ffb7c9","#ff608a"].map(color=>new G.MeshStandardMaterial({
+    color,emissive:color,emissiveIntensity:.66,roughness:.21
+  }));
+  const pieces=Array.from({length:12},(_,i)=>mesh(p,geometry,colors[i%3],0,0,0));
+  return (elapsed:number)=>{
+    pieces.forEach((heart,i)=>{
+      const life=(elapsed-.11-i*.108)/1.54;
+      heart.visible=life>0&&life<1;
+      if(!heart.visible)return;
+      const side=i%2?-1:1;
+      heart.position.set(S+side*(.93+.34*life+.097*Math.sin(i+life*6)),4.14+life*2.39,.34+.28*Math.sin(i*7));
+      heart.rotation.set(-.15,.51*Math.sin(life*5+i),side*(.38*Math.sin(life*4+i)));
+      heart.scale.setScalar((.09+.036*(i%3))*Math.pow(Math.sin(life*Math.PI),.55));
+    });
+  };
 }
 
 function pineTree(p:G.Object3D,x:number,z:number){
@@ -256,13 +225,13 @@ export function workshop(lib:AssetLibrary){
     cyl(decor,cream,x,deskY+h/2,3.01,.152,h);
     orb(decor,bulb,x,deskY+h+.13,3.01,.087).scale.y=1.68;
   }
-  const list=scroll(decor),meal=dinner(decor),pc=laptop(decor);
+  const list=printWish(decor,lib.prints.wish),pc=laptop(decor);
   const confetti=particleBurst({seed:53,count:96,size:.079,speed:4.4,up:4.5,life:2.15,spread:.67,delay:.29,
     acceleration:V(0,-7,0),colors:["#ffbb36","#4cffcf","#fff4c7","#ff2449"]});
-  at(decor,confetti.root,K,4.17,.18);
+  at(decor,confetti.root,K+.65,3.95,3.14);
   function update(time:number){
     flakes.forEach((f,i)=>{f.position.y=1.6+(i*27.36+740-time*(.8+i%5*.12))%7.12;});
   }
-  return {root,solids,plan,meal,pc,list,update,confetti};
+  return {root,solids,plan,pc,list,update,confetti,hearts:hearts(decor)};
 }
 export type Workshop=ReturnType<typeof workshop>;

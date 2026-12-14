@@ -1,7 +1,7 @@
 {
   "name": "santa-ctf",
   "version": "1.0.0",
-  "description": "Maxed Out Mom",
+  "description": "Capture the Fineshyt",
   "private": true,
   "license": "MIT",
   "type": "module",
@@ -12,7 +12,8 @@
     "new": "blockrig new",
     "docs": "blockrig docs",
     "setup-voice": "blockrig setup-voice",
-    "voice": "blockrig docs && blockrig voice",
+    "voice": "blockrig docs && blockrig voice && npm run registers",
+    "registers": "node scripts/pickup.mjs && node scripts/registers.mjs && blockrig voice --music-only && blockrig direct",
     "direct": "blockrig direct && blockrig foley",
     "foley": "blockrig docs && blockrig foley",
     "beats": "blockrig docs && blockrig beats",

@@ -5,7 +5,7 @@ import { copyFileSync, mkdirSync, writeFileSync } from "node:fs";
 
 const dir = "out/refine";
 // Use the dialogue cameras so the check includes the hat, laptop and scroll.
-const shots = { Story: ["list", "stats", "me", "ask", "night", "dinner", "thanks"] };
+const shots = { Story: ["wtf", "list", "stats", "team", "me", "ara", "ask", "capture", "punch", "stare"] };
 const results = [];
 for (const mode of ["raw", "auto"]) {
   mkdirSync(dir + "/" + mode, { recursive: true });
