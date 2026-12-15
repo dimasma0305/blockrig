@@ -1,7 +1,7 @@
 // BlockRig extra. VRM normalized humanoids are independent of Roblox Motor6D rigs.
 // https://pixiv.github.io/three-vrm/docs/classes/three-vrm.VRMHumanoid.html
 import { Group, Quaternion, Vector3 } from "three";
-import { solveLimb } from "../video/limb.js";
+import { bonePoint, solveLimb } from "../video/limb.js";
 
 const unit = x => Math.max(0, Math.min(1, x));
 
@@ -126,7 +126,7 @@ export function createAnimeActor(vrm) {
   const point = (name, offset = new Vector3()) => {
     const node = bone(name);
     if (!node) throw new RangeError("Missing VRM bone " + name);
-    return node.localToWorld(offset.clone());
+    return bonePoint(node, offset);
   };
   return { root, vrm, bone, pose, point, bakeSprings, morphNames };
 }

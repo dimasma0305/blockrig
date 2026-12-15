@@ -45,6 +45,10 @@ test("VRM loading rejects ordinary glTF and turns the VRM 0 basis exactly once",
   const {vrm}=fixture("0");
   const actor=await loadAnimeAvatar({loadAsync:async url=>{assert.equal(url,"girl");return {userData:{vrm}}}},"girl");
   assert.ok(Math.abs(actor.point("rightHand").x-.6)<1e-6);
+  const offset=new Vector3(.1,0,0);
+  actor.root.position.set(2,1,0);
+  assert.ok(actor.point("rightHand",offset).distanceTo(new Vector3(2.5,1,0))<1e-6);
+  assert.deepEqual(offset.toArray(),[.1,0,0]);
   actor.pose({grips:{right:1}});
   assert.ok(actor.bone("rightIndexProximal").rotation.z<0);
   assert.throws(()=>actor.point("missing"),/Missing/);

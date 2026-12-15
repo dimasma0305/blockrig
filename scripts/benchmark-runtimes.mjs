@@ -2,7 +2,6 @@
 import {spawnSync} from "node:child_process";
 import {createHash} from "node:crypto";
 import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
 import {fileURLToPath} from "node:url";
 
@@ -29,12 +28,14 @@ function measure(cwd,engine,task){
   const start=performance.now();
   const r=spawnSync(engine.command,[fromRoot(task.script),...task.args??[]],{cwd,timeout:120000});
   const ms=performance.now()-start;
-  if(r.error||r.status!==0)throw r.error??Error(engine.name+" "+task.name+" "+r.stderr.toString().slice(-600));
+  if(r.error||r.status!==0)throw r.error??Error(engine.name+" "+task.name+" "+r.stderr.toString().slice(0,1200));
   const hash=createHash("sha256").update(output?fs.readFileSync(output):r.stdout).digest("hex");
   return {ms,hash};
 }
 
-const dir=fs.mkdtempSync(path.join(os.tmpdir(),"blockrig-bench-"));
+// Run the real bake scripts inside the root package scope. Each example
+// has its own package.json, but a clean root install has no example dependencies.
+const dir=fs.mkdtempSync(fromRoot(".blockrig-bench-"));
 try{
   function copy(file,source=template){
     const dest=path.join(dir,file);
@@ -45,14 +46,19 @@ try{
     if(fs.existsSync(fromRoot(template+file)))copy(file);
   }
   fs.mkdirSync(path.join(dir,"src/direction"),{recursive:true});
+  function bakeScript(source,name){
+    const dest=path.join(dir,name+".mjs");
+    fs.copyFileSync(fromRoot(source+"scripts/physics.mjs"),dest);
+    return dest;
+  }
   const tasks=[
     {name:"Guide",script:"src/cli/index.js",args:["guide","physics","--json"]},
     {name:"Story",script:"src/cli/index.js",args:["docs"],output:"src/generated/story.json"},
-    {name:"PhysicsLab",script:template+"scripts/physics.mjs",output:"assets/physics-lab.json"}
+    {name:"PhysicsLab",script:bakeScript(template,"physics-lab"),output:"assets/physics-lab.json"}
   ];
   if(!verify&&fs.existsSync(fromRoot(santa+capture))){
     copy(capture,santa);
-    tasks.push({name:"Santa",script:santa+"scripts/physics.mjs",output:"src/direction/physics-bake.json"});
+    tasks.push({name:"Santa",script:bakeScript(santa,"santa"),output:"src/direction/physics-bake.json"});
   }else if(!verify)console.log("Skipping Santa, no local pose capture.");
   for(const task of tasks){
     const reference=measure(dir,engines[0],task).hash;

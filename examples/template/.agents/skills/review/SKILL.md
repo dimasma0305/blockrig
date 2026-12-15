@@ -19,7 +19,7 @@ For [physics shots](../blockrig-api/references/physics.md), inspect the contact 
 
 Run `npm run collide -- --every 1` for final limb review. In `out/motion.json` inspect `limbs.events` by shot, actor and frame. `fixed` records a correction, `protected` marks a locked pose, and `review` needs attention. Check warnings for sudden local turns (degrees) and jumps (studs). Compare the adjacent frames and contact targets before changing the authored motion. Preserve cuts and intentional holds.
 
-For a folded wrist, inspect both cuffs on the rise, reversal and release. Check the grip residual from `reachHand` at each extreme. For a backwards shoe, inspect the heel and toe from behind at push-off, peak lift and landing. Check `plant` with `audit: true` for stance drift. A stationary footprint alone cannot verify the swing.
+For a folded wrist, inspect both cuffs on the rise, reversal and release. Check the grip residual from `reachHand` at each extreme and confirm that `refineLimbs` preserves the contact before drawing the frame. For a backwards shoe, inspect the heel and toe from behind at push-off, peak lift and landing. Check `plant` with `audit: true` for stance drift. A stationary footprint alone cannot verify the swing.
 
 For high narration compare the original and pitched recording with `npx blockrig pitch take.wav`. Inspect the selected take's `shift` report and `npm run check`. Review flagged pitch drift, lost inflection and sharp edges with the line in context. Recheck the encoded words after a timing change.
 

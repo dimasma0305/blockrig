@@ -47,7 +47,7 @@ The shallow water solver assumes a wet flat bed and closed walls. Its internal t
 
 ## Pick a solver for the shot
 
-Run `npm run physics` with the project dependencies installed. The script uses the local Bun version. To isolate a runtime difference, compare the saved output with `node scripts/physics.mjs` on the same input. In the BlockRig checkout, `npm run benchmark:runtimes` checks output hashes and measures elapsed time.
+Run `npm run physics` with the project dependencies installed. The script uses the local Bun version. To isolate a runtime difference, compare the saved output with `node scripts/physics.mjs` on the same input. At the repository root, `npm ci` is enough for `npm run benchmark:runtimes`. It runs copies of the bake scripts in the root package and compares Node and Bun output hashes and timings. Use `npm run benchmark:runtimes -- --verify` for the CI hash check.
 
 | Shot | Start here | Tradeoff |
 |---|---|---|

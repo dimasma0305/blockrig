@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { cframeToMatrix } from "../cframe.js";
 import { smooth } from "./motion.js";
-import { limbTargets, solveLimb } from "./limb.js";
+import { bonePoint, limbTargets, solveLimb } from "./limb.js";
 
 /**
  * BlockRig extra. After posing, place the named hand's GripAttachment at target.
@@ -34,7 +34,7 @@ export function reachHand(rig, side, target, { orientation, pole, contact, follo
     rig.setJoint(hand);
     const offset = attached.applyQuaternion(rest.invert());
     solveLimb(arm, elbow, end, target, null, bend, offset);
-    return end.localToWorld(offset).distanceTo(target);
+    return bonePoint(end, offset).distanceTo(target);
   }
   const wrist = target.clone().sub(attached.multiplyScalar(rig.object.scale.y).applyQuaternion(q));
   const frame = q.clone().multiply(rest);

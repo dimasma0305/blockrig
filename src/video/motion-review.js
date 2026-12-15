@@ -5,7 +5,7 @@
 // https://create.roblox.com/docs/reference/engine/classes/Camera#CFrame
 import * as THREE from "three";
 import {cframeToMatrix} from "../cframe.js";
-import {limbTargets, solveLimb} from "./limb.js";
+import {bonePoint, limbTargets, solveLimb} from "./limb.js";
 
 const vec=()=>new THREE.Vector3();
 const round=v=>Math.round(v*100000)/100000;
@@ -31,7 +31,7 @@ function bind(body){
 function adjust(rig, side, hand, bone, rest, weight, constraint){
   const before=bone.quaternion.clone();
   const point=constraint?.offset;
-  const grip=point && bone.localToWorld(point.clone());
+  const grip=point && bonePoint(bone,point);
   bone.quaternion.slerp(rest,weight);
   if(grip){
     const arm=rig.bones[side+"UpperArm"], elbow=rig.bones[side+"LowerArm"];
@@ -39,7 +39,7 @@ function adjust(rig, side, hand, bone, rest, weight, constraint){
     const bend=elbow.getWorldPosition(vec()).sub(arm.getWorldPosition(vec()));
     solveLimb(arm,elbow,bone,grip,null,bend,point);
     const elbowAngle=bind(rig.body).local[elbow.name].angleTo(elbow.quaternion)*deg;
-    if(elbowAngle<=limits[elbow.name] && bone.localToWorld(point.clone()).distanceTo(grip)<1e-4) return true;
+    if(elbowAngle<=limits[elbow.name] && bonePoint(bone,point).distanceTo(grip)<1e-4) return true;
     arm.quaternion.copy(shoulderQ);
     elbow.quaternion.copy(elbowQ);
   }else if(!hand){
@@ -53,7 +53,7 @@ function adjust(rig, side, hand, bone, rest, weight, constraint){
     for(const x of [-.5,.5]) for(const z of [-.5,.5]){
       const corner=vec().fromArray(part.center).sub(vec().fromArray(joint.pos))
         .add(new THREE.Vector3(x*part.size[0],-.5*part.size[1],z*part.size[2]));
-      bottom=Math.min(bottom,bone.localToWorld(corner.applyQuaternion(inverse)).y);
+      bottom=Math.min(bottom,bonePoint(bone,corner.applyQuaternion(inverse)).y);
     }
     if(bottom>=ground-.001) return true;
   }else return true;
@@ -152,7 +152,7 @@ export function motionSample(camera,people,{hands=[],angle="",jointLimits=limits
       : vec().fromArray(rig.bodyAttachments[side+"GripAttachment"].pos);
     const joint=rig.body.bind.find(b=>b.name===name);
     const offset=restPoint.sub(vec().fromArray(joint.pos)).applyQuaternion(bind(rig.body).world[name].clone().invert());
-    const distance=bone.localToWorld(offset).distanceTo(target);
+    const distance=bonePoint(bone,offset).distanceTo(target);
     if(!Number.isFinite(distance) || distance>tolerance)
       issues.push({kind:"hand-miss",who,what:name,amount:round(distance)});
   }

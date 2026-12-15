@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **CI compatibility.** On three r128, `AnimeActor.point`, `reachHand` and `refineLimbs` could read a stale bone transform before rendering. They now refresh the parent chain when sampling offsets. The Node and Bun physics benchmark runs with just the root dependencies.
+
 - **CTF dialogue.** `matchScore` recognizes Whisper’s paired “ah-rah, ah-rah” spelling of “ara ara” while rejecting dropped or extra repetitions.
 
 - **Qwen3-TTS.** The Rain Check audition led to a new local default for narration and dialogue. `planVoiceTake` separates CustomVoice instructions from spoken words. The CLI uses three seeded readings, checks the selected audio with Whisper, and caches raw takes by preset and direction. Explicit engine selections still work.
