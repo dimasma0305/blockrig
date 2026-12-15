@@ -6,26 +6,28 @@ import os from "node:os";
 import path from "node:path";
 import {execFileSync} from "node:child_process";
 import {fromProject,CLI_DIR} from "./project.mjs";
-import {voiceSettings} from "./voice-js/settings.mjs";
+import {voiceSettings,voiceConfig} from "./voice-js/settings.mjs";
 import {planPerformance,scorePerformance,encodeWav,whisperWords} from "blockrig/voice";
 
 const read=f=>JSON.parse(fs.readFileSync(f,"utf8"));
 const story=read("src/generated/story.json");
-const cfg=story.voice?.chatterbox??{}, root="out/voice-audition/";
-const {fish:useFish}=voiceSettings(story.voice);
-const dry=useFish?root+"fish-dry/":root;
+const {engine,fish:useFish,expressive}=voiceSettings(story.voice);
+const cfg=voiceConfig(story.voice,engine),root="out/voice-audition/";
+const useQwen=engine==="qwen3-tts";
+const active=useQwen||useFish?engine:"chatterbox";
+const dry=useQwen?root+"qwen-dry/":useFish?root+"fish-dry/":root;
 const value=k=>process.argv.includes(k)?process.argv[process.argv.indexOf(k)+1]:undefined;
-const takes=Number(value("--takes")??cfg.expressive??5);
-if(!Number.isInteger(takes)||takes<5||takes>10)throw Error("Choose 5–10 takes");
+const takes=Number(value("--takes")??(expressive||5));
+if(!Number.isInteger(takes)||takes<(useQwen?1:5)||takes>10)throw Error("Choose 1–10 Qwen or 5–10 other takes");
 const ids=value("--shots")?.split(",");
 const options=fs.existsSync("docs/audition.json")?read("docs/audition.json"):{};
 const lines=story.shots.flatMap((s,idx)=>{
   if(!s.narration || ids&&!ids.includes(s.id))return [];
   if(!/^[\w-]+$/.test(s.id))throw Error("Invalid audition shot "+s.id);
-  const {delivery,emphasis,intensity,breath}=Object.assign({},s,options[s.id]);
+  const {instruct,delivery,emphasis,intensity,breath,tones,inflection}=Object.assign({},s,options[s.id]);
   const line={id:s.id,text:s.say||s.narration,emotion:s.emotion,speaker:s.speaker,
     idx,location:s.location,continuity:s.continuity,locked:String(s.locked)==="true",connect:s.connect,captions:s.captions,
-    delivery,emphasis,intensity,breath,out:dry+s.id+".wav"};
+    instruct,delivery,emphasis,intensity,breath,tones,inflection,out:dry+s.id+".wav"};
   planPerformance(line);
   return [line];
 });
@@ -37,12 +39,12 @@ const envVars={...process.env};
 delete envVars.VOICE_ONLY;
 if(!process.argv.includes("--compare-only")){
   execFileSync(process.execPath,[path.join(CLI_DIR,"voice-js/make_voice.mjs"),"--lines",input,
-    "--engine",useFish?"fish-speech":"chatterbox-js","--config",JSON.stringify({...cfg,expressive:takes})],{stdio:"inherit",env:envVars});
+    "--engine",useFish||useQwen?engine:"chatterbox-js","--config",JSON.stringify({...cfg,expressive:takes})],{stdio:"inherit",env:envVars});
 }
 
 const sr=48000;
 const timing=fs.existsSync("assets/audio/timings.json")?read("assets/audio/timings.json"):{};
-const sources=["original","chatterbox","fish-speech","indextts2"];
+const sources=["original","qwen3-tts","chatterbox","fish-speech","indextts2"];
 const result=[],samples=[];
 const {env,pipeline}=await fromProject("@huggingface/transformers");
 env.cacheDir=path.join(os.homedir(),".cache","transformers-js");
@@ -53,12 +55,13 @@ for(const l of lines){
   const file="assets/audio/"+(timing.clips?.[l.id]?.directed?"directed/":"")+l.id+".wav";
   for(const engine of sources){
     let target=root+engine+"/"+l.id+".wav";
-    if(engine===(useFish?"fish-speech":"chatterbox") && fs.existsSync(raw)){
+    if(engine===active && fs.existsSync(raw)){
       // Keep externally supplied Fish recordings untouched.
+      if(useQwen)target=root+"qwen-selected/"+l.id+".wav";
       if(useFish)target=root+"fish-selected/"+l.id+".wav";
       const meta=read(raw+".json");
       fs.mkdirSync(path.dirname(target),{recursive:true});
-      fs.writeFileSync(target,finish(raw,meta,l,cfg));
+      fs.writeFileSync(target,finish(raw,meta,l,cfg,row));
       row.audition=meta.audition;
       row.selectedEngine=meta.audition?.trials[meta.audition.selected]?.engine??meta.engine;
     }
@@ -66,10 +69,10 @@ for(const l of lines){
     if(!fs.existsSync(source)){row.recordings[engine]=null;continue;}
     const pcm=decode(source,16000), heard=await asr(pcm,{return_timestamps:"word"});
     const words=whisperWords(l.text,heard.chunks??[],pcm,16000);
-    const {match,pitch,span,ending,stress}=scorePerformance(pcm,16000,{line:l,words,heard:heard.text});
+    const {match,pitch,span,ending,terminal,stress}=scorePerformance(pcm,16000,{line:l,words,heard:heard.text});
     const label=engine==="chatterbox" && row.selectedEngine==="kokoro"?"kokoro":engine;
     if(label!==engine)row.recordings[engine]=null;
-    row.recordings[label]={heard:heard.text.trim(),match,pitch,span,ending,stress,duration:pcm.length/16000};
+    row.recordings[label]={heard:heard.text.trim(),match,pitch,span,ending,terminal,stress,duration:pcm.length/16000};
     console.log(l.id,label,match.toFixed(2),pitch.toFixed(0)+" Hz",span.toFixed(1)+" st",heard.text.trim());
     samples.push(decode(source),new Float32Array(sr*.32));
   }

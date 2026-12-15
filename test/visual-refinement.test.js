@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import * as THREE from "three";
 import { createRig } from "../src/index.js";
-import { createVisualRefiner, faceDecalFit } from "../src/video/index.js";
+import { createVisualRefiner, faceDecalFit, poseAt, reachHand } from "../src/video/index.js";
 
 function layer(rig, y, height, z=-.66, map=null) {
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1,height),
@@ -114,6 +114,26 @@ test("Mika's shared blush follows visible eye pixels when seeking and never stac
   const locked=createVisualRefiner(r,{...opts,locks:[cheek]});
   assert.deepEqual(locked.expression("pink"),[]);
   assert.ok(locked.fit.issues.includes("low: cheek clearance"));
+});
+
+test("Santa CTF: the thinking hand clears the cheek without alternating shoulder and elbow jumps", () => {
+  const rig=createRig(), refine=createVisualRefiner(rig), c=camera();
+  function sample(i) {
+    poseAt(rig, [], 0);
+    reachHand(rig, "Right", new THREE.Vector3(-.51,3.85+i*.005,.8), {
+      pole:new THREE.Vector3(-2,2.84,.36),
+    });
+    const arm=refine.update(c).arms.find(a=>a.side==="Right");
+    assert.equal(arm.before.hidden,0);
+    assert.ok(arm.after.cost<1e-5);
+    return [arm.swing,arm.bend];
+  }
+  const poses=Array.from({length:17},(_,i)=>sample(i));
+  assert.ok(poses.at(-1).some(v=>Math.abs(v)>.01));
+  for(let i=1;i<poses.length;i++)
+    assert.ok(Math.hypot(...poses[i].map((v,j)=>v-poses[i-1][j]))<.012, "smooth clearance at step "+i);
+  assert.deepEqual(sample(8),poses[8]);
+  rig.dispose();
 });
 
 test("R15 wave enters the head and hides an eye, corrections are bounded and repeat after seeking", () => {

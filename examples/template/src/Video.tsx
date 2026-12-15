@@ -1,8 +1,8 @@
 // The video: a ThreeCanvas with the world, the cast and the camera, then the 2D layers (lightning, vignette,
 // glitch cuts, captions), the soundtrack, and the debug overlay when { debug: true }.
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { AbsoluteFill, useCurrentFrame, useVideoConfig, delayRender, continueRender, cancelRender } from "remotion";
-import { reviewFaces, editAt, motionSample, type WeatherReview } from "blockrig/video";
+import { reviewFaces, editAt, motionSample, refineLimbs, guardBodies, eyePosition, hideForPOV, type WeatherReview } from "blockrig/video";
 import { useCaptionLayout } from "blockrig/remotion";
 import { captionFont } from "./kit/Captions";
 import { ThreeCanvas } from "@remotion/three";
@@ -70,7 +70,11 @@ function Scene({ lib, captionBoxes, rb, rapier, post = true, quality }: { captio
   const clock = shotClock(shot, local);
   const plan=direction.shots[shot.id], fix=fixFor(shot);
   const roles=Object.keys(shot.faces);
-  const featured=roles.length || plan.authored ? roles : [plan.lead];
+  const viewer = plan.pov ? cast[plan.lead] : undefined;
+  const featured = plan.pov ? (plan.pov.target ? [plan.pov.target] : []) :
+    roles.length || plan.authored ? roles : [plan.lead];
+  // Restore the previous view on every commit, including Studio seeks and props mounted mid-shot.
+  useLayoutEffect(() => viewer && hideForPOV(viewer.rig, plan.pov));
   const edit=editAt(plan,local,shot.dur);
   const pulse=plan.authored?0:edit.pulse;
   const auraAt=shot.aura??(plan.style==="aura-farming" && !plan.locked?plan.cue:undefined);
@@ -79,19 +83,30 @@ function Scene({ lib, captionBoxes, rb, rapier, post = true, quality }: { captio
   // just off its edge, and the same fix through the shot (per frame, a camera by a wall flipped between fixes).
   // It poses the shot at a few points once per shot, then at p last: `state` is this frame's
   let state: any;
-  const view = guardShot(`${shot.id}:${shot.dur}`, p, (q) => {
+  const sample = (q: number) => {
     state = perform(shot, q * shot.dur, q, cast, world, !!rapier);
     for (const c of cast.all) c.rig.object.updateMatrixWorld(true);
+    const cam=cameraFor(shot, q, q * shot.dur, cast, world);
+    if (viewer) return { cam };
     const people = (cast as any).all?.filter((c: any) => c.rig.object.visible) ?? [];
     const named = featured.map((id) => (cast as any)[id === "me" ? "hero" : id]).filter((c: any) => c?.rig.object.visible);
-    const cam=cameraFor(shot, q, q * shot.dur, cast, world);
     return { cam: plan.locked ? cam : shotAccent(shot, T.CAPTIONS, q * shot.dur).frame(cam), opts: { protectLens: true, solids: [world.root], people: people.map((c: any) => c.rig.object), faces: named.map((c: any) => rigSubject(c.rig)) } };
-  });
+  };
+  // A third-person guard could move a POV lens away from the eyes. Keep physical checks below.
+  const view = viewer ? sample(p).cam : guardShot(`${shot.id}:${shot.dur}`, p, sample);
   applyCamera(camera, { ...view, fps: T.FPS }, Math.round(clock * T.FPS));
   camera.updateMatrixWorld(true);
-  for (const actor of cast.all) refineView(actor, camera, frame);
+  for (const actor of cast.all) if (actor !== viewer) refineView(actor, camera, frame);
+  const limbs = refineLimbs(cast.all);
+  const body = guardBodies(cast.all, {
+    solids: [world.root], locked: name => name === viewer?.name,
+    // The seated actor compresses the duvet. Keep checking shins and feet.
+    allow: ({who,part,object,amount}) => shot.location === "bedroom" && object === "BigBed/Blanket"
+      && part.endsWith("UpperLeg") && amount <= .41
+      && !!cast.all.find(a => a.name === who)?.rig.object.userData.contact?.seated
+  });
   phones?.update(plan,local,cast[plan.lead]);
-  aura?.update(auraAt == null || !cast[plan.lead].rig.object.visible ? -1 : local - auraAt, {
+  aura?.update(viewer || auraAt == null || !cast[plan.lead].rig.object.visible ? -1 : local - auraAt, {
     position: cast[plan.lead].rig.object.position, camera, strength:shot.aura!=null?1:edit.aura,
   });
   const thunder = useMemo(() => {
@@ -116,7 +131,7 @@ function Scene({ lib, captionBoxes, rb, rapier, post = true, quality }: { captio
   const crown=useMemo(()=>cinema?.film ? victoryCrown() : null,[]);
   useEffect(()=>()=>crown?.dispose(),[crown]);
   const lead=cast[plan.lead].rig;
-  crown?.update(plan.film?.crown && lead.object.visible ? local : -1,{
+  crown?.update(!viewer && plan.film?.crown && lead.object.visible ? local : -1,{
     camera, head:rigSubject(lead).head, pulse, strength:smooth(local/.24),
   });
   fx?.film(plan.film ? {look:plan.film.look,pulse} : undefined);
@@ -138,10 +153,10 @@ function Scene({ lib, captionBoxes, rb, rapier, post = true, quality }: { captio
   {
     const camPos = camera.getWorldPosition(new THREE.Vector3());
     const named = featured.map((id) => (cast as any)[id === "me" ? "hero" : id]).filter((c: any) => c?.rig.object.visible);
-    const who = named.length ? named : ((cast as any).all ?? []).filter((c: any) => c.rig.object.visible && c.rig.object.getWorldPosition(new THREE.Vector3()).distanceTo(camPos) < 30);
-    const heads = who.map((c: any) => c.rig.jointPosition("Neck", new THREE.Vector3()).add(new THREE.Vector3(0, 0.9, 0)));
+    const who = named.length ? named : cast.all.filter(c => c !== viewer && c.rig.object.visible && c.rig.object.getWorldPosition(new THREE.Vector3()).distanceTo(camPos) < 30);
+    const heads = who.map((c: any) => viewer ? eyePosition(c.rig) : c.rig.jointPosition("Neck", new THREE.Vector3()).add(new THREE.Vector3(0, 0.9, 0)));
     // Only the featured cast sets focus. Bystanders can still receive light in a prop insert.
-    if (plan.authored && shot.id === "s02" && shot.location === "bedroom") {
+    if (!viewer && plan.authored && shot.id === "s02" && shot.location === "bedroom") {
       fx?.focus(cast.hero.rig.jointPosition("Neck"), camera, [], {
         from: cast.sister.rig.jointPosition("Neck"), progress: (p - .34) / .34, range: 2.1,
       });
@@ -160,7 +175,7 @@ function Scene({ lib, captionBoxes, rb, rapier, post = true, quality }: { captio
   const lastProbe = useRef<any>(null);
   const probe = useMemo(() => { lastProbe.current?.free?.(); lastProbe.current = rapier ? createProbe(rapier, world.root) : null; return lastProbe.current; }, [rapier, world, shot.id]);
   // while a caption is on screen, a watched face inside its band is a problem too ("caption-over-face")
-  if (probe) console.log("COLLIDE " + JSON.stringify({ frame, shot: shot.id, motion:motionSample(camera,cast.all), weather:weatherReview, issues: probe.check(camera, cast.all, { captionBoxes }).concat(frame === 0 ? assetIssues : []) }));
+  if (probe) console.log("COLLIDE " + JSON.stringify({ frame, shot: shot.id, body, motion:motionSample(camera,cast.all,{limbs}), weather:weatherReview, issues: probe.check(camera, cast.all, { seatLegs: true, captionBoxes, viewer: viewer?.rig }).concat(frame === 0 ? assetIssues : []) }));
   return (
     <>
       <primitive object={thunder.arc.root} />

@@ -39,6 +39,61 @@ test("CTF rainy tile reflection uses the rolled camera mirrored across the actua
   r.dispose();
 });
 
+test("Santa CTF rink reflection reaches the curved rim and joined lane without spilling onto snow",()=>{
+  const shape=new THREE.Shape();
+  shape.moveTo(4.5,-30);
+  const angle=Math.acos(4.5/11);
+  for(let i=0;i<=96;i++){
+    const a=-angle+(Math.PI+2*angle)*i/96;
+    shape.lineTo(11*Math.cos(a),11*Math.sin(a));
+  }
+  shape.lineTo(-4.5,-30);
+  shape.closePath();
+  const r=film.localReflection({shape});
+  const {camera,gl,actor}=fixture();
+  r.mesh.rotation.x=-Math.PI/2;
+  r.update(gl,camera,[actor]);
+  const hit=(x,z)=>new THREE.Raycaster(new THREE.Vector3(x,4,z),new THREE.Vector3(0,-1,0))
+    .intersectObject(r.mesh).length>0;
+  assert.ok(hit(0,8.5)&&hit(9,3)&&hit(0,16));
+  assert.ok(!hit(8,8)&&!hit(5,16));
+  assert.throws(()=>film.localReflection({shape,width:15,height:15}),/shape/);
+  r.dispose();
+});
+
+test("Santa CTF POV ice reflects instanced village lights on seek even when no dancer is in view",()=>{
+  const {camera,gl}=fixture();
+  const lights=new THREE.InstancedMesh(new THREE.BoxGeometry(),new THREE.MeshBasicMaterial(),2);
+  let proxy;
+  gl.render=scene=>{proxy=scene.children.find(child=>child.visible);};
+  const flat=film.localReflection({width:4,height:4});
+  flat.update(gl,camera,[lights]);
+  assert.equal(proxy,undefined);
+  flat.dispose();
+  const r=film.localReflection({width:4,height:4,instances:true});
+  r.update(gl,camera,[lights],{weight:root=>root===lights?.32:1});
+  assert.ok(proxy.isInstancedMesh);
+  assert.equal(proxy.material.opacity,.32);
+  assert.equal(proxy.material.blending,THREE.NoBlending);
+  assert.equal(proxy.material.premultipliedAlpha,true);
+  assert.equal(lights.material.opacity,1);
+  assert.equal(proxy.count,2);
+  assert.equal(proxy.instanceMatrix,lights.instanceMatrix);
+  lights.visible=false;
+  r.update(gl,camera,[lights]);
+  assert.equal(proxy,undefined);
+  lights.visible=true;
+  lights.count=1;
+  r.update(gl,camera,[lights]);
+  assert.equal(proxy.count,1);
+  assert.equal(proxy.material.opacity,1);
+  assert.equal(proxy.material.blending,THREE.NormalBlending);
+  r.update(gl,camera,[lights],{weight:()=>0});
+  assert.equal(proxy,undefined);
+  r.dispose();
+  assert.equal(lights.parent,null);
+});
+
 test("CTF display reflection restores renderer state on errors and hides behind the screen", () => {
   const {camera,gl,actor,planes,original} = fixture();
   const r=film.localReflection({width:2,height:1.25});

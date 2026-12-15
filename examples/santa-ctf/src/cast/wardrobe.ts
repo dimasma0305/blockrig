@@ -263,12 +263,17 @@ export function cargo(base: string, shoe = "#f2f2f2", stripe = "#00e5ff", seed =
     shoes(g, shoe, stripe);
   });
 }
-export function jeans(base = "#2f4f7f", shoe = "#f2f2f2", stripe = "#ff2e88", seed = 7) {
+/** A null stripe pairs the trousers with winter boots. */
+export function jeans(base = "#2f4f7f", shoe = "#f2f2f2", stripe: string | null = "#ff2e88", seed = 7) {
   return sheet((g) => {
     for (const L of LIMBS) { for (const s of SIDES) { cloth(g, L[s], base, 0, 0.86, seed); const [x, y, w, h] = L[s]; seam(g, x + w / 2, y, x + w / 2, y + h * 0.86, "rgba(230,180,90,0.55)", 1.2); g.fillStyle = "rgba(255,255,255,0.08)"; g.fillRect(x + 6, y + h * 0.42, w - 12, h * 0.1); } cloth(g, L.U, base); }
     for (const s of SIDES) cloth(g, T.Torso[s], base, 0.8, 1, seed);
     band(g, T.Torso.F, "#3d2b1f", 0.8, 0.84); band(g, T.Torso.B, "#3d2b1f", 0.8, 0.84);
-    shoes(g, shoe, stripe);
+    if (stripe === null) {
+      boots(g, shoe, .74);
+      for (const L of LIMBS) for (const s of SIDES) band(g, L[s], "#927383", .94, .96);
+    }
+    else shoes(g, shoe, stripe);
   });
 }
 export function shorts(base: string, sock = "#ffffff", shoe = "#222831", seed = 8) {
@@ -337,10 +342,17 @@ export function winterCoat(){
       band(g,f,"#341525",.68,.83);
       band(g,f,"#fff5e7",.9,1,true);
     }
-    for(const limb of LIMBS)for(const f of Object.values(limb)){
-      cloth(g,f,"#cf1025");
-      band(g,f,"#fff3e8",.66,.83,true);
-      cloth(g,f,"#f9eddf",.83,1);
+    // The shoulder and mitten ends have separate squares on the shirt template.
+    // https://create.roblox.com/docs/avatar/classic-clothing
+    for(const limb of LIMBS){
+      cloth(g,limb.U,"#cf1025");
+      cloth(g,limb.D,"#f9eddf");
+      for(const side of SIDES){
+        const f=limb[side];
+        cloth(g,f,"#cf1025");
+        band(g,f,"#fff3e8",.66,.83,true);
+        cloth(g,f,"#f9eddf",.83,1);
+      }
     }
     const [x,y,w,h]=T.Torso.F;
     g.fillStyle="#ffe9d6";g.fillRect(x+w/2-6,y,12,h*.67);

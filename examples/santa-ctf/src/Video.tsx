@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { AbsoluteFill, useCurrentFrame, useVideoConfig, delayRender, continueRender, cancelRender } from "remotion";
-import { reviewFaces, editAt, motionSample } from "blockrig/video";
-import { useCaptionLayout } from "blockrig/remotion";
+import { reviewFaces, editAt, motionSample, refineLimbs, guardBodies, eyePosition, hideForPOV } from "blockrig/video";
+import { ShotTransition, SpeedLines, useCaptionLayout } from "blockrig/remotion";
+import {accentTrack,auditWeather,cameraKick,exposureMultiplier,shockAt,shotAccent,V} from "blockrig/video";
 import { captionFont } from "./kit/Captions";
 import { ThreeCanvas } from "@remotion/three";
 import { useThree } from "@react-three/fiber";
@@ -15,22 +16,30 @@ import { useRobloxCast, type RobloxCast } from "./cast/roblox";
 import { T, cinema, direction, fixFor } from "./story";
 import { buildCast, refineView } from "./cast/characters";
 import { fabricFinish, contactShadows, renderQuality, type RenderQuality } from "blockrig/video";
+import {captureBody} from "blockrig/physics";
+import {winterPhysics} from "./direction/physics";
 
 // roblox: Roblox items (default once downloaded); collide: log staging problems per frame (npm run collide)
-export type VideoProps = { debug?: boolean; roblox?: boolean; collide?: boolean; post?: boolean; quality?: RenderQuality };
+export type VideoProps = { debug?: boolean; roblox?: boolean; collide?: boolean; post?: boolean; quality?: RenderQuality; capture?:boolean; physics?:boolean };
 
 import { hat,workshop,S,K } from "./world/Workshop";
-import {direct} from "./direction/Christmas";
+import {direct,keyContact,verdictAt} from "./direction/Christmas";
 import {bridge} from "./world/Bridge";
 import {bedroom} from "./world/Bedroom";
 import {directWake} from "./direction/Wake";
-import {directBridge} from "./direction/Bridge";
-import {aurora} from "./world/Aurora";
+import {directBridge,railHands} from "./direction/Bridge";
+import {aurora,bpm} from "./world/Aurora";
 import {directAurora,pov} from "./direction/Aurora";
 import {speakersOf} from "blockrig/video";
 
-const tags=speakersOf(T,{santa:{name:"SANTA",colour:"#ff94a6"},mom:{name:"MOMMY",colour:"#ffb9dd"},kai:{name:"KAI",colour:"#62fbd0"}});
-function Scene({lib,captionBoxes,rb,rapier,post=true,quality}:{
+const danceLights=accentTrack(Array.from({length:8},(_,i)=>({
+  time:i*60/bpm,strength:i%2?.54:1
+})),{attack:.06,release:.32});
+const accepted=accentTrack([{time:verdictAt}],{attack:0,release:.43});
+
+const tags=speakersOf(T,{mom:{name:"MOMMY",colour:"#ffb9dd"},kai:{name:"KAI",colour:"#62fbd0"}});
+function Scene({lib,captionBoxes,rb,rapier,post=true,quality,capture,physics}:{
+  capture?:boolean;physics:boolean;
   captionBoxes?:import("blockrig/video").CaptionBox[];lib:AssetLibrary;rb:RobloxCast|null;rapier:any;post?:boolean;quality?:RenderQuality
 }){
   const frame=useCurrentFrame(),{shot,local,p}=T.shotAt(frame/T.FPS);
@@ -41,6 +50,8 @@ function Scene({lib,captionBoxes,rb,rapier,post=true,quality}:{
   const park=useMemo(aurora,[]);
   const room=useMemo(()=>bedroom(lib),[lib]);
   const river=useMemo(()=>bridge(lib),[lib]);
+  useEffect(()=>()=>river.dispose(),[river]);
+  useEffect(()=>()=>room.dispose(),[room]);
   const encore=shot.location==="aurora",awake=shot.location==="bedroom",city=shot.location==="bridge";
   const stage=awake?room:city?river:encore?park:world;
   useEffect(()=>()=>park.dispose(),[park]);
@@ -50,44 +61,101 @@ function Scene({lib,captionBoxes,rb,rapier,post=true,quality}:{
     return people;
   },[rb,lib]);
   const cap=useMemo(hat,[]);
+  const winter=useMemo(()=>winterPhysics(park),[park]);
+  useEffect(()=>()=>winter.dispose(),[winter]);
   const contacts=useMemo(()=>contactShadows([cast.sister.rig,cast.hero.rig]),[cast]);
-  useEffect(()=>()=>{contacts.dispose();world.confetti.dispose()},[world,contacts]);
+  useEffect(()=>()=>{contacts.dispose();world.confetti.dispose();world.pc.keys.dispose()},[world,contacts]);
   const id=shot.id,fix=fixFor(shot);
-  cap.visible=!awake&&id!=="gone";
-  const view=awake?directWake(room,cast,shot,local,p):city?directBridge(cast,shot,local,p,cap):encore?directAurora(park,cast,shot,local,p,cap):direct(world,cast,shot,local,p,cap);
-  const insert=["wish","win","gone","solo"].includes(id);
-  const santa=city||pov(id)||shot.speaker==="santa"||shot.speaker==="mom"||id==="stare";
-  const lead=santa?cast.sister:cast.hero;
   const plan=direction.shots[id];
-  if(!insert){
+  const viewer=plan.pov ? cast[plan.lead] : undefined;
+  useLayoutEffect(()=>viewer && hideForPOV(viewer.rig,plan.pov));
+  cap.visible=!awake&&id!=="gone"&&viewer!==cast.sister;
+  let view=awake?directWake(room,cast,shot,local,p):city?directBridge(cast,shot,local,p,cap):encore?directAurora(park,cast,shot,local,p,cap):direct(world,cast,shot,local,p,cap);
+  if(["wtf","stats","team","ask","punch"].includes(id)){
+    const accent=shotAccent(shot,T.CAPTIONS,local);
+    view=accent.frame(view,id==="ask"?.55:.85);
+    if(accent.cue!==undefined&&(id==="punch"||id==="wtf"))
+      view=cameraKick(view,local-accent.cue,{amount:.18,roll:id==="wtf"?-.03:.022});
+  }
+  if(id==="wake")view=cameraKick(view,local-.47,{amount:.24,roll:.025,duration:.34});
+  const insert=["wish","win","gone","solo"].includes(id);
+  const onHer=city||pov(id)||shot.speaker==="reader"||shot.speaker==="mom"||id==="stare";
+  const lead=plan.pov?.target ? cast[plan.pov.target] : onHer?cast.sister:cast.hero;
+  if(!insert&&!viewer){
     view.fov*=fix.zoom??1;
     view.pos.sub(view.target).applyAxisAngle(new THREE.Vector3(0,1,0),fix.yaw??0).add(view.target);
   }
   applyCamera(camera,{...view,fps:T.FPS},frame);
   camera.updateMatrixWorld(true);
+  const now=frame/T.FPS;
+  const dance=id==="duet"||id==="pose";
+  const pulse=dance?danceLights(now-T.byId("duet").start):0;
+  const weather=[];
+  if(city||encore){
+    const time=now-T.byId("spark").start;
+    if(city)river.update(time);
+    const field=city?river.snow:park.snow;
+    const draw=(cam:THREE.Camera)=>field.update(city?{snow:.62,wind:.19}:{snow:.87,wind:.16},time,cam);
+    if(rapier)weather.push(auditWeather(field.root,camera,draw,{area:city?36:51}));
+    else draw(camera);
+  }
+  if(awake)room.update(now-T.byId("wake").start);
   if(encore)park.halos.forEach((halo,i)=>{
     const actor=i?cast.sister:cast.hero;
     const time=id==="pose"||id==="duet"?shot.start+local-T.byId("duet").start:-1;
     halo.update(time,{camera,position:actor.rig.object.position,strength:id==="pose"?.85:.36});
   });
-  for(const actor of cast.all)refineView(actor,camera,frame);
-  const faces=insert?[]:[rigSubject(lead.rig,lead.name)];
+  for(const actor of cast.all)if(actor!==viewer)refineView(actor,camera,frame,
+    (viewer&&encore)||id==="duet"?{lockedArms:["Left","Right"]}:undefined);
+  const limbs=refineLimbs(cast.all);
+  const solids=city?[river.solids,river.rails]:awake?[room.root]:encore?[park.solids]:[world.root];
+  const body=guardBodies(cast.all,{solids,maxMove:.24,locked:name=>name===viewer?.name,
+    allow:({who,part,otherPart,object,amount})=>
+      (awake&&who==="hero"&&((object==="Blanket"&&(/Leg|Foot/.test(part)||(!/Head|UpperArm/.test(part)&&amount<.42)))||
+        (object==="Pillow"&&amount<(part==="Head"?.4:.24))))||
+      (object==="Seat"&&who==="sister"&&part.endsWith("UpperLeg")&&amount<.19)||
+      (object==="Wish"&&part.endsWith("Hand")&&amount<.15)||
+      (encore&&!!viewer&&part.endsWith("Hand")&&!!otherPart?.endsWith("Hand")&&amount<.23)
+  });
+  if(capture){
+    const contact=cast.sister.rig.object.userData.contact;
+    const seated=["spark","lap","flex"].includes(id);
+    console.log("PHYSICS "+JSON.stringify({frame,id,p:cap.position.toArray(),q:cap.quaternion.toArray(),
+      feet:contact?.plants?.map((x:any)=>({id:x.id,p:x.target.toArray(),joint:x.joint})),
+      ...(seated&&{sister:captureBody(cast.sister.rig),hero:captureBody(cast.hero.rig)})}));
+  }
+  winter.update(physics&&(encore||city),id,frame,cap);
+  const faces=insert?[]:[viewer ? {name:lead.name,head:eyePosition(lead.rig)} : rigSubject(lead.rig,lead.name)];
   if(cinema?.review)console.log("CINE "+JSON.stringify({frame,faces:reviewFaces(camera,faces),captions:captionBoxes??[]}));
   contacts.update();
   applyLook(gl);
-  gl.toneMappingExposure=1.02*2**(fix.ev??0);
+  gl.toneMappingExposure=1.02*exposureMultiplier((fix.ev??0)+.085*pulse);
+  if(encore)park.reflection.update(gl,camera,[park.villageRoot,park.love,cast.hero.rig.object,cast.sister.rig.object,cap],{
+    seconds:now,strength:.8,ripple:.025,
+    weight:root=>root===park.villageRoot?.32:root===park.love?.56:1
+  });
   scene.environment=lib.sky("night");
   scene.environmentIntensity=city?.14:awake?.23:.29;
   const focal=faces[0]?.head??view.target;
   fx?.set({bloom:city?.78:encore?.52:.43,bloomThreshold:1.34,splitTone:.32,dof:insert?0:city?2.1:encore?1.58:(fix.softness??3)*.74,grade:.27,vignette:.19});
-  fx?.film(insert?undefined:{look:awake||city?"twilight":santa?"dawn":"twilight",strength:.58,pulse:editAt(plan,local,shot.dur).pulse});
-  fx?.focus(focal,camera);
+  fx?.film(insert?undefined:{look:awake||city?"twilight":onHer?"dawn":"twilight",strength:.58,pulse:editAt(plan,local,shot.dur).pulse});
+  const pair=dance?[eyePosition(cast.hero.rig),eyePosition(cast.sister.rig)]:[];
+  const pull=id==="list"?{from:world.list.getWorldPosition(V(0,0,0)),progress:local/.46,range:1.2}:
+    id==="wake"?{from:room.cover.getWorldPosition(V(0,0,0)),progress:local/.48,range:1.8}:undefined;
+  fx?.focus(focal,camera,pair,pull);
+  fx?.impact(id==="win"?shockAt(camera,world.pc.screen.getWorldPosition(V(0,0,0)),local-verdictAt,
+    {life:.29,speed:7,strength:.46}):undefined);
   const probe=useMemo(()=>rapier?createProbe(rapier,stage.solids):null,[rapier,stage]);
   useEffect(()=>()=>probe?.free(),[probe]);
   if(probe){
-    const motion=motionSample(camera,cast.all);
-    const issues=probe.check(camera,cast.all,{captionBoxes});
-    console.log("COLLIDE "+JSON.stringify({frame,shot:id,motion,issues}));
+    const key=id==="win"?world.pc.submit(local):undefined;
+    const motion=motionSample(camera,cast.all,{limbs,hands:id==="rail"
+      ?railHands(p).map(({side,target})=>({who:cast.sister.name,side,target}))
+      :key&&key.depth>0?[{
+      who:cast.hero.name,side:"Right",target:key.target,contact:keyContact
+    }]:[]});
+    const issues=probe.check(camera,cast.all,{captionBoxes,viewer:viewer?.rig,seatLegs:true});
+    console.log("COLLIDE "+JSON.stringify({frame,shot:id,motion,issues,weather,body}));
   }
   return <>
     <color attach="background" args={[city?"#100f22":"#132443"]}/>
@@ -110,19 +178,20 @@ function Scene({lib,captionBoxes,rb,rapier,post=true,quality}:{
       <directionalLight position={[-4,9,6]} intensity={1.74} color="#fff0d5"/>
       <directionalLight position={[2,4,-5]} intensity={2.26} color="#83caff"/>
       <pointLight position={[-15,5,3]} intensity={25} color="#ff995e" distance={9}/>
-      <pointLight position={[-4,4,-10]} intensity={32} color="#5efffc" distance={10}/>
-      <pointLight position={[4,4,-11]} intensity={32} color="#ff5087" distance={10}/>
+      <pointLight position={[-4,4,-10]} intensity={32+19*pulse} color="#5efffc" distance={10}/>
+      <pointLight position={[4,4,-11]} intensity={32+19*pulse} color="#ff5087" distance={10}/>
     </>:<>
     <hemisphereLight args={["#ffe3d1","#d08f86",1.05]}/>
     <directionalLight position={[-4,9,6]} intensity={1.54*(fix.fill??1)} color="#ffe3bf" castShadow
       shadow-mapSize={[1536,1536]} shadow-camera-left={-10} shadow-camera-right={10}
       shadow-camera-top={10} shadow-camera-bottom={-10} shadow-normalBias={.026} shadow-bias={-.0002}/>
     <pointLight position={[S-1.8,4.45,2.76]} color={shot.speaker==="mom"?"#ff9cbf":"#ff883d"} intensity={shot.speaker==="mom"?16:12} distance={8}/>
-    <pointLight position={[K,4.12,1.7]} color={id==="punch"?"#45ffb5":"#66beff"} intensity={4.5} distance={6}/>
+    <pointLight position={[K,4.12,1.7]} color={id==="punch"||id==="win"?"#45ffb5":"#66beff"} intensity={4.5+(id==="win"?7*accepted(local):0)} distance={6}/>
     <pointLight position={[.1,6.4,-3]} color="#739eff" intensity={54} distance={13}/>
     <pointLight position={[S-2,5,-2.65]} color="#ffad33" intensity={30} distance={8}/>
     </>}
     <primitive object={stage.root}/>
+    <primitive object={winter.powder}/>
     <primitive object={contacts.root}/>
     <primitive object={cap}/>
     {cast.all.map(a=><primitive key={a.name} object={a.rig.object}/>)}
@@ -137,7 +206,7 @@ function useRapier(enabled: boolean) {
   return r;
 }
 
-export const Video: React.FC<VideoProps> = ({ debug, roblox, collide, post, quality }) => {
+export const Video: React.FC<VideoProps> = ({ debug, roblox, collide, post, quality, capture, physics=true }) => {
   const { width, height } = useVideoConfig();
   const now=useCurrentFrame()/T.FPS, caption = T.captionAt(now);
   const shot=T.shotAt(now).shot;
@@ -146,7 +215,7 @@ export const Video: React.FC<VideoProps> = ({ debug, roblox, collide, post, qual
     ...caption,text:caption.text.replace("FINE SHYT","FINESHYT"),
     highlight:"FINESHYT",wordStarts:caption.wordStarts?.slice(0,-1)
   } : caption;
-  const abovePrint=shot.speaker==="santa"&&shot.id!=="wish";
+  const abovePrint=shot.speaker==="reader"&&shot.id!=="wish";
   const layout = useCaptionLayout({...T,captionAt:()=>line}, captionFont, { top:abovePrint?.143:shot.id==="wish"?.756:fixFor(shot).top??.697,speakers:tags,emphasis:true,holdHighlight:true });
   // downloaded models, skies and textures: loaded before the canvas mounts (delayRender holds the render), because
   // ThreeCanvas only redraws on frame changes, not on state changes inside it
@@ -158,13 +227,15 @@ export const Video: React.FC<VideoProps> = ({ debug, roblox, collide, post, qual
       {layout !== undefined && lib && rb !== undefined && rapier !== undefined && <ThreeCanvas key={quality ?? "high"} width={width} height={height} shadows dpr={1}
         gl={{ antialias: post === false, outputColorSpace: THREE.SRGBColorSpace, preserveDrawingBuffer: true }}
         camera={{ fov: 50, near: 0.3, far: 2000, position: [0, 10, 30] }}>
-        <Scene captionBoxes={layout?.boxes} quality={quality} lib={lib} rb={rb} rapier={rapier} post={post !== false} />
+        <Scene captionBoxes={layout?.boxes} quality={quality} lib={lib} rb={rb} rapier={rapier} post={post !== false} capture={capture} physics={physics&&!capture&&!!roblox} />
       </ThreeCanvas>}
       <Vignette strength={.24} />
-      {["lap","chase","sway","wake"].includes(shot.id)&&<AbsoluteFill style={{
-        background:"radial-gradient(ellipse,#fff9ed,#ffafd3)",opacity:(shot.id==="wake"?.76:.34)*Math.max(0,1-(now-shot.start)/.126)**2
-      }}/>}
-      {shot.id==="reach"&&<AbsoluteFill style={{background:"#fff3de",opacity:.87*Math.max(0,1-(shot.start+shot.dur-now)/.12)**2}}/>}
+      {shot.id==="punch"&&<SpeedLines strength={.66*shotAccent(shot,T.CAPTIONS,now-shot.start).weight}
+        colour="152,255,216" count={64} seed={25}/>}
+      <ShotTransition timeline={T} cues={[
+        ...["lap","chase","sway","wake"].map(to=>({to,kind:"flare" as const,colour:"#ffafd3",strength:to==="wake"?.76:.34,before:0,after:.126})),
+        {to:"gone",kind:"dip",colour:"#fff3de",strength:.87,before:.12,after:.085}
+      ]}/>
       <Captions speakers={tags} highlight={shot.speaker==="kai"?"#74ffe1":"#ffe674"} captions={T.CAPTIONS} layout={layout} />
       <Soundtrack timeline={T} />
       {debug ? <DebugOverlay timeline={T} /> : null}

@@ -1,12 +1,12 @@
 // BlockRig extras. Roblox AudioTextToSpeech exposes VoiceId, Speed and Pitch.
 // This offline direction pass keeps the voice reference and pitch setting fixed.
 // https://create.roblox.com/docs/reference/engine/classes/AudioTextToSpeech
-import { pitchFrames } from "./audio.js";
-import { moodOf, emotionSettings, judgeTake, LOUD_EMOTIONS } from "./takes.js";
+import { pitchFrames, speechBounds } from "./audio.js";
+import { moodOf, emotionSettings, judgeTake, LOUD_EMOTIONS, maxTakeSeconds } from "./takes.js";
 import { breaths, gapAt } from "./delivery.js";
 
 /** BlockRig extra. Local speech engine for a project without an explicit choice. */
-export const DEFAULT_VOICE_ENGINE = "fish-speech";
+export const DEFAULT_VOICE_ENGINE = "qwen3-tts";
 
 // Fish S2 Pro inline controls. https://huggingface.co/fishaudio/s2-pro
 const tags = {
@@ -21,6 +21,16 @@ const styles = {
 const plain = s => String(s).toLowerCase().replace(/[^\p{L}\p{N}']/gu, "");
 const clamp = (n,a,b) => Math.min(b,Math.max(a,n));
 
+// Keep the transcript clean. Only the Fish renderer receives bracketed directions.
+// Split after punctuation followed by whitespace so 3.14 stays a single word.
+function phrases(text, tones) {
+  const parts=text.split(/(?<=[.!?…。！？])\s+/u);
+  const hints=typeof tones==="string" ? tones.split("|").map(s=>s.trim()) : [];
+  if (parts.length!==hints.length || hints.some(s=>!/^\p{L}[\p{L} '-]{0,47}$/u.test(s)))
+    throw Error("Expected tones separated by |, one short direction per sentence ("+parts.length+")");
+  return parts.map((s,i)=>"["+hints[i]+"] "+s).join(" ");
+}
+
 /** BlockRig extra. A per-line target and a deterministic variation for each audition. */
 export function planPerformance(line, take=0, base=emotionSettings(moodOf(line)),highTakes=0) {
   const mood=moodOf(line), loud=LOUD_EMOTIONS.includes(mood);
@@ -34,6 +44,9 @@ export function planPerformance(line, take=0, base=emotionSettings(moodOf(line))
   if(!["none","gasp","sigh","hesitate"].includes(breath)) throw Error("Unknown breath "+breath);
   const [span,db,tempo,duck]=styles[delivery];
   const text=(line.say??line.text??line.narration??"").trim();
+  if(line.tones!=null)phrases(text,line.tones);
+  if(line.inflection!=null && !["rise","fall","level"].includes(line.inflection))
+    throw Error("Expected inflection rise, fall or level");
   const words=text.split(/\s+/);
   const hot=line.emphasis ?? line.captions?.filter(c=>c.highlight).at(-1)?.highlight;
   const index=hot ? words.map(plain).lastIndexOf(plain(hot)) : -1;
@@ -57,6 +70,7 @@ export function planPerformance(line, take=0, base=emotionSettings(moodOf(line))
  * recognition and captions. Alternate restrained readings keep hot lines in range. */
 export function fishPrompt(line, take=0) {
   const p=planPerformance(line,take);
+  if(line.tones!=null && p.intensity!==0 && take%5!==4)return phrases(p.text,line.tones);
   const style={teasing:"laughing tone",tender:"low volume",fading:"sad",
     explosive:tags[p.mood]??"excited",animated:tags[p.mood]??"excited",restrained:""};
   let tag=line.delivery ? style[line.delivery] : tags[p.mood]??"";
@@ -64,6 +78,64 @@ export function fishPrompt(line, take=0) {
   else if(p.intensity<.35 || take%5===2) tag=tag==="shocked"?"surprised":"low volume";
   else if(p.intensity>.8 && take%5===3 && p.delivery==="explosive") tag="volume up";
   return (tag ? "["+tag+"] " : "")+p.text;
+}
+
+/** BlockRig extra. Plan one reproducible audition, keeping engine settings out of captions.
+ * Supply reviewed Chatterbox options to reproduce an approved take. No model imports. */
+export function planVoiceTake(input, options={}) {
+  const {engine=DEFAULT_VOICE_ENGINE,take=0,base,highTakes=0}=options;
+  if(!Number.isSafeInteger(take)||take<0)throw Error("Expected a non-negative take number");
+  const lines=Array.isArray(input)?input:[input];
+  const texts=lines.map(l=>(l.say??l.text??l.narration??"").trim());
+  if(!lines.length||texts.some(s=>!s))throw Error("A voice take needs spoken text");
+  const text=texts.join(" ");
+  const plans=lines.map(l=>planPerformance(l,take,base,highTakes));
+  const p=plans[0];
+  if(engine==="kokoro")return {engine,text,script:text,options:{},plans};
+  const qwen=engine==="qwen3-tts";
+  if(!qwen&&engine!=="fish-speech"&&engine!=="chatterbox-js")throw Error("Unknown voice engine "+engine);
+  const fish=engine==="fish-speech";
+  const seed=options.seed??((fish||qwen?42:1000+text.length)+take*7919);
+  const maxTokens=options.maxTokens??(qwen?Math.max(48,Math.ceil(maxTakeSeconds(text)*12)+12):fish?Math.max(160,Math.ceil(maxTakeSeconds(text)*25)):Math.round(maxTakeSeconds(text)*25));
+  if(!Number.isSafeInteger(seed)||seed<0||seed>0xffffffff)throw Error("Invalid voice seed");
+  if(!Number.isSafeInteger(maxTokens)||maxTokens<1)throw Error("Invalid maxTokens");
+  if(qwen){
+    // BlockRig extra. CustomVoice keeps acting direction separate from speech.
+    // https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice
+    const temperature=options.temperature??.85;
+    if(!Number.isFinite(temperature)||temperature<=0)throw Error("Invalid temperature");
+    const instruct=lines.map((line,i)=>{
+      const plan=plans[i];
+      const mood=plan.intensity===0?"Neutral":line.instruct?.trim() ||
+        (plan.intensity>.75?"Strongly ":plan.intensity<.4?"Subtly ":"")+plan.mood+", "+plan.delivery;
+      const tone=line.tones&&plan.intensity?" Sentence tones in order: "+line.tones.split("|").join(", then ")+".":"";
+      const stress=line.emphasis?" Stress "+line.emphasis+".":"";
+      const end=line.inflection?" Ending pitch: "+line.inflection+".":"";
+      return mood.replace(/[.!?]?$/,".")+tone+stress+end;
+    }).join(" Then ");
+    return {engine,text,script:text,options:{seed,maxTokens,temperature,instruct},plans};
+  }
+  if(fish)return {engine,text,script:lines.map(l=>fishPrompt(l,take)).join(" "),options:{seed,maxTokens},plans};
+  const settings={temperature:options.temperature??.8,cfg:options.cfg??p.cfg,seed,
+    exaggeration:options.exaggeration??p.ex,maxTokens};
+  for(const key of ["temperature","cfg","exaggeration"]){
+    const v=settings[key];
+    if(!Number.isFinite(v)||v<0||(key==="temperature"&&v===0))throw Error("Invalid "+key);
+  }
+  return {engine,text,script:plans.map(v=>v.text).join(" "),options:settings,plans};
+}
+
+// Estimate the last half-second of voiced speech separately from the whole-line arc.
+// Median windows reject isolated octave errors. Ignore unvoiced endings and short clicks.
+function terminalPitch(x,sr,words) {
+  const last=words.at(-1);
+  const end=last?.end??speechBounds(x,sr,{tail:0}).to;
+  const from=Math.max(0,end-.52, (last?.start??0)-.12);
+  const hz=pitchFrames(x.subarray(Math.round(from*sr),Math.round((end+.04)*sr)),sr);
+  if(hz.length<6)return null;
+  const size=Math.max(3,Math.floor(hz.length/3));
+  const median=a=>a.sort((a,b)=>a-b)[Math.floor(a.length/2)];
+  return 12*Math.log2(median(hz.slice(-size))/median(hz.slice(0,size)));
 }
 
 function energy(x,sr,from,to) {
@@ -90,9 +162,15 @@ export function scorePerformance(x,sr,{line,heard,refPitch,words=[]}) {
   const ok=judged.ok && pitch>0 && rms>.001 && (line.say??line.text??line.narration??"").trim().length>0;
   const rangeFit=1-Math.min(1,Math.abs(span-p.span)/Math.max(4,p.span));
   const fall=p.delivery==="fading";
-  const expression=.6*rangeFit+.25*clamp(.5+(fall?-1:1)*stress/12,0,1)
+  let expression=.6*rangeFit+.25*clamp(.5+(fall?-1:1)*stress/12,0,1)
     +.15*(fall?clamp(-ending/5,0,1):clamp(Math.abs(ending)/5,0,1));
-  return {...judged,ok,pitch,span,ending,stress,expression,
+  const terminal=terminalPitch(x,sr,words);
+  if(line.inflection){
+    const fit=terminal==null?0:line.inflection==="level"?clamp(1-Math.abs(terminal)/3,0,1)
+      :clamp((line.inflection==="rise"?terminal:-terminal)/3,0,1);
+    expression=.52*expression+.48*fit;
+  }
+  return {...judged,ok,pitch,span,ending,terminal,stress,expression,
     score:ok ? 100*judged.match+expression-.2*judged.off : -1};
 }
 

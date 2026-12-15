@@ -4,10 +4,12 @@ Keep the same young narrator throughout. Let the joke at school land dryly, then
 
 ## Voice
 
-- engine: chatterbox-js
-- voice: am_adam
+Qwen3-TTS CustomVoice runs locally. Use `npm run setup-voice` before the first voice run. Keep the existing mix for picture-only revisions. See [voice setup](../../template/docs/audio.md).
+
+- engine: qwen3-tts
+- voice: Ryan
 - pitch: 1
-- shift: pitch 1.3, tempo 1.14
+- shift: none
 - exaggeration: 0.6
 - cfg: 0.5
 - gap: 0.24

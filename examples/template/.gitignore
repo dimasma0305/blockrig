@@ -6,6 +6,7 @@ out
 # generated: rebuild with npm run docs / npm run voice
 src/generated/
 assets/audio/
+assets/physics-lab.json
 # downloaded third-party assets: never commit (see the assets skill)
 assets/cc0/
 assets/roblox/

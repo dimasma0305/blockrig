@@ -30,6 +30,25 @@ test("acting: lookAt gives up on someone behind; talkBeats nods on a word only",
   assert.ok(talkBeats(createRig(), words, 1.1) > 0.5);
 });
 
+test("Santa CTF: Motor6D neck sway and nod release without a POV jump after Me!", () => {
+  const rig = createRig();
+  const sample = (t, words = [{ start: 0 }]) => {
+    rig.resetPose();
+    talkBeats(rig, words, t, { amount: 1.04 });
+    return rig.head.getWorldQuaternion(new THREE.Quaternion());
+  };
+  const after = sample(37 / 60);
+  assert.ok(sample(36 / 60).angleTo(after) < .01, "frames 392–393");
+  assert.ok(sample(.5).angleTo(sample(.5 + 1e-6)) < 1e-5, "nod tail");
+  const phrase = [{ start: 1, end: 1.2 }, { start: 1.3, end: 1.7 }];
+  for (const t of [.9, 1.5, 2]) {
+    assert.ok(sample(t - 1e-6, phrase).angleTo(sample(t + 1e-6, phrase)) < 1e-5, "continuous at " + t);
+  }
+  assert.ok(sample(.08).angleTo(after) > .07, "retain the emphasis");
+  assert.deepEqual(sample(37 / 60).toArray(), after.toArray(), "seek independently of the prior frame");
+  rig.dispose();
+});
+
 test("CTF crowd: FaceControls eyes anticipate the head, settle on the target and blink on a separate clock", () => {
   const rig = createRig();
   rig.object.updateMatrixWorld(true);

@@ -2,19 +2,46 @@ export type Word = { word: string; start: number; end: number };
 export type Line = { id?: string; text?: string; narration?: string; emotion?: string; speaker?: string;
   say?: string; intensity?: number; delivery?: "explosive"|"animated"|"teasing"|"restrained"|"tender"|"fading";
   emphasis?:string; breath?: "gasp"|"sigh"|"hesitate"|"none"; connect?:boolean;
+  instruct?:string;
+  /** Qwen or Fish directions separated by |, one per sentence. */
+  tones?:string;
+  /** Opt into a direction for the final voiced pitch movement during take ranking. */
+  inflection?:"rise"|"fall"|"level";
   captions?: readonly {highlight?:string}[]; idx?:number; location?:string; locked?:boolean|string; continuity?:string;
 };
 export type Emotion = { ex: number; cfg: number; tempo: number; gain: number };
 
+/** BlockRig extra. Paired pitch and speed with a bounded upward shift. */
+export function planVoiceShift(hz:number,options?:{targetHz?:number;maxPitch?:number}):{
+  pitch:number;tempo:number;expectedHz:number;limited:boolean
+};
+type VoiceMeasurement = {pitch:number;span:number;frames:number;seconds:number;peak:number;
+  clipped:boolean;rms:number;brightness:number};
+/** BlockRig extra. Compare two mono takes at the same rate. Warnings require listening. */
+export function reviewVoiceShift(source:Float32Array,output:Float32Array,sr:number,
+  options?:{pitch?:number;tempo?:number}):{
+    before:VoiceMeasurement;after:VoiceMeasurement;ok:boolean;errors:string[];warnings:string[]
+  };
+
 /** BlockRig extras. Audition, score and align a performance to a story cut. */
-export const DEFAULT_VOICE_ENGINE: "fish-speech";
+export const DEFAULT_VOICE_ENGINE: "qwen3-tts";
 export function fishPrompt(line:Line,take?:number):string;
+/** BlockRig extra. Separate recognition text from an engine's prompt and reproducible options. */
+export function planVoiceTake(input:Line|readonly Line[],options?:{
+  engine?:"qwen3-tts"|"fish-speech"|"chatterbox-js"|"kokoro"; take?:number; seed?:number; maxTokens?:number;
+  base?:Emotion; highTakes?:number; exaggeration?:number; cfg?:number; temperature?:number;
+}):{text:string; script:string; plans:ReturnType<typeof planPerformance>[]} & (
+  {engine:"qwen3-tts"; options:{seed:number;maxTokens:number;temperature:number;instruct:string}} |
+  {engine:"fish-speech"; options:{seed:number;maxTokens:number}} |
+  {engine:"chatterbox-js"; options:{seed:number;maxTokens:number;temperature:number;exaggeration:number;cfg:number}} |
+  {engine:"kokoro"; options:Record<string,never>}
+);
 export function planPerformance(line:Line,take?:number,base?:Emotion,highTakes?:number):Emotion & {
   mood:string; delivery:NonNullable<Line["delivery"]>; intensity:number; stress:number;
   emphasis:Record<string,number>; breath:NonNullable<Line["breath"]>; duck:number; text:string; span:number;
 };
 export function scorePerformance(x:Float32Array,sr:number,options:{line:Line;heard:string;refPitch?:number;words?:readonly Word[]}):ReturnType<typeof judgeTake> & {
-  pitch:number; span:number; ending:number; stress:number; expression:number;
+  pitch:number; span:number; ending:number; terminal:number|null; stress:number; expression:number;
 };
 export function dialogueGroups<L extends Line>(lines:readonly L[]):L[][];
 export function splitDialogue(x:Float32Array,sr:number,words:readonly Word[],counts:readonly number[]):{x:Float32Array;words:Word[]}[]|null;
@@ -24,6 +51,7 @@ export function cueBreath(x:Float32Array,sr:number,words:Word[],kind?:Line["brea
 export function numberWords(n: number): string;
 export function spellNumbers(s: string): string;
 export function normalizeWords(s: string): string[];
+/** Includes the paired phonetic spelling ah-rah ah-rah for a scripted ara ara. */
 export function matchScore(script: string, heard: string): number;
 export function wordCount(s: string | undefined): number;
 export function syllables(word: string): number;

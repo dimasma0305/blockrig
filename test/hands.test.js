@@ -4,6 +4,26 @@ import * as THREE from "three";
 import { createRig } from "blockrig";
 import { createKeyTrack, reachHand } from "blockrig/video";
 
+test("Santa rail wave: IKControl grip follows the forearm without folding the wrist under the cuff", () => {
+  for (const side of ["Right", "Left"]) {
+    const rig = createRig({ shape: "child" });
+    rig.object.scale.setScalar(1.2);
+    rig.object.rotation.y = 1.5;
+    const grip = rig.attachTo(new THREE.Group(), side + "GripAttachment");
+    const hand = rig.bones[side + "Hand"], neutral = hand.quaternion.clone();
+    const shoulder = rig.jointPosition(side + "UpperArm");
+    for (const lift of [.6, -1, 10, .6]) {
+      const target = shoulder.clone().add(new THREE.Vector3(.88, lift, .2));
+      rig.setJoint(side + "Hand", 1.2);
+      const error = reachHand(rig, side, target, { followForearm: true });
+      assert.ok(hand.quaternion.angleTo(neutral) < 1e-5);
+      assert.ok(Math.abs(grip.getWorldPosition(new THREE.Vector3()).distanceTo(target) - error) < 1e-5);
+      assert.ok(lift === 10 ? error > 7 : error < 1e-5);
+    }
+    rig.dispose();
+  }
+});
+
 test("CTF: IKControl-style targets place the GripAttachment on the actual key in world space", () => {
   for (const side of ["Left", "Right"]) {
     const rig = createRig({ shape: "child" });
@@ -51,5 +71,8 @@ test("CTF close-up: a tilted hand touches the key with its front edge and clears
   assert.ok(marker.getWorldPosition(new THREE.Vector3()).distanceTo(target) < 1e-5);
   const box = new THREE.Box3().setFromObject(rig.parts.LeftHand);
   assert.ok(box.min.z > -1.5 && box.min.y >= 2.759);
+  assert.throws(() => reachHand(rig, "Left", target, { followForearm: true, orientation }), TypeError);
+  assert.ok(reachHand(rig, "Left", target, { followForearm: true, contact }) < 1e-5);
+  assert.ok(marker.getWorldPosition(new THREE.Vector3()).distanceTo(target) < 1e-5);
   rig.dispose();
 });

@@ -4,13 +4,14 @@
 //   - faster-whisper (checks every take says the right words, and times the captions)
 //   - Chatterbox (expressive TTS, MIT) with CUDA torch, only if an NVIDIA GPU is present (~3 GB)
 // Needs Python 3.10/3.11 (Chatterbox does not support 3.13 yet) and ffmpeg on the PATH.
-//   blockrig setup-voice [--fish | --legacy | --no-chatterbox]
+//   blockrig setup-voice [--qwen | --fish | --legacy | --no-chatterbox]
 import fs from "node:fs";
 import path from "node:path";
 import { execFileSync, spawnSync } from "node:child_process";
 
 import {voiceSettings} from "./voice-js/settings.mjs";
 import {parseAudio} from "blockrig/video";
+import {setupQwen} from "./voice-js/qwen.mjs";
 import {setupFish} from "./voice-js/fish.mjs";
 
 const win = process.platform === "win32", home = process.env.USERPROFILE || process.env.HOME;
@@ -20,7 +21,11 @@ const ok = (cmd, args) => spawnSync(cmd, args, { stdio: "ignore" }).status === 0
 
 if (!ok("ffmpeg", ["-version"])) { console.error("ffmpeg is not on the PATH: install it first (winget install ffmpeg / brew install ffmpeg)."); process.exit(1); }
 const audio=fs.existsSync("docs/audio.md")?fs.readFileSync("docs/audio.md","utf8"):"";
-const {fish}=voiceSettings(parseAudio(audio).voice);
+const {fish,engine}=voiceSettings(parseAudio(audio).voice);
+if(process.argv.includes("--qwen") || (engine==="qwen3-tts" && !["--fish","--legacy","--no-chatterbox"].some(k=>process.argv.includes(k)))){
+  setupQwen();
+  process.exit(0);
+}
 if(process.argv.includes("--fish") || (fish &&
     !process.argv.includes("--legacy") && !process.argv.includes("--no-chatterbox"))){
   setupFish();

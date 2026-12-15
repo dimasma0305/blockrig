@@ -5,6 +5,7 @@ import { Video, type VideoProps } from "./Video";
 import { T, FPS, WIDTH, HEIGHT, TOTAL_FRAMES } from "./story";
 import { Mika } from "./debug/Mika";
 import { BodyBoard } from "./debug/BodyBoard";
+import { PhysicsLab } from "./debug/PhysicsLab";
 import { FACE_BOARD_FRAMES, FaceBoard, Lineup, PresetLineup, PoseLab, MaterialBoard, WeatherLab, POSE_SECONDS, WEATHER_SECONDS, WEATHER_PRESET_COUNT, MapLab, MAP_SECONDS, PlanLab } from "./debug/Labs";
 import { ALL } from "./cast/clips";
 import { Sandbox, SANDBOX_DEFAULTS } from "./debug/Sandbox";
@@ -19,6 +20,7 @@ export const RemotionRoot: React.FC = () => (
   <>
     <Composition id="Story" component={Video} durationInFrames={TOTAL_FRAMES} fps={FPS} width={WIDTH} height={HEIGHT} defaultProps={{ debug: false } as VideoProps} />
     <Folder name="Debug">
+      <Composition id="PhysicsLab" component={PhysicsLab} durationInFrames={810} fps={30} width={1280} height={800} />
       <Composition id="Shot" component={ShotView} fps={FPS} width={WIDTH} height={HEIGHT} durationInFrames={1}
         defaultProps={{ shot: T.SHOTS[0].id, debug: true } as ShotProps}
         calculateMetadata={({ props }) => { const s = T.byId(props.shot) ?? T.SHOTS[0]; return { durationInFrames: Math.max(1, s.endFrame - s.startFrame) }; }} />

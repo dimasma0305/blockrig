@@ -2,7 +2,7 @@
 // cast's joints, so a change in staging keeps the framing. Check each changed shot: npm run stills -- s03
 import * as THREE from "three";
 import {direction, fixFor} from "../story";
-import { editAt, cameraPath, cameraKick, drift, orbitPath } from "blockrig/video";
+import { editAt, cameraPath, cameraKick, drift, orbitPath, povCamera } from "blockrig/video";
 import { V, move, follow, lowAngle, frame, type Cam, type Shot } from "../kit";
 import type { Cast } from "../cast/characters";
 import { LOCATIONS, type World } from "../world/World";
@@ -12,6 +12,12 @@ const chest = (rig: any) => rig.jointPosition("Neck", new THREE.Vector3()).add(V
 
 export function cameraFor(shot: Shot, p: number, local: number, cast: Cast, world: World): Cam {
   const plan=direction.shots[shot.id], fix=fixFor(shot);
+  if (plan.pov) {
+    const viewer = cast[plan.lead], subject = plan.pov.target && cast[plan.pov.target];
+    if (!viewer.rig.object.visible || (subject && !subject.rig.object.visible))
+      throw new Error(shot.id + " needs both the POV viewer and any named target on stage");
+    return povCamera(viewer.rig, { target: subject?.rig, faceY: subject ? .4 : .5 });
+  }
   const auto=()=>{
     const lead=cast[plan.lead], angle=lead.rig.object.rotation.y+.16*(p-.5);
     const points=[head(lead.rig)];

@@ -1,46 +1,46 @@
-// The project supplies the same three offline models used by make_voice.mjs.
+// The project supplies the configured speech backend and Whisper.
 // Keep all trials in memory. A rejected take cannot overwrite the current WAV.
 import fs from "node:fs";
 import {finish} from "./finish.mjs";
 import {planPerformance,scorePerformance,splitDialogue,whisperWords,addPauses,
-  maxTakeSeconds,matchScore,encodeWav} from "blockrig/voice";
+  planVoiceTake,matchScore,encodeWav,planVoiceShift} from "blockrig/voice";
 
 export async function perform(group, refPitch, ctx) {
-  const {cfg,base,cb,fish,asr,readPcm,ff,tmp,voiceOf,takeKey,pauses,kokoro}=ctx;
+  const {cfg,base,cb,fish,qwen,asr,readPcm,ff,tmp,voiceOf,takeKey,pauses,kokoro}=ctx;
   const count=cfg.expressive, sr=48000;
-  if(!Number.isInteger(count)||count<5||count>10) throw Error("Expected 5–10 expressive takes");
+  if(!Number.isInteger(count)||count<(qwen?1:5)||count>10) throw Error("Invalid expressive take count");
   const text=group.map(l=>l.text).join(" "), counts=group.map(l=>l.text.trim().split(/\s+/).length);
   const who=voiceOf(group[0]), report=[];
+  const smooth=who==="narrator" && cfg.shift?.targetHz!=null;
   const pool=[];
   // Every variation uses the same conditioning voice. Keep the base text and
   // first seed in the audition to allow comparison with the ordinary pass.
   async function audition(i,backup=false){
     const high=report.filter(t=>t.lines?.some(l=>l.pitch>refPitch && l.off>l.limit)).length;
-    const plans=group.map(l=>planPerformance(l,i,base,high)), p=plans[0];
-    const job=fish?.take(group,i);
-    const script=job?.text??plans.map(v=>v.text).join(" ");
-    const seed=job?.seed??(1000+i*7919+text.length);
-    const engine=job?"fish-speech":backup?"kokoro":"chatterbox-js";
+    const job=(qwen??fish)?.take(group,i);
+    const engine=job?job.engine??"fish-speech":backup?"kokoro":"chatterbox-js";
+    const trial=planVoiceTake(group,{engine,take:i,base,highTakes:high}), p=trial.plans[0];
+    const script=job?.text??trial.script;
+    const seed=job?.seed??trial.options.seed??(1000+i*7919+text.length);
     if(job && !fs.existsSync(job.file)){
       report.push({take:i,engine,seed,ok:false,heard:"",error:"no audio"});
       return;
     }
     if(backup){
       const voice=who==="narrator"?cfg.voice:cfg.voices[who].voice;
-      const raw=await kokoro.generate(text,{voice,speed:1});
+      const raw=await kokoro.generate(script,{voice,speed:1});
       fs.writeFileSync(tmp+"/raw.wav",Buffer.from(raw.toWav()));
     }else if(!job){
-      const raw=await cb.speak(script,{exaggeration:p.ex,cfg:p.cfg,seed,
-        maxTokens:Math.round(maxTakeSeconds(text)*25)});
+      const raw=await cb.speak(script,trial.options);
       fs.writeFileSync(tmp+"/raw.wav",encodeWav(raw,24000));
     }
-    const filters=["atempo="+p.tempo,"silenceremove=start_periods=1:start_threshold=-45dB",
+    const filters=[...(smooth||Math.abs(p.tempo-1)<.001?[]:["atempo="+p.tempo]),"silenceremove=start_periods=1:start_threshold=-45dB",
       "loudnorm=I="+(-16+p.gain)+":TP=-1.5:LRA=7"];
     ff(job?.file??tmp+"/raw.wav",tmp+"/take.wav",filters.join(","));
     const pcm=readPcm(tmp+"/take.wav",16000), x=readPcm(tmp+"/take.wav",sr);
     const heard=await asr(pcm,{return_timestamps:"word"});
     const entry={take:i,engine,seed,heard:heard.text.trim(),
-      settings:job?{script,tempo:p.tempo}:backup?undefined:{script,exaggeration:p.ex,cfg:p.cfg,tempo:p.tempo},
+      settings:job?{script,speaker:job.speaker,instruct:job.instruct,tempo:smooth?1:p.tempo}:backup?undefined:{script,exaggeration:p.ex,cfg:p.cfg,tempo:smooth?1:p.tempo},
       match:matchScore(text,heard.text),ok:false};
     report.push(entry);
     if(group.length>1 && (entry.match<1 || heard.chunks?.length!==counts.reduce((a,b)=>a+b,0)))return;
@@ -55,6 +55,11 @@ export async function perform(group, refPitch, ctx) {
     });
     entry.ok=entry.lines.every(l=>l.ok);
     entry.score=entry.lines.reduce((s,l)=>s+l.score,0)/parts.length;
+    // Prefer a clear performance already close to the intended register.
+    if(smooth && entry.ok)for(const part of entry.lines){
+      const {pitch,expectedHz}=planVoiceShift(part.pitch,cfg.shift);
+      entry.score-=(.5*(pitch-1)+Math.max(0,1-expectedHz/cfg.shift.targetHz))/parts.length;
+    }
     if(entry.ok)pool.push({parts,entry});
   }
   const ids=group.map(l=>l.id).join("+");
@@ -64,6 +69,7 @@ export async function perform(group, refPitch, ctx) {
     console.log(ids,"take",i+1,last.ok?"clear":"rejected",last.heard);
   }
   async function choose(){
+    let fallback;
     // Check the final reading in isolation, including each half of a split.
     // The selected seed can change when a pause or emphasis blurs a word.
     for(const trial of pool.sort((a,b)=>b.entry.score-a.entry.score)){
@@ -72,21 +78,31 @@ export async function perform(group, refPitch, ctx) {
         const {x,words}=trial.parts[i], dry=addPauses(x,sr,words,pauses);
         const file=tmp+"/check.wav";
         fs.writeFileSync(file,encodeWav(dry.x,sr));
+        const review={};
         try {
-          fs.writeFileSync(file,finish(file,{voice:who,words:dry.words},line,cfg));
+          fs.writeFileSync(file,finish(file,{voice:who,words:dry.words},line,cfg,review));
         } catch(error) {
           if(!(error instanceof RangeError && error.message.startsWith("Word ")))throw error;
           trial.entry.final.push({error:error.message});
           trial.entry.ok=false;
           break;
         }
+        if(review.shift && !review.shift.ok){
+          trial.entry.final.push(review);
+          trial.entry.ok=false;
+          break;
+        }
         const result=await asr(readPcm(file,16000),{return_timestamps:"word"});
         const match=matchScore(line.text,result.text);
-        trial.entry.final.push({heard:result.text.trim(),match});
+        trial.entry.final.push({...review,heard:result.text.trim(),match});
         if(match<.95){trial.entry.ok=false;break;}
       }
-      if(trial.entry.ok)return trial;
+      if(trial.entry.ok){
+        if(!trial.entry.final.some(f=>f.shift?.warnings.length))return trial;
+        fallback??=trial;
+      }
     }
+    return fallback;
   }
   let best=await choose();
   if(!best && group.length>1){
@@ -94,7 +110,7 @@ export async function perform(group, refPitch, ctx) {
     for(const l of group)await perform([l],refPitch,ctx);
     return;
   }
-  if(!best && !fish && (who==="narrator"?cfg.pitch:cfg.voices[who].pitch)===1){
+  if(!best && !fish && !qwen && (who==="narrator"?cfg.pitch:cfg.voices[who].pitch)===1){
     pool.length=0;
     await audition(count,true);
     best=await choose();

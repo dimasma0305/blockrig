@@ -1,10 +1,10 @@
-// Optional Python runtime for the default local voice. No model dependencies
+// Optional Python runtime for the optional Fish voice. No model dependencies
 // are imported by blockrig/voice. Never install anything during a render.
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import {execFileSync} from "node:child_process";
-import {fishPrompt,maxTakeSeconds} from "blockrig/voice";
+import {planVoiceTake} from "blockrig/voice";
 import {CLI_DIR} from "../project.mjs";
 
 const revision="0f8a12e8a651062fdee9c33a894bdccd3a8513f1";
@@ -67,14 +67,12 @@ export function fishBatch(tmp,cfg,refs,voiceOf,run){
     for(const group of groups){
       const name=group.map(l=>l.id).join("+");
       if(batches.has(name))continue;
-      const text=group.map(l=>l.text).join(" ");
-      const candidates=Array.from({length:cfg.expressive},(_,i)=>({
-        text:group.map(l=>fishPrompt(l,i)).join(" "),
-        ref:refs.get(voiceOf(group[0])), seed:42+i*7919,
-        tokens:Math.max(160,Math.ceil(maxTakeSeconds(text)*25)),
-        label:name+" "+(i+1)+"/"+cfg.expressive,
-        file:path.resolve(tmp,"fish-"+batches.size+"-"+i+".wav"),
-      }));
+      const candidates=Array.from({length:cfg.expressive},(_,i)=>{
+        const {script,options}=planVoiceTake(group,{engine:"fish-speech",take:i});
+        return {text:script,ref:refs.get(voiceOf(group[0])),seed:options.seed,tokens:options.maxTokens,
+          label:name+" "+(i+1)+"/"+cfg.expressive,
+          file:path.resolve(tmp,"fish-"+batches.size+"-"+i+".wav")};
+      });
       pending.push(...candidates);
       batches.set(name,candidates);
     }

@@ -2,11 +2,24 @@ import {test} from "node:test";
 import assert from "node:assert/strict";
 import {backgroundGain, spatialGain} from "blockrig/voice";
 import {createTimeline,stepTimes} from "blockrig/video";
-import {buildFoley, synthCue} from "../src/cli/foley.mjs";
+import {buildFoley as mix} from "../src/cli/foley.mjs";
+import {sampleCue} from "../src/cli/foley-sounds.mjs";
+import {fixtureBank} from "./fixtures/sound-bank.js";
+const bank=fixtureBank();
+const buildFoley=(T,plan)=>mix(T,plan,bank);
 
 const rate=48000;
 const timeline=createTimeline({fps:60,shots:[{id:"street",minSeconds:1},{id:"room",minSeconds:1}]},{clips:{}});
 const energy=x=>x.reduce((s,v)=>s+v*v,0);
+test("recorded transients play once, beds loop, and legacy cues appear once in the shared stem",()=>{
+  const tail=sound=>sampleCue(bank,{sound,duration:.5}).subarray(12000);
+  assert.equal(energy(tail("key")),0);
+  assert.ok(energy(tail("rain"))>0);
+  const T=createTimeline({fps:60,shots:[{id:"intro",minSeconds:1,sfx:"key@0.25s"}],
+    ambience:[{fromShot:"intro",name:"city"}]},{clips:{}});
+  const {report}=buildFoley(T);
+  assert.deepEqual(report.map(e=>[e.kind,e.sound,e.sample]),[["story","key",12000],["ambience","city",0]]);
+});
 test("AudioEmitter: a step falls off in studs, equal power across the screen",()=>{
   const [l,r]=spatialGain(-1,3), [a,b]=spatialGain(0,3);
   assert.ok(l>0 && Math.abs(r)<1e-6 && Math.abs(a-b)<1e-8);
@@ -27,14 +40,14 @@ test("CTF silent reveal: ride under the line then remove the bed in a gap withou
 
 test("Material footsteps differ by surface, shoe and water, deterministic across seeks",()=>{
   const cue={sound:"step",material:"Concrete",seed:9};
-  const step=synthCue(cue);
+  const step=sampleCue(bank,cue);
   for(const edit of [{seed:7},{material:"Asphalt"},{material:"Grass"},{material:"WoodPlanks"},{wet:1}]){
-    const other=synthCue({...cue,...edit});
+    const other=sampleCue(bank,{...cue,...edit});
     assert.ok(energy(other)>0);
     assert.notDeepEqual(step,other);
   }
-  assert.deepEqual(synthCue(cue),step);
-  assert.throws(()=>synthCue({...cue,material:"unknown"}),/material/);
+  assert.deepEqual(sampleCue(bank,cue),step);
+  assert.throws(()=>sampleCue(bank,{...cue,material:"unknown"}),/material/);
 });
 
 test("CTF keys click at the measured press, travel across stereo and leave a room tail",()=>{

@@ -228,7 +228,8 @@ export function applyCamera(cam, c, frame) {
   // jumped the whole background every frame and read as flicker (found 2026-12-04, a close-up with shake 0.05)
   if (c.shake > 0) cam.position.add(shakeOffset(frame / (c.fps ?? 30), c.shake, c.shakeSeed ?? 0, tmp));
   // near 0.3 (not 0.1): 3x the depth precision, so close surfaces don't flicker far away
-  cam.fov = c.fov; cam.near = 0.3; cam.far = 2000; cam.updateProjectionMatrix();
-  cam.up.set(0, 1, 0); cam.lookAt(c.target);
+  cam.fov = c.fov; cam.near = c.near ?? 0.3; cam.far = 2000; cam.updateProjectionMatrix();
+  if (c.up) cam.up.copy(c.up); else cam.up.set(0, 1, 0);
+  cam.lookAt(c.target);
   if (c.roll) cam.rotateZ(c.roll);
 }

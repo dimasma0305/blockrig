@@ -7,10 +7,38 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import {writeWav} from "../src/cli/music.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const cli = path.join(root, "src/cli/index.js");
 const run = (args, cwd = root) => spawnSync(process.execPath, [cli, ...args], { cwd, encoding: "utf8" });
+
+test("Santa remix keeps story effects in an uncompressed stereo mix and clears removed cues",{
+  skip:spawnSync("ffmpeg",["-version"]).status!==0
+},t=>{
+  const cwd=fs.mkdtempSync(path.join(os.tmpdir(),"blockrig-mix-"));
+  t.after(()=>fs.rmSync(cwd,{recursive:true,force:true}));
+  const save=(file,value)=>fs.writeFileSync(path.join(cwd,file),JSON.stringify(value));
+  for(const sub of ["src/generated","assets/audio/sfx"]) fs.mkdirSync(path.join(cwd,sub),{recursive:true});
+  const x=Float32Array.from({length:4800},(_,i)=>Math.sin(.1*i));
+  writeWav(path.join(cwd,"assets/audio/sfx/a.wav"),[x,x]);
+  save("assets/manifest.json",{sfx:{key:{file:"a.wav",duration:.1,author:"fixture",licence:"test"}}});
+  save("assets/audio/timings.json",{clips:{}});
+  function render(sfx){
+    save("src/generated/story.json",{slug:"test",fps:60,shots:[{id:"intro",minSeconds:1,sfx}]});
+    const result=run(["render","--audio-only","--wav","--no-roblox"],cwd);
+    assert.equal(result.status,0,result.stderr);
+    const wav=fs.readFileSync(path.join(cwd,"out/test-cc0-mix.wav"));
+    assert.equal(wav.toString("ascii",0,4),"RIFF");
+    const start=wav.indexOf("data")+8;
+    assert.equal(wav.length-start,48000*8);
+    return wav.subarray(start);
+  }
+  const audio=render("key@0.25s");
+  assert.ok(audio.subarray(0,12000*8).every(x=>!x));
+  assert.ok(audio.subarray(12000*8).some(Boolean));
+  assert.ok(render("").every(x=>!x));
+});
 
 test("blockrig: help lists every pipeline command; an unknown command fails", async () => {
   const help = run(["help"]); assert.equal(help.status, 0);
@@ -74,10 +102,21 @@ test("blockrig new clears the previous film's delivery and Foley, and supports a
   try{
     const created=run(["new",dir,"Sound check"]);
     assert.equal(created.status,0,created.stderr);
+    const guide = ".agents/skills/blockrig-api";
+    assert.ok(fs.existsSync(path.join(dir, guide, "SKILL.md")));
+    assert.deepEqual(fs.readdirSync(path.join(dir, guide, "references")).sort(),
+      fs.readdirSync(path.join(root, "examples/template", guide, "references")).sort());
     assert.deepEqual(read("docs/delivery.json"),{});
-    assert.match(fs.readFileSync(path.join(dir,"docs/audio.md"),"utf8"),/^- engine: fish-speech\s*$/m);
+    assert.match(fs.readFileSync(path.join(dir,"docs/audio.md"),"utf8"),/^- engine: qwen3-tts\s*$/m);
     assert.equal(read("package.json").scripts.cinematic,"blockrig cinematic --film");
-    for(const sub of ["src/generated","assets/audio"]) fs.mkdirSync(path.join(dir,sub),{recursive:true});
+    for(const sub of ["src/generated","assets/audio/sfx"]) fs.mkdirSync(path.join(dir,sub),{recursive:true});
+    const record=freq=>{
+      const x=Float32Array.from({length:4800},(_,i)=>Math.sin(i*freq));
+      writeWav(path.join(dir,"assets/audio/sfx/test.wav"),[x,x]);
+    };
+    record(.1);
+    write("assets/manifest.json",JSON.stringify({sfx:Object.fromEntries(["key","step","cloth"].map(n=>
+      [n,{file:"test.wav",author:"fixture",licence:"test",duration:.1}]))}));
     write("src/generated/story.json",JSON.stringify({fps:60,shots:[{id:"intro",minSeconds:1}]}));
     const data="assets/audio/timings.json", script="scripts/foley.mjs";
     write(data,'{"clips":{}}');
@@ -98,9 +137,16 @@ test("blockrig new clears the previous film's delivery and Foley, and supports a
     assert.ok(fs.statSync(path.join(dir,"assets",stem.file)).size>48_000);
     assert.equal(read("out/foley.json").events[0].sample,4800);
     assert.match(prepare(),/unchanged/);
-    cue(.2);
+    write("assets/"+stem.file,"truncated");
+    assert.doesNotMatch(prepare(),/unchanged/);
+    assert.ok(fs.statSync(path.join(dir,"assets",stem.file)).size>48_000);
+    record(.23);
     prepare();
     assert.notEqual(read(data).foley.key,stem.key);
+    const changed=read(data).foley.key;
+    cue(.2);
+    prepare();
+    assert.notEqual(read(data).foley.key,changed);
     write(script,"export default () => null;");
     prepare();
     assert.deepEqual(read(data),{clips:{}});

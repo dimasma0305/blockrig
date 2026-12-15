@@ -1,9 +1,11 @@
 ---
 name: viral-short
-description: Overview of making a viral Roblox-style story short with this template - the format, the stage order, and the defaults users have asked for again and again. Read first, before any other skill, whenever the user wants a new video or a better one: a Roblox video, Roblox animation, Roblox short or "viral Roblox" clip, even with no other detail.
+description: Read first when making or revising a Roblox story video, animation or viral short. Covers the template format, stage order, defaults and required checks.
 ---
 
 # Viral Roblox-style story short
+
+Read the [BlockRig feature guide](../blockrig-api/SKILL.md) next. Start with `npx blockrig guide start` for a new project or `npx blockrig guide --story` for a revision. Pick one goal for the shot, follow the relevant stage skill, then compare the result with the brief. The [command list](../blockrig-api/references/commands.md) covers project scripts and preview compositions.
 
 ## The format
 
@@ -14,8 +16,8 @@ every 1–3 s, and 2–4 words of caption are always on screen. One twist at the
 ## Order (each stage has a skill)
 
 1. **story** → `docs/story.md`. Show the user the hook and one-line plot before anything else.
-2. **look / world / materials** → `docs/visuals.md`, then `src/cast`, `src/world`. Avatars and their movement from
-   whole Roblox packs by id first (`npm run pack -- bundle:<id> <name>`, look skill). Lay each location out on the 2D
+2. **look / world / materials** → `docs/visuals.md`, then `src/cast`, `src/world`. Start with classic blocky R15 bodies.
+   Use `npm run pack -- bundle:<id> <name>` for requested bundles. Lay each location out on the 2D
    plan first (`world` skill: zones, a stage per shot, footprints). Check `Lineup`, `PlanLab`, `MaterialBoard`, `WeatherLab`.
 3. **voice** → `docs/audio.md`, `npm run voice`, `npm run check`.
 4. **camera / vfx** → `src/direction`, effects. Stills after every change, then `npm run collide` until it finds nothing.
@@ -50,9 +52,9 @@ format and feel, never its story, characters or scenes.
 - **Places** (`world` skill): planned, not scattered: houses (few windows) set back behind lawns facing the road, roads along the
   street, paths, fences with gaps, trees in yards, lamps, cars at the kerb, people walking in lanes; detailed rooms
   (Toolbox maps). Weather and time of day per shot.
-- **Voice** (`voice` skill): ONE narrator on every line (one voice sample; emotion from performance, never per-mood
-  samples or pitch shifts), every word clear, the hook calm and plain, "!" lines lively, a breath at every comma and a
-  beat at "...", ~150–190 wpm overall with 0.35–0.45 s between lines.
+- **Voice** (`voice` skill) uses one consistent narrator by default. Assign a stable voice to each dialogue speaker.
+  Express emotion through performance. Keep the hook clear and allow breaths at punctuation.
+  Aim for 150–190 wpm overall with 0.35–0.45 s between lines.
 - **Staging** (`camera` skill): faces never under captions; nobody inside walls, props or each other; seated people
   sink into soft seats; the camera never inside anything. `npm run collide` proves it.
 - **Licences:** Roblox allows Roblox avatars and catalog items in videos, monetized too (Developer Relations, devforum.roblox.com/t/1843674, 2022): use them freely in the shorts. The downloaded FILES stay out of git (assets/roblox, fetched per machine by `npm run roblox` / `npm run pack`; packs are cached once per machine in ~/.cache/blockrig/roblox): videos yes, redistributing asset files no. Everything else committed is original or CC0; music is original unless the user asks for a CC-BY track (voice skill).
@@ -61,7 +63,7 @@ format and feel, never its story, characters or scenes.
 
 Look at stills next to the reference shorts and tick each line; anything that fails is fixed first.
 
-1. `npm run check` passes: every take says its words clearly, one narrator (pitch within the limits), pace in range.
+1. `npm run check` passes with clear words, pitch within limits for each speaker and pace in range.
 2. `npm run collide` (with the Roblox items, the default) says "nothing found".
 3. `PlanLab` shows no overlaps; every shot's spot is a clear stage.
 4. Lineup: every character has hair, a face that reads at phone size, a detailed outfit, pale skin, even light.

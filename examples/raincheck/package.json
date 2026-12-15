@@ -1,0 +1,59 @@
+{
+  "name": "raincheck",
+  "version": "1.0.0",
+  "description": "Rain Check",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": "^20.19.0 || ^22.13.0 || >=24"
+  },
+  "scripts": {
+    "guide": "bun --bun blockrig guide",
+    "audition": "bun --bun blockrig docs && blockrig audition",
+    "docs": "bun --bun blockrig docs",
+    "assets": "node scripts/avatar.mjs && blockrig assets --only sfx",
+    "setup-voice": "blockrig setup-voice",
+    "voice": "bun --bun blockrig docs && blockrig voice && node scripts/sync.mjs --mouth && blockrig foley",
+    "voice:chatterbox": "bun --bun blockrig docs && node scripts/lines.mjs && node scripts/sync.mjs && blockrig foley",
+    "foley": "bun --bun blockrig docs && blockrig foley",
+    "studio": "node scripts/avatar.mjs && bun --bun blockrig docs && blockrig assets --auto && blockrig foley && remotion studio",
+    "stills": "node scripts/avatar.mjs && bun --bun blockrig docs && blockrig stills",
+    "check": "bun --bun blockrig docs && blockrig foley && blockrig check && tsc --noEmit",
+    "collide": "node scripts/avatar.mjs && blockrig collide",
+    "render": "node scripts/avatar.mjs && bun --bun blockrig docs && blockrig foley && blockrig render",
+    "master": "blockrig render --audio-only --wav && node scripts/master.mjs && blockrig qa out/Rain-Check.mp4 --audio",
+    "preview": "npm run render -- --stream && npm run master"
+  },
+  "dependencies": {
+    "@pixiv/three-vrm": "3.6.1",
+    "@react-three/drei": "^10.7.9",
+    "@react-three/fiber": "9.8.2",
+    "@remotion/bundler": "4.0.544",
+    "@remotion/cli": "4.0.544",
+    "@remotion/google-fonts": "4.0.544",
+    "@remotion/media": "4.0.544",
+    "@remotion/renderer": "4.0.544",
+    "@remotion/three": "4.0.544",
+    "blockrig": "file:../..",
+    "n8ao": "^2.1.0",
+    "postprocessing": "^6.39.6",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "remotion": "4.0.544",
+    "three": "0.184.0",
+    "fflate": "0.8.3"
+  },
+  "devDependencies": {
+    "@dimforge/rapier3d-compat": "^0.21.0",
+    "@huggingface/transformers": "^4.3.2",
+    "@turf/turf": "^7.4.0",
+    "@types/react": "19.3.0",
+    "@types/three": "0.184.0",
+    "bun": "1.4.5",
+    "draco3d": "^1.5.7",
+    "kokoro-js": "^1.2.1",
+    "onnxruntime-node": "^1.30.0",
+    "typescript": "5.9.3"
+  }
+}

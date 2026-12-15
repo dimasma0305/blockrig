@@ -1,4 +1,4 @@
-"""Optional Santa CTF comparison, run in each engine's own checkout and venv."""
+"""Optional Capture the Fineshyt comparison, run in each engine's own checkout and venv."""
 import argparse
 import json
 from pathlib import Path

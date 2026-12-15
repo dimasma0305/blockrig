@@ -5,13 +5,21 @@ description: Design and build the cast - whole Roblox avatars from packs by id (
 
 # Look: characters that are never plain
 
+For flat anime expressions, register `animeMorphPlugin` on the project GLTFLoader before loading. Inspect `actor.morphNames` for model-specific brow, eyelid and mouth shapes. Use `actor.pose({morphs})` to separate these controls. Keep smiles and blinks from adding two full closures. Check a silent contact sheet for a clear change of emotion.
+
+For a requested VRM anime cast, follow [the anime guide](../blockrig-api/references/anime.md). Register three-vrm in the project, light the imported MToon materials and verify a neutral portrait and a blink before dressing the set.
+
+Use [characters and animation](../blockrig-api/references/characters.md) for rig methods, body parts, garments, face controls and clips. Check the head and attachment fit in Lineup after changing the body.
+
 Use the [automatic character fit](../../../docs/visuals.md#cast) before adjusting individual offsets. Fit mounted Roblox meshes before capturing loose motion, and preserve intentional placements with locks. Run `npm run refine` when changing the cast.
 
 ## Choose a body and wardrobe
 
 Check the [template styles](../../../docs/visuals.md#cast) first. Keep the classic blocky Roblox R15 body and vary the outfit, face, hair and pose. Only use `npm run bodies` for alternate torso and limb bundles when requested. Compare the actors on BodyBoard and assign the chosen looks in `storyStyles`. Preserve the classic head for face decals. Recheck staging after a height change. Keep all Roblox downloads local.
 
-## Avatars from whole Roblox packs (first choice)
+For a custom garment, test coverage in bind-pose space with `occluder` and `coveredTriangles` before hiding any body surface. For glasses, `paintedFace` already calls `fitEyewear`. Pass normalized eye centres directly only when building a custom face layer.
+
+## Avatars from whole Roblox packs
 
 Build a character from a whole Roblox pack by its id instead of item by item: a body package, a dynamic head with
 its mood, an outfit bundle, an animation pack, or any single catalog item.

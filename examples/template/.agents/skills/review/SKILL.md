@@ -5,6 +5,30 @@ description: Check a video before and after rendering - docs and voice checks, s
 
 # Review
 
+For Qwen, verify the speaker and instruction in the selected audition trial, listen for added syllables, and confirm the final word after encoding. On an expressive voice revision, compare the audition with the approved take using the same words. Read `terminal` in `out/voice-audition/report.json` for final pitch movement. A null value means too little voiced material to measure. Check the last word by ear and keep pitch limits and transcript checks intact.
+
+If a VRM reaction looks flat, compare the peak pose with the preceding neutral frame at the same scale. Verify that `actor.morphNames` actually contains the channels. Inspect a blink and a speaking frame in each strong pose and watch muted to check the emotional change.
+
+For [anime actors](../blockrig-api/references/anime.md), check the same hair pose in isolated and consecutive frames. Inspect the thumb, sleeve, feet and prop silhouettes. R15 body checks do not cover a VRM skin.
+
+For hand or head flicker, compare consecutive frames around the reported time and the end of each spoken phrase. Run `npm run collide -- --every 1` and inspect same-shot changes in wrist position, head direction and POV aim. Check the picture too. A brief change in a small part of the frame can pass whole-frame QA. Compare earlier renders at the same time before attributing a jump to the encoder.
+
+For reflective floors, inspect a close POV turn and the lowest wide shot. Check that reflections follow the camera, reach the physical rim and continue across joined surfaces. Check the cut to an empty set for stale actors.
+
+For [physics shots](../blockrig-api/references/physics.md), inspect the contact frame and either side of it. Sample the last, first and middle frames twice in different orders. Verify identical transforms, held grips, planted feet and no unplanned drift.
+
+Run `npm run collide -- --every 1` for final limb review. In `out/motion.json` inspect `limbs.events` by shot, actor and frame. `fixed` records a correction, `protected` marks a locked pose, and `review` needs attention. Check warnings for sudden local turns (degrees) and jumps (studs). Compare the adjacent frames and contact targets before changing the authored motion. Preserve cuts and intentional holds.
+
+For a folded wrist, inspect both cuffs on the rise, reversal and release. Check the grip residual from `reachHand` at each extreme. For a backwards shoe, inspect the heel and toe from behind at push-off, peak lift and landing. Check `plant` with `audit: true` for stance drift. A stationary footprint alone cannot verify the swing.
+
+For high narration compare the original and pitched recording with `npx blockrig pitch take.wav`. Inspect the selected take's `shift` report and `npm run check`. Review flagged pitch drift, lost inflection and sharp edges with the line in context. Recheck the encoded words after a timing change.
+
+Use `npx blockrig guide --story` to choose representative shots. Run `npx blockrig guide --shot ID "problem"` with an observed symptom to get a check and the relevant helpers. Compare matching frames before and after the change. A topic match alone is no evidence of a defect.
+
+For POV, check the first frame, a head turn and the cut back to third person. The viewer’s face and hair must stay out of the lens and return on the reverse cut. Check hands and nearby props for clipping, keep the target’s eyes above captions and run `npm run collide`. Pass the viewer rig to the probe so its body and surrounding walls still get checked.
+
+Use [direction and performance](../blockrig-api/references/direction.md) for `reviewFaces` and `reviewMotion`, [world checks](../blockrig-api/references/world.md) for `auditAssets` and `auditWeather`, and [production commands](../blockrig-api/references/commands.md) to choose a debug composition and verify the encoded output.
+
 For character changes run `npm run refine` after loading local Roblox assets. Compare the paired stills and unresolved warnings in `out/refine/index.html`. Check the actual shot camera too, using the [cast review instructions](../../../docs/visuals.md#cast).
 
 ## Try it on one character first: the Sandbox
@@ -46,7 +70,8 @@ nothing is wrong. The steps below are what it runs, one by one.
      surface's softness (blockrig/video `surfaceOf`), or "stiff": resting exactly on top of something soft like a bed;
    - two characters inside each other;
    - a watched face behind the captions ("caption-over-face", while a caption is on screen).
-   A character seated with `ON_SEAT` never counts as inside its own seat.
+   The torso can touch its seat. Keep `seatLegs: true` in `probe.check` to catch `seat-clip` on the supporting collider. Inspect both legs at the widest view and use `fitSeat` for upright sits.
+   Keep `body: guardBodies(...)` in the COLLIDE row alongside motion. Run `npm run collide -- --every 1` for full coverage. Inspect `out/motion.json` for bodies.events and unresolved body-clip entries. Check rendered frames before and after each correction for pops, separation, and missed grips. Hair and loose clothing need a separate visual pass.
    Fix the staging (World.ts spots, performance.ts, camera.ts) and run it again until it says "nothing found".
    Use `npm run collide -- --every 1` for final delivery. Read `out/motion.json` for stance drift, missed hand contacts, excessive joint rotation, repeated framing, camera jitter and camera-relative rain. Mark each hard cut with a different `angle` in `motionSample`. Supply intended hand targets in world studs and opt into `audit` on planted walks. Repeated setups are review notes. Inspect reported frames in context before changing a tolerance.
 

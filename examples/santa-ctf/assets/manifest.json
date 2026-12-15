@@ -1,5 +1,19 @@
 {
   "$about": "Assets this video uses (assets skill). `npm run assets` downloads them into git-ignored folders and writes assets/credits.json. Roblox catalog items and Toolbox maps: used freely in videos (Roblox allows it), files never committed (npm run roblox fetches them).",
+  "sfx": {
+    "$preload": ["key", "alarm", "chime", "skate", "wood", "wood2", "snow", "card", "paper", "cloth", "ruffle", "impact", "room", "city", "wind", "vibrate", "magic", "pop", "ding"]
+  },
+  "music": {
+    "lost-kitten.mp3": {
+      "title": "Lost Kitten",
+      "author": "Metric",
+      "page": "https://www.youtube.com/watch?v=FK8q-SnaGO4",
+      "licence": "User-supplied licence required",
+      "sourceEnv": "BLOCKRIG_LOST_KITTEN",
+      "cache": true,
+      "optional": true
+    }
+  },
   "kenney": {
     "city-kit-suburban": {},
     "city-kit-roads": {},

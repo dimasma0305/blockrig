@@ -1,9 +1,8 @@
 import * as G from "three";
-import {heroAura,rng} from "blockrig/video";
+import {createPrecipitation,heroAura,localReflection,rng,V} from "blockrig/video";
 import {group,box,mesh,orb,mat,glow,cyl,cord,stars,hearts,S} from "./Workshop";
 
 export const bpm=133,seat=1.36,iceZ=-12;
-const V=(x:number,y:number,z:number)=>new G.Vector3(x,y,z);
 const tau=2*Math.PI;
 
 function polarSky(root:G.Group){
@@ -124,51 +123,48 @@ function village(root:G.Group){
   for(const item of [wood,windows,snow,fir,warm,pink,white])item.finish();
 }
 
-function flurries(root:G.Group){
-  const random=rng(979),data=Array.from({length:2500},()=>({
-    x:random()*53-28,y:random()*17,z:random()*59-25,r:.013+random()**3*.049,v:1+random()*1.6
-  }));
-  const flakes=new G.InstancedMesh(new G.OctahedronGeometry(1),glow("#d9fbff",1.64),data.length);
-  flakes.frustumCulled=false;
-  root.add(flakes);
-  const m=new G.Matrix4();
-  return (t:number)=>{
-    data.forEach(({x,y,z,r,v},i)=>{
-      m.makeScale(r,r,r).setPosition(x+Math.sin(z+t*v*.46),17-(y+v*t)%17,z+.47*Math.cos(x+t));
-      flakes.setMatrixAt(i,m);
-    });
-    flakes.instanceMatrix.needsUpdate=true;
-  };
-}
-
-function arm(root:G.Group){
-  const hand=group(root);
-  box(hand,"#142343",0,0,-.97,.64,.65,1.44,.095);
-  box(hand,"#42e9d5",0,0,-.42,.655,.67,.09,.025);
-  box(hand,"#ffdec0",0,0,-.035,.54,.55,.56,.093);
-  return hand;
-}
-
 export function aurora(){
   const root=new G.Group(),solids=group(root);
-  const sky=polarSky(root),snow=flurries(root);
-  village(root);
-  box(solids,"#afbde1",0,-.18,0,128,.36,128);
+  const sky=polarSky(root),snow=createPrecipitation({area:51,top:17,flakes:3400,drops:0,splashes:0});
+  root.add(snow.root);
+  const villageRoot=group(root);
+  village(villageRoot);
+  box(solids,"#afbde1",0,-.18,0,128,.36,128).name="Ice";
   const ice=mat("#536ca0",.17,.32);
-  cyl(root,ice,0,-.035,iceZ,11,.08);
-  box(root,ice,0,-.044,15,9,.093,35);
+  // A single contour covers the rink and its approach. Local +Y becomes
+  // world -Z. Sharing the contour avoids a seam where the two meet.
+  const radius=11,halfLane=4.5,end=32.5,join=Math.acos(halfLane/radius);
+  const sheet=new G.Shape();
+  sheet.moveTo(halfLane,iceZ-end);
+  for(let i=0;i<=96;i++){
+    const a=-join+(Math.PI+2*join)*i/96;
+    sheet.lineTo(radius*Math.cos(a),radius*Math.sin(a));
+  }
+  sheet.lineTo(-halfLane,iceZ-end);
+  sheet.closePath();
+  const surface=mesh(root,new G.ShapeGeometry(sheet),ice,0,.005,iceZ);
+  surface.rotation.x=-Math.PI/2;
+  const reflection=localReflection({shape:sheet,instances:true,resolution:720,blur:1.45});
+  reflection.mesh.rotation.x=-Math.PI/2;
+  reflection.mesh.position.set(0,.009,iceZ);
+  root.add(reflection.mesh);
   for(const r of [4.5,4.62,8.2,10.5]){
     const ring=mesh(root,new G.TorusGeometry(r,.031,6,100),glow("#72faff",1.84),0,.01,iceZ);
     ring.rotation.x=Math.PI/2;
   }
   const gold=mat("#edaa42",.29,.48);
   const velour=mat("#920d39");
-  box(solids,velour,-18,seat-.29,0,9.6,.58,3.6,.18);
-  box(root,velour,-18,1.97,-1.53,9.6,2.95,.77,.27);
+  const depth=3.6;
+  const seatBox=box(solids,velour,-18,seat-.29,0,9.6,.58,depth,.18);
+  seatBox.name="Seat";
+  // A chaise under Kai supports his hips without pushing her knees back.
+  box(solids,velour,-20.24,seat-.29,2.48,3.72,.58,1.44,.15).name="Chaise";
+  const seatEdge={edge:V(-18,seat,depth/2),normal:V(0,0,1)};
+  box(solids,velour,-18,1.97,-1.53,9.6,2.95,.77,.27).name="Backrest";
   box(root,gold,-18,3.43,-1.53,9.55,.13,.72,.061);
   for(let i=0;i<13;i++)orb(root,gold,-22.1+i*.69,2.74,-1.15,.08);
   for(const x of [-22.5,-13.5]){
-    box(root,velour,x,1.89,0,.74,1.4,3.7,.24);
+    box(solids,velour,x,1.89,0,.74,1.4,3.7,.24).name="Armrest";
     for(const z of [-1.25,1.25])cyl(root,gold,x,.54,z,.14,1.08,.26);
   }
   const love=group(root,0,5.16,iceZ-4.5);
@@ -177,12 +173,14 @@ export function aurora(){
     return V(4.38*Math.sin(u)**3,.29*(13*Math.cos(u)-5*Math.cos(2*u)-2*Math.cos(3*u)-Math.cos(4*u)),0);
   });
   cord(love,outline,.059,glow("#ff255d",4));
-  for(let i=0;i<80;i+=2)orb(love,glow("#ffab9e",6),...outline[i].toArray(),.095);
+  for(let i=0;i<80;i+=2)orb(love,glow("#ffab9e",6),outline[i].x,outline[i].y,outline[i].z,.095);
   const sparks=group(root,-16.9-S,-.5,0),floatHearts=hearts(sparks);
-  const arms=[arm(root),arm(root)];
   const halos=[heroAura({bpm,color:"#21eaff",height:5.3,seed:8}),heroAura({bpm,color:"#ff226f",height:5.3,seed:1})];
   for(const halo of halos)root.add(halo.root);
-  function update(t:number){sky.value=t;snow(t)}
-  return {root,solids,arms,halos,love,floatHearts,update,dispose(){halos.forEach(h=>h.dispose())}};
+  function update(t:number){sky.value=t}
+  return {root,solids,seatBox,seatEdge,halos,love,floatHearts,snow,reflection,villageRoot,update,dispose(){
+    surface.geometry.dispose();
+    reflection.dispose();snow.dispose();halos.forEach(h=>h.dispose());
+  }};
 }
 export type Aurora=ReturnType<typeof aurora>;

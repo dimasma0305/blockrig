@@ -5,6 +5,8 @@ description: Dress characters in real Roblox catalog items (hair, faces, ears, t
 
 # Roblox items: use the real thing, at any price
 
+Use [packs and Roblox assets](../blockrig-api/references/assets.md) for item delivery and [characters and animation](../blockrig-api/references/characters.md) for attachment welds and garment cages. Keep browser access with the user and downloaded files in ignored asset directories.
+
 Roblox allows Roblox avatars and catalog items in videos, monetized too (Developer Relations,
 devforum.roblox.com/t/1843674). **Price does not matter**: a paid or premium UGC item is as usable in a short as a
 free one, and asset delivery serves it the same way. Never filter searches to free items, and never draw an ear, tail,

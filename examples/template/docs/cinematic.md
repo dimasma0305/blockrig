@@ -6,6 +6,12 @@ The CLI compiles the story, prepares missing starter assets and narration, direc
 
 The starter runs `blockrig cinematic --film`. Both sets of stills include the film treatment so the comparison isolates framing and exposure corrections. On unlocked shots, `directStory` selects sunlight, storm, triumph, stage, twilight or dawn. Aura and superstar shots add a gold crown above the lead. The movie ends in `-hq-film.mp4`. Use `npm run cinematic -- --classic` to render the previous finish to `-hq-directed.mp4`.
 
+## First-person POV
+
+Use `- camera: POV hero` to follow the hero’s head, or `- camera: POV hero -> sister` to keep her eyes 40% down the picture. Swap the names to reverse the shot. `POV` alone follows the inferred lead. Append ` +body` to keep the viewer’s body visible. The viewer’s head stays hidden. Equipped Tools remain visible in both modes.
+
+Automatic staging places the viewer and named target on consistent marks. For `staging: directed` place both actors in `performance.ts`. POV skips automatic camera moves so the lens stays at the eyes. Check the sight line with `npm run collide`.
+
 ## Direct a new shot
 
 ```md

@@ -10,7 +10,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 export const CLI_DIR = path.dirname(fileURLToPath(import.meta.url));
 /** BlockRig's own src/ (hashed into the video's bundle key: a library change rebuilds the bundle). */
 export const LIB_SRC = path.resolve(CLI_DIR, "..");
-/** The template the videos are made from, in a BlockRig checkout (absent from an installed package). */
+/** Full starter in a checkout. Installed packages contain just the feature guide here. */
 export const TEMPLATE = path.resolve(CLI_DIR, "../../examples/template");
 
 /** The file a package's import resolves to (its exports' node / import / default entry, else module / main). */

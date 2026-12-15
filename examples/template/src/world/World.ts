@@ -189,7 +189,7 @@ export function buildWorld(gl: THREE.WebGLRenderer, scene: THREE.Scene, lib: Lib
 
   // ---------------------------------------------------------------- bedroom
   const B = LOCATIONS.bedroom, V3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
-  let bedSpot: { seat: THREE.Vector3; top: number }, bedView: { from: THREE.Vector3; to: THREE.Vector3 }, roomBox: THREE.Box3 | null = null;
+  let bedSpot: { seat: THREE.Vector3; edge: THREE.Vector3; normal: THREE.Vector3; top: number }, bedView: { from: THREE.Vector3; to: THREE.Vector3 }, roomBox: THREE.Box3 | null = null;
   let beads: ReturnType<typeof wetGlass> | undefined;
   let blinds: ReturnType<typeof windowBlinds> | undefined;
   const roomMap = rb?.maps[ROBLOX_ROOM.map];
@@ -201,7 +201,7 @@ export function buildWorld(gl: THREE.WebGLRenderer, scene: THREE.Scene, lib: Lib
     // sit on the long side that faces the room's centre, a little below the blanket top
     // (hips over the mattress, on top of the blanket: npm run collide checks both)
     const side = Math.sign(B.x - bc.x) || 1, blanket = m.find(ROBLOX_ROOM.blanket).translate(shift);
-    bedSpot = { seat: V3(side > 0 ? bed.max.x - 0.9 : bed.min.x + 0.9, 0, bc.z - 1), top: restOn(blanket.isEmpty() ? bed.max.y : blanket.max.y, "bed") }; // the mattress gives a little (kit/surfaces.ts)
+    bedSpot = { edge: V3(side > 0 ? bed.max.x : bed.min.x, 0, bc.z), normal: V3(side, 0, 0), seat: V3(side > 0 ? bed.max.x - 0.9 : bed.min.x + 0.9, 0, bc.z - 1), top: restOn(blanket.isEmpty() ? bed.max.y : blanket.max.y, "bed") }; // the mattress gives a little (kit/surfaces.ts)
     bedView = { from: ROBLOX_ROOM.view.from.clone().add(shift), to: ROBLOX_ROOM.view.to.clone().add(shift) };
     roomBox = ROBLOX_ROOM.inner.clone().translate(shift).expandByScalar(-0.8);
     const fill = new THREE.PointLight("#fff1dc", 22, 40, 1.3); fill.position.set(B.x, B.y + 9.5, B.z); root.add(fill);
@@ -231,7 +231,7 @@ export function buildWorld(gl: THREE.WebGLRenderer, scene: THREE.Scene, lib: Lib
     room.add(at(lib.model("rug", { scale: FURN }), 0.5, 0.06, 1.5), at(lib.model("plant", { scale: FURN }), half - 1.5, 0.05, half - 3));
     const lampLight = new THREE.PointLight("#ffcf8a", 14, 22, 1.6); lampLight.position.set(-half + 8.6, 3.6, -half + 1.6); room.add(lampLight);
     const ceiling = new THREE.PointLight("#fff3dc", 26, 40, 1.4); ceiling.position.set(0, 8.5, 0); room.add(ceiling);
-    bedSpot = { seat: new THREE.Vector3(B.x - half + 3.4 + bedSize.x / 2 - 0.3, 0, B.z - half + 5.4), top: restOn(0.05 + bedSize.y - 0.7, "bed") }; // mattress top: 0.7 below the headboard (measured: npm run collide); it gives a little
+    bedSpot = { edge: new THREE.Vector3(B.x - half + 3.4 + bedSize.x / 2, 0, B.z - half + 5.4), normal: new THREE.Vector3(1, 0, 0), seat: new THREE.Vector3(B.x - half + 3.4 + bedSize.x / 2 - 0.3, 0, B.z - half + 5.4), top: restOn(0.05 + bedSize.y - 0.7, "bed") }; // mattress top: 0.7 below the headboard (measured: npm run collide); it gives a little
     bedView = { from: V3(B.x - 4.2, 7.4, B.z + 14), to: V3(B.x - 3.2, 2.6, B.z - 4) };
 
   }

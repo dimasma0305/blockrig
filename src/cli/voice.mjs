@@ -1,19 +1,22 @@
 // Narration (one clip per shot) + word timings + music sections, from story.json.
 //   blockrig voice --music-only   keep the narration, rebuild the music (after changing docs/audio.md "Music")
 //   VOICE_ENGINE=chatterbox (expressive, offline on a GPU; see make_voice_chatterbox.py) | kokoro (open model, offline) | edge (Microsoft neural voice, online;
-//   ask the user first) | sapi (Windows' built-in voice, offline placeholder). Default: story.voice.engine, else Fish Speech.
+//   ask the user first) | sapi (Windows' built-in voice, offline placeholder). Default: story.voice.engine, else Qwen3-TTS.
 import fs from "node:fs";
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { compose, loopOf, scored, writeWav } from "./music.mjs";
 import { familyOf, loopSeconds, SCORE_THEMES } from "./music-score.mjs";
-import {voiceSettings} from "./voice-js/settings.mjs";
+import {voiceSettings,voiceConfig} from "./voice-js/settings.mjs";
+import {shiftSettings,scaleWords} from "./voice-js/finish.mjs";
 import { cueBreath, trimToSpeech, encodeWav, estimateWords, musicSections } from "blockrig/voice";
 import path from "node:path";
 import { CLI_DIR } from "./project.mjs";
 
 const story = JSON.parse(fs.readFileSync("src/generated/story.json", "utf8"));
 const {engine, fish, expressive} = voiceSettings(story.voice);
+const cfg=voiceConfig(story.voice,engine);
+const qwen=engine==="qwen3-tts";
 const outDir = "assets/audio";
 fs.mkdirSync(outDir, { recursive: true });
 const py = process.platform === "win32" ? "python" : "python3";
@@ -64,7 +67,7 @@ if (musicOnly) {
   const previous=fs.existsSync(outDir+"/timings.json") ? JSON.parse(fs.readFileSync(outDir+"/timings.json","utf8")) : {};
   const digest=f=>createHash("sha256").update(fs.readFileSync(f)).digest("hex");
   const cached=new Map();
-  if((fish || engine==="chatterbox-js") && previous.engine===engine){
+  if((qwen || fish || engine==="chatterbox-js") && previous.engine===engine){
     for(const [id,clip] of Object.entries(previous.clips??{})){
       const file=outDir+"/"+id+".wav";
       if(fs.existsSync(file)) cached.set(id,{hash:digest(file),clip});
@@ -74,24 +77,24 @@ if (musicOnly) {
   if (engine === "chatterbox") {
     const lines = story.shots.filter((s) => s.narration).map((s) => ({ id: s.id, text: s.say || s.narration, emotion: s.emotion, speaker: s.speaker, out: `${outDir}/${s.id}.wav` }));
     fs.writeFileSync(`${outDir}/lines.json`, JSON.stringify(lines));
-    execFileSync(voicePy, [path.join(CLI_DIR, "voice", "make_voice_chatterbox.py"), "--lines", `${outDir}/lines.json`, "--config", JSON.stringify(story.voice?.chatterbox || {})], { stdio: ["ignore", "inherit", "ignore"] });
+    execFileSync(voicePy, [path.join(CLI_DIR, "voice", "make_voice_chatterbox.py"), "--lines", `${outDir}/lines.json`, "--config", JSON.stringify(cfg)], { stdio: ["ignore", "inherit", "ignore"] });
   }
-  // Both engines use the same speaker references, word checks and caption timings.
-  if (fish || engine === "chatterbox-js") {
+  // Local auditions share word checks and caption timings.
+  if (qwen || fish || engine === "chatterbox-js") {
     const manual=expressive && fs.existsSync("docs/delivery.json") ? JSON.parse(fs.readFileSync("docs/delivery.json","utf8")) : {};
     // Cache complete dry takes independently. A rejected audition must not
     // leave the production folder half updated or pitch-shift an old clip twice.
-    const dryDir=fish ? outDir+"/auditions/fish-speech" : expressive ? outDir+"/auditions" : outDir;
+    const dryDir=qwen||fish ? outDir+"/auditions/"+engine : expressive ? outDir+"/auditions" : outDir;
     fs.mkdirSync(dryDir,{recursive:true});
     const lines = story.shots.flatMap((s,idx) => s.narration ? [{
       id:s.id,text:s.say||s.narration,emotion:s.emotion,speaker:s.speaker,out:dryDir+"/"+s.id+".wav",
       ...(expressive ? {idx,location:s.location,continuity:s.continuity,locked:String(s.locked)==="true",
-        intensity:s.intensity,delivery:s.delivery,breath:s.breath,recording:breathFor(s)?.hash,
+        instruct:s.instruct,intensity:s.intensity,delivery:s.delivery,tones:s.tones,inflection:s.inflection,breath:s.breath,recording:breathFor(s)?.hash,
         connect:s.connect,emphasis:s.emphasis,captions:s.captions,levels:Object.hasOwn(manual,s.id)?manual[s.id]?.emphasis??{}:undefined} : {})
     }] : []);
     const dryList=dryDir+"/lines.json";
     fs.writeFileSync(dryList,JSON.stringify(lines));
-    execFileSync(process.execPath, [path.join(CLI_DIR, "voice-js", "make_voice.mjs"), "--lines", dryList, "--engine", engine, "--config", JSON.stringify(story.voice?.chatterbox || {})], { stdio: "inherit" });
+    execFileSync(process.execPath, [path.join(CLI_DIR, "voice-js", "make_voice.mjs"), "--lines", dryList, "--engine", engine, "--config", JSON.stringify({...cfg,expressive:expressive||undefined})], { stdio: "inherit" });
     if(expressive){
       fs.writeFileSync(outDir+"/lines.json",JSON.stringify(lines.map(l=>({...l,out:outDir+"/"+l.id+".wav"}))));
       const selected=lines.filter(l=>!process.env.VOICE_ONLY||process.env.VOICE_ONLY.split(",").includes(l.id));
@@ -110,27 +113,30 @@ if (musicOnly) {
       execFileSync(py, [path.join(CLI_DIR, "voice", "make_voice_neural.py"), "--text", s.narration, "--out", out, "--style", story.voice?.style || "boy", ...(story.voice?.rate ? [`--rate=${story.voice.rate}`] : []), "--fps", String(story.fps)], { stdio: "inherit" });
       const info = JSON.parse(fs.readFileSync(out + ".json", "utf8"));
       timings.clips[s.id] = { duration: info.duration, words: (info.words || []).map((w) => ({ word: w.word ?? w.text, start: w.start, end: w.end })) };
-    } else if (fish || engine === "chatterbox" || engine === "chatterbox-js") {
+    } else if (qwen || fish || engine === "chatterbox" || engine === "chatterbox-js") {
       const info = JSON.parse(fs.readFileSync(out + ".json", "utf8"));
       // docs/audio.md "shift: pitch 1.344, tempo 1.232": the narrator's finished lines pitched up and sped up afterwards,
       // the squeaky fast voice of AI story shorts. Done by resampling (pitch and speed together, like a faster tape: no
       // phase vocoder, whose smeared consonants sounded synthetic), then one small atempo for the rest of the speed.
       // Applied once per take (marked in its .json), word times scaled to match.
       const shift = story.voice?.chatterbox?.shift, cast = story.voice?.chatterbox?.voices ?? {};
-      if (shift && !(s.speaker && cast[s.speaker])) {
-        const mark = `resample ${shift.pitch ?? 1} tempo ${shift.tempo ?? 1}`;
+      if (shift && (shift.targetHz==null || expressive) && !(s.speaker && cast[s.speaker])) {
+        const mark = shift.targetHz!=null ? `targetHz ${shift.targetHz} maxPitch ${shift.maxPitch??1.22}` :
+          `resample ${shift.pitch ?? 1} tempo ${shift.tempo ?? 1}`;
         if (info.shift !== mark) {
           if (info.shift) throw new Error(`${s.id}: shifted with other settings (${info.shift}); re-voice it (VOICE_ONLY=${s.id})`);
-          const tmpOut = out.replace(/.wav$/, ".shift.wav"), k = 1 / (shift.tempo ?? 1);
-          execFileSync("ffmpeg", ["-nostdin", "-y", "-v", "error", "-i", out, "-af", [`asetrate=48000*${shift.pitch ?? 1}`, "aresample=48000:resampler=soxr", Math.abs((shift.tempo ?? 1) / (shift.pitch ?? 1) - 1) > 1e-3 ? `atempo=${((shift.tempo ?? 1) / (shift.pitch ?? 1)).toFixed(4)}` : null].filter(Boolean).join(","), "-ar", "48000", "-ac", "1", tmpOut], { stdio: ["ignore", "pipe", "pipe"], timeout: 600000 });
+          const tmpOut = out.replace(/.wav$/, ".shift.wav");
+          const settings=shiftSettings(out,shift);
+          execFileSync("ffmpeg", ["-nostdin", "-y", "-v", "error", "-i", out, "-af", settings.filter, "-ar", "48000", "-ac", "1", tmpOut], { stdio: ["ignore", "pipe", "pipe"], timeout: 600000 });
           fs.renameSync(tmpOut, out);
-          Object.assign(info, { shift: mark, duration: +(info.duration * k).toFixed(3), words: (info.words ?? []).map((w) => ({ ...w, start: +(w.start * k).toFixed(3), end: +(w.end * k).toFixed(3) })) });
+          if(shift.targetHz!=null) info.voiceShift=settings;
+          Object.assign(info, { shift: mark, duration: +(info.duration / settings.tempo).toFixed(3), words: scaleWords(info.words??[],settings.tempo) });
           fs.writeFileSync(out + ".json", JSON.stringify(info));
         }
       }
       timings.clips[s.id] = { duration: info.duration, words: info.words, voice: info.engine };
     } else if (engine === "kokoro") {
-      const kv = story.voice?.kokoro || {};
+      const kv = {...story.voice?.kokoro,...(story.voice?.engine==="qwen3-tts"?{voice:cfg.voice}:{})};
       execFileSync(voicePy, [path.join(CLI_DIR, "voice", "make_voice_kokoro.py"), "--text", s.narration, "--out", out, "--fps", String(story.fps),
         ...(kv.voice ? ["--voice", kv.voice] : []), ...(kv.speed ? ["--speed", String(kv.speed)] : []), ...(kv.pitch ? ["--pitch", String(kv.pitch)] : [])], { stdio: ["ignore", "ignore", "inherit"] });
       const info = JSON.parse(fs.readFileSync(out + ".json", "utf8"));

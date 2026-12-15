@@ -29,7 +29,12 @@ export function normalizeWords(s) {
 }
 /** How well `heard` matches `script`, 0..1: letters only (spaces ignored), 1 - edit distance / length. */
 export function matchScore(script, heard) {
-  const x = normalizeWords(script).join(""), y = normalizeWords(heard).join("");
+  const x = normalizeWords(script).join("");
+  // Whisper spells the repeated interjection "ara ara" as "ah-rah, ah-rah".
+  // Only accept the two syllable pairs when the script calls for both.
+  const words=normalizeWords(heard).join(" ");
+  const y=(/\bara ara\b/.test(normalizeWords(script).join(" "))
+    ? words.replace(/\bah rah? ah rah?\b/g,"ara ara") : words).replaceAll(" ","");
   if (!x.length && !y.length) return 1;
   let prev = Array.from({ length: y.length + 1 }, (_, j) => j);
   for (let i = 1; i <= x.length; i++) {

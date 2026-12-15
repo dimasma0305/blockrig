@@ -7,7 +7,8 @@
 // The checks live in BlockRig (blockrig/voice: pitchReport, pace, wordTimeProblems), tested there.
 import fs from "node:fs";
 import path from "node:path";
-import { pace, pitchReport, wordTimeProblems, moodOf } from "blockrig/voice";
+import { pace, pitchReport, wordTimeProblems, moodOf, reviewVoiceShift } from "blockrig/voice";
+import {decode} from "./voice-js/finish.mjs";
 
 const story = JSON.parse(fs.readFileSync("src/generated/story.json", "utf8"));
 const timings = JSON.parse(fs.readFileSync("assets/audio/timings.json", "utf8"));
@@ -25,6 +26,17 @@ for (const s of story.shots) {
     if (m.match !== undefined && m.match < 0.85) problems.push(`${s.id}: the voice take matches the script only ${(m.match * 100).toFixed(0)}% ("${s.narration}")`);
     if (m.engine === "kokoro" && story.voice?.engine === "chatterbox") notes.push(`${s.id}: spoken by the Kokoro fallback (short or hard line)`);
     if (m.pitch > 0) clips.push({ id: s.id, pitch: m.pitch, mood: moodOf(s), speaker: s.speaker, yin: m.yin ?? 1 });
+    if(m.voiceShift && c){
+      const root="assets/audio/", dry=root+"auditions/"+(["fish-speech","qwen3-tts"].includes(timings.engine)?timings.engine+"/":"")+s.id+".wav";
+      const dest=root+(c.directed?"directed/":"")+s.id+".wav";
+      if(!fs.existsSync(dry)||!fs.existsSync(dest))problems.push(s.id+": missing source or processed take for pitch review");
+      else{
+        const r=reviewVoiceShift(decode(dry),decode(dest),48000,m.voiceShift);
+        notes.push(s.id+": "+Math.round(r.before.pitch)+" → "+Math.round(r.after.pitch)+" Hz"+(m.voiceShift.limited?" (pitch limit)":""));
+        for(const issue of r.errors)problems.push(s.id+": "+issue);
+        for(const issue of r.warnings)notes.push(s.id+": listen for "+issue);
+      }
+    }
   }
   if (c) problems.push(...wordTimeProblems(s.id, c));
   if (c?.directed && !fs.existsSync("assets/audio/directed/"+s.id+".wav"))

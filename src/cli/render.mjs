@@ -8,8 +8,10 @@
 //   - the final MP4 is the cached segments joined without re-encoding, plus the soundtrack (seconds).
 //   blockrig render [--debug] [--no-roblox] [--only s03,s05] [--fresh] [--hq]
 //     --audio-only    mix out/<slug>-mix.m4a without launching a browser
+//     --wav           with --audio-only, keep 48 kHz float stereo for further editing
 //     --quality NAME  draft, high, cinematic or ultra in videos that take a quality prop
 //     --hq            lossless intermediate frames, H.264 CRF 16, separate -hq.mp4
+//     --stream        capture missing shots together and pipe frames to FFmpeg in memory
 //     --only s03,s05  re-render just these shots, and reuse every other shot's latest segment even if the code
 //                     changed (when you know your change only touched these shots)
 //     --track s13 none | --track s13 music.wav --offset 12.5   replace one music section for this export
@@ -25,24 +27,33 @@ import { fileURLToPath } from "node:url";
 import os from "node:os";
 import crypto from "node:crypto";
 import { execFileSync, spawn, spawnSync } from "node:child_process";
-const { selectComposition, renderFrames, ensureBrowser, openBrowser } = await fromProject("@remotion/renderer");
 import { createTimeline } from "blockrig/video";
+import { streamShots, streamEncoder } from "blockrig/render";
 import { backgroundGain } from "blockrig/voice";
 import { musicEdit } from "./music-edit.mjs";
-import { frameFormat } from "./frame-format.mjs";
+import { frameFormat, segmentList } from "./frame-format.mjs";
 import { getBundle, withStory } from "./bundle.mjs";
 import { fromProject } from "./project.mjs";
-import { SFX, ensureSfx, sfxCues, ambienceSections, sfxVersion } from "./sfx.mjs";
+import { prepareFoley } from "./foley.mjs";
 // framing problems the video reports (blockrig/video checkFraming), each printed once
 const framingSeen = new Set();
 
 const args = process.argv.slice(2), has = (f) => args.includes(f), after = (f) => { const i = args.indexOf(f); return i >= 0 ? args[i + 1] : null; };
 const T0 = Date.now(), times = [], lap = (what, t) => times.push(`${what} ${((Date.now() - t) / 1000).toFixed(1)} s`);
 const story = JSON.parse(fs.readFileSync("src/generated/story.json", "utf8"));
+// Resolve recordings before reading timings and computing the soundtrack cache key.
+const wavMix=has("--audio-only") && has("--wav");
+if(has("--wav") && !wavMix) throw new Error("Use --audio-only --wav to export the uncompressed mix.");
+const timelineFile="assets/audio/timings.json";
+const timings=JSON.parse(fs.readFileSync(timelineFile,"utf8"));
+if (fs.existsSync("scripts/foley.mjs") || story.shots.some(s=>s.sfx) || story.ambience?.length || timings.foley?.sha256)
+  await prepareFoley(timings);
 const debug = has("--debug"), roblox = !has("--no-roblox") && fs.existsSync("assets/roblox/cast.json");
 const only = (after("--only") ?? "").split(",").filter(Boolean), fresh = has("--fresh");
 const quality = has("--quality") ? after("--quality") ?? "" : undefined;
 const format = frameFormat(has("--hq"), quality), ext = format.capture.imageFormat;
+const stream = has("--stream") && !has("--audio-only");
+if (stream) format.suffix += "-stream";
 const edit = musicEdit(args, story);
 const inputProps = { debug, roblox, ...(quality ? {quality} : {}) }, props = withStory(inputProps); // props: what the video gets (with the story data)
 const out = `out/${story.slug}${roblox ? "" : "-cc0"}${debug ? "-debug" : ""}${format.suffix}${props.cinematic?.film ? "-film" : process.env.BLOCKRIG_CINEMA_PLAN ? "-directed" : ""}${edit?.suffix ?? ""}.mp4`;
@@ -59,11 +70,10 @@ const sha = (...parts) => { const h = crypto.createHash("sha1"); for (const p of
 
 // ---- what the frames depend on besides the code: the assets a frame can show (not the audio), the timings
 const walk = (d) => (fs.existsSync(d) ? fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)])) : []);
-const visualAssets = sha(...walk("assets").filter((f) => !/[\\/]audio[\\/].*\.(wav|mp3|json)$|[\\/]roblox[\\/](locations|needs|pack-links|pack-round)/.test(f)).sort().map((f) => { const s = fs.statSync(f); return `${f}|${s.size}|${s.mtimeMs}`; }));
+const visualAssets = sha(...walk("assets").filter((f) => !/[\\/]audio[\\/]|[\\/]credits\.json$|[\\/]roblox[\\/](locations|needs|pack-links|pack-round)/.test(f)).sort().map((f) => { const s = fs.statSync(f); return `${f}|${s.size}|${s.mtimeMs}`; }));
 const audioKey = sha(...walk("assets/audio").sort().map((f) => { const s = fs.statSync(f); return `${f}|${s.size}|${s.mtimeMs}`; }));
 
 // ---- each shot's frames, from the same timeline the video uses (whole frames per shot)
-const timings = JSON.parse(fs.readFileSync("assets/audio/timings.json", "utf8"));
 const T = createTimeline(story, timings);
 const shots = T.SHOTS.map((s) => ({ id: s.id, start: s.startFrame, end: s.endFrame }));
 const fps = T.FPS, total = T.TOTAL_FRAMES;
@@ -74,7 +84,8 @@ let t;
 // on the template, for hours on a 49-input video) and with a fixed-length pad gave a different length on some runs.
 const duckDb = story.voice?.duckDb ?? 0;
 const scoreOnly=!!props.cinematic && !edit && T.MUSIC.length>0 && !T.SHOTS.some(s=>s.audio);
-const audio = path.join(CACHE, `audio-${sha(audioKey, scoreOnly, edit, shots.map(s => [s.id, s.start, s.end]), total, fps, 5, T.FOLEY ?? null, duckDb, T.SHOTS.map(s=>s.duckOffset), story.shots.map((s) => s.sfx ?? ""), JSON.stringify(story.ambience ?? []), sfxVersion())}.m4a`);
+const mixExt = wavMix ? ".wav" : ".m4a";
+const audio = path.join(CACHE, `audio-${sha(audioKey, scoreOnly, edit, shots.map(s => [s.id, s.start, s.end]), total, fps, 6, T.FOLEY ?? null, duckDb, T.SHOTS.map(s=>s.duckOffset))}${mixExt}`);
 if (!fs.existsSync(audio) || fresh) {
   t = Date.now();
   const RATE = 48000, at = (sec) => Math.round(sec * RATE), mix = new Float32Array(at(total / fps) * 2);
@@ -99,15 +110,8 @@ if (!fs.existsSync(audio) || fresh) {
     const f = m.file && path.resolve("assets", m.file);
     if (f && fs.existsSync(f)) (m.loop ? addLoop : add)(f, from, len, 0.13 * (m.gain ?? 1));
   }
-  // sound effects (blockrig/src/cli/sfx.mjs): each shot's cues ("- sfx: whoosh@0.2") at their level, and the
-  // ambience beds ("## Ambience" in docs/audio.md) looped from their shot to the next bed
-  if(T.FOLEY){
-    add(path.resolve("assets",T.FOLEY.file),0,T.TOTAL,1);
-  }else{
-    const cues = sfxCues(story, shots, fps), files = ensureSfx([...cues.map((c) => c.name), ...(story.ambience ?? []).map((a) => a.name).filter((n) => n !== "none")]);
-    for (const c of cues) add(files[c.name], c.at, 4, SFX[c.name].volume * c.gain);
-    for (const a of ambienceSections(story, shots, fps, total / fps)) addLoop(files[a.name], a.from, a.to - a.from, a.volume ?? SFX[a.name].volume);
-  }
+  // The same stem as Studio includes named cues, ambience and spatial Foley once.
+  if(T.FOLEY) add(path.resolve("assets",T.FOLEY.file),0,T.TOTAL,1);
   // Lower only the background bus. Both channels get the same gain at each sample.
   if (duckDb > 0 || T.FOLEY?.quiet.length) {
     const gain = backgroundGain(T.SHOTS, duckDb, T.FOLEY?.quiet);
@@ -132,19 +136,21 @@ if (!fs.existsSync(audio) || fresh) {
     gain=reelGain(JSON.parse(scan.slice(scan.lastIndexOf("{"),scan.lastIndexOf("}")+1)));
     console.log("Music-only gain "+gain.toFixed(2)+" dB");
   }
-  ffmpeg(["-y","-v","error",...input,...(gain?["-af","volume="+gain+"dB"]:[]), "-c:a", "aac", "-b:a", "192k", audio]);
+  const codec=wavMix?["-c:a","pcm_f32le"]:["-c:a","aac","-b:a","192k"];
+  ffmpeg(["-y","-v","error",...input,...(gain?["-af","volume="+gain+"dB"]:[]), ...codec, audio]);
   fs.rmSync(raw);
   lap("soundtrack", t);
 } else times.push("soundtrack (cached)");
 
 if (has("--audio-only")) {
-  const target = out.replace(/\.mp4$/, "-mix.m4a");
+  const target = out.replace(/\.mp4$/, "-mix"+mixExt);
   fs.copyFileSync(audio, target);
   console.log(target);
   process.exit(0);
 }
 
 t = Date.now();
+const { selectComposition, renderFrames, ensureBrowser, openBrowser } = await fromProject("@remotion/renderer");
 const { serveUrl, hash: code, reused } = await getBundle(); // code: the bundle without the story data
 lap(reused ? "bundle (cached)" : "bundle", t);
 const browserExecutable = fs.existsSync(".browser-path") ? fs.readFileSync(".browser-path", "utf8").trim() : null;
@@ -153,9 +159,14 @@ const browserExecutable = fs.existsSync(".browser-path") ? fs.readFileSync(".bro
 // (sound effects and ambience are only in the soundtrack: changing them re-mixes the audio, not the pictures)
 const shared = { ...story, voice: { ...story.voice, duckDb: undefined }, shots: undefined, ambience: undefined, anyLight: story.shots.some((s) => s.light) };
 const latestFile = path.join(SHOTS, "latest.json"), latest = fs.existsSync(latestFile) ? JSON.parse(fs.readFileSync(latestFile, "utf8")) : {};
-const variant=props.cinematic ? sha([inputProps,props.cinematic]) : JSON.stringify(inputProps);
+const baseVariant=props.cinematic ? sha([inputProps,props.cinematic]) : JSON.stringify(inputProps);
+let variant = baseVariant, encoder;
 function plan(composition){
-  const settings = { w: composition.width, h: composition.height, fps, CRF, inputProps, cinematic:props.cinematic, v: 4 };
+  if (stream) {
+    encoder ??= streamEncoder(composition.width, composition.height);
+    variant = baseVariant + "|" + encoder;
+  }
+  const settings = { w: composition.width, h: composition.height, fps, CRF, encoder, inputProps, cinematic:props.cinematic, v: 4 };
   return shots.map(shot=>{
     const s={...shot};
     const entry = { ...story.shots.find((x) => x.id === s.id), sfx: undefined, qa: undefined }, clip = timings.clips?.[s.id] ?? null;
@@ -186,9 +197,44 @@ if(!planned || planned.some(s=>!s.cached)){
 const todo = planned.filter(s=>!s.cached);
 console.log(`${shots.length} shots, ${total} frames: ${shots.length - todo.length} cached${planned.some((s) => s.reusedOld) ? ` (${planned.filter((s) => s.reusedOld).map((s) => s.id).join(", ")} from the last render)` : ""}, ${todo.length} to render`);
 
-// ---- render the missing shots, contiguous ones in one run (each run starts the render tabs once)
+function watchBrowser(onError) {
+  return ({ text }) => {
+    if (/CONTEXT LOST|Shader Error/i.test(text)) onError(text);
+    if (text.startsWith("[framing]") || text.startsWith("[camera]")) {
+      const key = text.split(" (")[0];
+      if (!framingSeen.has(key)) { framingSeen.add(key); console.log("  " + text); }
+    }
+  };
+}
+
+if (stream && todo.length) {
+  t = Date.now();
+  let glLost, first;
+  const count = todo.reduce((sum, s) => sum + s.end - s.start, 0);
+  console.log(`Streaming ${count} frames to ${encoder} in one capture`);
+  try {
+    await streamShots({ shots: todo, fps, encoder, imageFormat: ext, capture: async request => {
+      await renderFrames({ composition, serveUrl, inputProps: props, ...format.capture, ...request,
+        concurrency, browserExecutable, chromiumOptions, puppeteerInstance: browser,
+        timeoutInMilliseconds: 180000, muted: true, onStart: () => {},
+        onBrowserLog: watchBrowser(text => { glLost ??= text; }),
+        onFrameUpdate: done => { first ??= Date.now(); if (done % 60 === 0) process.stdout.write("."); },
+      });
+      if (glLost) throw new Error("WebGL failed during capture, discarding segments. " + glLost.slice(0, 120));
+    } });
+    for (const s of todo) latest[`${s.id}|${variant}`] = { file: s.file, start: s.start, frames: s.end - s.start };
+    const seconds = (Date.now() - t) / 1000;
+    console.log(` ${(count / seconds).toFixed(1)} frames/s including encoding, first frame at ${((first - t) / 1000).toFixed(1)} s`);
+    lap("stream " + encoder, t);
+  } finally {
+    await browser.close({ silent: true });
+    browser = null;
+  }
+}
+
+// ---- on disk, render contiguous missing shots in one run (each run starts the render tabs once)
 const runs = [];
-for (const s of todo) { const r = runs.at(-1); if (r && r.at(-1).end === s.start) r.push(s); else runs.push([s]); }
+for (const s of stream ? [] : todo) { const r = runs.at(-1); if (r && r.at(-1).end === s.start) r.push(s); else runs.push([s]); }
 // one shot's frames -> its own H.264 segment: an exact numbered sequence (hard links), so a segment has exactly the
 // shot's frames and the segments join back without a dropped or doubled frame. Encoded as soon as the shot's last
 // frame is drawn, while the browser draws the next shots (same settings, so the same video; at most 2 at a time).
@@ -232,7 +278,7 @@ for (const run of runs) {
   await renderFrames({ composition, serveUrl, inputProps: props, outputDir: dir, frameRange: [a, b], ...format.capture, concurrency, browserExecutable, chromiumOptions, puppeteerInstance: browser, timeoutInMilliseconds: 180000,
     // the GPU dropping out (WebGL context lost, shaders failing) renders blank white frames: noted here, and the run's
     // segments are thrown away below instead of being cached (a cached blank shot came back on every later render)
-    onBrowserLog: ({ text }) => { if (/CONTEXT LOST|Shader Error/.test(text)) glLost ??= text; if (text.startsWith("[framing]") || text.startsWith("[camera]")) { const k = text.split(" (")[0]; if (!framingSeen.has(k)) { framingSeen.add(k); console.log("  " + text); } } }, // framing: once per shot, person and problem
+    onBrowserLog: watchBrowser(text => { glLost ??= text; }),
     onStart: () => {}, onFrameUpdate: (done, frameIndex) => {
       if (done === 1) first = Date.now(); if (done % 60 === 0) process.stdout.write(".");
       // the shot this frame belongs to: when its last frame is in, encode it now
@@ -256,8 +302,8 @@ await browser?.close({ silent: true });
 
 // ---- join: the segments as they are (no re-encode) + the soundtrack
 t = Date.now();
-const list = path.join(CACHE, "segments.txt");
-fs.writeFileSync(list, planned.map((s) => `file '${s.file.replace(/\\/g, "/")}'`).join("\n") + "\n");
+const list = path.join(SHOTS, "segments.txt");
+fs.writeFileSync(list, segmentList(planned, fps));
 fs.mkdirSync("out", { recursive: true });
 ffmpeg(["-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", list, "-i", audio, "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "copy", "-movflags", "+faststart", out]);
 lap("join", t);

@@ -5,6 +5,7 @@
 // https://create.roblox.com/docs/reference/engine/classes/Camera#CFrame
 import * as THREE from "three";
 import {cframeToMatrix} from "../cframe.js";
+import {limbTargets, solveLimb} from "./limb.js";
 
 const vec=()=>new THREE.Vector3();
 const round=v=>Math.round(v*100000)/100000;
@@ -25,6 +26,80 @@ function bind(body){
   return result;
 }
 
+// Keep the actual reached point (even on a short reach). A correction which
+// cannot keep that point or would clip the floor is rolled back.
+function adjust(rig, side, hand, bone, rest, weight, constraint){
+  const before=bone.quaternion.clone();
+  const point=constraint?.offset;
+  const grip=point && bone.localToWorld(point.clone());
+  bone.quaternion.slerp(rest,weight);
+  if(grip){
+    const arm=rig.bones[side+"UpperArm"], elbow=rig.bones[side+"LowerArm"];
+    const shoulderQ=arm.quaternion.clone(), elbowQ=elbow.quaternion.clone();
+    const bend=elbow.getWorldPosition(vec()).sub(arm.getWorldPosition(vec()));
+    solveLimb(arm,elbow,bone,grip,null,bend,point);
+    const elbowAngle=bind(rig.body).local[elbow.name].angleTo(elbow.quaternion)*deg;
+    if(elbowAngle<=limits[elbow.name] && bone.localToWorld(point.clone()).distanceTo(grip)<1e-4) return true;
+    arm.quaternion.copy(shoulderQ);
+    elbow.quaternion.copy(elbowQ);
+  }else if(!hand){
+    const contact=rig.object.userData.contact;
+    const ground=constraint?.ground ?? (contact?.seated ? undefined : contact?.ground);
+    if(ground===undefined) return true;
+    const part=rig.body.parts.find(p=>p.bone===bone.name);
+    const joint=rig.body.bind.find(b=>b.name===bone.name);
+    const inverse=bind(rig.body).world[bone.name].clone().invert();
+    let bottom=Infinity;
+    for(const x of [-.5,.5]) for(const z of [-.5,.5]){
+      const corner=vec().fromArray(part.center).sub(vec().fromArray(joint.pos))
+        .add(new THREE.Vector3(x*part.size[0],-.5*part.size[1],z*part.size[2]));
+      bottom=Math.min(bottom,bone.localToWorld(corner.applyQuaternion(inverse)).y);
+    }
+    if(bottom>=ground-.001) return true;
+  }else return true;
+  bone.quaternion.copy(before);
+  rig.object.updateMatrixWorld(true);
+  return false;
+}
+
+/**
+ * BlockRig extra. Run once after posing, contact IK and visual refinement.
+ * Like Motor6D.Transform, measure rotation relative to the joint's bind frame.
+ * Limits are artistic tolerances in degrees. Keep explicit orientations and
+ * stance locked. Use fix:false to inspect the incoming pose without editing it.
+ * https://create.roblox.com/docs/reference/engine/classes/Motor6D#Transform
+ * https://create.roblox.com/docs/reference/engine/classes/IKControl#EndEffector
+ */
+export function refineLimbs(people,{wrist=55,ankle=60,fix=true,locked}={}){
+  if(![wrist,ankle].every(v=>Number.isFinite(v)&&v>=0&&v<=180))
+    throw new RangeError("Expected wrist and ankle limits in degrees from 0 to 180");
+  const rows=[];
+  for(const {name:who,rig} of people){
+    if(!rig.object.visible || rig.rigType!=="R15") continue;
+    const {local}=bind(rig.body),targets=limbTargets(rig);
+    rig.object.updateWorldMatrix(true,true);
+    for(const side of ["Left","Right"]) for(const part of ["Hand","Foot"]){
+      const what=side+part, hand=part==="Hand", limit=hand?wrist:ankle;
+      const bone=rig.bones[what], rest=local[what], constraint=targets[what];
+      const angle=()=>rest.angleTo(bone.quaternion)*deg;
+      const before=angle();
+      if(!Number.isFinite(before)) throw new RangeError("Invalid rotation for "+who+" "+what);
+      let status="ok";
+      if(before>limit+1e-5){
+        if(constraint?.fixed || locked?.(who,what)) status="protected";
+        else {
+          // Fade to neutral before the shortest-arc axis flips at 180 degrees.
+          const weight=Math.max(1-limit/before,Math.min(1,(before-120)/50));
+          status=fix && adjust(rig,side,hand,bone,rest,weight,constraint)?"fixed":"review";
+        }
+      }
+      const pos=rig.object.worldToLocal(bone.getWorldPosition(vec()));
+      rows.push({who,what,status,before:round(before),after:round(angle()),pos:array(pos),rotation:array(bone.quaternion)});
+    }
+  }
+  return rows;
+}
+
 // Broad animation review limits in degrees, independent of physics constraints.
 const limits={Neck:100,UpperTorso:105,LeftLowerArm:168,RightLowerArm:168,
   LeftLowerLeg:165,RightLowerLeg:165,LeftFoot:110,RightFoot:110};
@@ -32,7 +107,7 @@ const limits={Neck:100,UpperTorso:105,LeftLowerArm:168,RightLowerArm:168,
 /** BlockRig extra. A JSON-safe sample of a fully posed scene. Supply an angle
  * ID at hard cuts, optional hand contacts in world studs and joint limits in
  * degrees. Foot targets come from walkCycle().plant with audit enabled. */
-export function motionSample(camera,people,{hands=[],angle="",jointLimits=limits}={}){
+export function motionSample(camera,people,{hands=[],angle="",jointLimits=limits,limbs}={}){
   if(Object.values(jointLimits).some(limit=>!Number.isFinite(limit) || limit<0 || limit>180))
     throw new RangeError("Expected joint limits in degrees from 0 to 180");
   const feet=[],issues=[],names=new Map();
@@ -81,7 +156,13 @@ export function motionSample(camera,people,{hands=[],angle="",jointLimits=limits
     if(!Number.isFinite(distance) || distance>tolerance)
       issues.push({kind:"hand-miss",who,what:name,amount:round(distance)});
   }
-  return {angle,camera:cameraView,extent:round(extent),issues,feet,joints,hands:hands.length};
+  // A final body clearance pass may have moved the shoulder or hip since
+  // refineLimbs. Measure the rendered position, keeping its bend diagnostics.
+  const sampled=limbs?.map(row=>{
+    const rig=names.get(row.who), bone=rig?.bones[row.what];
+    return bone ? {...row,pos:array(rig.object.worldToLocal(bone.getWorldPosition(vec())))} : row;
+  });
+  return {angle,camera:cameraView,extent:round(extent),issues,feet,joints,hands:hands.length,...(limbs && {limbs:sampled})};
 }
 
 const rotation=v=>new THREE.Quaternion().fromArray(v).normalize();
@@ -96,6 +177,7 @@ export function reviewMotion(samples,{fps=60,slide=.055,gap=.065,shake=2}={}){
     throw new RangeError("Expected positive frame rate and review tolerances");
   const rows=[...samples].sort((a,b)=>a.frame-b.frame);
   const issues=[],warnings=[],takes=[];
+  const limbs={checked:0,fixed:0,protected:0,review:0,events:[]};
   let joints=0,hands=0,feet=0,comparisons=0,maxSlide=0,maxGap=0,maxShake=0;
   for(const row of rows){
     const {frame,shot,motion:m}=row;
@@ -105,11 +187,33 @@ export function reviewMotion(samples,{fps=60,slide=.055,gap=.065,shake=2}={}){
     takes.at(-1).push(row);
     joints+=m.joints;hands+=m.hands;feet+=m.feet.length;
     for(const issue of m.issues) issues.push({frame,shot,...issue});
+    for(const {who,what,status,before,after} of m.limbs??[]){
+      limbs.checked++;
+      if(status==="ok") continue;
+      limbs[status]++;
+      limbs.events.push({frame,shot,who,what,status,before,after});
+      if(status==="review") warnings.push({kind:"limb-bend",frame,shot,who,what,amount:after});
+    }
   }
   const shots=[];
   for(const take of takes){
     const first=take[0],{shot,frame}=first,stances=new Map();
     for(const [i,row] of take.entries()){
+      // Inspect local motion, independent of camera cuts and root travel.
+      // Only compare dense samples. Sparse stills cannot establish a one-frame jump.
+      const previous=take[i-1],dtSeconds=previous && (row.frame-previous.frame)/fps;
+      if(dtSeconds>0 && dtSeconds<=1/24){
+        for(const limb of row.motion.limbs??[]){
+          const {who,what}=limb;
+          const prev=previous.motion.limbs?.find(l=>l.who===who && l.what===what);
+          if(!prev) continue;
+          const degrees=rotation(prev.rotation).angleTo(rotation(limb.rotation))*deg;
+          const studs=position(prev.pos).distanceTo(position(limb.pos));
+          const warn=(kind,amount)=>warnings.push({kind,frame:row.frame,shot,who,what,amount:round(amount)});
+          if(degrees>Math.max(35,2400*dtSeconds)) warn("limb-turn",degrees);
+          if(studs>Math.max(.4,30*dtSeconds)) warn("limb-jump",studs);
+        }
+      }
       for(const {who,what,pos,id,target} of row.motion.feet){
         const p=position(pos),offset=p.clone().sub(position(target)),key=JSON.stringify([who,what,id]);
         const flag=(kind,amount)=>issues.push({frame:row.frame,shot,who,what,kind,amount:round(amount)});
@@ -150,5 +254,5 @@ export function reviewMotion(samples,{fps=60,slide=.055,gap=.065,shake=2}={}){
       warnings.push({kind:"repeated-framing",shot,frame,who:"camera",what:"three similar angles"});
     shots.push(current);
   }
-  return {frames:rows.length,joints,hands,feet,comparisons,maxSlide:round(maxSlide),maxGap:round(maxGap),maxShake:round(maxShake),shots,issues,warnings};
+  return {frames:rows.length,joints,hands,feet,limbs,comparisons,maxSlide:round(maxSlide),maxGap:round(maxGap),maxShake:round(maxShake),shots,issues,warnings};
 }

@@ -1,5 +1,5 @@
 import * as G from "three";
-import {auraDance,FEET,groundRig,ON_SEAT,reachHand,smooth,walkCycle,type Cam,type Shot} from "blockrig/video";
+import {auraDance,eyePosition,FEET,fitSeat,groundRig,ON_SEAT,orbitPath,povCamera,reachHand,smooth,V,walkCycle,type Cam,type Shot} from "blockrig/video";
 import {place,act} from "./performance";
 import {T} from "../story";
 import type {Cast} from "../cast/characters";
@@ -7,22 +7,37 @@ import {bpm,iceZ,seat,type Aurora} from "../world/Aurora";
 import * as C from "../cast/clips";
 
 const pi=Math.PI,up=new G.Vector3(0,1,0);
-const V=(x:number,y:number,z:number)=>new G.Vector3(x,y,z);
 const jog=walkCycle({jog:true}),dance=auraDance({bpm,style:"pacu"});
+// Use one smoothstep over each beat interval. The original cubic timing
+// concentrated the hand sweep into two frames on the shortest intervals.
+for(const key of dance.keyframes)for(const pose of Object.values(key.poses))pose.ease="Linear";
+function danceTime(t:number){
+  const next=dance.keyframes.findIndex(k=>k.t>t);
+  if(next<1)return t;
+  const start=dance.keyframes[next-1].t,span=dance.keyframes[next].t-start;
+  return start+span*smooth((t-start)/span);
+}
 const calm={arms:false,stance:0};
+// Place the lens at the front of Kai's face so a downward glance clears the collar.
+const offset=V(0,.065,-.55);
 const view=(pos:G.Vector3,target:G.Vector3,fov:number,roll=0):Cam=>({pos,target,fov,roll,shake:0});
 export const pov=(id:string)=>["chase","lookback","waltz","reach","gone"].includes(id);
 
-// The cuff and hand are in world space. Attach to the animated wrist after IK,
-// then aim the sleeve back through the bottom of the first-person frame.
-function clasp(arm:G.Group,wrist:G.Vector3,eye:G.Vector3,side:number,yaw:number){
-  arm.visible=true;
-  const shoulder=V(side*1.02,-1.55,.1).applyAxisAngle(up,yaw).add(eye);
-  const dir=wrist.clone().sub(shoulder).normalize();
-  arm.position.copy(wrist).addScaledVector(dir,-.47);
-  arm.position.y-=.21;
-  arm.lookAt(arm.position.clone().add(dir));
-  arm.scale.z=Math.max(1,arm.position.distanceTo(shoulder)/1.65);
+// Keep the viewer on the ice. Both sleeves are the dressed rig's real R15 limbs.
+function skate(cast:Cast,mark:G.Vector3,yaw:number,t:number){
+  const k=cast.hero;
+  place(k,mark.x,mark.z,pi+yaw);
+  act(k,[{clip:C.idle}],t,"smirk",0,FEET,calm);
+  return k.rig;
+}
+
+function hold(kr:Cast["hero"]["rig"],side:"Left"|"Right",wrist:G.Vector3,amount=1,space=0,drop=.38+space*.9){
+  const sign=side==="Right"?1:-1;
+  const palm=kr.object.localToWorld(V(-sign*1.08,2.12,.65));
+  const here=kr.object.getWorldPosition(new G.Vector3());
+  const grip=wrist.clone().lerp(here.setY(wrist.y),.445+space);
+  grip.y-=drop;
+  reachHand(kr,side,palm.lerp(grip,amount),{pole:kr.object.localToWorld(V(-sign*2.48,1.24,.27))});
 }
 
 function bench(w:Aurora,cast:Cast,id:string,t:number,p:number,sec:number){
@@ -34,31 +49,35 @@ function bench(w:Aurora,cast:Cast,id:string,t:number,p:number,sec:number){
   sr.nudgeJoint("Neck",-.29+.2*a,-.17,.18+.047*Math.sin(sec*3));
   sr.nudgeJoint("UpperTorso",-.07,0,.054);
   groundRig(sr,seat,ON_SEAT);
+  fitSeat(sr,w.seatEdge);
+  const lap=sr.jointPosition("LowerTorso");
   place(k,0,0,0);
   act(k,[{clip:C.idle}],sec,spark?"raisedbrow":flex?"widegrin":"smirk",0,FEET,calm);
-  kr.object.rotation.set(-.22,0,-1.27,"XZY");
+  kr.object.rotation.set(-.22,0,-1.36,"XZY");
+  kr.object.rotateOnWorldAxis(up,-.53);
   kr.setJoint("RightUpperArm",.49,0,.09);
   kr.setJoint("RightLowerArm",1.52,0,-1.06);
-  kr.setJoint("LeftUpperArm",.28,0,-.09);
-  kr.setJoint("LeftLowerArm",1.41,0,1.08);
+  kr.setJoint("LeftUpperArm",.41,0,.12);
+  kr.setJoint("LeftLowerArm",1.68,0,1.08);
   kr.nudgeJoint("Neck",.17,-.13,.22+.06*Math.sin(sec*3));
-  kr.nudgeJoint("LeftUpperLeg",.54,0,-.16);
-  kr.nudgeJoint("LeftLowerLeg",-.75,0,0);
+  kr.nudgeJoint("LeftUpperLeg",.29,0,.115);
+  kr.nudgeJoint("LeftLowerLeg",-.42,0,0);
   kr.object.updateMatrixWorld(true);
   const hip=kr.jointPosition("LowerTorso");
-  kr.object.position.add(V(x-2.54,0,1.03).sub(hip));
-  groundRig(kr,seat,[["LowerTorso",.8]]);
-  const face=kr.head.localToWorld(V(0,.6,0));
-  reachHand(sr,"Left",face.clone().add(V(.97,.28+.15*Math.sin(5*sec),-.2)),{pole:V(x+2.4,2.45,.2)});
-  reachHand(sr,"Right",face.clone().add(V(-1.26,.25,-.18)),{pole:V(x-2.4,2.45,.1)});
+  kr.object.position.add(V(x-2.65,0,lap.z+.78).sub(hip));
+  groundRig(kr,seat,[["LowerTorso",1.38]]);
+  const face=eyePosition(kr);
+  reachHand(sr,"Left",face.clone().add(V(1.22,.34+.15*Math.sin(5*sec),-.53)),{pole:V(x+2.4,2.45,.2)});
+  sr.setJoint("RightUpperArm",-1.44,0,.12);
+  sr.setJoint("RightLowerArm",.18,0,-.17);
   w.floatHearts(spark?-1:flex?1.83+t:t-.24);
   if(spark||flex){
     const zoom=flex?smooth(t/.19):a;
-    return view(face.clone().add(V(.62-.46*a,1.93,(flex?6.4:5.6)-zoom*1.53)),face,43,flex?-.18-.18*zoom:-.5-.21*a);
+    return view(face.clone().add(V(.62-.46*a,1.83,(flex?6.9:6.5)-zoom*1.27)),face.clone().add(V(.08,.21,0)),44,flex?-.18-.18*zoom:-.5-.21*a);
   }
   const reveal=1-(1-p)**4;
-  return view(V(x-2.6+3.8*a,5.1+1.54*reveal,6.9+3.63*reveal),
-    V(x-.53-.32*reveal,3.19+.22*reveal,.52),49,.105-.16*a);
+  return view(V(x-2.6+3.8*a,5.1+1.54*reveal,8.54+4.69*reveal),
+    V(x-.53-.32*reveal,3.19-.48*reveal,lap.z+.23),49,.105-.16*a);
 }
 
 function run(w:Aurora,cast:Cast,id:string,t:number,p:number){
@@ -68,17 +87,18 @@ function run(w:Aurora,cast:Cast,id:string,t:number,p:number){
   const path=(d:number)=>({pos:{x:.57*Math.sin(.27*d),z:23-d},heading:pi-.15*Math.cos(.27*d)});
   const {pos:{x,z},heading}=path(dist),bounce=Math.sin(4*pi*beats),sway=Math.sin(2*pi*beats);
   place(s,x,z,heading-pi*u);
-  act(s,[{...jog.layer(sr,dist),weight:1-u},{clip:C.idle,weight:u}],t,turn?"knowing":"rosy",0,FEET,calm);
+  act(s,[{...jog.layer(sr,dist),weight:turn?.62*(1-u):1},{clip:C.idle,weight:turn?.38+.62*u:0}],t,turn?"knowing":"rosy",0,FEET,calm);
   sr.nudgeJoint("Neck",.05,-.46*Math.sin(pi*u),-.2*u);
-  if(!turn)jog.plant(sr,dist,{path});
+  if(!turn)jog.plant(sr,dist,{path,audit:true,ankleRoll:true,shinClearance:true});
   else groundRig(sr,0,FEET);
-  const eye=V(x+.44+.19*sway+.53*Math.cos(.27*dist),4.32+.081*bounce,z+5.72-.87*u);
+  const kr=skate(cast,V(x+.25+.11*sway+.21*Math.cos(.27*dist),0,z+3.65-.32*u+.57*Math.sin(pi*u)),0,dist*.09);
+  kr.nudgeJoint("UpperTorso",.032*bounce,0,.027*sway);
   // Swing the clasp out around her shoulder as she turns through profile.
   const arc=Math.sin(pi*u);
-  const grip=V(x+1.06-2.04*u,2.57+.13*sway+.45*u,z+1.31+1.24*arc);
+  const grip=V(x+.83-1.52*u,3.27+.13*sway+.24*u-.76*arc,z+1.56+.71*arc);
   reachHand(sr,"Right",grip,{pole:V(x+2.2-4.4*u,1.97,z+.14+1.48*arc)});
-  clasp(w.arms[1],sr.jointPosition("RightHand"),eye,1,0);
-  return view(eye,V(x+.21,3.05+.48*u,z),72-9*u,.028*sway-.066*Math.sin(pi*u));
+  hold(kr,"Right",sr.jointPosition("RightHand"),1,.195*arc);
+  return povCamera(kr,{offset,target:sr,faceY:.35+.025*u,fov:98-4*u,roll:.019*sway-.041*arc});
 }
 
 function spin(w:Aurora,cast:Cast,t:number,p:number){
@@ -96,24 +116,21 @@ function spin(w:Aurora,cast:Cast,t:number,p:number){
     sr.nudgeJoint(side+"LowerLeg",-.44*Math.max(0,sign*wave),0,0);
   }
   groundRig(sr,0,FEET);
-  const eye=around(.16*wave,4.29+.19*wave,5.08+2.37*lift+.4*Math.cos(p*pi*4));
+  const kr=skate(cast,around(.1*wave,0,3.46+1.76*lift+.1*Math.cos(p*pi*4)),angle,t);
   for(const sign of [-1,1]){
     const side=sign<0?"Right":"Left";
     const release=sign<0?.34:.29;
-    const hold=1-smooth((p-release)/.075)+smooth((p-.79)/.09);
-    const hand=V(sign*(1.01+.22*wave),2.7+.36*wave*sign,1.46);
+    const amount=1-smooth((p-release)/.075)+smooth((p-.79)/.09);
+    const hand=V(sign*(.69+.09*wave),3.33+.26*wave*sign,1.52);
     if(sign<0)hand.lerp(V(-1.62,5.61,.58),lift);
-    else hand.lerp(V(2.57,3.24,.35),1-hold);
+    else hand.lerp(V(2.57,3.24,.35),1-amount);
     const yaw=angle+2*pi*twirl;
     reachHand(sr,side,hand.applyAxisAngle(up,yaw).add(pivot),{
       pole:V(sign*2.5,2.18+lift*2,0).applyAxisAngle(up,yaw).add(pivot)
     });
-    const arm=w.arms[sign<0?0:1];
-    clasp(arm,sr.jointPosition(side+"Hand"),eye,sign,angle);
-    arm.position.y-=(1-hold)*6;
-    arm.visible=hold>.015;
+    hold(kr,sign<0?"Left":"Right",sr.jointPosition(side+"Hand"),amount,.073,.335);
   }
-  return view(eye,around(0,3.43+.42*lift,0),67,.056*wave-.1*lift);
+  return povCamera(kr,{offset,target:sr,faceY:.36,fov:99-17*lift,roll:.041*wave-.065*lift});
 }
 
 // Keep the lens, grip and sleeve continuous through the cut to the empty rink.
@@ -121,44 +138,45 @@ function lastTouch(w:Aurora,cast:Cast,id:string,t:number,p:number){
   const gone=id==="gone",a=gone?1:smooth(p),release=gone?smooth(p):0;
   const s=cast.sister,sr=s.rig;
   const x=.14-.12*a;
-  const eye=V(.51-.47*a,4.53-.14*a,iceZ+5.5-1.44*a);
-  const target=V(x,3.46+.53*a-.61*release,iceZ+.25);
+  const clock=gone?T.byId("reach").dur:t;
+  const kr=skate(cast,V(.33-.29*a,0,iceZ+3.62-.28*a),0,clock);
   place(s,x,iceZ,.15-.18*a);
   act(s,[{clip:C.idle}],gone?T.byId("reach").dur:t,a<.33?"beaming":"rosy",0,FEET,calm);
   sr.nudgeJoint("UpperTorso",-.13*a,0,.035);
   sr.nudgeJoint("Neck",.06,0,-.22*a);
   groundRig(sr,0,FEET);
-  reachHand(sr,"Left",V(.89-.32*a,2.71+.54*a,iceZ+1.69),{pole:V(2.4,2.3,iceZ+.47)});
+  reachHand(sr,"Left",V(.72-.17*a,3.13+.22*a,iceZ+1.54),{pole:V(2.4,2.3,iceZ+.47)});
   reachHand(sr,"Right",V(-1.3+.47*a,3.1+.87*a,iceZ+.76),{pole:V(-2.17,2.62,iceZ+.19)});
   const wrist=sr.jointPosition("LeftHand");
-  const arm=w.arms[1];
-  clasp(arm,wrist,eye,1,0);
-  arm.position.y-=release*.82;
-  arm.rotateX(-release*.15);
+  hold(kr,"Right",wrist,1-.32*release,.114*Math.sin(Math.PI*a));
   sr.object.visible=!gone;
-  return view(eye,target,64-7*a+release*7,.037-.056*a);
+  return povCamera(kr,{offset,target:eyePosition(sr).add(V(.28*release,-1.18*release,0)),
+    faceY:.34+.043*a,fov:98-6*a+5*release,roll:.037-.056*a});
 }
 
 function pair(cast:Cast,id:string,t:number,p:number){
   const pose=id==="pose",a=smooth(p),swing=Math.sin(t*bpm*pi/60);
   for(const sign of [-1,1]){
     const actor=sign<0?cast.hero:cast.sister;
-    place(actor,sign*(pose?1.23:2.12),iceZ,sign*(pose?1.09:.07));
+    place(actor,sign*(pose?1.68:2.73),iceZ,sign*(pose?1.09:.07));
     const face=sign<0?(pose?"chiseled":"smirk"):(pose?"knowing":"rosy");
-    act(actor,[{clip:pose?C.armsCrossed:dance}],t,face,0,FEET,calm);
+    act(actor,[pose?{clip:C.armsCrossed}:{clip:dance,timePosition:danceTime(t)}],t,face,0,FEET,calm);
     actor.rig.nudgeJoint("Neck",pose?.24-.21*smooth(p*3):.06*swing,pose?-sign*.91:0,.099*sign);
     if(pose)actor.rig.nudgeJoint("UpperTorso",.11,0,.055*sign);
     groundRig(actor.rig,0,FEET);
   }
-  if(pose)return view(V(1.8-3*a,1.18+.58*a,iceZ+12.15-1.71*a),V(0,3.33,iceZ),54,.06-.094*a);
-  const theta=-.58+1.16*a,r=14.8+.47*swing-1.45*Math.sin(a*pi);
-  return view(V(r*Math.sin(theta),4.4-2.73*a,iceZ+r*Math.cos(theta)),V(0,3.08,iceZ),61,.034*swing);
+  if(pose)return view(V(1.8-3*a,1.18+.58*a,iceZ+12.15-1.71*a),V(0,3.33,iceZ),59,.06-.094*a);
+  // Glide down to ice level as the dancers complete their six beats.
+  return orbitPath(V(0,0,iceZ),[
+    {t:0,angle:-.58,radius:14.5,height:4.4,aim:3.08,fov:64},
+    {t:.5,angle:0,radius:12.65,height:2.38,aim:2.86,fov:66,roll:.023},
+    {t:1,angle:.58,radius:14.1,height:1.44,aim:2.9,fov:62}
+  ],p);
 }
 
 export function directAurora(w:Aurora,cast:Cast,shot:Shot,t:number,p:number,cap:G.Group){
   const id=shot.id,sec=shot.start+t-T.byId("spark").start;
   for(const actor of cast.all)actor.rig.object.visible=false;
-  for(const arm of w.arms)arm.visible=false;
   w.floatHearts(-1);
   w.update(sec);
   w.love.visible=id==="pose"||id==="duet";

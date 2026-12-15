@@ -189,7 +189,11 @@ export function buildCast(rb: RobloxCast | null = null, styles: CastStyles = sto
   // kids: the same avatar at Roblox's smallest body scales (BodyHeightScale 0.9, BodyWidthScale 0.75)
   const kid = { shape: "classic", scale: { height: 0.9, width: 0.75, depth: 0.75 } };
   const hero = rb && !styles.hero ? person("hero", {skin:"#ffe2c5", shirt:hoodie("#131e3e","#46fcd0","CTF",17), pants:jeans(), roblox:look("boy","h6Hair","custom","n0Pants","raisedbrow")}) : rb && styles.hero ? styledPerson(rb, styles.hero, "hero") : person("hero", { ...kid, skin: "#f1c27d", shirt: hoodie("#1fa392", "#ffffff", "{ }"), pants: jeans("#2f4f7f", "#f2f2f2", "#19e3c4"), hair: hair("messy", "#5a3a22", { seed: 4 }), expression: "happy", seed: 2, roblox: look("boy", "heroHair", "heroShirt", "heroPants", "raisedbrow") });
-  const sister = rb && !styles.sister ? person("sister",{skin:"#ffe6d6", shirt:winterCoat(), pants:jeans("#991124","#251c32"),roblox:look("girl","foxGirlHair","custom","custom","rosy")}) : rb && styles.sister ? styledPerson(rb, styles.sister, "sister") : person("sister", { ...kid, skin: "#f5d0b5", shirt: tee("#ff7eb6", "★"), pants: shorts("#6a4c93"), hair: hair("pigtails", "#3b2414", { tie: "#ffd166", seed: 7 }), expression: "angry", seed: 8, roblox: look("girl", "sisterHair", "sisterShirt", "sisterPants", "neutral") });
+  const sister = rb && !styles.sister ? person("sister",{skin:"#ffe6d6", shirt:winterCoat(), pants:jeans("#991124","#36263e",null),roblox:look("girl","foxGirlHair","custom","custom","rosy")}) : rb && styles.sister ? styledPerson(rb, styles.sister, "sister") : person("sister", { ...kid, skin: "#f5d0b5", shirt: tee("#ff7eb6", "★"), pants: shorts("#6a4c93"), hair: hair("pigtails", "#3b2414", { tie: "#ffd166", seed: 7 }), expression: "angry", seed: 8, roblox: look("girl", "sisterHair", "sisterShirt", "sisterPants", "neutral") });
+  // Classic clothing leaves the inside faces of the R15 joints uncovered.
+  if (rb && !styles.sister) sister.rig.setBodyColors({
+    LeftLegColor3:"#36263e", RightLegColor3:"#36263e", LeftArmColor3:"#a41a32", RightArmColor3:"#a41a32"
+  });
   const r = rng(99), hairStyles: HairStyle[] = ["swept", "bun", "afro", "slick", "buzz", "spiky"];
   const neighbours = Array.from({ length: 4 }, (_, i) => {
     const c = ["#e63946", "#3a86ff", "#f4a261", "#06d6a0", "#8338ec"][Math.floor(r() * 5)], k = r();

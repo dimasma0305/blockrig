@@ -35,14 +35,16 @@ npm install
 npm run setup-voice
 ```
 
-Fish Speech S2 Pro is the default local engine. Setup needs Git, uv and the Hugging Face CLI (`hf`) and downloads about 11 GB of weights plus dependencies. [Fish Audio’s license](https://huggingface.co/fishaudio/s2-pro/blob/main/LICENSE.md) requires separate commercial permission. For the Node-only engine, set `- engine: chatterbox-js` in [audio.md](examples/template/docs/audio.md) and skip setup.
+Qwen3-TTS CustomVoice 1.7B is the default local engine. Run `npm run setup-voice` with uv, hf and FFmpeg installed. Set `voice: Vivian` or `voice: Ryan` and add a shot `instruct` for specific acting. For optional Fish Speech, see [audio settings](examples/template/docs/audio.md). [Fish Audio’s license](https://huggingface.co/fishaudio/s2-pro/blob/main/LICENSE.md) requires separate commercial permission. For the Node-only engine, set `- engine: chatterbox-js` in [audio.md](examples/template/docs/audio.md) and skip setup.
 
 1. **Write the story.** Edit [`docs/story.md`](examples/template/docs/story.md) in your copy. Set the cast and locations in [`docs/visuals.md`](examples/template/docs/visuals.md) and the voices and music in [`docs/audio.md`](examples/template/docs/audio.md). Remove `staging: directed` when replacing a demo shot so BlockRig can plan the new action.
-2. **Prepare the cast.** Run `npm run assets` for the starter models and textures. For a Roblox cast, follow [Roblox items](#a-videos-roblox-items) and run `npm run refine` to review clothing, hair and faces.
+2. **Prepare the cast.** The starter restores missing models, textures, skies and configured music before rendering (`$autoFetch` in the manifest, a BlockRig extra). Run `npm run assets` to fetch them early. For a Roblox cast, follow [Roblox items](#a-videos-roblox-items) and run `npm run refine` to review clothing, hair and faces.
 3. **Compare frames.** Run `npm run cinematic -- --preview`. The starter prepares missing narration, checks the takes and renders two versions of each shot. Open the run listed in `out/cinematic/latest.json` and compare the frames in `index.html`.
 4. **Export.** Run `npm run cinematic`. It checks every frame for staging issues, writes an HQ movie ending in `-hq-film.mp4` under `out/` and checks the finished picture and sound.
 
-Use `npm run studio` to explore a shot, `npm run stills -- s01` to inspect a frame, or `npm run render` for a standard export. The [cinematic guide](examples/template/docs/cinematic.md) covers style presets, shot locks and quality settings. Coding agents should follow the [template instructions and skills](examples/template/AGENTS.md).
+Use `npm run studio` to explore a shot, `npm run stills -- s01` to inspect a frame, or `npm run render` for a standard export. See the [cinematic guide](examples/template/docs/cinematic.md) and [template instructions](examples/template/AGENTS.md).
+
+The [feature guide](examples/template/.agents/skills/blockrig-api/SKILL.md) (BlockRig extra) finds steps, imports and checks offline. In a video, try `npx blockrig guide --story` then `npx blockrig guide --shot s01 "sliding feet"`. Pass `--json` for tools.
 
 ## Made with BlockRig
 
@@ -70,13 +72,16 @@ The library ships ES modules and TypeScript declarations. Only `three` is requir
 | Import | Use it for |
 |---|---|
 | `blockrig/video` | Shot direction, walking, staging, posing, lighting, maps and screens. Frames can render in any order. |
+| `blockrig/physics` | BlockRig extra. Bake collisions and joints with the project's Rapier, then play back by time. |
+| `blockrig/anime` | BlockRig extra. Animate a rigged VRM in metres. See [Rain Check](examples/raincheck/README.md) for the loader, props, speech and spring playback. |
+| `blockrig/render` | BlockRig extra for Node. Run `npm run render -- --stream` to send frames directly to FFmpeg and reuse browser tabs across missing shots. |
 | `blockrig/voice` | Speaker choices, take checks, timing, pitch, pauses, music cues and ducking. The video project runs the speech models. |
 | `blockrig/remotion` | Word-timed captions, sound, overlays and cuts. The BlockRig extra `<ShotTransition timeline={T} cues={[{to:"s04",kind:"blink"}]} />` spans both sides of a cut. |
 | `blockrig/remotion/post` | Ambient occlusion, bloom, depth of field and color. Try the BlockRig extra `post.film({look:"storm", pulse})` and reset with `post.film()`. |
 | `blockrig/roblox` | Load a cast with `loadRobloxCast`, build avatars with `avatarRig` and map clips with `robloxLayer`. The Node entry point is `blockrig/roblox/fetch`. |
 | `blockrig/pack` | Turn cached [Roblox packs](#roblox-packs-by-id) into characters, clothing, animations or maps. |
 | `blockrig` | [Characters](#characters), accessories, faces, animation, IK and Roblox file readers. |
-| `blockrig` CLI | Run `npx blockrig help` in a video project to list commands or `npx blockrig music` to browse synthesized themes. |
+| `blockrig` CLI | Run `npx blockrig help` for commands, `npx blockrig music` for themes or `npx blockrig sfx key` to audition a recorded effect. |
 
 <details>
 <summary><b><code>blockrig/video</code></b> modules</summary>
@@ -90,20 +95,21 @@ The library ships ES modules and TypeScript declarations. Only `three` is requir
 | walk, space, obstacles | `walkPath`, `walkAlong`, `walkCycle`, `stepTimes`, `footfallTrack`, `accentTrack`, `keepApart`, `bodyRadius`, `solidBoxes`, `segmentHits` | Walks that go around tables and chairs, people who never stand inside each other, and the solid boxes both use. |
 | film transitions | `transitionAt` | BlockRig extra. Sample `transitionAt(T, frame, [{to:"s04", kind:"wipe", before:.12, after:.2}])` for a dip, flare, blink or wipe. Set `loop:true` on the opening cue to bridge the last frame. Place the layer below captions. |
 | camera motion | `cameraPath`, `matchCut`, `cameraKick`, `whipPan`, `guardCamera`, `guardShot` | BlockRig extras. Pass increasing keys with `t`, `pos`, `target` and either vertical `fov` or `span` in studs to `cameraPath(keys, t)`. Use `matchCut(cam, head, {y: .35})` to align subjects, `cameraKick(cam, t-hit)` for recoil or `whipPan(cam, "out", remaining)` before a cut and `"in"` with elapsed seconds after it. Guard with `protectLens: true` to check near-plane corners. Pass `{cuts: [.6]}` to `guardShot` to plan each side of a cut separately. |
+| first-person POV | `eyePosition`, `povCamera`, `hideForPOV` | BlockRig extras. Use `- camera: POV hero -> sister` in the template or `povCamera(viewer, {target: listener, faceY: .4})` after posing. Scope viewer visibility to the pass with the [POV example](examples/template/.agents/skills/blockrig-api/references/direction.md#first-person-pov). |
 | camera | `pushIn`, `orbit`, `orbitPath`, `move`, `follow`, `overShoulder`, `tracking`, `drift`, `dutch`, `lowAngle`, `topDown`, `V`, `applyCamera`, `subjectFocus`, `rackFocus` | Camera recipes and seeded shake. For a continuous turn use the BlockRig extra `orbitPath(subject, keys, time)` with timed angle and radius keys. BlockRig extras `post.focus(target, camera, heads)` and `rackFocus(camera, a, b, p)` keep a group sharp or shift focus between subjects. |
 | motion | `rng`, `easeInOut`, `easeOut`, `smooth`, `lerp`, `clamp01`, `travelProgress` | Seeded randomness, easing and the BlockRig extra `travelProgress(p)` for smooth starts and stops. |
-| hands | `reachHand`, `createKeyTrack` | BlockRig extras for contact with props. Use `reachHand(rig, "Left", target)` after posing, or sample timed key presses with `createKeyTrack(presses, keyPosition)(t)`. |
+| hands | `reachHand`, `createKeyTrack` | BlockRig extras for reaching and typing. Use `reachHand(rig, "Left", target, {followForearm: true})` for a wave or `{orientation}` for a fixed grip. |
 | acting | `lookAt`, `talkBeats`, `actingBeat`, `followThrough`, `shotAccent` | BlockRig extras for breathing, attention and delayed movement. Use `shotAccent(shot, T.CAPTIONS, t).frame(cam)` before guarding the lens and `actingBeat(rig, t, {stance: .6, arms: true})` for free hands. |
 | pose | `poseAt`, `groundRig`, `FEET`, `KNEEL`, `SEAT`, `ON_SEAT` | Frame-pure posing with the Animator; feet or hips on a surface. |
-| place, surfaces | `surfaces`, `placeOn`, `surfaceOf`, `restOn` | Characters rest on what is under them (raycast), sinking into beds and sofas. |
-| face, mouth | `liveFace`, `mouthSet`, `gazeToward`, `MOUTH_FALLBACK`, `paintedMouth`, `paintedFace`, `faceState`, `MOUTH_SIZE` | Talking, blinking faces that look at whoever they talk to. |
+| place, surfaces | `surfaces`, `placeOn`, `surfaceOf`, `restOn`, `fitSeat` | Settle characters on furniture. After grounding, `fitSeat(rig, {edge, normal})` clears R15 shins and boots past a straight seat edge (BlockRig extra). Check with `probe.check(camera, people, {seatLegs:true})`. |
+| face, mouth | `liveFace`, `mouthSet`, `gazeToward`, `MOUTH_FALLBACK`, `paintedMouth`, `paintedFace`, `fitEyewear`, `faceState`, `MOUTH_SIZE` | Talking, blinking faces. The BlockRig extra `fitEyewear(rig, layer, eyes)` aligns glasses with painted eyes. |
 | ui | `drawApp`, `appScreen`, `appDevice`, `holdDevice`, `appScreenOn`, `DEVICES`, `APPS`, `windowFrame`, `UI_FONTS`, `REPORT_STATUS` | Screens that look like the real thing (desktops, terminals, browsers, phones, chats, social media, bug bounty), and the devices that show them in the scene ([Screens](#screens)). |
 | props, screens | `humanScale`, `robloxProp`, `decalPoster`, `screenSurface`, `fitToScreen` | Size props with the BlockRig extra `humanScale(adultRig)(0.95)` for a 95 cm counter. Roblox props, decals as posters, and content drawn on a device's own screen. |
 | quality | `renderQuality` | BlockRig extra. Pass `renderQuality("cinematic").shadows` to `createCascades` and its `post` options to `usePost`. Template exports take `npm run render -- --quality cinematic --hq`. Choose draft, high (default), cinematic or ultra. |
-| contact and reflections | `contactShadows`, `localReflection`, `lightShaft` | BlockRig extras. Add `contactShadows(rigs).root` to the scene and call the returned helper's `update()` after posing. Place `localReflection({width, height}).mesh` on a surface facing local +Z and call its `update(gl, camera, actors, { puddles: .8 })` on wet pavement. Aim a `lightShaft()` with `update(from, toward, seconds)`. |
+| contact and reflections | `contactShadows`, `localReflection`, `lightShaft` | BlockRig extras. Add `contactShadows(rigs).root` to the scene and call the returned helper's `update()` after posing. Place `localReflection({width, height}).mesh` on a surface facing local +Z and call its `update(gl, camera, actors, { puddles: .8 })` on wet pavement. For a curved rink, reuse its outline with `localReflection({shape, instances: true})`. Aim a `lightShaft()` with `update(from, toward, seconds)`. |
 | lighting, lights | `createSkyCache`, `createLighting`, `TIMES`, `daylight`, `mixDaylight`, `LOOK`, `applyLook`, `avatarAmbient`, `HAZE`, `applyHaze`, `sunbeam`, `lightsByLocation` | BlockRig extra. Use `const skies = createSkyCache(gl)` and `scene.background = skies.get(panorama)` before rendering. Call `skies.dispose()` on teardown. Add the BlockRig extra `bounce: {color: "#dfc9aa"}` to the lighting update for diffuse ground light. |
 | precipitation | `createPrecipitation`, `rainCover`, `wetGlass` | BlockRig extras. Pass `const cover = rainCover()` to `createPrecipitation({ cover })`. Each frame call `cover.clear()`, `cover.actor(rig)` and `cover.object(roof)` before `fx.update({ rain: 1 }, seconds, camera)`. Add `fx.root` to the scene. Attach `wetGlass({width, height}).mesh` to a pane and update the layer with seconds and wetness. |
-| motion checks | `motionSample`, `reviewMotion`, `auditWeather` | BlockRig extras. Pass `{audit:true}` to `cycle.plant`. Collect `{frame,shot,motion:motionSample(camera,people,{hands,angle})}` and call `reviewMotion(rows)`. Replay rain with `auditWeather(field.root,camera,draw,{area})`. |
+| motion checks | `guardBodies`, `refineLimbs`, `motionSample`, `reviewMotion`, `auditWeather` | BlockRig extras. After posing and IK, `const limbs = refineLimbs(people)` corrects excessive R15 wrist and ankle bends. Run `guardBodies(people,{solids:[world.root]})` next for bounded part corrections against objects and other actors. Review remaining box overlaps in `.issues`. Pass `{limbs,hands,angle}` to `motionSample` and run `reviewMotion(rows)`. Replay rain with `auditWeather(field.root,camera,draw,{area})`. |
 | character fit | `createVisualRefiner`, `faceDecalFit` | BlockRig extras. Use `rig.addFaceDecal(face, faceDecalFit(rig, fullFaceImage))` and `const fit = createVisualRefiner(rig, { hair: [fringe] })` after dressing. Call `fit.expression(name)` on face changes and `fit.update(camera)` after sampling each pose. Inspect `fit.fit.issues` and the returned view report. |
 | asset checks | `auditAssets` | BlockRig extra. Tag a model with `userData.asset = "bench"` and run `auditAssets(root, humanScale(adult), { bench: { width: [1, 2], lit: true, shadows: true } })` to check size in metres, materials and shadows. |
 | impacts | `lightningAt`, `strikeTrack`, `shockAt`, `particleBurst`, `shardFall`, `forkedBolt` | BlockRig extras. Use `lightningAt([.25, .9], seconds)` for flash brightness and `strikeTrack([{time: 1}])(seconds)` for path fractions and impact age. Pass `shockAt(camera, point, age)` to `post.impact`. Add the root of `particleBurst({trail: .06})`, `shardFall(chips)` or `forkedBolt(a, b)` and call its `update(age)`. |
@@ -124,13 +130,50 @@ The library ships ES modules and TypeScript declarations. Only `three` is requir
 </details>
 
 <details>
+<summary><b><code>blockrig/render</code></b> modules</summary>
+
+| Module | Exports | Does |
+|---|---|---|
+| encoder | `streamEncoder` | Probe the output size with `streamEncoder(width, height)` for NVIDIA H.264 or software fallback. |
+| capture | `streamShots` | Use `await streamShots({ shots, fps, encoder, capture: request => renderFrames({...options, ...request}) })` with sorted shots containing `start`, exclusive `end` and MP4 `file`. |
+
+</details>
+
+<details>
+<summary><b><code>blockrig/anime</code></b> modules</summary>
+
+| Module | Exports | Does |
+|---|---|---|
+| load | `loadAnimeAvatar`, `animeMorphPlugin` | With a GLTFLoader configured for three-vrm, use `const actor = await loadAnimeAvatar(loader, url)`. For older VRoid files first call `loader.register(animeMorphPlugin)` to recover primitive-level face names. |
+| facial acting | Actor methods | Choose a brow or eye target from `actor.morphNames` and pass `actor.pose({morphs:{[name]:0.8},expressions:{aa:0.5}})`. Exact names override presets for this frame. |
+| wrap | `createAnimeActor` | Wrap a fresh three-vrm instance with `const actor = createAnimeActor(vrm)`. Add `actor.root` to the scene. |
+| animate | Actor methods | Call `actor.pose({grips:{right:1},expressions:{happy:0.6}})` each frame. For hair call `const replay = actor.bakeSprings(frames, fps, direct)` once, then `direct(t)` and `replay(t)` each frame. |
+
+</details>
+
+<details>
+<summary><b><code>blockrig/physics</code></b> modules</summary>
+
+| Module | Exports | Does |
+|---|---|---|
+| rigid bodies | `bakePhysics` | With initialized Rapier, `const clip = bakePhysics(R, { duration: 1, bodies: [{ id: "ball", radius: .5 }] })` records a fall. |
+| playback | `samplePhysics`, `applyPhysics` | Read one track or set Three.js props with `applyPhysics(clip, seconds, { ball })`. |
+| deformation | `applySurface` | Use `applySurface(clip, "cushion", seconds, geometry)` for a simulated cushion or cloth mesh. Set weld area and break stress for fracture along seams. |
+| water and wind | `bakeWater`, `sampleWater`, `fluidLoads`, `windAt` | Bake shallow water, read flow and pressure, and drive props with buoyancy, drag, lift and gusts. Compare [solvers and runtimes](docs/physics-benchmarks.md) with `npm run benchmark:physics` and `npm run benchmark:runtimes`. |
+| characters | `captureBody`, `physicsActor`, `applyRagdoll` | Capture posed part boxes, make kinematic or ragdoll bodies and replay the ragdoll. See the [physics guide](examples/template/.agents/skills/blockrig-api/references/physics.md). |
+
+</details>
+
+<details>
 <summary><b><code>blockrig/voice</code></b> modules</summary>
 
 | Module | Exports | Does |
 |---|---|---|
 | text | `spellNumbers`, `normalizeWords`, `matchScore` | Did the take say the line ("$5,000" = "five thousand dollars", homophones)? |
+| acting | `planVoiceTake` | BlockRig extra. `planVoiceTake({text:"Wait, what?!",tones:"shocked"})` returns Qwen directions in `options.instruct` and clean speech in `script`. In expressive shots set `- inflection: rise` to prefer a rising final word. [Voice guide](examples/template/.agents/skills/blockrig-api/references/voice.md) |
 | takes | `moodOf`, `emotionSettings`, `voiceOf`, `judgeTake`, `alignWords` | One voice per speaker in every mood (no pitch shifting); takes judged on words, then pitch, then length. |
-| performance | `DEFAULT_VOICE_ENGINE`, `fishPrompt`, `planPerformance`, `scorePerformance`, `dialogueGroups`, `splitDialogue`, `cueBreath` | BlockRig extras. Set `- expressive: 5` under Voice in [audio.md](examples/template/docs/audio.md) to audition five takes, time a gesture to a word and duck music by mood. Try `npm run audition -- --shots s03,s06` in the starter. |
+| shift | `planVoiceShift`, `reviewVoiceShift` | BlockRig extra. Raise a low narrator take toward a target in one playback-rate change. Run `npx blockrig pitch take.wav --target 180 --limit 1.22` to hear both versions and inspect warnings. |
+| performance | `DEFAULT_VOICE_ENGINE`, `fishPrompt`, `planPerformance`, `scorePerformance`, `dialogueGroups`, `splitDialogue`, `cueBreath` | BlockRig extras. Set `- expressive: 3` under Voice in [audio.md](examples/template/docs/audio.md) to audition three takes, time a gesture to a word and duck music by mood. Try `npm run audition -- --shots s03,s06` in the starter. |
 | delivery | `directSpeech`, `whisperWords` | BlockRig extra. `directSpeech(pcm, 48000, words, {emphasis: {last: -2}})` adjusts word levels and can move a pause without changing clip length. The JS voice pipeline uses the timestamped Whisper model. In the template, edit `docs/delivery.json` and run `npm run direct` on existing takes. |
 | beats | `detectBeats`, `musicStructure` | `musicStructure(pcm, rate, grid)` marks energy changes in seconds. BlockRig extra. `detectBeats(monoPCM, 24000)` estimates constant tempo, grid and attacks in seconds or returns null. In a video run `npm run beats -- s01` to analyse the music under one shot, or omit the shot for whole cues. |
 | audio, mix | `medianPitch`, `trimToSpeech`, `addPauses`, `encodeWav`, `speechGain`, `backgroundGain`, `spatialGain` | Pitch, trimming, pauses and background ducking. Set `- duckDb: 4` under Voice in `docs/audio.md` to lower music, effects and ambience by 4 dB during narration (BlockRig extra). |
@@ -173,8 +216,8 @@ function lightFrame(post, frame) {
 ```
 
 - **Cameras.** Use `cameraIntent` and `planShots` to turn camera notes into views. Pass the sampled view to `applyCamera` and check faces with `checkFraming`.
-- **Movement.** Use `walkPath` to route around furniture. Sample the path with `walkAlong` and drive `walkCycle` by distance. For musical steps, `footfallTrack([0, .6, 1.3])` returns a function that maps seconds to gait cycles.
-- **Sound.** Add timed steps, cloth movement and shutters in [`scripts/foley.mjs`](examples/template/scripts/foley.mjs). Run `npm run foley` to rebuild the effects and `npm run beats` to inspect the music.
+- **Movement.** Sample `walkPath` with `walkAlong` and drive `walkCycle` by distance. After posing, `cycle.plant(rig, distance, {ankleRoll: true, shinClearance: true})` rolls the foot in swing and lifts the heel when a thick shin would cross level ground (BlockRig extra). For musical steps, `footfallTrack([0, .6, 1.3])` maps seconds to gait cycles.
+- **Sound.** Time steps and cloth in [`scripts/foley.mjs`](examples/template/scripts/foley.mjs). This BlockRig extra restores [recorded effects](examples/template/.agents/skills/assets/SKILL.md#recorded-sound-effects) on demand with `npm run foley`. Use `npx blockrig sfx --all` before going offline and `npm run render -- --audio-only --wav` for a mix you can edit.
 - **Staging.** Run `npm run collide -- --every 1` to check every frame. Review hidden faces, cameras in walls, floating feet and intersections with furniture. Use `out/qa.json` to review the final render.
 
 ## Screens
@@ -329,6 +372,7 @@ animator.update(0);
 | `parseMesh(bytes, { decodeDraco? })` · `writeMesh` · `parseRbxm` · `parseRbxmx` | Files. |
 | `describeAccessory` · `describeHead` · `describeTool` · `describeBodyParts` · `describeBodyColors` · `describeClothing` | Read Roblox instances. |
 | `cframeToMatrix` · `matrixToCFrame` · `makeCoat` · `clips` | CFrame maths, a procedural coat, original clips (`idle`, `wave`, `showtime`, `run`, `card`, `victory`). |
+| `occluder` · `mergeOccluders` · `triangleCoverage` · `coveredTriangles` | Find body triangles hidden under clothing with `coveredTriangles(bodyXYZ, indices, occluder(coatXYZ, coatIndices))` in bind-pose space. |
 
 See the [character](src/index.d.ts), [video](src/video/index.d.ts), [voice](src/voice/index.d.ts) and [post effects](src/remotion/post.d.ts) types.
 

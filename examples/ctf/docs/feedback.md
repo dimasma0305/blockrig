@@ -1,5 +1,7 @@
 # Feedback log
 
+- 2026-12-15 — Use Qwen3-TTS for future voice runs. Preserve the existing rendered audio until a new performance is requested.
+
 What the user asked for and what changed, newest first.
 
 - 2026-12-14 — The first automatic corrections were hard to see. Apply BlockRig’s stronger scene lighting, depth treatment and victory effects. Compare the same frames with the prior cinematic version.

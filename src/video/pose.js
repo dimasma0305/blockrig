@@ -3,6 +3,7 @@
 // so Remotion can render them in any order. The tracks keep Roblox's priority and blending rules.
 import * as THREE from "three";
 import { Animator } from "../animator.js";
+import { clearLimbs } from "./limb.js";
 
 const state = new WeakMap();
 
@@ -14,6 +15,7 @@ const state = new WeakMap();
  * Roblox would stop the track.
  */
 export function poseAt(rig, layers, t) {
+  clearLimbs(rig);
   let s = state.get(rig);
   if (!s) { s = { an: new Animator(rig), tracks: new Map() }; state.set(rig, s); }
   const used = new Set();

@@ -1,14 +1,12 @@
 import * as G from "three";
-import {FEET,groundRig,reachHand,smooth,talkBeats,type Cam,type Shot} from "blockrig/video";
+import {cameraPath,FEET,groundRig,reachHand,smooth,talkBeats,eyePosition,lerp as mix,V,type Cam,type Shot} from "blockrig/video";
 import {act,place} from "./performance";
 import {T} from "../story";
 import type {Cast} from "../cast/characters";
 import {top,bedX,tableX,type Bedroom} from "../world/Bedroom";
 import * as C from "../cast/clips";
 
-const V=(x:number,y:number,z:number)=>new G.Vector3(x,y,z);
 const cam=(pos:G.Vector3,target:G.Vector3,fov:number,roll=0):Cam=>({pos,target,fov,roll,shake:0});
-const mix=(x:number,y:number,p:number)=>x+(y-x)*p;
 
 export function directWake(room:Bedroom,cast:Cast,shot:Shot,t:number,p:number):Cam{
   const {hero:k}=cast,rig=k.rig;
@@ -19,7 +17,12 @@ export function directWake(room:Bedroom,cast:Cast,shot:Shot,t:number,p:number):C
   room.cover.position.y=top+.51;
   if(phone){
     const x=tableX,z=-1.97;
-    return cam(V(x+.08,5.63-.58*smooth(p*2.3),z+.88),V(x,1.98,z+.04),46,.014);
+    // Let the alarm settle, then ease toward the empty team slot.
+    return cameraPath([
+      {t:0,pos:V(x+.13,5.65,z+1.02),target:V(x,1.98,z),fov:46,roll:.045},
+      {t:.45,pos:V(x+.06,5.08,z+.86),target:V(x,1.98,z+.05),fov:46,roll:.012},
+      {t:1,pos:V(x+.04,4.94,z+.79),target:V(x,1.98,z+.13),fov:43,roll:0}
+    ],p);
   }
   const clock=shot.start+t-T.byId("wake").start;
   const rise=smooth((clock-.47)/.56),jolt=Math.sin(Math.PI*rise);
@@ -45,7 +48,8 @@ export function directWake(room:Bedroom,cast:Cast,shot:Shot,t:number,p:number):C
   }
   rig.object.updateMatrixWorld(true);
   rig.object.position.add(V(bedX,0,-.25).sub(rig.jointPosition("LowerTorso")));
-  groundRig(rig,top,[["LowerTorso",.44+.16*(1-rise)]]);
+  // The horizontal R15 boots extend half a stud below the hip line.
+  groundRig(rig,top,[["LowerTorso",.5+.1*(1-rise)]]);
   // Keep the reaching hand up for a fraction of a second after his eyes open.
   const drop=smooth((clock-.95)/.8);
   reachHand(rig,"Left",V(bedX+1.21+.89*drop,3.39+1.22*rise-2.26*drop,-1.32+2.01*rise-.78*drop),
@@ -54,7 +58,7 @@ export function directWake(room:Bedroom,cast:Cast,shot:Shot,t:number,p:number):C
   rig.object.updateMatrixWorld(true);
   rig.updateFace(0);
   room.cover.position.y+=.09*jolt+breath;
-  const focus=rig.head.localToWorld(V(0,.56,0));
+  const focus=eyePosition(rig,V(0,-.04,0));
   if(!alone){
     return cam(V(-.38-1.12*rise,8.63-2.89*rise,-.23+6.78*rise),
       focus.clone().add(V(.28+.29*search,-.05-.75*rise,.1)),52+.8*jolt,.09*(1-rise)-.048*jolt);

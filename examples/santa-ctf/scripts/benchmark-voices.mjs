@@ -1,4 +1,4 @@
-// Recreate the two synthetic speaker prompts used for the Santa auditions.
+// Recreate the two synthetic speaker prompts used for the voice auditions.
 // Only the optional comparison engines need a separate copy on disk.
 import fs from "node:fs";
 import {KokoroTTS} from "kokoro-js";
@@ -12,7 +12,7 @@ const voices=new Set(), lines=[];
 for(const id of ["wtf","ara","alone"]){
   const s=story.shots.find(s=>s.id===id);
   const actor=cfg.voices[s.speaker], {voice,pitch}=actor??cfg;
-  if(pitch!==1 || !["af_bella","am_adam"].includes(voice))throw Error("Check the Santa benchmark cast");
+  if(pitch!==1 || !["af_bella","am_adam"].includes(voice))throw Error("Check the benchmark cast");
   if(!voices.has(voice)){
     const sample=await model.generate(prompt,{voice,speed:.95});
     fs.writeFileSync(root+voice+".wav",Buffer.from(sample.toWav()));

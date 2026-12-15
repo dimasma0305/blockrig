@@ -5,9 +5,34 @@ description: Find and download assets for a video BEFORE building anything in co
 
 # Assets
 
+For [VRM characters](../blockrig-api/references/anime.md), record the specific model's permission and source. Cache the verified file outside Git in the project and test a clean restore before rendering.
+
+## Recorded sound effects
+
+List effects with `npx blockrig sfx`. Run `npx blockrig sfx key` and listen to `out/sfx-key.wav`. Built-in sounds use pinned CC0 Freesound HQ MP3 previews. Keep FFmpeg available for decoding. Foley and render restore only the sounds they use, first from the project, then from `~/.cache/blockrig/sfx`, then online. A failed download or checksum stops the mix. Never substitute a generated effect.
+
+For offline work, run `npx blockrig sfx --all` or choose a short `$preload` list in `assets/manifest.json` and run `npm run assets -- --only sfx`. Add or override a name under `sfx`. For example, with your own `assets/audio/sfx/my-door.wav` use this manifest fragment.
+
+```json
+{
+  "sfx": {
+    "$preload": ["key", "cloth"],
+    "door": {"file": "my-door.wav", "author": "Studio", "licence": "Own recording", "start": 0.1, "duration": 0.8}
+  }
+}
+```
+
+For an online clip, replace `file` with a public direct HTTPS `url`, source `page` and lowercase `sha256` of the downloaded bytes. Check the licence on that page before use. Use WAV, MP3, FLAC or OGG. Set `start` and `duration` in seconds, `volume` for story playback and `loop: true` only for ambience. Check `assets/credits.json` for authors, licences and source links. Keep recordings and prepared WAVs out of Git.
+
+## Visual assets and music
+
+Use [packs and Roblox assets](../blockrig-api/references/assets.md) to choose between manifest restoration, a whole pack and individual items. Inspect dimensions with `npx blockrig asset-sizes` before placing a model.
+
 **Assets first.** Use downloaded assets for models, environments, skies, clouds, animals, textures, faces, clothes and
 hair before building anything in code; the code-built kit is only a fallback. Downloads are listed in
 `assets/manifest.json` and land in git-ignored folders under `assets/`; licences stay next to them.
+
+The starter enables `"$autoFetch": true` in the manifest. Studio, stills, staging and render commands check for missing files. Keep Roblox downloads separate. For licensed recordings, use the `music` section with a filename ending in .mp3, .wav, .flac or .ogg and a `sourceEnv` variable beginning with `BLOCKRIG_`. Set that variable locally to an absolute file path or a direct HTTPS download. Use `url` for public download links only. Keep a public reference in `page`. See [audio.md](../../../docs/audio.md) for the optional Metric example.
 
 ## Where to get each kind of asset (checked 2026-11-27, no login or API key needed)
 

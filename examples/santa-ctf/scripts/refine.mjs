@@ -1,7 +1,8 @@
 // Local review only. The template's normal stills renderer loads the same
 // Roblox files and camera rigs as production. No source assets are copied.
 import { execFileSync } from "node:child_process";
-import { copyFileSync, mkdirSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { createTimeline, directStory } from "blockrig/video";
 
 const dir = "out/refine";
 // Use the dialogue cameras so the check includes the hat, laptop and scroll.
@@ -17,6 +18,8 @@ for (const mode of ["raw", "auto"]) {
         PROPS: JSON.stringify({ refine: mode === "auto", visualAudit: true }) },
     });
     writeFileSync(dir + "/" + mode + "/" + comp + ".log", log);
+    const json = file => JSON.parse(readFileSync(file, "utf8"));
+    const plan = directStory(createTimeline(json("src/generated/story.json"), json("assets/audio/timings.json")));
     const records = new Map();
     for (const line of log.split(/\r?\n/)) {
       const match = line.match(/VISUAL (\{.*\})/);
@@ -35,7 +38,10 @@ for (const mode of ["raw", "auto"]) {
       if (!shot) throw new Error("Missing still for " + id);
       const frame = Number(shot.match(/frame (\d+)/)[1]);
       const actors = [...records.values()].filter(a => a.frame === frame);
-      if (actors.length !== 2 || actors.some(a => !a.issues))
+      // Video.tsx skips the camera wearer during POV refinement.
+      const shotPlan = plan.shots[id];
+      const expected = ["hero", "sister"].filter(name => !shotPlan.pov || name !== shotPlan.lead);
+      if (actors.length !== expected.length || expected.some(name => !actors.find(a => a.name === name)?.issues))
         throw new Error("Incomplete visual diagnostics for " + comp + " frame " + frame);
       const image = id + ".jpg";
       copyFileSync("out/stills/" + image, dir + "/" + mode + "/" + image);

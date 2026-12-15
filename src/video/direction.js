@@ -73,8 +73,14 @@ export function directStory(T,{sections=[],film=false}={}){
     }
     const accent=shotAccent(s,T.CAPTIONS,0).cue;
     const cue=s.aura??s.voiceCue??drops.find(t=>t<s.dur-.14)??accent??beats.find(t=>t>.2 && t<s.dur*.65)??s.dur*.35;
-    const lead=s.speaker==="sister" || (s.faces?.sister && !s.faces.hero && !s.faces.me)?"sister":"hero";
-    const pair=!!(s.faces?.sister && (s.faces.hero||s.faces.me)) || /both|together|two-shot/i.test(s.camera??"");
+    // Explicit POV notes take precedence over the speaker. The subject of
+    // a reaction shot can be the listener rather than the camera wearer.
+    const pov = /^POV(?:\s+(hero|sister))?(?:\s*->\s*(hero|sister))?(?:\s+(\+body))?$/i.exec(s.camera?.trim() ?? "");
+    const viewer = pov?.[1]?.toLowerCase(), target = pov?.[2]?.toLowerCase();
+    const inferred = s.speaker==="sister" || (s.faces?.sister && !s.faces.hero && !s.faces.me)?"sister":"hero";
+    const lead = viewer ?? (target ? (target === "hero" ? "sister" : "hero") : inferred);
+    if (target === lead) throw new Error(s.id + ": a POV camera cannot target itself");
+    const pair=!!target || !!(s.faces?.sister && (s.faces.hero||s.faces.me)) || /both|together|two-shot/i.test(s.camera??"");
     const crowd=style==="superstar" || /crowd|fans|cheer/.test(text);
     const walk=s.location!=="bedroom" && !pair && (style==="cold-walk" || /\bwalk|stride/.test(text));
     // Use the same contact clock for feet and Foley, extending through the cut.
@@ -84,6 +90,7 @@ export function directStory(T,{sections=[],film=false}={}){
     if(walk) for(let t=beats.length?beats[0]%interval:0;t<s.dur+interval*2;t+=interval) steps.push(t);
     shots[s.id]={style,lead,pair,crowd,authored,locked,fov,elevation,push,face,power,beats,cue,steps,shutters,
       wide:/wide|establish/i.test(s.camera??""),close:/close|tight/i.test(s.camera??"")};
+    if (pov) shots[s.id].pov = { target, showBody: !!pov[3] };
     if(locked) continue;
     if(film) shots[s.id].film=shotFilm(s,style);
     const emphasis=Object.fromEntries((s.captions??[]).filter(c=>c.highlight).map(c=>[c.highlight,style==="emotional-reveal"?-.9:.65+power*.6]));

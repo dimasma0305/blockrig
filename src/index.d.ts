@@ -159,7 +159,10 @@ export function compositeRegion(ctx: CanvasRenderingContext2D, region: BodyRegio
 export function paintRegion(ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D, region: BodyRegion, color: string, clothing?: { shirt?: CanvasImageSource; pants?: CanvasImageSource; tshirt?: CanvasImageSource }, partImage?: CanvasImageSource | null): void;
 export function toR6(clip: Clip): Clip;
 export function toR15(clip: Clip): Clip;
-/** The R15 (and R6) joints above the hips. */ export const UPPER_BODY: string[]; /** A clip that only moves `joints` (default UPPER_BODY): layer an emote without moving the legs. */ export function maskClip(clip: Clip, joints?: string[]): Clip;
+/** The R15 (and R6) joints above the hips. */
+export const UPPER_BODY: string[];
+/** Layer an emote without moving the legs. Only `joints` move, defaulting to UPPER_BODY. */
+export function maskClip(clip: Clip, joints?: string[]): Clip;
 export function retargetAll<T extends Record<string, Clip>>(clips: T, fn: (c: Clip) => Clip): Record<keyof T, Clip>;
 
 export type BodyColors = Partial<Record<"HeadColor3" | "TorsoColor3" | "LeftArmColor3" | "RightArmColor3" | "LeftLegColor3" | "RightLegColor3", THREE.ColorRepresentation | [number, number, number]>>;
@@ -167,6 +170,15 @@ export type ClothingImage = CanvasImageSource | THREE.Texture;
 export interface Clothing { shirt?: ClothingImage | null; pants?: ClothingImage | null; tshirt?: ClothingImage | null }
 export type AttachmentPos = [number, number, number] | number[] | CFrame;
 export interface CageMesh { positions: ArrayLike<number>; uvs: ArrayLike<number> }
+/** Bind-pose garment triangles and bounds used for hidden surface removal. */
+interface GarmentOccluder { tris: Float32Array; box: Float32Array; count: number }
+interface CoverageOptions { maxDist?: number; inset?: number }
+export function occluder(positions: ArrayLike<number>, index?: ArrayLike<number> | null): GarmentOccluder;
+export function mergeOccluders(list: readonly GarmentOccluder[]): GarmentOccluder;
+/** Count covered samples (0 to 4) for three xyz vertices in character space. */
+export function triangleCoverage(a: readonly number[], b: readonly number[], c: readonly number[], occ: GarmentOccluder, options?: CoverageOptions): number;
+/** One flag per surface triangle. Pass null for non-indexed geometry. */
+export function coveredTriangles(positions: ArrayLike<number>, index: ArrayLike<number> | null, occ: GarmentOccluder, options?: CoverageOptions): Uint8Array;
 export interface WrapLayerSpec { inner: CageMesh; innerOrigin?: number[]; outer?: CageMesh; outerOrigin?: number[]; order?: number }
 export interface BodyPartSpec {
   mesh?: MeshInput;

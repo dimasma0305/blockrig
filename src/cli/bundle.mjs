@@ -11,7 +11,6 @@ import fs from "node:fs";
 import {visualSource} from "./visual-cache.mjs";
 import path from "node:path";
 import crypto from "node:crypto";
-const { bundle } = await fromProject("@remotion/bundler");
 import { webpackOverride } from "./webpack.mjs";
 import { LIB_SRC } from "./project.mjs";
 import { fromProject } from "./project.mjs";
@@ -54,6 +53,7 @@ export function bundleHash() {
 }
 
 export async function getBundle({ log = console.log } = {}) {
+  const { bundle } = await fromProject("@remotion/bundler");
   const hash = bundleHash(), outDir = path.join(CACHE, hash);
   if (fs.existsSync(path.join(outDir, "index.html"))) return { serveUrl: outDir, hash, reused: true };
   const t0 = Date.now();

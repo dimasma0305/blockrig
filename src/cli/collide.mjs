@@ -40,8 +40,13 @@ if(review){
   fs.mkdirSync("out",{recursive:true});
   fs.writeFileSync("out/motion.json",JSON.stringify(review,null,1));
   const {feet,comparisons,hands,joints,weather,warnings}=review;
+  const b=review.bodies;
+  if(b.checked)console.log("body bounds: "+b.checked+" part samples, "+b.fixed+" corrected, "+b.contacts+" accepted contacts, "+b.unresolved+" unresolved");
   console.log("motion: "+feet+" stance samples, "+comparisons+" slide comparisons, "+hands+" hand checks, "+joints+" joint checks, "+weather.fields+" weather fields");
-  for(const w of warnings) console.log("  review "+w.shot+" "+w.what);
+  const {checked,fixed,protected:held,review:unresolved}=review.limbs;
+  if(checked) console.log("limbs: "+checked+" samples, "+fixed+" corrected, "+held+" protected, "+unresolved+" unresolved. See out/motion.json");
+  for(const w of warnings.slice(0,20)) console.log("  review "+w.shot+" frame "+w.frame+" "+w.who+" "+w.what+" "+w.kind);
+  if(warnings.length>20) console.log("  "+(warnings.length-20)+" more warnings in out/motion.json");
   for(const {frame,shot,...issue} of review.issues) frames.get(frame).issues.push(issue);
 }
 
@@ -54,6 +59,8 @@ for (const r of [...frames.values()].sort((a, b) => a.frame - b.frame)) for (con
 }
 const fps = composition.fps, sec = (f) => (f / fps).toFixed(2);
 const say = {
+  "body-clip": g=>g.who+" "+g.what+" bounds overlap by "+g.worst+" studs",
+  "seat-clip": g=>g.who+" "+g.what+" intersects the seat under the hips",
   "foot-slide": g=>g.who+" "+g.what+" slides "+g.worst+" studs",
   "foot-float": g=>g.who+" "+g.what+" floats "+g.worst+" studs",
   "foot-clip": g=>g.who+" "+g.what+" penetrates the ground by "+g.worst+" studs",

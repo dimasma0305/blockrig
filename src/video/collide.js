@@ -24,6 +24,7 @@
 // caller's dependency (`@dimforge/rapier3d-compat`); BlockRig only takes its namespace. BlockRig extra.
 import * as THREE from "three";
 import { surfaceOf } from "./surfaces.js";
+import { seatedLegs } from "./seat.js";
 
 let rapier = null;
 /** Rapier's WASM, loaded and initialised once: pass `() => import("@dimforge/rapier3d-compat")`. */
@@ -78,7 +79,7 @@ export function createProbe(R, root) {
     // colliders that contain the end point (a seated person's head inside her tall chair's box) can't be in front of it
     const around = new Set(); if (to) world.intersectionsWithPoint({ x: to.x, y: to.y, z: to.z }, (c) => { around.add(c.handle); return true; });
     const h = world.castRay(new R.Ray({ x: from.x, y: from.y, z: from.z }, { x: dir.x, y: dir.y, z: dir.z }), max, true, undefined, undefined, undefined, undefined, around.size ? (c) => !around.has(c.handle) : undefined);
-    return h ? { toi: h.timeOfImpact ?? h.toi, name: names.get(h.collider.handle) ?? "?", material: materials.get(h.collider.handle) } : null;
+    return h ? { handle:h.collider.handle, toi: h.timeOfImpact ?? h.toi, name: names.get(h.collider.handle) ?? "?", material: materials.get(h.collider.handle) } : null;
   };
 
   return {
@@ -100,7 +101,7 @@ export function createProbe(R, root) {
         const ndc = head.clone().project(camera);
         // hidden: something solid between the camera and a face the viewer looks at (in the middle of the frame and
         // within 30 studs); a background extra passing behind a lamp post for a moment is normal
-        const watched = Math.abs(ndc.x) < 0.7 && Math.abs(ndc.y) < 0.85 && ndc.z < 1 && cam.distanceTo(head) < 30;
+        const watched = c.rig !== o.viewer && Math.abs(ndc.x) < 0.7 && Math.abs(ndc.y) < 0.85 && ndc.z < 1 && cam.distanceTo(head) < 30;
         if (watched && !inCam) {
           const d = head.clone().sub(cam), dist = d.length(), h = ray(cam, d.normalize(), dist - 0.9, head);
           if (h) out.push({ kind: "hidden", who: c.name, what: h.name, amount: +(dist - h.toi).toFixed(1) });
@@ -124,7 +125,27 @@ export function createProbe(R, root) {
         // inside: probe points up the torso (solid colliders; trimesh walls are caught where they cross the spine);
         // a seated character's own seat (the model under its hips) doesn't count
         let seat = null;
-        if (ct?.seated) { const s = ray(new THREE.Vector3(ct.x, ct.ground + 0.3, ct.z), new THREE.Vector3(0, -1, 0), 1.5); seat = s ? modelOf(s.name) : null; }
+        if (ct?.seated) {
+          const down = new THREE.Vector3(0,-1,0), rise = o.seatLegs ? .6 : .3, start = ct.ground+rise;
+          const support = ray(new THREE.Vector3(ct.x,start,ct.z),down,1.2+rise);
+          seat = support ? modelOf(support.name) : null;
+          // A mesh cushion can be hollow. Cast through the seat top above
+          // each leg sample rather than relying on point containment.
+          if(o.seatLegs && support){
+            const reported = new Set();
+            for(const {side,joint,points} of seatedLegs(c.rig)){
+              if(reported.has(side)) continue;
+              for(const point of points){
+                if(point.y>=ct.ground-.04) continue;
+                const h=ray(new THREE.Vector3(point.x,start,point.z),down,start-point.y);
+                if(h?.handle!==support.handle || start-h.toi-point.y<.04) continue;
+                out.push({kind:"seat-clip",who:c.name,what:joint});
+                reported.add(side);
+                break;
+              }
+            }
+          }
+        }
         const solidHere = (at) => solidAt(at, seat);
         const neck = c.rig.jointPosition("Neck"), mid = hip.clone().lerp(neck, 0.5);
         const inside = solidHere(mid) ?? solidHere(neck.clone().lerp(mid, 0.3));

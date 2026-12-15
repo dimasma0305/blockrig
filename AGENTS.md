@@ -21,15 +21,36 @@ Use [examples/template](examples/template/) as the **single source of truth** fo
 3. Create every new video from `examples/template` by running `npm run new -- ../my-video "My Video"` there, substituting the project's folder and title. Never use another example video as the starter.
 4. For existing videos, also read the project's own `AGENTS.md` and `docs/feedback.md` when present. Keep story, cast, assets and output in the target project. Put reusable starter improvements and skill updates in `examples/template` so future videos inherit them.
 
+## Keep the template skills current
+
+Use the project npm scripts for the pinned Bun runtime on guide lookups, story compilation and physics baking. Keep the production render and tests on Node. Compare elapsed time and output hashes with `npm run benchmark:runtimes` before changing these defaults.
+
+The optional Node-only `blockrig/render` entry is a BlockRig extra for offline frame delivery. Keep it out of the browser modules. For `--stream` changes, follow the [render skill](examples/template/.agents/skills/render/SKILL.md), test non-contiguous ranges, compare decoded frames and verify the final soundtrack.
+
+Start with the intended result. From the root, use `npm run guide -- "sliding feet"`. In a video, use `npx blockrig guide --story` to locate a shot, then `npx blockrig guide --shot ID "goal"`. Inspect existing integrations before following the suggested steps. Preserve authored staging, shot locks and working audio unless the revision requires a change. Judge improvements by matching frames and the shot's checks. Import counts measure neither quality nor completeness.
+
+Maintain [the ordered workflows](examples/template/.agents/skills/blockrig-api/workflows.md) when a change affects what to use first, the order of operations or how to verify a result. Add a realistic retrieval case to `test/guide.test.js` for a new task or a routing mistake. Keep the full inventory in the reference tables.
+
+Read the [BlockRig API skill](examples/template/.agents/skills/blockrig-api/SKILL.md) after `viral-short`. Before implementing a feature, follow its task links and check what the library already supports. Use the relevant features for the shot.
+
+- For **every** public API, method, option, default, behavior, CLI, template script or composition change, update the [feature references](examples/template/.agents/skills/blockrig-api/references/) and the affected stage skills in the same change. Include when to use the feature, its public import or command, the template integration point and how to verify it. Remove obsolete instructions on renames and removals.
+- Keep declarations, README, examples, tests and CHANGELOG in sync. Add new entry points or workflows to the skill index. Use a level-two heading with the package or group name in backticks and comma-separated code names in the first table column. Keep standalone JavaScript examples runnable offline.
+- Run `npm run check:skills` from the repository root before finishing. It runs in `npm test` too. Manually review options, defaults and behavior even when the exported names stay the same.
+
 ## Scope
 
+Use Qwen3-TTS by default for new narration and dialogue. For expressive speech, keep the actor's reference fixed and route engine prompts and seeds through `planVoiceTake` in `blockrig/voice`. Store approved takes in the video project. Verify words and speaker consistency before comparing inflection. Keep model weights and inference outside the core. Follow [speech and sound](examples/template/.agents/skills/blockrig-api/references/voice.md).
+
+Use [the anime workflow](examples/template/.agents/skills/blockrig-api/references/anime.md) for VRM requests. `blockrig/anime` is an opt-in BlockRig extra. Keep VRM loaders, model files and scene direction in the video project. Maintain the anime reference and test seek order whenever avatar behavior changes.
+
 **In scope**
+- Offline video physics lives in the optional `blockrig/physics` library entry. Pass the initialized solver from the caller. Keep simulation out of the default, video and voice imports. Bake at fixed steps and sample by absolute time in renders. Keep story-specific forces, staging and materials in the video.
 - Characters: R15 and R6 rigs and bodies, body shapes and scaling, body-part meshes, Roblox head shapes; layered clothing, hair, hats, face accessories, attachment welds, held tools; KeyframeSequence / CurveAnimation import, the Animator, retargeting, IK; face Decals and Dynamic Heads (FACS); the `.mesh`, `.rbxm` and `.rbxmx` formats those need.
 - Video (`blockrig/video`): drawing Roblox maps and models from their part list, collider export and the Rapier staging check, surface softness for staging, the 2D layout plan, ground layers, lamps per location, story docs and their checks, the story timeline and captions (with speaker tags), frame-pure posing, camera recipes, times of day and the lighting look, drawn screens / boards / posters / standees, real-image loading.
 - Voice (`blockrig/voice`): the decisions around speech models, not the models: what a line is voiced as, take judging, pitch, pauses, trimming, word times, pace, music sections.
 
 **Out of scope (don't add these to the library)**
-- Physics simulation, Humanoid movement and controllers, networking, game logic, UI frameworks.
+- Runtime game simulation, Humanoid movement and controllers, networking, game logic, UI frameworks.
 - drei light rigs, render scripts and anything look-specific stay in the video project. React / Remotion components that every video needs live in `blockrig/remotion` (and `blockrig/remotion/post`), with their runtimes as optional peer dependencies: never import them from `blockrig`, `blockrig/video`, `blockrig/voice` or `blockrig/pack`.
 - Story-specific things: a video's cast, wardrobe, world, shot direction, props and the content of its boards.
 - Any Roblox or creator asset itself (see Assets). Use the pack cache for public bundle details and links from the user's own signed-in browser. For decal packs and R15 body bundles, use opt-in Roblox Open Cloud Asset Delivery in `src/pack/`. Keep API keys local to the user. Never read cookies or sign in for the user.
@@ -59,7 +80,7 @@ When a video turns up a problem (the user's feedback, `npm run check`, `npm run 
 - **No numbers that go stale** (test counts, line counts). Speed numbers are fine when they say what was measured.
 - **When you add or remove an export,** update its module table row (or the API table for `blockrig`), the `.d.ts` file and the CHANGELOG in the same change.
 - **Keep it short:** about 300–350 lines. If a section grows past one screen, cut prose before adding more.
-- Examples use only the public entry points (`blockrig`, `blockrig/video`, `blockrig/pack`, `blockrig/remotion`, `blockrig/voice`), never `src/` paths.
+- Examples use only the public entry points (`blockrig`, `blockrig/video`, `blockrig/physics`, `blockrig/pack`, `blockrig/remotion`, `blockrig/voice`), never `src/` paths.
 
 ## Before you change anything
 
@@ -75,6 +96,10 @@ Keep this table current. **Parity** means it behaves like Roblox. **Approximatio
 
 | Roblox mechanism | BlockRig | Status |
 |---|---|---|
+| No Roblox equivalent for VRM normalized humanoids | `blockrig/anime` | **Extra**. Poses in metres, expression weights, two-link wrist targets and sampled VRM springs. |
+| Workspace.Gravity, assemblies, PhysicalProperties, mechanical constraints | `blockrig/physics` | **Extra**. Rapier approximates rigid contacts and joints in studs. Use the [physics reference](examples/template/.agents/skills/blockrig-api/references/physics.md) for differences and update it whenever the physics API changes. |
+| Workspace.GlobalWind, AirDensity, fluid forces | `windAt`, `fluidLoads`, `bakeWater`, `sampleWater` | **Extra**. One-way depth-averaged flow, displacement samples, prescribed lift and seeded gusts. |
+| Cloth, deformable surfaces and brittle seams | `bakePhysics`, `applySurface` | **Extra**. Rapier soft meshes, authored breakable weld trees and estimated seam forces. |
 | R15 rig: 15 parts, joint hierarchy (`LowerTorso`, `UpperTorso`, …) | `createRig()` / `buildBody({ shape: "classic" })`, bone names = part names | Parity |
 | R6 rig: `Torso`, `Left Arm`, …; shoulder and hip pivots | `createRig({ rigType: "R6" })` | Parity |
 | `Motor6D`: `Part1 = Part0 · C0 · Transform · C1⁻¹`; animation writes `Transform` | `motor6D()`; joints pose by a `Transform` delta on top of the bind pose | Parity (see note 1) |
@@ -102,13 +127,16 @@ Keep this table current. **Parity** means it behaves like Roblox. **Approximatio
 | Procedural coat `makeCoat()`, outline shader | | **Extra** (test fixture / style) |
 | `BasePart` (`Part.Shape` Ball / Block / Cylinder along X, `WedgePart`, `CornerWedgePart`, `Size`, `CFrame`, `Color`, `Transparency`), `SpecialMesh` / `BlockMesh` / `CylinderMesh` modifiers, `MeshPart` fitted to `Size`, `Decal` / `Texture` on `NormalId` faces, `PointLight` / `SpotLight` | `buildRobloxMap()` (`blockrig/video`) | Approximation (note 12) |
 | `Material` enum (Plastic, Wood, Concrete, Grass, Glass, Neon, ...) | `materialLook()`: roughness, metalness, neon, glass, an optional PBR set | Approximation (note 12) |
-| R15 foot placement and airborne steps for videos | `walkCycle` with optional `plant` for per-foot IK targets, `poseAt` layer `timePosition`, `groundRig` with `preserveLift` | **Extra**. Original cycles use classic R15 segment ratios and seek AnimationTrack.TimePosition by distance. |
+| WorldRoot:GetPartBoundsInBox, BasePart.Size | `guardBodies` | **Extra**. Posed part bounds against solid boxes and other characters. Correct free limbs and roots within a budget, preserve authored targets and report unresolved intersections. |
+| R15 foot placement and airborne steps for videos | `walkCycle` with optional `plant` for per-foot IK targets and optional `shinClearance` for level jogs, `poseAt` layer `timePosition`, `groundRig` with `preserveLift` | **Extra**. Original cycles seek AnimationTrack.TimePosition by distance. Opt into `ankleRoll` to raise the trailing heel during swing. |
+| Seat and BasePart.Size | `fitSeat` and `createProbe` with `seatLegs` | **Extra**. For upright sitting, move the rig toward a specified straight edge while keeping the hip supported. Check the posed shin and boot boxes against the supporting collider. |
 | Adult-relative scene scale and an original R15 celebration | `humanScale`, `auraDance`, `eclipseAura` | **Extra** |
-| R15 hand contact and Bone movement | `reachHand`, `createKeyTrack` | **Extra**. Solve for a GripAttachment, with optional finger bends on supplied bones. |
+| R15 hand contact and Bone movement | `reachHand`, `createKeyTrack` | **Extra**. Solve for a GripAttachment with world orientation or opt into `followForearm` for a neutral wrist. Optional finger bends use supplied bones. |
 | Camera.FieldOfView and highlighted words | `shotAccent`, `captionLayout` emphasis | **Extra**. A timed lens push and text compression sampled from measured word starts. |
 | FaceControls, gaze and accessory motion | `actingBeat`, `followThrough` | **Extra**. Timed acting on top of animated joints and optional dynamic heads. Loose accessories pivot around a local attachment. |
 | Weather effects inspired by `ParticleEmitter.LockedToPart = false` | `createPrecipitation` | **Extra**. World-space rain, snow and flat ground rings, or an explicit local cloud. |
 | Camera.FieldOfView (vertical degrees) | `cameraPath` uses vertical angles or fits a span in studs. `reviewFaces` projects featured heads for cinematic checks. `matchCut`, `cameraKick`, `whipPan` and `guardCamera` with `protectLens` are opt-in shot direction. | Extra |
+| CameraMode.LockFirstPerson, Camera.FieldOfView, CFrame.LookVector | `eyePosition`, `povCamera` and `hideForPOV` use the posed FaceCenterAttachment, optionally track another rig and scope visibility to the view. | **Extra**. Roblox FOV default and limits. Eye calibration, level horizon, target framing and optional visible body are video controls. |
 | Lighting.GlobalShadows and DepthOfFieldEffect | `renderQuality` adjusts shadow maps, occlusion sampling and depth-of-field resolution for a render. | Extra |
 | BasePart.CastShadow, Lighting.EnvironmentDiffuseScale / EnvironmentSpecularScale, Atmosphere, SpotLight | `contactShadows`, `createLighting().update({bounce})`, `localReflection` and `lightShaft` approximate additional light transport. | Extra |
 | `Sky` | `createSkyCache()` | **Extra**. Prepare the six sides of a sky from a panorama before drawing the scene. |
@@ -122,19 +150,21 @@ Keep this table current. **Parity** means it behaves like Roblox. **Approximatio
 | `AudioFader.Volume` and offline voice editing | `directSpeech()`, `whisperWords()` | **Extra**. Timed level envelopes, fixed-duration pause edits and word boundaries for the JS voice model |
 | `AudioAnalyzer.PeakLevel` and offline metering | `blockrig qa` | **Extra**. Opt-in mix levels, peak risk and music cue drift in an encoded video. |
 | `AudioAnalyzer.RmsLevel` | `detectBeats()` | **Extra**. Offline analysis of a mono recording at a steady tempo, using attacks in three bands |
-| Precipitation impacts and wet surfaces | `rainCover()`, `wetGlass()`, `localReflection` puddles | **Extra**. Height queries against horizontal faces, local glass beads and world-space pools |
+| Precipitation impacts and wet surfaces | `rainCover()`, `wetGlass()`, `localReflection` puddles and shaped mirrors | **Extra**. Height queries against horizontal faces, local glass beads, world-space pools and planar reflection passes with optional instanced scenery |
 | `Workspace.GlobalWind` | `treeWind()`, `windMotion()`, `leafSpray()`, `grassPatch()`, `driftCloud()`, `dustMotes()` | **Extra**. Horizontal wind in world space, supplied as a Vector3. Motion approximates grass and cloud response and extends it to model foliage |
-| Motor6D.Transform, IKControl.EndEffector, Camera.CFrame and ParticleEmitter.LockedToPart | `motionSample`, `reviewMotion` and `auditWeather` | **Extra**. Review posed joints, contacts, camera motion and precipitation at fixed times with artistic tolerances. |
+| Motor6D.Transform, IKControl.EndEffector, Camera.CFrame and ParticleEmitter.LockedToPart | `refineLimbs`, `motionSample`, `reviewMotion` and `auditWeather` | **Extra**. Correct extreme wrist and ankle rotations while preserving contacts. Review joint motion, contacts, camera motion and precipitation with artistic tolerances. |
 | Street detail and motion | `streetTrim()`, `vehiclePass()`, `laneStart()` | **Extra**. Visual geometry and absolute-time staging in studs |
 | Set dressing and devices | `beveledBox()`, `keyBank()`, `windowBlinds()`, detailed laptop and `fabricFinish()` | **Extra**. No changes to Part geometry, default devices or Roblox clothing |
 | Surface detail and grading | `tileRelief()`, `wetSurface()`, cascade `transmission` and post `splitTone` | **Extra**. Procedural normal and roughness maps, direct sun wrap and a two-colour grade |
 | Video direction, music analysis and dressing | `directStory`, `editAt`, `musicStructure`, `chooseDressing` | **Extra**. Measured shot timing, offline RMS and local bounds inform the template. Automatic preview corrections live in the CLI. |
 | Story video helpers: timeline, staging check, surfaces, cameras, lighting looks, boards | `blockrig/video` | **Extra** |
+| Offline sound selection and caching | `blockrig sfx`, `blockrig assets --only sfx`, `blockrig foley` | **Extra**. Use verified recordings for story cues and spatial effects. Keep downloads outside Git. Update the template assets and voice skills, the guide and source credits when changing the bank or its workflow. |
 | `DepthOfFieldEffect.FocusDistance` | `subjectFocus`, `rackFocus` and `post.focus` select camera distance in studs | **Extra**. The post renderer uses a smooth falloff in place of a hard `InFocusRadius`. |
 | `TextLabel.TextBounds` and `TextService:GetTextBoundsAsync()` | `captionLayout`, `useCaptionLayout`, `createProbe` | **Extra**. Measure with the video font, balance two caption lines and compare their screen rectangles to projected faces. |
 | `KeyframeMarker`, `Material`, `AudioEmitter:SetDistanceAttenuation`, `AudioReverb` and `AudioFader.Volume` | `stepTimes`, `spatialGain`, `backgroundGain`, `blockrig foley` | **Extra**. Infer contacts from continuous gait clocks. Render authored stereo movement and distance in studs, room tails and quiet intervals offline. |
 | `AudioTextToSpeech` voice, speed and pitch | `planPerformance`, `scorePerformance`, `dialogueGroups`, `splitDialogue`, `cueBreath` | **Extra**. Offline expressive auditions, connected speech and shifted word cues. |
-| `AudioTextToSpeech` | `DEFAULT_VOICE_ENGINE`, `fishPrompt` | **Extra**. Fish Speech S2 Pro is the offline default. Its tags steer delivery and stay out of captions. |
+| `AudioTextToSpeech` | `DEFAULT_VOICE_ENGINE`, `fishPrompt` | **Extra**. Qwen3-TTS CustomVoice is the offline default. Keep acting instructions separate from dialogue. Reserve inline tags for explicit Fish Speech runs. |
+| Offline narrator pitch and speed | `planVoiceShift`, `reviewVoiceShift`, `blockrig pitch` | **Extra**. Use one bounded rate change from a dry take. Verify inflection, timing and clarity against the original and listen before approving. |
 | `AudioCompressor` sidechain ducking | `speechGain` lowers the background using measured line timings | **Extra**. Fixed reduction with lookahead by default. Expressive shots can offset the reduction by mood. |
 | `Lighting.GlobalShadows`, `BasePart.CastShadow` | `createCascades`, `treeCanopy` | **Extra**. Camera-following shadow maps supplied by the video, seeded instanced foliage. |
 | `SunRaysEffect`, `ColorCorrectionEffect` | `post.film`, `directStory` with `film` | **Extra**. Artistic depth lighting, world-space light bands and palettes. |

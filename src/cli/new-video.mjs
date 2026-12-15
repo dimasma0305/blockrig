@@ -12,8 +12,9 @@ if (!dest) { console.error('usage: blockrig new <folder> "Title"'); process.exit
 const to = path.resolve(dest);
 if (fs.existsSync(to) && fs.readdirSync(to).length) { console.error(`${to} is not empty`); process.exit(1); }
 const skip = new Set(["node_modules", "out", "generated", ".browser-path"]);
-const skipUnder = ["assets/audio", "assets/roblox", "assets/cc0", "assets/textures", "assets/kenney", "assets/github", "assets/hdri", "assets/polypizza", "assets/credits.json"].map((p) => path.normalize(p));
-const from = fs.existsSync(TEMPLATE) ? TEMPLATE : process.cwd(), repo = path.resolve(LIB_SRC, ".."), inRepo = !path.relative(repo, to).startsWith("..");
+const skipUnder = ["assets/physics-lab.json", "assets/audio", "assets/roblox", "assets/cc0", "assets/textures", "assets/kenney", "assets/github", "assets/hdri", "assets/polypizza", "assets/credits.json"].map((p) => path.normalize(p));
+// Installed packages ship the guide under examples/template, but only a checkout has the full starter.
+const from = fs.existsSync(path.join(TEMPLATE,"package.json")) ? TEMPLATE : process.cwd(), repo = path.resolve(LIB_SRC, ".."), inRepo = !path.relative(repo, to).startsWith("..");
 if (inRepo) { skip.add(".agents"); skip.add("AGENTS.md"); skip.add("CLAUDE.md"); }
 function copy(rel) {
   const src = path.join(from, rel), st = fs.statSync(src);

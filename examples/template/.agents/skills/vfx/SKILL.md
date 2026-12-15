@@ -1,17 +1,21 @@
 ---
 name: vfx
-description: Visual effects and shaders - glitch and flash cuts, lightning, particles (sparks, confetti, shards), beams, holograms, force fields, glows, vignette and grade, all frame-pure and without post-processing. Use when a beat needs punch, a scene looks flat, or the user asks for effects or shaders.
+description: Use for visual effects and shaders, including lightning, bursts, auras, glows, transitions and the shared frame-pure post-processing pass. Read when a beat needs emphasis or a scene looks flat.
 ---
 
 # Effects
 
+Check [world effects](../blockrig-api/references/world.md) for lightning, bursts, pose echoes and victory effects. Use [Remotion](../blockrig-api/references/remotion.md) for two-sided transitions, overlays and the post pass.
+
 ## Rules
 
+Use [physics](../blockrig-api/references/physics.md) for surface height, displacement forces and wind. Drive spray, mist or sparkles from those samples. Keep pressure, drag and fracture in the library.
+
 - **Frame-pure.** Effects are functions of time: events are *times* (`uHit = (x, y, z, startTime)`), and the shader computes age. Re-rendering any frame gives the same picture.
-- **No EffectComposer** (it blanks Remotion's frames). Glow = additive sprites/meshes with `depthWrite: false` and `toneMapped: false`; grade = AgX tone mapping + exposure; vignette, scanlines, flashes and glitches are CSS layers (`src/kit/Overlays.tsx`).
+- **Use the shared post pass once.** Reuse `usePost` inside ThreeCanvas. Keep overlay flashes and glitches in `src/kit/Overlays.tsx`. Check the output with effects enabled and disabled.
 - **Effects carry beats.** Tie each to a word or cut: flash on the storm (`FlashCut`), glitch on a twist (`GlitchCut`), lightning on "!" lines, confetti on the win.
 
-## Post effects (src/kit/post.ts, on in every render)
+## Post effects in `src/kit/post.ts`
 
 The final frame goes through `usePost()` (pmndrs postprocessing, rendered from a priority-1 useFrame so Remotion's
 frame-by-frame rendering uses it): **N8AO ambient occlusion** (soft contact shadows where blocks meet the ground,
@@ -42,8 +46,7 @@ casting shadows themselves.
 | vignette, scanlines, glitch cut, flash cut, lightning flash | `kit/Overlays.tsx` |
 | lit windows and lamps at night | `Materials.setNight` |
 
-## Patterns to copy (from the old CTF example, `examples/ctf/src/vfx.ts` in git history)
+## Shared effects
 
-Shader particle bursts (`burst(count)` with per-point velocity and `userData.at(age)`), aimed beams, hologram
-material (scanlines, RGB split, glitch band), hex force-field dome (fresnel, impact ripples, shatter by hash),
-procedural tower windows, glyph rain. Move a pattern into `src/kit` when a second video needs it.
+Import `particleBurst`, `shardFall`, `forkedBolt` and `poseEcho` from `blockrig/video` for timed impacts.
+Use `heroAura` or `victoryCrown` for a musical payoff. Keep the beat clock shared with the camera and Foley.

@@ -12,6 +12,12 @@ Use the classic Roblox `blocky` R15 body for human characters by default. Give t
 
 ## Where things are
 
+Use the project npm scripts for the pinned Bun runtime on story compilation, feature lookups and physics baking. Keep Node for the full render and CLI. Check output equality and timing with `npm run benchmark:runtimes` in the library root when updating Bun.
+
+For physical interactions use [blockrig/physics](.agents/skills/blockrig-api/references/physics.md). Run `npm run physics` for the optional PhysicsLab demo, then inspect it in Studio. Keep reusable solvers and playback in the library. Keep shot-specific presets in the video. The default Story does not need this bake.
+
+Use the [feature guide](.agents/skills/blockrig-api/SKILL.md) to choose tools by intent. Run `npx blockrig guide --story` in the active video, then `npx blockrig guide --shot ID "goal"` for one problem. For new work use a goal alone. Inspect the current implementation first. Follow the relevant stage skills and reference rows. Compare the same frame and timing before adding another effect.
+
 | Path | What | Who edits it |
 |---|---|---|
 | `docs/` | **Source of truth.** `story.md` (shots), `visuals.md` (look bible), `audio.md` (voice, music), `feedback.md` (what the user asked for), `references.md` | you, first, for any change |
@@ -36,7 +42,7 @@ Use the classic Roblox `blocky` R15 body for human characters by default. Give t
 
 | # | Stage | Skill | Output |
 |---|---|---|---|
-| 0 | Overview, defaults the user expects | `viral-short` | — |
+| 0 | Overview and available library features | `viral-short`, then [blockrig-api](.agents/skills/blockrig-api/SKILL.md) | Follow its references for each stage before adding local helpers. |
 | 1 | Story and shot list | `story` | `docs/story.md` |
 | 2 | Look: cast, places, materials, weather | `look`, `roblox-items`, `world`, `materials` | `docs/visuals.md`, `src/cast`, `src/world` |
 | 3 | Voice and music | `voice` | `docs/audio.md`, `assets/audio/` |
@@ -46,11 +52,11 @@ Use the classic Roblox `blocky` R15 body for human characters by default. Give t
 
 ```bash
 npm install
-# Fish Speech S2 Pro runs locally. Check docs/audio.md for setup and commercial terms.
+# Qwen3-TTS CustomVoice runs locally. Check docs/audio.md for setup and speaker choices.
 npm run setup-voice      # once per machine, reuse an installed checkout
 npm run docs             # compile + check docs/ (every other command runs it first)
 npm run audition -- --shots s03,s06  # optional comparison with production clips
-npm run voice            # five readings per spoken passage, word timings, music
+npm run voice            # three readings per spoken passage, word timings, music
 # compare the narration with reference shorts (tempo, pauses, pitch, expression): docs/references.md, voice skill
 ~/.venvs/chatterbox/Scripts/python node_modules/blockrig/src/cli/voice/analyze_ref.py out/ref/*.m4a   # then: ... --ours
 npm run check            # voice says the right words, pace, captions, types

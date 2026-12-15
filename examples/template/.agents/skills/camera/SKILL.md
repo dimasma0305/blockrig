@@ -5,6 +5,30 @@ description: Stage the acting and frame the shots - performance.ts (who stands w
 
 # Acting and camera
 
+For an anime reaction, show the cause wide, then let the eyes track it before the head turns. Hold the clearest expression close. Time `actor.pose` morph weights to the recorded word and inspect one frame before and after the peak.
+
+For [VRM acting](../blockrig-api/references/anime.md), use metre-scale targets and directions. After posing, project the head, grip and prop edges into the lens and check the full gesture against the caption area.
+
+For a speaking close-up, call `talkBeats(rig, words, local)` from `blockrig/video` after posing on every frame of the shot, including pauses. Use shot-local word times. The nod and sway ease out within the speech window. A hard switch at the last word can move both the head and any POV camera tracking it.
+
+For a hand near a cheek, check the whole gesture in camera. The visual refiner spreads small corrections between the shoulder and elbow. If a free hand repeatedly needs large corrections, move its target clear of the face and use `followForearm: true`. Recheck from the viewer’s angle.
+
+For an upright R15 sit with dangling legs, call `fitSeat(rig, {edge, normal})` from `blockrig/video` after `groundRig` with `ON_SEAT`. Give a point on the front edge and the outward horizontal direction in world space. It keeps the hip behind the lip. If `gap` is negative, turn the knees outward toward the edge or change the bend. Place dependent actors, hand targets and camera after the adjustment. For a reclining character, pose the legs on the cushion and use the probe without sliding the actor.
+
+Keep `refineLimbs` from `blockrig/video` in `src/Video.tsx` after `poseAt`, IK and `refineView` on every rendered frame, including the POV wearer. The BlockRig defaults of 55° for wrists and 60° for ankles measure local rotation from the bind pose. The pass preserves reached grip points, explicit hand orientations and planted feet. Use `locked(who,joint)` for a deliberate exception and `fix:false` to compare. Review the actual grip, elbow, sole and release in the shot.
+
+Run `guardBodies` next and before `motionSample`. Lock the POV wearer, preserve hand targets, and check angles and framing after a correction. Use `shinClearance: true` with `walkCycle().plant` on level ground for thick shins crossing a floor at toe-off.
+
+For a wave or free gesture, call `reachHand(rig, "Left", target, {followForearm: true, pole})` after grounding. This keeps the wrist neutral while solving to the grip. Use a world `orientation` for a palm that must hold a particular angle. For runs, call `cycle.plant(rig, distance, {ankleRoll: true, audit: true, path})` after posing. Watch the heel clear the ground behind the shin.
+
+Use [direction and performance](../blockrig-api/references/direction.md) for shot planning, contacts, focus and framing. When a foreground hand causes an angle to flip, sample the whole shot with `guardShot` and check the motion across the obstruction.
+
+## First-person shots
+
+Write `- camera: POV hero` for a head-following view, `- camera: POV hero -> sister` to follow her eyes or `- camera: POV sister -> hero` for the reverse angle. Append ` +body` when the viewer’s hands should enter the frame. The default hides the viewer except for an equipped Tool.
+
+For custom shots, pose first and call `povCamera` from `blockrig/video`. See the [POV example](../blockrig-api/references/direction.md#first-person-pov). Fit `offset` to the eye artwork in head-local studs. For a phone insert use a world point on the screen as `target`. Keep the horizon level for dialogue and use `horizon: false` for intentional head tilt. Avoid lens pushes, orbit fixes and third-person guards that move the eyes. Correct blocked sight lines by moving the actor or obstruction.
+
 ## Automatic staging
 
 Leave out `staging` for a new beat. Use the [seven styles](../../../docs/cinematic.md) and inspect the automatic blocking before writing a custom camera. Use `staging: directed` only with matching performance and camera recipes. Keep `locked: true` for shots that must skip trial corrections.

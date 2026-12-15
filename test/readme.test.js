@@ -7,6 +7,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import * as core from "../src/index.js";
 import * as video from "../src/video/index.js";
+import * as anime from "blockrig/anime";
+import * as physics from "blockrig/physics";
 import * as voice from "../src/voice/index.js";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -21,7 +23,7 @@ function rowsAfter(marker) {
   return rows.slice(2); // header and separator
 }
 
-for (const [entry, mod] of [["blockrig/video", video], ["blockrig/voice", voice]]) {
+for (const [entry, mod] of [["blockrig/video", video], ["blockrig/voice", voice], ["blockrig/physics", physics], ["blockrig/anime", anime]]) {
   test(`README: every export in the ${entry} module table exists`, () => {
     const rows = rowsAfter(`<summary><b><code>${entry}</code></b>`);
     assert.ok(rows.length > 2, `the ${entry} table was not found`);

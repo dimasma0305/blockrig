@@ -14,7 +14,7 @@ const rotation = (x, y = 0, z = 0) => ({ r: [x, y, z], ease: "Linear" });
 /**
  * BlockRig extra. Make once per walk or jog. Pass layer(rig, distance) to poseAt each frame.
  * Distance is travel in world studs, including any easing. Both legs use classic R15 segment
- * proportions. Optional plant(rig, distance, { ground, path, weight, sway }) after poseAt
+ * proportions. Optional plant(rig, distance, { ground, path, weight, sway, ankleRoll }) after poseAt
  * solves the actual legs. ground is a height or (x,z) => height in studs. On curves, supply
  * path(distance) => {pos, heading} in the same coordinates as the upright rig. Use a
  * uniformly scaled rig under an identity parent. sway scales the lateral weight shift.

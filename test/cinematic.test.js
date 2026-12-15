@@ -1,7 +1,9 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {transitionAt,shotAccent, actingBeat, captionLayout, V} from "blockrig/video";
-import {synthCue} from "../src/cli/foley-sounds.mjs";
+import {sampleCue} from "../src/cli/foley-sounds.mjs";
+import {fixtureBank} from "./fixtures/sound-bank.js";
+const bank=fixtureBank();
 const shot={id:"s04",start:8,dur:2};
 const caps=[{shot:"s03",start:7,highlight:"NO",text:"NO"},
   {shot:"s04",start:8.2,highlight:"LAST",text:"RANK... LAST.",wordStarts:[8.2,9.2]}];
@@ -37,10 +39,10 @@ test("CTF caption emphasis stays inside measured TextBounds when LAST appears",(
 });
 test("CTF jump and alarm: clothing, shutter and audience calls seek by seed",()=>{
   for(const sound of ["cloth","shutter","whoop","chime"]){
-    const x=synthCue({sound,seed:22});
+    const x=sampleCue(bank,{sound,seed:22});
     assert.ok(x.every(Number.isFinite)&&x.some(v=>v>.01));
-    assert.deepEqual(x,synthCue({sound,seed:22}));
-    assert.notDeepEqual(x,synthCue({sound,seed:2}));
+    assert.deepEqual(x,sampleCue(bank,{sound,seed:22}));
+    assert.notDeepEqual(x,sampleCue(bank,{sound,seed:2}));
   }
 });
 

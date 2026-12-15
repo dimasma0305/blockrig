@@ -6,7 +6,16 @@ export function motionReports(rows,fps){
   if(!rows.some(r=>r.motion)) return null;
   const result=reviewMotion(rows,{fps});
   const weather={fields:0,local:0,particles:0,maxDrift:0};
-  for(const {frame,shot,weather:fields=[]} of [...rows].sort((a,b)=>a.frame-b.frame)){
+  const bodies={checked:0,contacts:0,fixed:0,unresolved:0,events:[]};
+  for(const {frame,shot,body,weather:fields=[]} of [...rows].sort((a,b)=>a.frame-b.frame)){
+    if(body){
+      bodies.checked+=body.checked;
+      bodies.contacts+=body.contacts.length;
+      bodies.fixed+=body.fixed.length;
+      bodies.unresolved+=body.issues.length;
+      for(const hit of body.fixed)bodies.events.push({frame,shot,...hit});
+      for(const hit of body.issues)result.issues.push({frame,shot,...hit});
+    }
     for(const field of fields){
       weather.fields++;
       weather.local+=Number(field.local);
@@ -16,5 +25,5 @@ export function motionReports(rows,fps){
     }
   }
   result.issues.sort((a,b)=>a.frame-b.frame);
-  return {...result,weather};
+  return {...result,weather,bodies};
 }

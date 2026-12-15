@@ -241,6 +241,13 @@ test("video: the staging check finds a character inside a wall, floating, sunk, 
   assert.ok(of("stiff").includes("stiff"), "perched exactly on a soft bed");
   assert.deepEqual(of("soft"), [], "sunk into the bed by its softness");
   assert.ok(issues.some((i) => i.kind === "overlap" && [i.who, i.what].sort().join() === "ok,twin"));
+  cam.position.set(0, 3, -8);
+  const fullFrame = { captions: [0, 1] };
+  assert.ok(probe.check(cam, [ok], fullFrame).some(i => i.kind === "caption-over-face"));
+  const pov = probe.check(cam, [ok, twin], { ...fullFrame, viewer: ok.rig });
+  assert.ok(!pov.some(i => i.kind === "caption-over-face" && i.who === "ok"));
+  assert.ok(pov.some(i => i.kind === "caption-over-face" && i.who === "twin"));
+  assert.ok(pov.some(i => i.kind === "overlap"), "POV still checks the viewer's body");
   cam.position.set(10, 5, 0);
   assert.ok(probe.check(cam, []).some((i) => i.kind === "camera-inside" && i.what === "Wall"));
   probe.free();

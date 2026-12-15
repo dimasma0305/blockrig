@@ -9,7 +9,7 @@ import {encodeWav, matchScore, medianPitch, trimToSpeech, whisperWords} from "bl
 
 const json=f=>JSON.parse(fs.readFileSync(f,"utf8"));
 const root="assets/audio/";
-const {voice}=json("src/generated/story.json").voice.chatterbox.voices.santa;
+const {voice}=json("src/generated/story.json").voice.chatterbox.voices.reader;
 const readings={
   wtf:["What?! The fuck?!",1.1,.95],
   list:["Who... put?!",1.08,.70],
@@ -19,7 +19,7 @@ const readings={
 };
 // Leave changed dialogue to the regular voice pass.
 const lines=json(root+"lines.json").filter(({id,speaker,text})=>
-  (speaker==="santa" || speaker==="mom") && Object.hasOwn(readings,id) && matchScore(text,readings[id][0])===1);
+  (speaker==="reader" || speaker==="mom") && Object.hasOwn(readings,id) && matchScore(text,readings[id][0])===1);
 const raw=id=>root+"pickup-"+id+".wav";
 
 // Keep the two ONNX runtimes in separate processes.
@@ -61,7 +61,7 @@ if(process.argv.includes("--speak")){
     const duration=limit;
     for(const word of words)word.end=Math.min(duration,word.end);
     timing.clips[id]={duration,words,voice:"kokoro"};
-    const meta={duration,words,match,pitch:medianPitch(sample),yin:2,engine:"kokoro",voice:id==="ara"?"mom":"santa"};
+    const meta={duration,words,match,pitch:medianPitch(sample),yin:2,engine:"kokoro",voice:id==="ara"?"mom":"reader"};
     ready.push({out,meta,wav:encodeWav(fitted,48000)});
     console.log(id,heard.text,match);
   }

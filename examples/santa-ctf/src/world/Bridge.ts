@@ -1,5 +1,5 @@
 import * as G from "three";
-import {rng} from "blockrig/video";
+import {createPrecipitation,lightShaft,rng,V} from "blockrig/video";
 import {batch} from "./Aurora";
 import {group,box,orb,cyl,mat,glow} from "./Workshop";
 import type {AssetLibrary} from "../kit";
@@ -8,12 +8,14 @@ export function bridge(lib:AssetLibrary){
   const root=new G.Group(),solids=group(root),r=rng(1212);
   const iron=mat("#384559",.38,.44), amber=glow("#ffb257",4.4);
   const deck=lib.pbr("planks",{repeat:[4,21],color:"#664b47"});
-  box(solids,deck,0,-.23,0,9,.46,61);
+  box(solids,deck,0,-.23,0,9,.46,61).name="Deck";
+  const rails=group(root);
+  rails.name="Rail";
   const skyline=batch(root,new G.BoxGeometry(),mat("#182136"));
   const pane=new G.BoxGeometry();
   const lit=["#ffb568","#9dbbff","#ff5659"].map(c=>batch(root,pane,glow(c,2.52)));
   const pin=batch(root,new G.SphereGeometry(.085,8,5),amber);
-  const bars=batch(root,new G.BoxGeometry(),iron);
+  const bars=batch(rails,new G.BoxGeometry(),iron);
   for(let i=0;i<46;i++){
     const a=2*Math.PI*i/46,R=37+16*r(),x=R*Math.sin(a),z=R*Math.cos(a);
     const h=9+31*r(),w=4+4*r();
@@ -47,7 +49,7 @@ export function bridge(lib:AssetLibrary){
     for(let z=-30;z<=30;z+=.56)pin.add(x,2.7,z,1);
     for(let i=-27;i<=27;i+=9){
       const z=sign>0&&i===0?-3:i;
-      cyl(root,iron,x,4.12,z,.135,8.24,.086);
+      cyl(rails,iron,x,4.12,z,.135,8.24,.086);
       box(root,iron,x-.55*sign,8.14,z,1.3,.13,.26);
       orb(root,amber,x-sign,7.94,z,.25);
       const halo=new G.Sprite(haze);
@@ -56,5 +58,17 @@ export function bridge(lib:AssetLibrary){
     }
   }
   for(const item of [bars,skyline,pin,...lit])item.finish();
-  return {root,solids};
+  const snow=createPrecipitation({area:36,top:16,flakes:1450,drops:0,splashes:0});
+  root.add(snow.root);
+  const lamps=[[-3.23,0],[3.23,-3],[-3.23,-9],[3.23,9]].map(([x,z])=>{
+    const beam=lightShaft({length:8,radius:2.34,color:"#ffb36e"});
+    root.add(beam.root);
+    return {beam,from:V(x,7.8,z),toward:V(x*.67,0,z)};
+  });
+  return {root,solids,rails,snow,update(t:number){
+    for(const lamp of lamps)lamp.beam.update(lamp.from,lamp.toward,t,.26);
+  },dispose(){
+    snow.dispose();
+    lamps.forEach(lamp=>lamp.beam.dispose());
+  }};
 }

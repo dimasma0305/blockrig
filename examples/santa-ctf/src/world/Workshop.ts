@@ -1,15 +1,15 @@
 import * as G from "three";
-import {Plan,rect,rng,beveledBox,particleBurst} from "blockrig/video";
+import {Plan,rect,rng,beveledBox,particleBurst,panel as board,text,keyBank,createKeyTrack,V} from "blockrig/video";
 import type {AssetLibrary} from "../kit";
 
 export const S=-2.6,K=2.6,deskY=2.66;
-const tau=Math.PI*2, V=(...a:[number,number,number])=>new G.Vector3(...a);
+const tau=Math.PI*2;
 export function floorPlan(){
   const plan=new Plan();
   plan.area("Workshop",rect(0,0,24,22));
   for(const [name,x,z,w,d] of [
-    ["Santa",S,0,4,1.8],["Kai",K,0,4,1.8],["Desk",0,2.42,13,2.65],
-    ["Tree",-5.4,-4,4.8,4.8],["Shelf",6.6,-5,3.4,1.5],
+    ["Reader",S,0,4,1.8],["Kai",K,0,4,1.8],["Desk",0,2.42,13,2.65],
+    ["Tree",-6.68,-4.29,4.8,4.8],["Shelf",6.6,-5,3.4,1.5],
     ["Window",0,-7,21,.4]] as const)
     if(!plan.place(name,rect(x,z,w,d)))throw Error("Overlap at "+name);
   return plan;
@@ -39,14 +39,12 @@ function cord(p:G.Object3D,points:G.Vector3[],radius:number,m:M){
 }
 function panel(p:G.Object3D,x:number,y:number,z:number,w:number,h:number,
   paint:(g:CanvasRenderingContext2D)=>void){
-  const c=document.createElement("canvas");c.width=1024;c.height=Math.round(1024*h/w);
-  const g=c.getContext("2d")!;paint(g);
-  const tex=new G.CanvasTexture(c);tex.colorSpace=G.SRGBColorSpace;tex.anisotropy=8;
-  return mesh(p,new G.PlaneGeometry(w,h),new G.MeshBasicMaterial({map:tex}),x,y,z);
+  const surface=board(w,h,1024,paint);
+  surface.set();
+  return at(p,surface,x,y,z);
 }
 function label(g:CanvasRenderingContext2D,s:string,y:number,size:number,color:string,font="Arial"){
-  g.fillStyle=color;g.font="900 "+size+"px "+font;g.textAlign="center";g.textBaseline="middle";
-  g.fillText(s,512,y,945);
+  text(g,s,512,y,size,color,945,{font});
 }
 function stars(p:G.Object3D,x:number,y:number,z:number,r:number){
   const s=new G.Shape();
@@ -78,8 +76,29 @@ export function hat(){
     const a=i*tau/28;
     orb(hat,cream,.804*Math.sin(a),-.012,.81*Math.cos(a),.172).scale.y=1.22;
   }
-  orb(hat,cream,1.16,.06,.08,.25);
-  return hat;
+  const pom=orb(hat,cream,1.16,.06,.08,.25),rest=pom.position.clone();
+  const position=geo.getAttribute("position");
+  const rings=Array.from({length:35},(_,i)=>({
+    center:path.getPoint(i/34),axis:path.getTangent(i/34),t:i/34
+  }));
+  // Bend along the original spline and rotate each cross-section with its
+  // new tangent. The brim stays welded. Always start with the rest vertices.
+  function bend(delta:G.Vector3){
+    pom.position.copy(rest).add(delta);
+    const rotation=new G.Quaternion(),point=new G.Vector3();
+    rings.forEach(({center,axis,t},i)=>{
+      const tangent=axis.clone().addScaledVector(delta,6*t*(1-t)/path.getLength()).normalize();
+      rotation.setFromUnitVectors(axis,tangent);
+      for(let j=36*i;j<36*i+36;j++){
+        point.fromArray(v,3*j).sub(center).applyQuaternion(rotation).add(center).addScaledVector(delta,t*t*(3-2*t));
+        position.setXYZ(j,point.x,point.y,point.z);
+      }
+    });
+    position.needsUpdate=true;
+    geo.computeVertexNormals();
+    geo.computeBoundingSphere();
+  }
+  return Object.assign(hat,{bend});
 }
 
 // The supplied screenshot is 576 x 1280. Map just the square artwork onto
@@ -96,12 +115,19 @@ function printWish(p:G.Object3D,photo:G.Texture){
 }
 
 function laptop(p:G.Object3D){
-  const g=group(p,K+.65,deskY,1.88);
+  box(p,night,K+.65,deskY+.087,1.88,1.93,.174,1.11,.06).name="Laptop stand";
+  const g=group(p,K+.65,deskY+.174,1.88);
   g.scale.setScalar(.81);
   box(g,night,0,.065,0,2.55,.13,1.48,.04);
-  const m=glow("#4ff8e3",1.45);
-  for(let i=-6;i<=6;i++)for(let j=0;j<4;j++)
-    box(g,(i+j)%3?matKey:m,i*.174,.146,.39-j*.184,.148,.039,.15);
+  const keys=keyBank({columns:13,rows:4,pitchX:.174,pitchZ:.184,gap:.028,thickness:.039,
+    color:"#51809a",active:"#4ff8e3",labels:Array.from("1234567890-+="+"QWERTYUIOP[]|"+"ASDFGHJKL;'  "+"ZXCVBNM,./   ")});
+  at(g,keys.root,0,.146,.114);
+  keys.root.rotation.y=Math.PI;
+  // Sample the actual keycap transform at rest, before the first press.
+  const enter=new G.Matrix4();
+  keys.caps.getMatrixAt(38,enter);
+  const contact=V(0,.0195,0).applyMatrix4(enter);
+  const submit=createKeyTrack([{at:.14,key:38}],()=>keys.root.localToWorld(contact.clone()),{travel:.027,lift:.17});
   box(g,"#414456",0,.139,-.5,.79,.014,.35);
   const display=group(g,0,.08,.7);
   display.rotation.x=.16;
@@ -120,9 +146,8 @@ function laptop(p:G.Object3D){
     label(c,ok?"FINESHYT":"________",358,136,ok?"#50ffd0":"#ff8294");
     label(c,ok?"ACCEPTED   +500":"CHECKING...",520,69,"#ffe594");
   }));
-  return {g,variants,screen};
+  return {g,variants,screen,keys,submit};
 }
-const matKey=mat("#51556f");
 
 // A handful of small candy hearts lift from her shoulders on "Ara ara".
 function hearts(p:G.Group) {
@@ -140,6 +165,7 @@ function hearts(p:G.Group) {
   return (elapsed:number)=>{
     pieces.forEach((heart,i)=>{
       const life=(elapsed-.11-i*.108)/1.54;
+      heart.userData.noCollide=true;
       heart.visible=life>0&&life<1;
       if(!heart.visible)return;
       const side=i%2?-1:1;
@@ -152,6 +178,7 @@ function hearts(p:G.Group) {
 
 function pineTree(p:G.Object3D,x:number,z:number){
   const g=group(p,x,0,z),random=rng(81);
+  g.name="Tree";
   cyl(g,"#4e2d27",0,1,0,.34,2);
   for(let i=0;i<5;i++)cyl(g,i%2?"#096549":"#0b4e38",0,2.43+i*1.12,0,2.46-i*.36,3.09,.048);
   const wire=[];
@@ -177,8 +204,8 @@ export function workshop(lib:AssetLibrary){
   const root=new G.Group(),solids=group(root),decor=group(root);
   const plan=floorPlan(),random=rng(18);
   const oak=lib.pbr("planks",{repeat:[3,1],color:"#d9a67e"});
-  box(solids,lib.pbr("planks",{repeat:[7,6],color:"#916043"}),0,-.14,0,24,.28,22);
-  box(solids,oak,0,deskY-.13,2.42,13,.26,2.65,.055);
+  box(solids,lib.pbr("planks",{repeat:[7,6],color:"#916043"}),0,-.14,0,24,.28,22).name="Floor";
+  box(solids,oak,0,deskY-.13,2.42,13,.26,2.65,.055).name="Desk";
   for(let x of [-5.7,5.7])for(let z of [1.42,3.29])box(solids,oak,x,1.22,z,.42,2.44,.42);
   box(decor,gold,0,deskY-.16,3.749,12.91,.045,.04);
   const wall=lib.pbr("planks",{repeat:[6,3],color:"#513144"});
@@ -216,18 +243,36 @@ export function workshop(lib:AssetLibrary){
     return V(x,y,9.25);
   });
   cord(decor,lights,.042,pine);
-  pineTree(decor,-5.4,-4);
+  // The two first-person angles look across the desk toward opposite end walls.
+  for(const side of [-1,1]){
+    const end=group(decor,side*11.39,0,0);
+    end.rotation.y=-side*Math.PI/2;
+    box(end,glow(side>0?"#12366d":"#50213a",1.1),0,5.45,0,10,9,.1);
+    for(let i=-2;i<=2;i++)box(end,oak,2.5*i,5.45,.11,.16,9.1,.18);
+    for(const y of [1,5.3,9.9])box(end,oak,0,y,.1,10.3,.19,.2);
+    for(let j=0;j<2;j++){
+      const line=Array.from({length:31},(_,i)=>{
+        const x=(i-15)*.45,y=7.2+j*1.8+.74*Math.cos(.85*x+j);
+        orb(end,i%4?bulb:glow(side>0?"#77eaff":"#fc4469",3),x,y-.1,.46,.103);
+        return V(x,y,.46);
+      });
+      cord(end,line,.035,pine);
+    }
+  }
+  pineTree(decor,-6.68,-4.29);
   at(decor,lib.model("bookcase",{height:7.2}),6.6,0,-5);
   at(decor,lib.model("bear",{height:1.25}),5.36,deskY,2.41);
-  at(decor,lib.model("books",{width:1.1}),-5,deskY,2.09);
+  at(decor,lib.model("books",{width:1.1}),-5.8,deskY,2.41);
   for(let i=0;i<3;i++){
     const h=.72+.45*random(),x=-4.87-.38*i;
     cyl(decor,cream,x,deskY+h/2,3.01,.152,h);
     orb(decor,bulb,x,deskY+h+.13,3.01,.087).scale.y=1.68;
   }
   const list=printWish(decor,lib.prints.wish),pc=laptop(decor);
+  list.name="Wish";pc.g.name="Laptop";
   const confetti=particleBurst({seed:53,count:96,size:.079,speed:4.4,up:4.5,life:2.15,spread:.67,delay:.29,
     acceleration:V(0,-7,0),colors:["#ffbb36","#4cffcf","#fff4c7","#ff2449"]});
+  confetti.root.userData.noCollide=true;
   at(decor,confetti.root,K+.65,3.95,3.14);
   function update(time:number){
     flakes.forEach((f,i)=>{f.position.y=1.6+(i*27.36+740-time*(.8+i%5*.12))%7.12;});

@@ -2,14 +2,16 @@
 
 ## Voice
 
+Qwen3-TTS CustomVoice runs locally. Use `npm run setup-voice` before the first voice run. Keep the existing mix for picture-only revisions. See [voice setup](../../template/docs/audio.md).
+
 The narrator of viral Roblox story shorts: a young, slightly high male voice. Measured on four viral shorts
 (3-6M views; `blockrig/src/cli/voice/analyze_ref.py`, numbers in docs/references.md): 160-210 wpm overall; sentences spoken
 fast (200-330 wpm) with a 0.35-0.65 s beat between them; matter-of-fact lines flat (2-3 semitones of pitch movement)
 and very fast; hooks and reactions lively (5-15 st), excited lines jumping 30-50% higher. Here: one narrator on every
 line (one voice sample), the hook `flat` (calm, normal speed), every word clear first.
 
-- engine: chatterbox-js
-- voice: am_adam
+- engine: qwen3-tts
+- voice: Ryan
 - pitch: 1
 - exaggeration: 0.6
 - cfg: 0.5
@@ -18,12 +20,13 @@ line (one voice sample), the hook `flat` (calm, normal speed), every word clear 
 - commaPause: 0.14
 - stopPause: 0.25
 - panic: exaggeration 1.4, cfg 0.3, gain 2
-- shift: pitch 1.344, tempo 1.232
+- shift: none
 
 Engines (`npm run setup-voice` installs the offline ones):
 
 | Engine | What | Needs |
 |---|---|---|
+| qwen3-tts | Default local CustomVoice | Python 3.11 via `npm run setup-voice` |
 | chatterbox | expressive, emotion control; voice copied from a Kokoro sample; very short lines fall back to Kokoro | NVIDIA GPU, `npm run setup-voice` (~3 GB) |
 | kokoro | clean, flat intonation, fast | `npm run setup-voice` (~340 MB) |
 | edge | Microsoft neural voices | `pip install edge-tts`; sends the text to Microsoft (ask the user first) |
@@ -36,7 +39,7 @@ Each shot's `emotion:` in story.md picks how the narrator says it (see the voice
 The leader speaks her own lines (the user, 2026-12-03: "make the leader actually have voice instead of texting"):
 a standard library voice (blockrig/voice STANDARD_VOICES: girl, old-man, old-woman). The narrator is zafir.
 
-- aiko: girl
+- aiko: Vivian
 
 ## Music
 

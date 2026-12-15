@@ -57,7 +57,7 @@ window.prepare=({preview,shots})=>{
     const b=document.getElementById(id);
     b.disabled=false;b.onclick=()=>play(at);
   }
-  note("Keep both windows open. The music fades as Santa disappears.");
+  note("Keep both windows open. The music fades as she disappears.");
 };
 window.snapshot=()=>({time:film.currentTime,play:!film.paused||waiting,offset:Math.min(+offset.max,Math.max(0,+offset.value||0)),serial});
 window.follow=({time,buffering,message})=>{

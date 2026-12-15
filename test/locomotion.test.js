@@ -3,6 +3,31 @@ import assert from "node:assert/strict";
 import { createRig } from "../src/index.js";
 import { poseAt, groundRig, FEET, walkCycle, travelProgress } from "../src/video/index.js";
 
+test("Santa bridge run: R15 ankleRoll raises the trailing heel without toe clipping or sliding at stance", () => {
+  const cycle = walkCycle({ jog: true });
+  for (const shape of ["classic", "tall", "child"]) {
+    const rig = createRig({ shape });
+    rig.object.rotation.y = Math.PI;
+    const part = rig.body.parts.find(p => p.bone === "LeftFoot");
+    const foot = rig.bones.LeftFoot;
+    let planted;
+    for (const i of [55, ...Array.from({length: 101}, (_, i) => i)]) {
+      const d = i / 100 * cycle.stride(rig);
+      rig.object.position.set(0, 0, -d);
+      poseAt(rig, [cycle.layer(rig, d)], 0);
+      cycle.plant(rig, d, { ankleRoll: true });
+      const edge = sign => foot.localToWorld(foot.position.clone().set(0, part.size[1], sign * part.size[2] / 2));
+      const toe = edge(1), heel = edge(-1);
+      assert.ok(toe.y >= -1e-5, shape + " toe at " + i);
+      if (i === 0) planted = toe;
+      if (i <= 35) assert.ok(toe.distanceTo(planted) < 1e-5);
+      if (i <= 35 || i === 100) assert.ok(Math.abs(toe.y) + Math.abs(heel.y) < 1e-5);
+      if (i === 55) assert.ok(heel.y - toe.y > .78 * part.size[2]);
+    }
+    rig.dispose();
+  }
+});
+
 test("CTF street: AnimationTrack.TimePosition keeps the planted R15 foot still as the walker accelerates", () => {
   for (const jog of [false, true]) {
     const cycle = walkCycle({ jog });

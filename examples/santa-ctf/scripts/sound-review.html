@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Capture the Fineshyt · Sound comparison</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0d141c;color:#f3f5f8;font:16px/1.45 system-ui,sans-serif}
+main{max-width:1140px;margin:auto;padding:4vh 4vw;display:grid;grid-template-columns:minmax(270px,35%) 1fr;gap:5vw}
+aside{position:sticky;top:4vh;align-self:start}
+video{display:block;width:100%;max-height:69vh;aspect-ratio:9/16;object-fit:contain;background:#06090d;border-radius:14px}
+nav{display:flex;gap:6px;margin-top:14px}
+button,input{font:inherit;color:inherit;background:#202e3b;border:1px solid #334351;border-radius:9px;padding:9px 13px}
+button{cursor:pointer;font-weight:600;font-size:14px}
+button:hover{border-color:#75dfbf}
+button[aria-pressed=true]{background:#75dfbf;color:#0d2624}
+nav button{flex:1}
+h1{font-size:clamp(29px,3vw,43px);letter-spacing:-.04em;line-height:1.1;margin:8px 0 16px}
+p,small{color:#afbfcf}
+strong{font-size:12px;color:#75dfbf;letter-spacing:.15em}
+input{width:100%;margin:6px 0 12px}
+article{border-top:1px solid #2c3945;padding:17px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;align-items:center}
+a{color:#c0d3e5;text-underline-offset:3px;overflow-wrap:anywhere}
+b,small{display:block}
+article button{font-variant-numeric:tabular-nums}
+audio{width:100%;height:38px;grid-column:1/-1;color-scheme:dark}
+@media(max-width:750px){main{display:block;padding:16px}aside{top:0;z-index:1;background:#0d141c;padding:10px 0}video{max-height:36vh}section{padding:16px 0}aside small{display:none}}
+</style>
+<main>
+<aside>
+<video playsinline controls preload="metadata" src="../santa-ctf-recorded-sfx.mp4"></video>
+<nav aria-label="Choose a mix">
+<button aria-pressed="true" data-file="../santa-ctf-recorded-sfx.mp4">New mix</button>
+<button aria-pressed="false" data-file="../santa-ctf-pov-preview-v2.mp4">Previous mix</button>
+</nav>
+<small>Switch mixes at the current time. Use the time buttons to replay a cue.</small>
+</aside>
+<section>
+<strong>CAPTURE THE FINESHYT &nbsp; / &nbsp; SOUND REVIEW</strong>
+<h1>Listen in context</h1>
+<p id="summary"></p>
+<audio controls preload="metadata" aria-label="Isolated effects mix" src="assets/audio/foley.wav"></audio>
+<p>Play the effects alone above. Individual samples below use their prepared levels, before panning and mixing.</p>
+<input type="search" aria-label="Filter recordings" placeholder="Find a sound, scene or creator">
+<div id="clips"></div>
+</section>
+</main>
+<script type="application/json" id="items">__RECORDINGS__</script>
+<script>
+const video=document.querySelector('video'),items=JSON.parse(document.querySelector('#items').textContent);
+const buttons=document.querySelectorAll('nav button');
+const playMovie=()=>video.play().catch(error=>{
+  // A rapid mix change interrupts playback of the preceding source.
+  if(error.name!=='AbortError')throw error;
+});
+document.addEventListener('play',event=>{
+  for(const el of document.querySelectorAll('audio,video'))if(el!==event.target)el.pause();
+},true);
+for(const button of buttons)button.onclick=()=>{
+  if(button.getAttribute('aria-pressed')==='true')return;
+  const at=video.currentTime, resume=!video.paused;
+  video.src=button.dataset.file;
+  video.currentTime=at;
+  if(resume)playMovie();
+  for(const b of buttons)b.setAttribute('aria-pressed',String(b===button));
+};
+const add=(parent,tag,label='')=>{
+  const el=document.createElement(tag);
+  el.textContent=label;
+  parent.append(el);
+  return el;
+};
+document.querySelector('#summary').textContent=items.length+' recordings in scene order. Jump to the first use of each sound with half a second of lead-in.';
+for(const {name,title,author,source,licence,at,shot} of items){
+  const row=add(document.querySelector('#clips'),'article'), info=add(row,'div');
+  add(info,'b',name+' · '+shot);
+  const link=add(info,'a',title);
+  if(source.startsWith('https://')){link.href=source;link.target='_blank';link.rel='noopener'}
+  const credit=add(info,'small',author+' · '+licence);
+  const seek=add(row,'button','▶ '+at.toFixed(2)+' s');
+  seek.onclick=()=>{video.currentTime=Math.max(0,at-.5);playMovie()};
+  const audio=add(row,'audio');
+  audio.onloadedmetadata=()=>{credit.textContent=author+' · '+licence+' · '+audio.duration.toFixed(2)+' s'};
+  audio.controls=true;audio.preload='metadata';audio.src='assets/audio/sfx/prepared/'+name+'.wav';
+  audio.setAttribute('aria-label',name);
+}
+document.querySelector('input').oninput=event=>{
+  const needle=event.target.value.toLowerCase().trim();
+  for(const row of document.querySelectorAll('article'))row.hidden=!row.textContent.toLowerCase().includes(needle);
+};
+</script>
+<style>article[hidden]{display:none}</style>
+</html>

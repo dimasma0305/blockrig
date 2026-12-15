@@ -2,6 +2,59 @@
 
 ## Unreleased
 
+- **CTF dialogue.** `matchScore` recognizes Whisper’s paired “ah-rah, ah-rah” spelling of “ara ara” while rejecting dropped or extra repetitions.
+
+- **Qwen3-TTS.** The Rain Check audition led to a new local default for narration and dialogue. `planVoiceTake` separates CustomVoice instructions from spoken words. The CLI uses three seeded readings, checks the selected audio with Whisper, and caches raw takes by preset and direction. Explicit engine selections still work.
+
+- **Voice acting.** Rain Check needed more than one mood for “It's fine! I brought a spare!” and a rising last word in “For... my hand?!” The shared `planVoiceTake` plans reproducible Fish, Chatterbox JS and Kokoro prompts. Fish accepts sentence-level `tones`. Expressive auditions support `inflection` and report the final pitch movement as `terminal` in semitones. Existing lines retain their original scoring unless directed.
+
+- **Facial acting.** Rain Check's preset smile and blink left most of the avatar's facial controls unused. Register `animeMorphPlugin` to recover older VRoid names when all primitives agree. Use `actor.morphNames` and `pose({morphs})` to direct brows, eyelids and speech separately. Overrides release on the next pose, including backward seeks.
+
+- **Anime avatars.** The optional `blockrig/anime` entry adds `loadAnimeAvatar` and `createAnimeActor`. Pose a VRM, solve arm reaches, grip props and replay baked spring motion at any frame. Rain Check demonstrates the workflow with a short umbrella gag.
+
+- **Dialogue motion.** In Santa CTF, Kai's head snapped back and shifted the POV after “Me!” at 6.55 seconds. `talkBeats` now eases the nod and phrase sway back to rest. Small hand movements near the cheek could also switch abruptly between shoulder and elbow corrections. `createVisualRefiner` now uses the local clearance gradient for those contacts before trying the wider search.
+
+- **Frame timing.** Joining Santa CTF's segments accumulated 8 ms of MP4 rounding. The FFmpeg concat list now derives each duration from adjacent timeline boundaries.
+
+- **Rendering separated shots.** Santa CTF restarted render tabs between edits and saved each frame to disk. The opt-in `blockrig render --stream` uses `streamShots` and `streamEncoder` from `blockrig/render` to capture missing ranges together and pipe ordered frames to FFmpeg. It probes NVENC, falls back to libx264 and keeps a separate output and shot cache.
+
+- **Rink reflections.** Santa CTF lost reflections in POV and clipped both skaters at the edge of a square. `localReflection` accepts a planar `shape`, opt-in `instances` and a per-root `weight` so joined ice surfaces can reflect both actors and surrounding scenery in every shot.
+
+- **Bun preparation.** Pin Bun 1.4.5 locally for guide lookups, story compilation and physics baking, including Santa’s pose capture. `npm run benchmark:runtimes` compares fresh processes with output checks. Full exports and the test runner stay on Node.
+
+- **Physics quality.** Long chains stretched under load and small waves flattened early. `bakePhysics` now uses extra solver iterations for jointed scenes. `bakeWater` uses limited MUSCL reconstruction, HLL fluxes and two-stage time integration by default. Compare both with `npm run benchmark:physics`.
+- **Physical response.** R15 elbow and knee hinges, moment-sensitive seams, corotational and Neo-Hookean cushions, two-sided cloth pressure, divergence-free gusts, spherical buoyancy and stable centered drag are available in `blockrig/physics`. Santa CTF uses the shared entry for upholstery, hat motion and snow kicked up at foot contacts.
+
+- **Water and wind.** `blockrig/physics` adds `bakeWater` and `sampleWater` for shallow flow and hydrostatic pressure, `fluidLoads` for buoyancy, drag and lift, and `windAt` for a seekable gust field.
+
+- **Material response.** `bakePhysics` can break pre-cut assemblies at overloaded welds and capture soft-body cloth and cushions. `applySurface` samples the deformed world-space mesh at render time.
+
+- **Offline physics.** The staging probe reports overlaps but props need motion on impact. The optional `blockrig/physics` entry adds `bakePhysics`, `samplePhysics`, `applyPhysics`, `captureBody`, `physicsActor` and `applyRagdoll` for fixed-step rigid interactions and seekable playback. Rapier comes from the caller.
+
+- **Whole-body staging.** Arms crossed a desk and each other while torso probes passed. `guardBodies` checks posed R6 and R15 boxes against scenery and other actors, corrects small overlaps and reports blocked corrections. `solidBoxes` can expand instances. The template runs the guard before motion capture and `blockrig collide` reports remaining overlaps. Optional `walkCycle().plant` setting `shinClearance` raises the heel when a thick shin clips level ground during a walk or jog.
+
+- **Seated legs.** Santa's boots disappeared through a couch because the staging probe only checked the torso and hips. `fitSeat` measures R15 shin and foot boxes against the cushion edge. `createProbe` with `seatLegs: true` reports `seat-clip` when legs penetrate the seat under the hips. The template enables both checks.
+
+- **Automatic limb review.** Folded wrists and ankles escaped stance and contact checks. The template now runs `refineLimbs` after posing on every frame. It bounds R15 joint rotation, re-solves reached grips and protects foot plants. `reviewMotion` records corrections and flags unresolved bends or sudden movement within a shot.
+
+- **R15 gestures and strides.** Santa's raised mitten folded back over the cuff and the trailing shoe stayed nearly level during a run. Use `reachHand` with `followForearm: true` to aim the grip with a neutral wrist and `walkCycle().plant` with `ankleRoll: true` to raise the heel in swing. Both options preserve existing poses when omitted.
+
+- **Smooth narration.** Kai's last line sounded mechanical after separate pitch and tempo edits. The new template uses `planVoiceShift` to cap a single rate change, and `reviewVoiceShift` to flag clipping, lost inflection and timing differences. `blockrig pitch` creates a local listening comparison. Existing fixed-rate projects keep their settings.
+
+- **Audio-only edits.** `blockrig render --audio-only --wav` exports the mix as 48 kHz float stereo for further editing without an intermediate AAC encode. Audio-only renders can run without the Remotion renderer or bundler.
+
+- **Recorded effects.** Story cues and Foley sounded synthetic. Both now use the same CC0 Freesound previews, with surface-specific steps, loop crossfades and local or online project overrides. `blockrig sfx` auditions a cue. Foley and render restore missing files, verify hashes, save source credits and rebuild a single stereo stem when a recording changes.
+
+- **Feature discovery.** The BlockRig extra `blockrig guide` finds ordered workflows, imports and checks from a goal, an API name or the active project's shot notes. `--story` lists suggested topics per shot. `--json` supports tools. The template's feature references supply the same inventory to the guide and skill tests.
+
+- **First-person POV.** A fixed neck offset missed turned and scaled heads. BlockRig extras `eyePosition`, `povCamera` and `hideForPOV` sample the posed head, frame a listener and restore the viewer after the cut. `directStory` accepts `POV hero -> sister` and optional `+body`. `applyCamera` accepts a near plane and up vector. `probe.check` can exclude the viewer’s face while checking physical contacts.
+
+- **TypeScript coverage.** The template could not type-check imports of `occluder`, `mergeOccluders`, `triangleCoverage`, `coveredTriangles` or `fitEyewear`. Their signatures and `Plan.blocked` now describe the existing runtime behavior.
+
+- **Template skills.** The [BlockRig feature guide](examples/template/.agents/skills/blockrig-api/SKILL.md) connects production tasks to public imports, commands and preview compositions. Run `npm run check:skills` to check the inventory, examples and links when changing the library or starter.
+
+- **Missing assets.** An old credits file could hide missing downloads during cinematic production. The BlockRig CLI now checks individual files before rendering in projects with `"$autoFetch": true`. The template lists Metric’s “Lost Kitten” as an optional recording. Set `BLOCKRIG_LOST_KITTEN` to a licensed MP3 path or direct HTTPS URL. `blockrig assets --only music` verifies new audio with ffprobe and keeps private sources out of credits. Tracks with `"cache": true` can be restored offline from `~/.cache/blockrig/music/`.
+
 - **Fish Speech by default.** Santa CTF's preferred Fish Speech performance was only available through a comparison script. The BlockRig extras `DEFAULT_VOICE_ENGINE` and `fishPrompt` now select local Fish Speech S2 Pro and direct each reading. The compiler, CLI, auditions and starter use the same choice. Explicit engine selections remain available. Run `npm run setup-voice` once in a new project. Fish weights and Python dependencies stay outside the package.
 
 - **Voice direction.** The Christmas CTF skit could keep a flat first take or cut a single thought into unrelated readings. The BlockRig extras `planPerformance`, `scorePerformance`, `dialogueGroups`, `splitDialogue` and `cueBreath` support expressive Chatterbox JS auditions. The template compares five readings, uses measured words in `shotAccent`, and adapts `speechGain` to the delivery. `cueBreath` rounds both sides of a word boundary together so a hesitation cannot invalidate a clear take. `blockrig audition` compares local recordings without replacing production audio. Existing stories opt in with the Voice setting `expressive`.

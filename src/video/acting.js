@@ -56,21 +56,27 @@ export function lookAt(rig, target, { weight = 1, maxYaw = 0.85, maxPitch = 0.35
 }
 
 /**
- * A speaker's head on their words: a small nod into each word (bigger on long / stressed ones), a slow sway between
+ * BlockRig extra. Layer a speaker's nod and sway over the animated neck.
+ * https://create.roblox.com/docs/reference/engine/classes/Motor6D#Transform
+ * A small nod into each word (bigger on long / stressed ones), a slow sway between
  * phrases. `words`: [{ start, end }] in seconds (the shot's timings); `t`: the shot's time. Call after poseAt (and
  * after lookAt, if both).
  */
 export function talkBeats(rig, words, t, { amount = 1, seed = 0 } = {}) {
   if (!rig?.nudgeJoint || !words?.length) return 0;
-  const s = signsOf(rig); let nod = 0;
+  const s = signsOf(rig); let nod = 0, talking = 0;
   for (const w of words) {
-    const d = t - w.start; if (d < -0.05 || d > 0.5) continue;
+    const d = t - w.start;
+    // Fade inside the speech window. Overlapping words share one sway, even on
+    // reverse seeks. A hard stop also moves cameras aimed at FaceCenterAttachment.
+    const end = (w.end ?? w.start + .3) + .3;
+    talking = Math.max(talking, smooth((d + .1) / .1) * smooth((end - t) / .2));
+    if (d < -0.05 || d > 0.5) continue;
     const len = Math.max(0.1, (w.end ?? w.start + 0.25) - w.start), k = Math.min(1.6, 0.6 + len * 2); // a long word is a stressed one
-    nod += k * (d < 0.08 ? Math.max(0, (d + 0.05) / 0.13) : Math.exp(-(d - 0.08) / 0.16));
+    nod += k * (d < 0.08 ? (d + 0.05) / 0.13 : Math.exp(-(d - 0.08) / 0.16) * smooth((.5 - d) / .14));
   }
-  const talking = words.some((w) => t >= w.start - 0.1 && t <= (w.end ?? w.start + 0.3) + 0.3);
-  const sway = talking ? Math.sin(t * 2.1 + seed) * 0.05 + Math.sin(t * 0.9 + seed * 1.7) * 0.04 : 0;
-  rig.nudgeJoint("Neck", -s.pitch * Math.min(1, nod) * 0.09 * amount, s.yaw * sway * amount, Math.sin(t * 1.3 + seed) * 0.03 * amount * (talking ? 1 : 0));
+  const sway = Math.sin(t * 2.1 + seed) * 0.05 + Math.sin(t * 0.9 + seed * 1.7) * 0.04;
+  rig.nudgeJoint("Neck", -s.pitch * Math.min(1, nod) * 0.09 * amount, s.yaw * sway * amount * talking, Math.sin(t * 1.3 + seed) * 0.03 * amount * talking);
   rig.object.updateMatrixWorld(true);
   return nod;
 }

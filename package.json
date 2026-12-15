@@ -1,11 +1,23 @@
 {
   "name": "blockrig",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "Make Roblox-style story videos fast and good in three.js: R15/R6 characters that wear real Roblox clothing and play Roblox animations, blockrig/video for Roblox maps, a staging check, layout plans, voice-timed shots and captions, cameras, lighting and drawn screens, and blockrig/voice for narration takes, pauses, pitch and pace.",
   "type": "module",
   "main": "./src/index.js",
   "module": "./src/index.js",
   "exports": {
+    "./anime": {
+      "types": "./src/anime/index.d.ts",
+      "default": "./src/anime/index.js"
+    },
+    "./render": {
+      "types": "./src/render/index.d.ts",
+      "default": "./src/render/index.js"
+    },
+    "./physics": {
+      "types": "./src/physics/index.d.ts",
+      "default": "./src/physics/index.js"
+    },
     ".": {
       "types": "./src/index.d.ts",
       "default": "./src/index.js"
@@ -49,6 +61,9 @@
   "jsdelivr": "dist/blockrig.umd.min.js",
   "types": "./src/index.d.ts",
   "files": [
+    "docs/physics-benchmarks.md",
+    "scripts/physics-benchmark.mjs",
+    "examples/template/.agents/skills/blockrig-api",
     "src",
     "dist",
     "README.md",
@@ -60,6 +75,10 @@
   "scripts": {
     "build": "node scripts/build.mjs",
     "test": "node scripts/test.mjs",
+    "benchmark:physics": "node scripts/physics-benchmark.mjs",
+    "benchmark:runtimes": "node scripts/benchmark-runtimes.mjs",
+    "guide": "bun src/cli/index.js guide",
+    "check:skills": "node --test test/skills.test.js test/guide.test.js",
     "test:update": "node scripts/test.mjs --update",
     "screenshots": "node scripts/screenshots.mjs",
     "demo": "node scripts/serve.mjs",
@@ -112,6 +131,7 @@
   },
   "devDependencies": {
     "@dimforge/rapier3d-compat": "^0.21.0",
+    "bun": "1.4.5",
     "esbuild": "0.27.0",
     "playwright-core": "1.63.0",
     "three": "0.184.0"

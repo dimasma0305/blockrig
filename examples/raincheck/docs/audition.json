@@ -1,0 +1,6 @@
+{
+  "boast": {"tones":"excited"},
+  "shock": {"inflection":"rise", "tones":"shocked"},
+  "spare": {"tones":"nervous | confident"},
+  "palm": {"inflection":"rise", "tones":"hesitant | disappointed"}
+}

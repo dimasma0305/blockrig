@@ -55,6 +55,7 @@ export type StoryShot = {
   /** BlockRig extras. Per-line controls when expressive takes are enabled. */
   intensity?: number; delivery?: "explosive"|"animated"|"teasing"|"restrained"|"tender"|"fading";
   breath?: "gasp"|"sigh"|"hesitate"|"none"; emphasis?: string; connect?: boolean;
+  instruct?:string; tones?:string; inflection?:"rise"|"fall"|"level";
   /** how a name is pronounced (same word count) */ say?: string;
   /** BlockRig extra. Start the hero aura this many seconds into the shot. */ aura?: number;
   /** on-screen explainer */ note?: string;
@@ -92,6 +93,8 @@ export interface Timeline {
   FOLEY?: Foley;
 }
 export type CutDirection = {
+  /** BlockRig extra. The lead is the POV viewer. */
+  pov?: { target?: "hero" | "sister"; showBody: boolean };
   film?:{look:"sunlight"|"triumph"|"stage"|"storm"|"twilight"|"dawn"; crown:boolean};
   style:string; lead:"hero"|"sister"; pair:boolean; crowd:boolean; authored:boolean; locked:boolean;
   fov:number; elevation:number; push:number; face:string; power:number; beats:number[]; cue:number;
@@ -145,7 +148,16 @@ export function createPrecipitation(o?: {area?: number; top?: number; drops?: nu
 // ---- camera
 /** BlockRig extra. Shot-local seconds and a lens accent on the last stressed word. */
 export function shotAccent(shot: Pick<Shot,"id"|"start"|"dur">, captions: readonly Caption[], local:number): {cue:number|undefined; weight:number; frame(cam:Cam,amount?:number):Cam};
-export type Cam = { pos: THREE.Vector3; target: THREE.Vector3; fov: number; shake: number; roll?: number; fps?: number; shakeSeed?: number };
+export type Cam = { pos: THREE.Vector3; target: THREE.Vector3; fov: number; shake: number; roll?: number; fps?: number; shakeSeed?: number; near?: number; up?: THREE.Vector3 };
+/** BlockRig extra. World-space eye midpoint with an optional head-local offset in studs. */
+export function eyePosition(rig: import("../index.js").Rig, offset?: THREE.Vector3): THREE.Vector3;
+/** BlockRig extra. Sample the posed head or track a world point or another character. */
+export function povCamera(rig: import("../index.js").Rig, options?: {
+  offset?: THREE.Vector3; target?: THREE.Vector3 | import("../index.js").Rig; horizon?: boolean;
+  fov?: number; roll?: number; near?: number; focusDistance?: number; faceY?: number;
+}): Cam;
+/** BlockRig extra. Returns a cleanup function for the end of this view. */
+export function hideForPOV(rig: import("../index.js").Rig, options?: { showBody?: boolean }): () => void;
 export function V(x: number, y: number, z: number): THREE.Vector3;
 export function move(from: [THREE.Vector3, THREE.Vector3], to: [THREE.Vector3, THREE.Vector3], p: number, fov?: number, shake?: number): Cam;
 export function pushIn(subject: THREE.Vector3, dir: THREE.Vector3, far: number, near: number, p: number, fov?: number, lift?: number): Cam;
@@ -238,6 +250,8 @@ export interface Surfaces { at(x: number, z: number, o?: { below?: number; skip?
 export function surfaces(root: THREE.Object3D): Surfaces;
 /** Rest a rig on the surface under (x, z) (feet, or hips with ON_SEAT), sunk by its softness (restOn). */
 export function placeOn(rig: any, ground: Surfaces, x: number, z: number, contacts?: Contacts, o?: { below?: number; skip?: (o: THREE.Object3D) => boolean }): SurfaceHit | null;
+/** BlockRig extra. Fit hanging R15 legs past a straight seat edge after grounding. Returns world studs. */
+export function fitSeat(rig:import("../index.js").Rig, o:{edge:{x:number;z:number};normal:{x:number;z:number};clearance?:number;fix?:boolean}): {gap:number;moved:number};
 
 
 // ---- surfaces
@@ -268,10 +282,11 @@ export function lightShaft(o?: {length?: number; radius?: number; color?: THREE.
   dispose(): void;
 };
 /** BlockRig extra. Put the +Z face of mesh on the receiver. Render before the main view. */
-export function localReflection(o: {width: number; height: number; resolution?: number; blur?: number}): {
+export function localReflection(o: ({width: number; height: number; shape?:never} | {shape:THREE.Shape; width?:never; height?:never})
+  & {instances?:boolean; resolution?: number; blur?: number}): {
   mesh: THREE.Mesh;
   update(gl: THREE.WebGLRenderer, camera: THREE.PerspectiveCamera, roots: readonly THREE.Object3D[],
-    opts?: {strength?: number; ripple?: number; seconds?: number; puddles?: number}): void;
+    opts?: {strength?: number; ripple?: number; seconds?: number; puddles?: number; weight?:(root:THREE.Object3D)=>number}): void;
   dispose(): void;
 };
 /** BlockRig extra. Add root in world space and update after posing every rig. */
@@ -339,6 +354,8 @@ export type PaintedFaceState = { open?: number; round?: number; blink?: [number,
 export function paintedFace(rig: any, o?: { at?: [number, number]; size?: number; inside?: string; tongue?: string; line?: string; eyes?: boolean; iris?: string; lash?: string; mouths?: Record<string, CanvasImageSource>; mouthWidth?: number; mouthSizes?: Record<string, number> }): { set(s?: PaintedFaceState): void; at: [number, number] | null; mouths: string[]; eyes: { x: number; y: number; w: number; h: number }[] | null } | null;
 /** paintedFace's inputs from a rig's FaceControls, plus the mouth from mouthAt. */
 export function faceState(faceControls: Record<string, number>, mouth?: { open: number; round: number }): PaintedFaceState;
+/** BlockRig extra. Fit glasses to normalized texture eye centres (y down). Returns the number moved. */
+export function fitEyewear(rig: import("../index.js").Rig, layer: THREE.Mesh, eyes: readonly { x: number; y: number }[], flipY?: boolean): number;
 export function paintedMouth(rig: any, o?: { at?: [number, number]; size?: number; inside?: string; tongue?: string; line?: string }): { set(open: number, round?: number): void; at: [number, number] } | null;
 
 // ---- Roblox maps
@@ -430,20 +447,26 @@ export function auditAssets(root: THREE.Object3D, metres: (length: number) => nu
 export type WeatherReview = {issues: Issue[]; local:boolean; particles:number; drift:number};
 export function auditWeather(root: THREE.Object3D, camera: THREE.Camera, draw:(camera: THREE.Camera)=>void, options?:{area?:number;local?:boolean}): WeatherReview;
 export type HandCheck = {who:string; side:"Left"|"Right"; target:THREE.Vector3; contact?:THREE.Vector3; tolerance?:number};
+/** BlockRig extra. Call after posing and IK. Angles are relative to bind, in degrees. */
+export function refineLimbs(people: readonly {name:string;rig:import("../index.js").Rig}[], options?:{
+  wrist?:number; ankle?:number; fix?:boolean; locked?:(who:string,joint:string)=>boolean;
+}):{who:string;what:string;status:"ok"|"fixed"|"protected"|"review";before:number;after:number;pos:number[];rotation:number[]}[];
 export type MotionSample = {
+  limbs?:ReturnType<typeof refineLimbs>;
   angle:string; camera:{pos:number[]; rotation:number[]; fov:number}; extent:number;
   joints:number; hands:number; issues:Issue[];
   feet:{who:string;what:string;id:number;pos:number[];target:number[]}[];
 };
 export function motionSample(camera: THREE.PerspectiveCamera,people: readonly {name:string;rig:import("../index.js").Rig}[],options?:{
-  angle?:string; hands?:readonly HandCheck[]; jointLimits?:Record<string,number>;
+  angle?:string; hands?:readonly HandCheck[]; jointLimits?:Record<string,number>; limbs?:ReturnType<typeof refineLimbs>;
 }):MotionSample;
 export function reviewMotion(samples:readonly {frame:number;shot:string;motion:MotionSample}[],options?:{
   fps?:number;slide?:number;gap?:number;shake?:number;
 }):{frames:number;joints:number;hands:number;feet:number;comparisons:number;maxSlide:number;maxGap:number;maxShake:number;
+  limbs:{checked:number;fixed:number;protected:number;review:number;events:(Omit<ReturnType<typeof refineLimbs>[number],"pos"|"rotation"> & {frame:number;shot:string})[]};
   shots:{shot:string;frame:number;angle:string;fov:number;extent:number;pos:number[];rotation:number[]}[];
   issues:(Issue & {frame:number;shot:string})[];warnings:(Issue & {frame:number;shot:string})[]};
-export type Issue = { kind: "foot-slide" | "foot-float" | "foot-miss" | "foot-clip" | "hand-miss" | "joint-extreme" | "camera-shake" | "repeated-framing" | "weather-invalid" | "weather-tracking" | "asset-empty" | "asset-scale" | "asset-material" | "asset-shadow" | "camera-inside" | "hidden" | "inside" | "floating" | "sunk" | "stiff" | "overlap" | "caption-over-face"; who: string; what: string; amount?: number };
+export type Issue = { kind: "body-clip" | "seat-clip" | "limb-jump" | "limb-turn" | "limb-bend" | "foot-slide" | "foot-float" | "foot-miss" | "foot-clip" | "hand-miss" | "joint-extreme" | "camera-shake" | "repeated-framing" | "weather-invalid" | "weather-tracking" | "asset-empty" | "asset-scale" | "asset-material" | "asset-shadow" | "camera-inside" | "hidden" | "inside" | "floating" | "sunk" | "stiff" | "overlap" | "caption-over-face"; who: string; what: string; amount?: number };
 /** Mark deliberate flight with airborne. This skips only the floating warning. */
 export type Probed = { name: string; airborne?: boolean; rig: { object: THREE.Object3D; jointPosition(n: string, t?: THREE.Vector3): THREE.Vector3 } };
 export interface Probe {
@@ -451,7 +474,8 @@ export interface Probe {
   colliders: number;
   solidAt(at: THREE.Vector3, exceptModel?: string | null): string | null;
   /** `captions`: the caption band as fractions of the frame height from the top, e.g. [0.62, 0.78] */
-  check(camera: THREE.PerspectiveCamera, people: Probed[], o?: { captions?: [number, number]; captionBoxes?: CaptionBox[] }): Issue[];
+  /** BlockRig extra. Skip the POV viewer's own face while checking the body and the lens. */
+  check(camera: THREE.PerspectiveCamera, people: Probed[], o?: { seatLegs?: boolean; captions?: [number, number]; captionBoxes?: CaptionBox[]; viewer?: Probed["rig"] }): Issue[];
 }
 /** `R`: the `@dimforge/rapier3d-compat` namespace, initialised. */
 export function createProbe(R: any, root: THREE.Object3D): Probe;
@@ -490,6 +514,7 @@ export function inside(s: Shape, x: number, z: number): boolean;
 export function intersects(a: Shape, b: Shape): boolean;
 export class Plan {
   items: PlanItem[];
+  blocked(shape: Shape, except?: string[]): PlanItem | undefined;
   zone(name: string, shape: Shape, color?: string): Shape;
   area(name: string, shape: Shape, color?: string): Shape;
   free(shape: Shape, except?: string[]): boolean;
@@ -596,9 +621,18 @@ export function scoreShot(cam: { pos: THREE.Vector3; target: THREE.Vector3; fov:
 /** A story camera note ("close on her", "over my shoulder onto her", "push in on the two of us") as a shot intent, or null for a shot of a thing. */
 export function cameraIntent(note: string, names?: Record<string, string>): ShotIntent | null;
 
-export interface SolidBox { matrix: THREE.Matrix4; inverse: THREE.Matrix4; half: THREE.Vector3; center: THREE.Vector3; box: THREE.Box3; owner: THREE.Object3D }
+export interface SolidBox { name?: string; matrix: THREE.Matrix4; inverse: THREE.Matrix4; half: THREE.Vector3; center: THREE.Vector3; box: THREE.Box3; owner: THREE.Object3D }
 /** The solid things near a spot as oriented boxes (Roblox maps by their part boxes): visible ones, at least minSize studs (default 0.6). */
-export function solidBoxes(roots: THREE.Object3D[], o?: { center?: THREE.Vector3; radius?: number; skip?: (o: THREE.Object3D) => boolean; minSize?: number }): SolidBox[];
+export function solidBoxes(roots: THREE.Object3D[], o?: { center?: THREE.Vector3; radius?: number; skip?: (o: THREE.Object3D) => boolean; minSize?: number; instances?: boolean }): SolidBox[];
+export interface BodyClip {
+  kind: "body-clip"; who: string; part: string; what: string; amount: number;
+  object?: string; other?: string; otherPart?: string;
+}
+/** BlockRig extra. Conservative part bounds after animation and IK. Distances in world studs. */
+export function guardBodies(people: readonly { name: string; rig: import("../index.js").Rig }[], options?: {
+  solids?: THREE.Object3D[]; boxes?: readonly SolidBox[]; tolerance?: number; fix?: boolean; maxMove?: number;
+  allow?: (hit: BodyClip) => boolean; locked?: (who: string, part: string) => boolean;
+}): { checked: number; solids: number; fixed: BodyClip[]; contacts: BodyClip[]; issues: BodyClip[] };
 /** The first box the segment from a to b passes through (not owned by anything in ignore), or null. */
 export function segmentHits(boxes: SolidBox[], a: THREE.Vector3, b: THREE.Vector3, ignore?: Set<THREE.Object3D> | null, near?: number, far?: number): SolidBox | null;
 /** A walking path from `from` to `to` around tables, chairs and walls (A* on a floor grid, straightened). */
@@ -652,6 +686,10 @@ export function walkCycle(options?: { jog?: boolean }): {
     ground?: number | ((x: number, z: number) => number);
     path?: (distance: number) => { pos: {x: number; z: number}; heading: number };
     weight?: number; sway?: number; audit?: boolean;
+    /** Lift the trailing heel in swing and restore a flat sole at contact. */
+    ankleRoll?: boolean;
+    /** Raise the heel to clear thick lower legs on level ground. */
+    shinClearance?: boolean;
   }): void;
   layer(rig: import("../index.js").Rig, distance: number): Layer;
 };
@@ -731,7 +769,7 @@ export function subjectLights(scene: THREE.Object3D, o?: { keyColour?: THREE.Col
 
 /** Turn a posed rig's head (and some of its chest) towards a world point; call after poseAt. */
 export function lookAt(rig: any, target: THREE.Vector3, o?: { weight?: number; maxYaw?: number; maxPitch?: number; body?: number; give?: number }): { yaw: number; pitch: number } | null;
-/** A speaker's head beating on their words (a nod into each, a sway between phrases); call after poseAt. */
+/** BlockRig extra. Layer a nod and smoothly weighted phrase sway after poseAt. Use the same clock for t and the words. */
 export function talkBeats(rig: any, words: { start: number; end?: number }[], t: number, o?: { amount?: number; seed?: number }): number;
 /** BlockRig extra. Pose once per frame before applying timed attention, breath and a response. */
 export function actingBeat(rig: import("../index.js").Rig, t: number, o?: {
@@ -743,7 +781,8 @@ export function followThrough(item: THREE.Object3D, o?: { pivot?: THREE.Vector3;
   (seconds: number, motion?: { cycles?: number; wind?: number; cue?: number; weight?: number }) => void;
 /** BlockRig extra. Set a grip point after posing. Returns residual error in studs. */
 export function reachHand(rig: import("../index.js").Rig, side: "Left" | "Right", target: THREE.Vector3,
-  o?: { orientation?: THREE.Quaternion; pole?: THREE.Vector3; contact?: THREE.Vector3 }): number;
+  o?: { pole?: THREE.Vector3; contact?: THREE.Vector3 } &
+    ({ followForearm: true; orientation?: never } | { followForearm?: false; orientation?: THREE.Quaternion })): number;
 /** BlockRig extra. One timed sequence per hand, sampled in seconds. */
 export function createKeyTrack(presses: { at: number; key: number }[], keyPosition: (key: number) => THREE.Vector3,
   o?: { travel?: number; lift?: number; finger?: THREE.Bone[]; curl?: number }):

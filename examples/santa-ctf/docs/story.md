@@ -7,32 +7,34 @@ size: 1080x1920
 
 # Capture the Fineshyt
 
-Santa reads a ridiculous wish at the Christmas CTF. Kai knows exactly what the initials mean.
+A woman reads a ridiculous wish at the Christmas CTF. Kai knows exactly what the initials mean.
 
 ## Shots
 
 ### wtf · workshop
 > What the fuck?!
 
+- instruct: Bright young woman, American English. A sudden explosive double take, hit the last word hard
 - captions: WHAT THE *FUCK?!*
-- speaker: santa
+- speaker: reader
 - emotion: shocked
-- action: Santa snaps her head up from the meme print
+- action: She snaps her head up from the meme print
 - camera: Punch into her shocked face
 - faces: sister=stunned
 - time: night
 - weather: clear
 - mood: festive
 - staging: directed
-- min: 0.94
+- min: 0.81
 
 ### list · workshop
 > Who put...
 
+- instruct: Young American woman, startled and confused, reading quickly, cut off mid-question
 - captions: *WHO* PUT...
-- speaker: santa
+- speaker: reader
 - emotion: shocked
-- action: Santa checks the request again
+- action: She checks the request again
 - camera: Pull out to show her mittens
 - faces: sister=doubtful
 - time: night
@@ -44,9 +46,10 @@ Santa reads a ridiculous wish at the Christmas CTF. Kai knows exactly what the i
 ### wish · workshop
 > Mommy fine shyt!
 
+- instruct: Young American woman. Sharp incredulous exclamation. Give each word a beat, astonished
 - captions: *MOMMY* FINE SHYT!
-- say: Mommy fine shit!
-- speaker: santa
+- say: Mommy, fine, shit!
+- speaker: reader
 - emotion: shocked
 - action: She turns the absurd wish towards us
 - camera: Frame the whole print
@@ -61,10 +64,11 @@ Santa reads a ridiculous wish at the Christmas CTF. Kai knows exactly what the i
 ### stats · workshop
 > with maxed out motherly instincts!
 
+- instruct: Young American woman, building disbelief. Read quickly, punch maxed, keep going
 - captions: WITH *MAXED* OUT | MOTHERLY *INSTINCTS*!
-- speaker: santa
+- speaker: reader
 - emotion: shocked
-- action: Santa lowers the list slowly
+- action: She lowers the list slowly
 - camera: Keep her eyes and the print visible
 - faces: sister=suspicious
 - time: night
@@ -76,10 +80,11 @@ Santa reads a ridiculous wish at the Christmas CTF. Kai knows exactly what the i
 ### team · workshop
 > on their CTF wish list?!
 
+- instruct: Young American woman, exasperated question, say the letters C T F distinctly, fast and sharp
 - captions: ON THEIR *CTF* | WISH *LIST?!*
-- speaker: santa
+- speaker: reader
 - emotion: shocked
-- action: Santa scans the room for the culprit
+- action: She scans the room for the culprit
 - camera: Zoom on the last word
 - faces: sister=shout
 - time: night
@@ -91,11 +96,12 @@ Santa reads a ridiculous wish at the Christmas CTF. Kai knows exactly what the i
 ### me · workshop
 > Me!
 
+- instruct: Young American man, eager, immediately volunteer with a short bright shout
 - captions: *ME!*
 - speaker: kai
 - emotion: excited
 - action: Kai raises one hand without a trace of shame
-- camera: Hold in silence
+- camera: POV sister -> hero
 - faces: hero=deadpan
 - time: night
 - weather: clear
@@ -107,11 +113,14 @@ Santa reads a ridiculous wish at the Christmas CTF. Kai knows exactly what the i
 ### ara · workshop
 > Ara ara, sweetheart...
 
+- say: Ara, ara, sweetheart!
+- instruct: Young woman, American English, quick and playful, warm teasing greeting. Crisp clear syllables, smile in your voice
+- connect: false
 - captions: ARA *ARA,* | SWEETHEART...
 - speaker: mom
 - emotion: smug
-- action: Santa switches from disbelief to a sweet smile and tilts her head
-- camera: Gentle push on Santa
+- action: She switches from disbelief to a sweet smile and tilts her head
+- camera: POV hero -> sister
 - faces: sister=rosy
 - time: night
 - weather: clear
@@ -122,11 +131,12 @@ Santa reads a ridiculous wish at the Christmas CTF. Kai knows exactly what the i
 ### ask · workshop
 > Do you even know what CTF stands for?
 
+- instruct: Young American woman, playful teasing question, stress even and pronounce C T F as letters, speak briskly
 - captions: DO YOU *EVEN* KNOW | WHAT *CTF* | STANDS FOR?
 - speaker: mom
 - emotion: smug
-- action: Santa folds her arms and waits
-- camera: Slow push on her raised eyebrow
+- action: She folds her arms and waits
+- camera: POV hero -> sister
 - faces: sister=knowing
 - time: night
 - weather: clear
@@ -137,21 +147,23 @@ Santa reads a ridiculous wish at the Christmas CTF. Kai knows exactly what the i
 ### capture · workshop
 > Capture the...
 
+- instruct: Young American man with a high bright energetic voice. Excited, announce the answer, quickly and clearly
 - captions: *CAPTURE* THE...
 - speaker: kai
 - emotion: serious
 - action: Kai looks up as if he is thinking very hard
-- camera: Glide toward the desk
+- camera: POV sister -> hero
 - faces: hero=raisedbrow
 - time: night
 - weather: clear
 - mood: festive
 - staging: directed
-- min: 1.26
+- min: 0.96
 
 ### punch · workshop
 > Fine shyt!
 
+- instruct: Young American man, blurt out a triumphant punchline with a grin
 - captions: FINE *SHYT!*
 - say: Fine shit!
 - speaker: kai
@@ -167,8 +179,8 @@ Santa reads a ridiculous wish at the Christmas CTF. Kai knows exactly what the i
 - locked: true
 
 ### win · workshop
-- action: The judges accept his ridiculous answer
-- camera: Kai's laptop fills the frame
+- action: Kai presses Enter on the laptop keyboard. The judges accept his ridiculous answer
+- camera: POV hero +body
 - faces: hero=gasp
 - time: night
 - weather: clear
@@ -178,7 +190,7 @@ Santa reads a ridiculous wish at the Christmas CTF. Kai knows exactly what the i
 - locked: true
 
 ### stare · workshop
-- action: Santa stares into the camera and lifts the list again
+- action: She stares into the camera and lifts the list again
 - camera: Match the opening close-up
 - faces: sister=deadpan
 - time: night
@@ -199,7 +211,7 @@ Santa reads a ridiculous wish at the Christmas CTF. Kai knows exactly what the i
 - locked: true
 
 ### lap · aurora
-- action: Reveal Kai lying across the bench with his head in Santa's lap as she strokes his hair
+- action: Reveal Kai lying across the bench with his head in her lap as she strokes his hair
 - camera: Swing out from his cheek to reveal them both
 - faces: hero=smirk, sister=rosy
 - time: night
@@ -232,7 +244,7 @@ Santa reads a ridiculous wish at the Christmas CTF. Kai knows exactly what the i
 - locked: true
 
 ### laugh · bridge
-- action: Santa looks back laughing and brushes her hat
+- action: She looks back laughing and brushes her hat
 - camera: Sway in close from the side
 - faces: sister=beaming
 - time: night
@@ -243,8 +255,8 @@ Santa reads a ridiculous wish at the Christmas CTF. Kai knows exactly what the i
 - locked: true
 
 ### chase · aurora
-- action: Santa leads Kai by the hand down a snowy lane
-- camera: Run behind Santa from Kai's point of view
+- action: She leads Kai by the hand down a snowy lane
+- camera: POV hero -> sister +body
 - faces: sister=rosy
 - time: night
 - weather: clear
@@ -254,8 +266,8 @@ Santa reads a ridiculous wish at the Christmas CTF. Kai knows exactly what the i
 - locked: true
 
 ### lookback · aurora
-- action: Santa turns back to pull him into a dance
-- camera: Follow the hand into a close-up
+- action: She turns back to pull him into a dance
+- camera: POV hero -> sister +body
 - faces: sister=knowing
 - time: night
 - weather: clear
@@ -265,8 +277,8 @@ Santa reads a ridiculous wish at the Christmas CTF. Kai knows exactly what the i
 - locked: true
 
 ### waltz · aurora
-- action: Santa sways with Kai and spins under his arm
-- camera: Orbit from his point of view
+- action: She sways with Kai and spins under his arm
+- camera: POV hero -> sister +body
 - faces: sister=rosy
 - time: night
 - weather: clear
@@ -321,7 +333,7 @@ Santa reads a ridiculous wish at the Christmas CTF. Kai knows exactly what the i
 
 ### reach · aurora
 - action: She takes his hand and leans closer. Everything slows down
-- camera: Kai's eye level on the rink
+- camera: POV hero -> sister +body
 - faces: sister=rosy
 - time: night
 - weather: clear
@@ -332,7 +344,7 @@ Santa reads a ridiculous wish at the Christmas CTF. Kai knows exactly what the i
 
 ### gone · aurora
 - action: Her hand vanishes. Only his sleeve and the snow remain
-- camera: Hold the identical composition
+- camera: POV hero +body
 - time: night
 - weather: clear
 - mood: festive
@@ -354,6 +366,7 @@ Santa reads a ridiculous wish at the Christmas CTF. Kai knows exactly what the i
 ### alone · bedroom
 > Oh... it was all just a dream.
 
+- instruct: Young American man waking up alone, disappointed and soft. Pause after Oh, let dream fall away
 - captions: OH... | IT WAS ALL | JUST A *DREAM.*
 - speaker: kai
 - emotion: sad

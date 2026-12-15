@@ -60,7 +60,7 @@ export function parseStory(md) {
   return { front, shots, errors };
 }
 
-/** docs/audio.md -> `{ voice, music }` with the defaults every video starts from (one narrator: am_adam x1.35). */
+/** docs/audio.md -> `{ voice, music }` with the defaults every video starts from (Qwen CustomVoice at native pitch). */
 export function parseAudio(md) {
   md = clean(md);
   const section = (name) => { const m = new RegExp(`^## ${name}\\s*\\n([\\s\\S]*?)(?=^## |$(?![\\s\\S]))`, "m").exec(md); return m ? m[1] : ""; };
@@ -68,10 +68,11 @@ export function parseAudio(md) {
   const num = (v) => (v !== undefined && v !== "" && !isNaN(Number(v)) ? Number(v) : undefined);
   const sub = (v) => Object.fromEntries((v ?? "").split(",").map((p) => p.trim().split(/\s+/)).filter((p) => p.length === 2).map(([k, x]) => [k, Number(x)]));
   const vb = bullets(section("Voice"));
+  const qwen=(vb.engine??DEFAULT_VOICE_ENGINE)==="qwen3-tts";
   const voice = {
     ...(vb.duckDb !== undefined ? { duckDb: Number(vb.duckDb) } : {}),
     engine: vb.engine ?? DEFAULT_VOICE_ENGINE, gapSeconds: num(vb.gap) ?? 0.12, style: vb.style, rate: vb.rate,
-    chatterbox: { ...(vb.expressive!==undefined ? {expressive:Number(vb.expressive)} : {}), voice: vb.voice ?? "am_adam", pitch: num(vb.pitch) ?? 1, exaggeration: num(vb.exaggeration) ?? 0.6, cfg: num(vb.cfg) ?? 0.5, tempo: num(vb.tempo) ?? 1.12, commaPause: num(vb.commaPause) ?? 0.14, stopPause: num(vb.stopPause) ?? 0.25, panic: sub(vb.panic), shift: vb.shift === "none" ? undefined : vb.shift ? sub(vb.shift) : { pitch: 1.344, tempo: 1.232 } },
+    chatterbox: { ...(vb.expressive!==undefined ? {expressive:Number(vb.expressive)} : {}), voice: vb.voice ?? (qwen?"Vivian":"am_adam"), pitch: num(vb.pitch) ?? 1, exaggeration: num(vb.exaggeration) ?? 0.6, cfg: num(vb.cfg) ?? 0.5, tempo: num(vb.tempo) ?? (qwen?1:1.12), commaPause: num(vb.commaPause) ?? 0.14, stopPause: num(vb.stopPause) ?? 0.25, panic: sub(vb.panic), shift: vb.shift === "none" ? undefined : vb.shift ? sub(vb.shift) : qwen?undefined:{ pitch: 1.344, tempo: 1.232 } },
     kokoro: { voice: vb.voice ?? "am_adam", pitch: num(vb.pitch) ?? 1.35, speed: num(vb.speed) ?? 1.0 },
   };
   // "## Voices": a voice sample per dialogue speaker ("- mom: af_heart 1.0" = Kokoro voice, pitch; or a standard
@@ -94,16 +95,21 @@ export function checkStory(story, o = {}) {
   const norm = (s) => s.toUpperCase().replace(/[^A-Z0-9' ]/g, " ").split(/\s+/).filter(Boolean).join(" ");
   const errors = [], warnings = [], ids = new Set();
   const takes = story.voice?.chatterbox?.expressive;
-  if (takes!==undefined && (!Number.isInteger(takes) || takes<5 || takes>10 || !["chatterbox-js","fish-speech"].includes(story.voice.engine??DEFAULT_VOICE_ENGINE)))
-    errors.push("Voice expressive requires fish-speech or chatterbox-js and an integer from 5 to 10");
+  const qwen=(story.voice?.engine??DEFAULT_VOICE_ENGINE)==="qwen3-tts";
+  if (takes!==undefined && (!Number.isInteger(takes) || takes<(qwen?1:5) || takes>10 || !["qwen3-tts","chatterbox-js","fish-speech"].includes(story.voice.engine??DEFAULT_VOICE_ENGINE)))
+    errors.push("Voice expressive requires 1 to 10 takes for qwen3-tts or 5 to 10 for fish-speech or chatterbox-js");
   const duck = story.voice?.duckDb;
   if (duck !== undefined && (!Number.isFinite(duck) || duck < 0)) errors.push("Voice duckDb must be a non-negative number of decibels");
   let total = 0;
   for (const s of story.shots) {
     if (ids.has(s.id)) errors.push(`${s.id}: duplicate shot id`); ids.add(s.id);
     if (s.narration) {
-      if(takes!==undefined){
+      if(takes!==undefined || s.tones!=null || s.inflection!=null){
         try { planPerformance(s); } catch(e) { errors.push(s.id+": "+e.message); }
+        const engine=story.voice?.engine??DEFAULT_VOICE_ENGINE;
+        if(!qwen && s.tones!=null && engine!=="fish-speech")warnings.push(s.id+": tones guide Qwen or Fish Speech only");
+        if(!qwen && s.inflection!=null && engine!=="fish-speech" && !(engine==="chatterbox-js" && takes))
+          warnings.push(s.id+": inflection requires expressive auditions for take ranking");
       }
       total += words(s.narration);
       const covered = norm((s.captions ?? []).map((c) => c.text).join(" "));

@@ -1,7 +1,21 @@
 # Feedback log
 
+- 2026-12-15 — Use Qwen3-TTS CustomVoice as the default for all projects after the Rain Check audition. Preserve explicit alternatives and keep each character on one preset.
+
+- 2026-12-14 — Make props, clothing, surfaces and weather respond physically. Use the optional shared `blockrig/physics` library, preserve performance marks and bake motion for seekable playback.
+
+- 2026-12-14 — Replace generated effects with downloadable, credited audio. Reuse recordings across videos, support project-specific replacements and check the mixed result.
+
 What the user asked for and what changed, newest first. Read this before changing anything, so a fix is not
 undone later. One line per item: date, what they said, what we did, where.
+
+- 2026-12-14 — Make features easier for an AI to choose in the right order. Start with the shot goal, surface a short workflow, link to the public API and check the result before adding more effects.
+
+- 2026-12-14 — Make first-person POV shots easier and more accurate. Anchor the lens to the posed head, support a second actor as the gaze target and restore character visibility at the cut.
+
+- 2026-12-14 — Cover the full BlockRig library in the template skills. Route each stage through the blockrig-api guide and check its inventory against the package, CLI and starter scripts on every change.
+
+- 2026-12-14 — Restore missing template assets automatically. Use the user’s “Lost Kitten” MP3 from Downloads as an optional local music asset and reuse it from the shared music cache. Keep the starter score unchanged.
 
 - 2026-12-14 — The user preferred Fish Speech in the Santa CTF comparison. Make Fish Speech the BlockRig and starter default, retaining explicit engine selections.
 

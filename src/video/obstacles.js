@@ -12,11 +12,11 @@ const _m = new THREE.Matrix4(), _v = new THREE.Vector3();
  * box, owner }` (matrix: box frame to world; half: half sizes; box: its world AABB; owner: the object it came from).
  * Skips objects marked userData.noCollide / noOcclude, sprites, points, lines and see-through materials.
  * @param {THREE.Object3D[]} roots
- * @param {{ center?: THREE.Vector3, radius?: number, skip?: (o: THREE.Object3D) => boolean, minSize?: number }} [o]
+ * @param {{ center?: THREE.Vector3, radius?: number, skip?: (o: THREE.Object3D) => boolean, minSize?: number, instances?: boolean }} [o]
  */
-export function solidBoxes(roots, { center = null, radius = Infinity, skip = null, minSize = 0.6 } = {}) {
+export function solidBoxes(roots, { center = null, radius = Infinity, skip = null, minSize = 0.6, instances = false } = {}) {
   const out = [];
-  const add = (matrix, half, owner) => {
+  const add = (matrix, half, owner, name) => {
     // tiny things (a bird, a confetti piece, a pebble) never count: they move from frame to frame and must not decide a shot
     { const sx = new THREE.Vector3().setFromMatrixColumn(matrix, 0).length(), sy = new THREE.Vector3().setFromMatrixColumn(matrix, 1).length(), sz = new THREE.Vector3().setFromMatrixColumn(matrix, 2).length();
       if (2 * Math.max(half.x * sx, half.y * sy, half.z * sz) < minSize) return; }
@@ -24,7 +24,7 @@ export function solidBoxes(roots, { center = null, radius = Infinity, skip = nul
     const box = new THREE.Box3();
     for (let i = 0; i < 8; i++) box.expandByPoint(_v.set(i & 1 ? half.x : -half.x, i & 2 ? half.y : -half.y, i & 4 ? half.z : -half.z).applyMatrix4(matrix));
     if (center && box.distanceToPoint(center) > radius) return;
-    out.push({ matrix, inverse, half, center: c, box, owner });
+    out.push({ matrix, inverse, half, center: c, box, owner, ...(name && {name}) });
   };
   for (const root of roots ?? []) {
     if (!root) continue;
@@ -33,7 +33,7 @@ export function solidBoxes(roots, { center = null, radius = Infinity, skip = nul
       if (!o.visible || o.userData?.noCollide || o.userData?.noOcclude || (skip && skip(o))) return;
       const cols = o.userData?.colliders;
       if (Array.isArray(cols) && cols.length) { // a Roblox map: its part boxes, and nothing below it
-        for (const c of cols) add(o.matrixWorld.clone().multiply(c.matrix), new THREE.Vector3(...c.size).multiplyScalar(0.5), o);
+        for (const c of cols) add(o.matrixWorld.clone().multiply(c.matrix), new THREE.Vector3(...c.size).multiplyScalar(0.5), o, c.name);
         return;
       }
       if (o.isMesh && !o.isSprite && !o.isPoints && !o.isLine && o.geometry) {
@@ -41,7 +41,16 @@ export function solidBoxes(roots, { center = null, radius = Infinity, skip = nul
         if (!(m && (m.visible === false || (m.transparent && m.opacity < 0.5) || m.colorWrite === false))) {
           if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
           const bb = o.geometry.boundingBox, half = bb.getSize(new THREE.Vector3()).multiplyScalar(0.5), c = bb.getCenter(new THREE.Vector3());
-          if (half.lengthSq() > 1e-8) add(o.matrixWorld.clone().multiply(_m.makeTranslation(c.x, c.y, c.z)), half, o);
+          if (half.lengthSq() > 1e-8) {
+            const offset = _m.makeTranslation(c.x, c.y, c.z);
+            if (instances && o.isInstancedMesh) {
+              const local = new THREE.Matrix4();
+              for (let i=0; i<o.count; i++) {
+                o.getMatrixAt(i,local);
+                add(o.matrixWorld.clone().multiply(local).multiply(offset), half, o);
+              }
+            } else add(o.matrixWorld.clone().multiply(offset), half, o);
+          }
         }
       }
       for (const c of o.children) walk(c);

@@ -1,9 +1,19 @@
 ---
 name: render
-description: Render the final video and its share copies - npm run render (out/<slug>.mp4), the debug render, preview MP4/GIF, verifying the file, Windows browser issues. Use when the user asks for the final video or a preview, after the review skill's checks pass.
+description: Render and verify a final video, debug render, preview MP4 or GIF after review. Use for export settings, Windows browser issues, audio-only updates and checking the encoded file.
 ---
 
 # Render
+
+For a browser-free hardware trial on the original PhysicsLab impact example, run `npm run physics`, `npm install --prefix out/dawn --no-save webgpu@0.6.2` and `node scripts/native-physics.mjs` in the template. Inspect `out/native-physics.mp4`. This standalone Node experiment draws the baked spheres and boxes with a separate WebGPU shader. Compare startup-inclusive and steady render times separately. It cannot draw the Story composition.
+
+Use the project scripts for Bun preparation and the Node render. When comparing runtimes, keep the bundle warm and check the same frame range and output hashes. Measure encoding separately.
+
+For a revision with separated shots, try `npm run render -- --stream`. The first run populates a separate cache and produces `-stream.mp4`. Repeat with `--stream --only s03,s05` for edits, substituting actual IDs. The renderer still uses Chromium for WebGL, keeps one set of tabs for all missing ranges and sends the frames to FFmpeg without intermediate files. The log identifies NVENC or libx264. With `--hq` the input is PNG. NVENC uses CQ 16 or 14 with HQ. Software uses CRF 18 or 16 with HQ. Compare the same ranges and inspect cuts, fine edges, reflections and audio sync before choosing a delivery file.
+
+Check [production commands](../blockrig-api/references/commands.md) for render options and [Remotion](../blockrig-api/references/remotion.md) for the composition and post pass. `npm run render -- --audio-only` writes a separate M4A mix. For an MP4 with a replacement cue, use `npm run render -- --track s13 music.wav --offset 12.5` with the actual cue ID, file and offset.
+
+For a second mixing pass, use `npm run render -- --audio-only --wav`. Feed the resulting stereo `-mix.wav` to the final encoder so the narration and effects pass through AAC only once. Map only the picture from the previous master. Check duration, cue alignment and encoded audio levels.
 
 For automatic review and export in the current starter, run `npm run cinematic`. Check the run's GPU line, selected shots, staging and QA. Preserve the original movie for comparison. See [the workflow](../../../docs/cinematic.md) for locks and rollback.
 

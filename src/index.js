@@ -21,4 +21,4 @@ export { parseFacs, facsWeights, facsBoneOffsets, FACS_CODES, FACE_CONTROLS, FAC
 export { keyframeSequenceToClip, robloxClip, animationsIn, animationRigType, POSE_EASING_STYLE, POSE_EASING_DIRECTION, ANIMATION_PRIORITY, R6_C0_ROTATIONS } from "./keyframes.js";
 export { lz4Block } from "./binary.js";
 export { decodeCsgMesh, describeUnion, meshBounds, csgObfuscate, CSG_KEY } from "./csg.js";
-export const VERSION = "0.4.0";
+export const VERSION = "0.5.0";

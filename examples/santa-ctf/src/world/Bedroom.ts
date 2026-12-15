@@ -1,10 +1,9 @@
 import * as G from "three";
-import {rng} from "blockrig/video";
+import {dustMotes,lightShaft,rng,V} from "blockrig/video";
 import type {AssetLibrary} from "../kit";
 import {box,group,orb,cyl,mat,glow,panel,label,cord} from "./Workshop";
 
 export const top=1.52,bedX=-.96,tableX=4.55;
-const V=(x:number,y:number,z:number)=>new G.Vector3(x,y,z);
 const blue="#203956",edge="#2f567b";
 
 export function bedroom(lib:AssetLibrary){
@@ -17,18 +16,20 @@ export function bedroom(lib:AssetLibrary){
   box(solids,wall,8,5,0,.2,12,19);
   // Low walnut frame, fluted headboard, two cotton pillows and a folded check duvet.
   box(solids,oak,0,.72,0,6.8,.84,8.28,.12);
-  box(solids,linen,0,top-.29,0,6.64,.58,8.14,.19);
+  box(solids,linen,0,top-.29,0,6.64,.58,8.14,.19).name="CotTop";
   box(root,oak,0,1.94,-4.16,6.99,3.7,.5,.17);
   for(let i=-6;i<=6;i++)box(root,"#5e3737",i*.5,2.61,-3.869,.44,2.08,.14,.05);
   box(root,brass,0,3.72,-3.86,6.84,.05,.1);
   for(const side of [-1,1]){
-    const pillow=group(root,side*1.49,top+.22,-2.41);
+    const pillow=group(root,side*1.49,top+.13,-2.62);
+    pillow.name="Pillow";
     pillow.rotation.y=side*.09;
     pillow.rotation.x=.13;
     box(pillow,linen,0,0,0,2.91,.54,2.04,.245);
     box(pillow,"#b9c9db",0,0,0,2.94,.054,2.07,.024);
   }
   const cover=group(root,0,top+.51,2.17);
+  cover.name="Blanket";
   box(cover,fabric,0,0,0,6.98,1.12,4.54,.28);
   box(cover,edge,0,.45,.07,6.98,.41,.74,.16);
   for(let j=0;j<7;j++){
@@ -93,6 +94,13 @@ export function bedroom(lib:AssetLibrary){
   cyl(root,brass,tableX+.52,1.94,-3.22,.33,.16);
   cyl(root,brass,tableX+.52,2.59,-3.22,.047,1.31);
   cyl(root,"#ffd6ae",tableX+.52,3.39,-3.22,.57,.85,.34);
-  return {root,solids,phone,cover};
+  const dawn=lightShaft({length:10,radius:2.2,color:"#ffcf92"});
+  const dust=dustMotes({width:6,height:4.8,depth:4,count:145,seed:25,size:.034,color:"#ffdfb6"});
+  dust.points.position.set(1.6,4.6,-1.8);
+  root.add(dawn.root,dust.points);
+  return {root,solids,phone,cover,update(t:number){
+    dawn.update(V(1.8,6.58,-4.52),V(-1.6,2.3,2.6),t,.32);
+    dust.update(t,V(.23,0,.36),.75);
+  },dispose(){dust.dispose();dawn.dispose()}};
 }
 export type Bedroom=ReturnType<typeof bedroom>;

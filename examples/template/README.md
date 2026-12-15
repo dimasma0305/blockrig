@@ -7,11 +7,12 @@ A self-contained project for narrated vertical shorts made with **BlockRig** cha
 cd examples/template
 npm run new -- ../my-video "My Video"
 cd ../my-video && npm install
-npm run assets        # download the models, skies and textures in assets/manifest.json (Kenney, Poly Haven, ambientCG, poly.pizza)
-npm run setup-voice  # local Fish Speech S2 Pro, once per machine
+npm run guide -- "first person camera" # ordered steps, imports and a visual check
+npm run assets        # optional early download of models, skies, textures and configured music
+npm run setup-voice  # local Qwen3-TTS CustomVoice, once per machine
 ```
 
-Fish Speech needs Git, uv and hf. Downloading weights takes about 11 GB plus dependencies. Review [setup and commercial terms](docs/audio.md) before using the default. To use Chatterbox JS, set `- engine: chatterbox-js` in `docs/audio.md` and skip setup.
+Qwen needs uv, hf and FFmpeg. Review [setup and casting](docs/audio.md) before the first run. To use Chatterbox JS, set `- engine: chatterbox-js` in `docs/audio.md` and skip setup.
 
 Then write `docs/story.md`, `docs/visuals.md` and `docs/audio.md`, and:
 

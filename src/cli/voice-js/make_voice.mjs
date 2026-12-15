@@ -1,4 +1,4 @@
-// Shared take selection for Fish Speech (local Python) and Chatterbox JS.
+// Shared take selection for Qwen, Fish Speech (local Python) and Chatterbox JS.
 // Direct calls without --engine keep the original Chatterbox JS script behaviour.
 //   node scripts/voice-js/make_voice.mjs --lines assets/audio/lines.json --config '{...}'
 // Same job as scripts/voice/make_voice_chatterbox.py:
@@ -19,6 +19,7 @@ import os from "node:os";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 import crypto from "node:crypto";
+import {qwenVersion,qwenBatch} from "./qwen.mjs";
 import {fishVersion, fishBatch, requireFish, renderFish} from "./fish.mjs";
 import { emotionSettings, moodOf, voiceOf as voiceFor, judgeTake, maxTakeSeconds, medianPitch, whisperWords, addPauses, encodeWav, pitchReport } from "blockrig/voice";
 import { dialogueGroups } from "blockrig/voice";
@@ -30,9 +31,11 @@ const cfg = { voice: "am_adam", pitch: 1, exaggeration: 0.6, cfg: 0.5, tempo: 1.
   prompt: "In this world, everybody plays the game. Even the bakery hides a secret in its receipts. Kids learn it before they can read. And me? I'm ranked last. Tonight is the final.",
   ...JSON.parse(arg("--config") || "{}") };
 const useFish = arg("--engine")==="fish-speech";
+const useQwen=arg("--engine")==="qwen3-tts";
+if(useQwen)cfg.expressive??=3;
 if(useFish)cfg.expressive??=5;
-if(cfg.expressive!=null && (!Number.isInteger(cfg.expressive)||cfg.expressive<5||cfg.expressive>10))
-  throw Error("Expected 5–10 expressive takes");
+if(cfg.expressive!=null && (!Number.isInteger(cfg.expressive)||cfg.expressive<(useQwen?1:5)||cfg.expressive>10))
+  throw Error("Expected 1–10 Qwen or 5–10 other expressive takes");
 // VOICE_ONLY=s03,s07 re-voices just those lines (the others keep their takes)
 const only = process.env.VOICE_ONLY ? new Set(process.env.VOICE_ONLY.split(",")) : null;
 const lines = JSON.parse(fs.readFileSync(arg("--lines"), "utf8")).filter((l) => !only || only.has(l.id));
@@ -56,7 +59,7 @@ const takeOf = (l) => { try { return JSON.parse(fs.readFileSync(l.out + ".json",
 const runs = cfg.expressive ? dialogueGroups(lines) : [];
 const runOf = new Map(runs.flatMap(group=>group.map(line=>[line,group])));
 const takeKey = (L) => { const who = voiceOf(L), mood = moodOf(L);
-  return crypto.createHash("sha1").update(JSON.stringify({ v: 2, ...(useFish ? {fish:fishVersion} : {}), ...(cfg.expressive ? { review: 3, expressive: cfg.expressive, group: runOf.get(L), shift:cfg.shift } : {}), text: L.text, voice: who === "narrator" ? { voice: cfg.voice, pitch: cfg.pitch } : VOICES[who], prompt: cfg.prompt, mood, emo: EMO(mood, who), pauses: PAUSES, takes: cfg.takes })).digest("hex").slice(0, 16); };
+  return crypto.createHash("sha1").update(JSON.stringify({ v: 2, ...(useQwen ? {qwen:qwenVersion} : {}), ...(useFish ? {fish:fishVersion} : {}), ...(cfg.expressive ? { review: 3, expressive: cfg.expressive, group: runOf.get(L), shift:cfg.shift } : {}), text: L.text, voice: who === "narrator" ? { voice: cfg.voice, pitch: cfg.pitch } : VOICES[who], prompt: cfg.prompt, mood, emo: EMO(mood, who), pauses: PAUSES, takes: cfg.takes })).digest("hex").slice(0, 16); };
 const cached = (L) => !only && takeOf(L)?.key === takeKey(L) && fs.existsSync(L.out);
 const todo = cfg.expressive ? runs.filter(g=>g.some(l=>!cached(l))).map(g=>g[0]) : lines.filter((L) => !cached(L));
 if (!cfg.expressive && todo.length < lines.length) console.log(`${lines.length - todo.length} line(s) unchanged since they were voiced: kept (VOICE_ONLY=<ids> forces them)`);
@@ -66,26 +69,28 @@ const ALL0 = JSON.parse(fs.readFileSync(arg("--lines"), "utf8"));
 if (!todo.length && !pitchOutliers().length) { console.log("every line is voiced and up to date"); process.exit(0); }
 
 const runtime=useFish ? requireFish() : null;
-const { pipeline, env } = await fromProject("@huggingface/transformers");
-env.cacheDir = path.join(os.homedir(), ".cache", "transformers-js");
-const { KokoroTTS } = await fromProject("kokoro-js");
+const { KokoroTTS } = useQwen?{}:await fromProject("kokoro-js");
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "voice-js-"));
 try {
-console.log(useFish ? "Preparing Fish Speech S2 Pro with Kokoro speaker references..." :
+console.log(useQwen ? "Preparing Qwen3-TTS CustomVoice..." : useFish ? "Preparing Fish Speech S2 Pro with Kokoro speaker references..." :
   "loading Kokoro, Chatterbox and Whisper (ONNX, CPU)...");
-const kokoro = await KokoroTTS.from_pretrained("onnx-community/Kokoro-82M-v1.0-ONNX", { dtype: "fp32", device: "cpu" });
-const chatter=useFish?null:await import("./chatterbox.mjs");
-const cb=useFish?null:await chatter.loadChatterbox();
+const kokoro = useQwen?null:await KokoroTTS.from_pretrained("onnx-community/Kokoro-82M-v1.0-ONNX", { dtype: "fp32", device: "cpu" });
+const chatter=useFish||useQwen?null:await import("./chatterbox.mjs");
+const cb=useFish||useQwen?null:await chatter.loadChatterbox();
 const refs=new Map();
+const qwen=useQwen?qwenBatch(tmp,cfg,voiceOf):null;
+qwen?.prepare(todo.map(line=>runOf.get(line)));
 const fish=useFish?fishBatch(tmp,cfg,refs,voiceOf,batch=>renderFish(runtime,tmp,batch)):null;
 if(fish){
   for(const who of new Set(lines.map(voiceOf)))await useVoice(who);
   fish.prepare(todo.map(line=>runOf.get(line)));
 }
-const asr = await pipeline("automatic-speech-recognition", "onnx-community/whisper-small.en_timestamped", { dtype: "fp32" });
+const { pipeline, env } = await fromProject("@huggingface/transformers");
+env.cacheDir = path.join(os.homedir(), ".cache", "transformers-js");
+const asr = await pipeline("automatic-speech-recognition", "onnx-community/whisper-small.en_timestamped", { dtype: "fp32", ...(useQwen?{session_options:{intraOpNumThreads:Math.min(6,os.availableParallelism())}}:{}) });
 // the voice samples: the narrator's (every line), or a speaker's own from cfg.voices (dialogue: Mom, Dad...)
 async function useVoice(who) {
-  if(refs.has(who))return;
+  if(useQwen||refs.has(who))return;
   const v = who === "narrator" ? { voice: cfg.voice, pitch: cfg.pitch } : VOICES[who];
   const k = await kokoro.generate(cfg.prompt, { voice: v.voice, speed: 0.95 });
   fs.writeFileSync(`${tmp}/k.wav`, Buffer.from(k.toWav()));
@@ -125,21 +130,27 @@ async function voiceLine(L, refPitch, round = 0) {
   console.log(`${L.id}  chatterbox-js ${mood.padEnd(8)} match ${best.match.toFixed(2)}  ${best.hz.toFixed(0).padStart(4)} Hz  ${duration.toFixed(2)}s  ${b.added ? "+" + b.added + " pause " : ""}${L.text}`);
 }
 
+const rejected=[];
 let current = null, refPitch = 0;
 for (const L of todo) {
   if (voiceOf(L) !== current) {
     current = voiceOf(L); await useVoice(current);
     // (only takes measured with the same pitch tracker: yin 2)
     const voiced = ALL.filter((l) => voiceOf(l) === current && !only?.has(l.id)).map((l) => { const m = takeOf(l); return m?.yin >= 2 ? m.pitch || 0 : 0; }).filter(Boolean).sort((a, b) => a - b);
-    refPitch = voiced.length >= 3 ? voiced[voiced.length >> 1] : pitch(readPcm(refs.get(current)??`${tmp}/prompt.wav`, 16000));
-    console.log(`${current} pitch ${refPitch.toFixed(0)} Hz${voiced.length >= 3 ? " (median of its other lines)" : ""}`);
+    refPitch = voiced.length >= 3 ? voiced[voiced.length >> 1] : useQwen ? 0 : pitch(readPcm(refs.get(current)??`${tmp}/prompt.wav`, 16000));
+    console.log(useQwen&&!refPitch?current+" using native preset pitch":`${current} pitch ${refPitch.toFixed(0)} Hz${voiced.length >= 3 ? " (median of its other lines)" : ""}`);
   }
   if(cfg.expressive){
-    await perform(runOf.get(L),refPitch,{cfg,base:EMO(moodOf(L),current),cb,fish,asr,readPcm,ff,tmp,
-      voiceOf,takeKey,pauses:PAUSES,kokoro});
+    try { await perform(runOf.get(L),refPitch,{cfg,base:EMO(moodOf(L),current),cb,fish,qwen,asr,readPcm,ff,tmp,
+      voiceOf,takeKey,pauses:PAUSES,kokoro}); }
+    catch(e){
+      if(!useQwen || !e.message.includes("no clear in-range reading"))throw e;
+      rejected.push(e.message);
+    }
   }else await voiceLine(L, refPitch);
 }
 
+if(rejected.length)throw Error(rejected.join("\n"));
 // one voice per speaker, as npm run check measures it: takes were judged against the voice sample (or the other
 // lines), but the check compares each take with the median of the finished ones, and the two can disagree. Lines
 // that are off their voice's median are voiced once more against it (new seeds); a better take replaces the old.
@@ -152,7 +163,7 @@ if (cfg.expressive && again.length) {
     if(!run || retried.has(run))continue;
     retried.add(run);
     if(current!==o.voice){current=o.voice;await useVoice(current);}
-    await perform(run,o.median,{cfg,base:EMO(moodOf(line),current),cb,fish,asr,readPcm,ff,tmp,
+    await perform(run,o.median,{cfg,base:EMO(moodOf(line),current),cb,fish,qwen,asr,readPcm,ff,tmp,
       voiceOf,takeKey,pauses:PAUSES,kokoro});
   }
 }

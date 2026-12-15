@@ -95,6 +95,31 @@ export function refineArms(context, camera, { lockedArms = [], protectFace = tru
       // Limit how far even a completely hidden face can pull an arm away from
       // its keyed pose. Prefer the smallest successful adjustment.
       const limit = Math.min(maxTurn,Math.PI/4);
+      // A grazing hand needs continuous clearance. Project penetration along
+      // its local gradient in the two Motor6D angles. A fixed search grid
+      // alone can switch joints at a cell boundary as the speaker nods.
+      // https://create.roblox.com/docs/reference/engine/classes/Motor6D#Transform
+      const h = Math.min(1e-4,limit);
+      const bound = v => Math.max(-limit, Math.min(limit, v));
+      for (let pass=0; !before.hidden && after.penetration>0 && pass<4; pass++) {
+        const depth=after.penetration;
+        const slope = (s,e,delta) => {
+          pose(s,e);
+          return (scoreArm(segments,[],head,radius).penetration-depth)/delta;
+        };
+        const ds=swing>0?-h:h, de=bend>0?-h:h;
+        const x=slope(swing+ds,bend,ds), y=slope(swing,bend+de,de);
+        const norm=x*x+y*y;
+        if (norm<1e-10) break;
+        const step=1.001*depth/norm;
+        const s=bound(swing-step*x), e=bound(bend-step*y);
+        pose(s,e);
+        const score=measure();
+        if (score.cost>=after.cost) break;
+        after=score; swing=s; bend=e;
+      }
+      // Discrete sight-line occlusions and degenerate gradients still need
+      // the wider bounded search. Always restore the best candidate below.
       for (let step=1; step<=8 && after.cost>0; step++) {
         const d=step*limit/8;
         for (const [s,e] of [[d,0],[0,-d],[d*.7,-d*.7],[d*.7,d*.7]]) {

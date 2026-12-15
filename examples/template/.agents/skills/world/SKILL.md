@@ -5,7 +5,11 @@ description: Build the locations and atmosphere - structure (houses, rooms, stre
 
 # World: structure and atmosphere
 
+Use [world and effects](../blockrig-api/references/world.md) for layout, prop selection, maps, lights, screens and weather. Validate occupied footprints in PlanLab and test the finished set with `npm run collide`.
+
 ## Assets first
+
+For moving solids, use the shared [physics entry](../blockrig-api/references/physics.md). Bake from authored poses and use the same sampled world transforms for visuals and collision review. Skip the bake for static scenery.
 
 Buildings, roads, lamps, fences, trees, cars, furniture, clouds, birds and skies come from downloaded assets
 (`assets` skill: CC0 model kits, Poly Haven HDRI skies with real sun and clouds, PBR textures). Place them with
@@ -34,7 +38,7 @@ lights, merged per material, with the CC0 PBR sets for surface detail. Then:
    models inside its footprint, and find props with `map.find(/BigBed/)` (a Box3) to stand characters on them.
 3. Keep the kit version working: it is what the public render uses.
 
-Unions (CSG) are drawn as their bounding shape; prefer maps built from parts and MeshParts. A map whose front yard
+Supply decoded CSG geometry in `assets.unions` when available. Missing geometry falls back to boxes. A map whose front yard
 sits in the hero's spot pushes him into flower beds: anchor the lot edge, not the facade.
 
 **Screens** (phones, laptops, monitors, TVs, billboards): never draw an app by hand. `appDevice("iphone" | "laptop" |
@@ -164,14 +168,15 @@ poles, and characters inside props or floating.
 
 ## Roblox maps: unions (learned on the nasa video)
 
-Unions (CSG) are drawn as their bounding box. An L-shaped desk top became one 13 x 12 stud slab that covered the
+Only unions without decoded geometry use fallback boxes. An L-shaped desk top became one 13 x 12 stud slab that covered the
 chair, so the hero sat through the desk in every shot. `buildRobloxMap` now handles that case itself: a desk or table
 top union that furniture pokes up through is trimmed to the largest rectangle clear of it (the console says
 "trimmed ... Desk/Union"; `map.dropped` lists them with their stand-ins; `unions: "skip"` or `"box"` to change it).
 Other unions (walls, roofs, dormers) stay boxes: if one still covers the acting area, `skip` it and draw a simple
 box where the real shape is. `npm run collide` names them ("inside Desk/Union").
-A character seated with `ON_SEAT` is never "inside" its own seat (the probe ignores the model under its hips), so
-gaming chairs need no collider surgery any more.
+Keep the cushion in the probed solids. The torso check excludes the seat under the hips. With `seatLegs: true` the probe separately tests lower legs and boots against that supporting collider. Derive the world edge and outward normal for `fitSeat` from the same seat geometry.
+
+Include furniture, rails, handheld props and moving solids in `guardBodies`. Give each solid a meaningful name. Use live transforms for moving objects. A conservative box can fill a hollow or curved prop, so supply separate solid pieces where needed. Check all actors together. Limit deliberate contact by part, counterpart, shot and depth.
 
 ## Render speed: lights per place
 

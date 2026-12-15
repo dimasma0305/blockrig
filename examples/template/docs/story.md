@@ -25,6 +25,7 @@ How to write a shot (blockrig/src/cli/docs.mjs compiles this file into src/gener
 - staging: directed   (only for custom code in both camera.ts and performance.ts, omit for auto staging)
 - action: who does what (one clear action, from clips in src/cast/clips.ts)
 - camera: where it is, how tight, at most one move
+  First person uses POV hero or POV hero -> sister. Append +body to keep the viewer’s arms and clothing.
   (match the meaning: "Rank... last." is sad, not panic; without it, "!" lines are panic)
 - faces: hero=gasp, sister=deadpan   (see assets/reactions.json for Roblox reactions and these built-in names: neutral happy grin laugh smug wink determined angry furious roar shocked scared sad hurt sleepy embarrassed dazed)
 - weather: clear | overcast | fog | drizzle | rain | storm | snow | blizzard   (add "lightning 0.3" for a strike at 0.3 s)

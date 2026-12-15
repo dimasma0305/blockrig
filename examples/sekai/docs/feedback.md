@@ -1,5 +1,7 @@
 # Feedback log
 
+- 2026-12-15 — Use Qwen3-TTS for future voice runs. Preserve the existing rendered audio until a new performance is requested.
+
 What the user asked for and what changed, newest first. Read this before changing anything, so a fix is not
 undone later. One line per item: date, what they said, what we did, where.
 

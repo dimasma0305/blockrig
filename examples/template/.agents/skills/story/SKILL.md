@@ -5,7 +5,13 @@ description: Write the story, narration, captions and shot list in docs/story.md
 
 # Story
 
+Use [story and direction](../blockrig-api/references/direction.md) for the supported story, cast and timing helpers. For automatic staging, remove `staging: directed` when replacing a demo shot. Preserve intentionally authored shots.
+
+For first-person narration choose whose eyes the audience sees through. Use `- camera: POV hero` to follow the head, or `- camera: POV hero -> sister` to watch the listener. Swap the names for the reverse angle. `speaker` still controls the voice. See the [camera skill](../camera/SKILL.md#first-person-shots).
+
 ## Shape
+
+Write the visible action and key prop explicitly. For example, “She presses Enter on the laptop and the result turns green” gives `npx blockrig guide --story` enough information to surface contact and display checks. Keep camera notes separate. Review the proposed topics against the intended performance.
 
 1. **Hook in the first line (2 s)**, a rule of the world: "In this town, …", "In this world, …", "Never …". No greeting.
 2. **Make it personal:** one line on who the narrator is and why they break the rule.
@@ -32,6 +38,8 @@ Plan ~2.7 words a second overall (≈160 wpm, measured on popular shorts):
 Two or three locations; each costs build time.
 
 ## Writing shots in docs/story.md
+
+When the intention changes mid-line, separate sentences with punctuation and whitespace. For Qwen use `- instruct: Start calm, then blurt out the last word` for a specific performance. For Qwen and Fish, `- tones: nervous | confident` gives the two sentences different delivery. Use `- inflection: rise`, `fall` or `level` to rank the last word in expressive auditions. Keep acting directions out of captions and speech text.
 
 The comment at the top of `docs/story.md` is the format. Per shot:
 

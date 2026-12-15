@@ -66,9 +66,17 @@ const fragmentShader = `
  * maps from single-material actors, omitting outlines and particle effects.
  * Set puddles (0..1) on horizontal wet pavement to pool reflections in world space.
  * Width and height are in studs, resolution is the buffer height in pixels.
+ * For joined or curved surfaces pass the same XY shape as the visible surface.
+ * Set instances to include repeated scenery in the selected roots.
+ * In update, weight(root) scales each root's contribution from 0 to 1.
+ * https://threejs.org/docs/pages/ShapeGeometry.html
+ * https://threejs.org/docs/pages/InstancedMesh.html
  */
-export function localReflection({width,height,resolution=384,blur=1}={}) {
-  if (![width,height,resolution,blur].every(Number.isFinite) || width<=0 || height<=0 || resolution<1 || blur<0)
+export function localReflection({width,height,shape,instances=false,resolution=384,blur=1}={}) {
+  if (shape && (width!=null || height!=null || typeof shape.extractPoints!=="function"))
+    throw new RangeError("Use one reflection shape or rectangular dimensions");
+  if ((!shape && (![width,height].every(Number.isFinite) || width<=0 || height<=0)) ||
+      ![resolution,blur].every(Number.isFinite) || resolution<1 || blur<0)
     throw new RangeError("Expected positive reflection dimensions and nonnegative blur");
   const buffer = new THREE.WebGLRenderTarget(1,1);
   const scene = new THREE.Scene(), mirror = new THREE.PerspectiveCamera();
@@ -76,40 +84,58 @@ export function localReflection({width,height,resolution=384,blur=1}={}) {
   const vp = new THREE.Matrix4(), step = new THREE.Vector2(), clear = new THREE.Color();
   const uniforms = {image:{value:buffer.texture},reflectionVP:{value:vp},normalWS:{value:normal},
     blur:{value:step},seconds:{value:0},strength:{value:0},puddles:{value:0},ripple:{value:0}};
-  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(width,height),
+  const geometry=shape ? new THREE.ShapeGeometry(shape) : new THREE.PlaneGeometry(width,height);
+  const mesh = new THREE.Mesh(geometry,
     new THREE.ShaderMaterial({vertexShader,fragmentShader,uniforms,transparent:true,depthWrite:false,
       polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}));
   mesh.name="Local reflection";
   mesh.visible=false;
   mesh.userData.noCollide=true;
   const copies = new Map();
-  function project(source) {
+  function project(source,weight) {
     const m=source.material;
-    if (!source.isMesh || source.isInstancedMesh || Array.isArray(m) || !m?.color ||
+    if (!source.isMesh || (source.isInstancedMesh && !instances) || Array.isArray(m) || !m?.color ||
         !m.visible || !m.colorWrite || m.side===THREE.BackSide || m.opacity<.5) return;
     let proxy=copies.get(source);
     if (!proxy) {
       const mat=new THREE.MeshBasicMaterial({side:m.side,alphaTest:Math.max(.35,m.alphaTest || 0),map:m.map ?? null});
-      proxy=source.isSkinnedMesh ? new THREE.SkinnedMesh(source.geometry,mat) : new THREE.Mesh(source.geometry,mat);
+      proxy=source.isInstancedMesh ? new THREE.InstancedMesh(source.geometry,mat,0)
+        : source.isSkinnedMesh ? new THREE.SkinnedMesh(source.geometry,mat) : new THREE.Mesh(source.geometry,mat);
       if (source.isSkinnedMesh) {
         if ("skinning" in mat) mat.skinning=true;
         proxy.bindMode=source.bindMode;
         proxy.bind(source.skeleton,source.bindMatrix);
       }
       proxy.matrixAutoUpdate=false;
-      proxy.frustumCulled=!source.isSkinnedMesh;
+      proxy.frustumCulled=!(source.isSkinnedMesh || source.isInstancedMesh);
       copies.set(source,proxy); scene.add(proxy);
     }
     proxy.visible=true;
+    if(source.isInstancedMesh){
+      proxy.count=source.count;
+      proxy.instanceMatrix=source.instanceMatrix;
+      proxy.instanceColor=source.instanceColor;
+    }
     proxy.matrix.copy(source.matrixWorld);
     proxy.matrixWorldNeedsUpdate=true;
     proxy.material.color.copy(m.color);
+    // The nearest reflected object owns the pixel. Write its contribution
+    // directly as premultiplied RGBA so a distant tree cannot show through
+    // the character in front of it. Scale the map cutout threshold with it.
+    const weighted=weight<1;
+    if(proxy.material.premultipliedAlpha!==weighted){
+      proxy.material.premultipliedAlpha=weighted;
+      proxy.material.blending=weighted?THREE.NoBlending:THREE.NormalBlending;
+      proxy.material.needsUpdate=true;
+    }
+    proxy.material.opacity=weight;
+    proxy.material.alphaTest=weight*Math.max(.35,m.alphaTest||0);
     if (proxy.material.map!==m.map) { proxy.material.map=m.map ?? null; proxy.material.needsUpdate=true; }
     if (source.morphTargetInfluences) proxy.morphTargetInfluences=source.morphTargetInfluences;
   }
   return {
     mesh,
-    update(gl,camera,roots,{strength=.4,ripple=0,seconds=0,puddles=0}={}) {
+    update(gl,camera,roots,{strength=.4,ripple=0,seconds=0,puddles=0,weight}={}) {
       mesh.visible=false;
       if (!(strength>0) || !roots.length) return;
       mesh.updateWorldMatrix(true,false); camera.updateWorldMatrix(true,false);
@@ -135,8 +161,11 @@ export function localReflection({width,height,resolution=384,blur=1}={}) {
       uniforms.strength.value=Math.min(1,strength);
       for (const proxy of copies.values()) proxy.visible=false;
       for (const root of roots) {
+        const contribution=weight?weight(root):1;
+        if(!Number.isFinite(contribution))throw new RangeError("Expected finite reflection weight");
+        if(contribution<=0)continue;
         root.updateWorldMatrix(true,true);
-        root.traverseVisible(project);
+        root.traverseVisible(source=>project(source,Math.min(1,contribution)));
       }
       const target=gl.getRenderTarget(), planes=gl.clippingPlanes, auto=gl.autoClear;
       gl.getClearColor(clear); const alpha=gl.getClearAlpha();
@@ -153,7 +182,11 @@ export function localReflection({width,height,resolution=384,blur=1}={}) {
     dispose(){
       mesh.parent?.remove(mesh);
       mesh.geometry.dispose(); mesh.material.dispose(); buffer.dispose();
-      for (const proxy of copies.values()) { scene.remove(proxy); proxy.material.dispose(); }
+      for (const proxy of copies.values()) {
+        scene.remove(proxy);
+        proxy.material.dispose();
+        if(proxy.isInstancedMesh)proxy.dispose?.();
+      }
       copies.clear();
     },
   };

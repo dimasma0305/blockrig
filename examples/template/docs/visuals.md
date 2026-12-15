@@ -1,5 +1,9 @@
 # Visuals: the look bible
 
+PhysicsLab uses a slate test platform, a half-stud reference grid, brass moving parts and turquoise supports. Simple beveled shapes match the solver sizes so contacts are readable. Distinct color bands show spin. Use a dedicated R15 test rig for ragdoll playback and a pinned fabric swatch to show the direction of a gust.
+
+For shots with physical interaction, rehearse the contacts in studs before adding the final materials. Use simple boxes and spheres for the simulation tests so the contact point, center of mass and clearance can be measured. Keep rendered characters on their authored marks unless a shot calls for a ragdoll.
+
 Break wet reflections into patches on the pavement. Start the ripples when a streak hits an exposed surface. Keep the small shower under its own cloud. Sheltering surfaces include houses and people. Let the pane behind the bedroom blinds catch moisture during rainy shots.
 
 Let tree crowns, their outer leaves and Kenney Nature Kit grass move in one breeze. Use folded procedural leaves anchored to the faceted clumps because the kit has no individual leaf for that surface. Move Kenney clouds across the sky with the breeze. Keep dust sparse and visible only outdoors in dry air.

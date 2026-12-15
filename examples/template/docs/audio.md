@@ -1,28 +1,32 @@
 # Audio
 
+For effects, choose a source with `npx blockrig sfx` and audition it with `npx blockrig sfx key`. Use shot cues for one-shots and `scripts/foley.mjs` for moving sounds. The mixer restores needed samples automatically. See the [assets skill](../.agents/skills/assets/SKILL.md) for custom recordings.
+
 ## Voice
 
-The narrator of viral Roblox story shorts: a young, slightly high male voice. Measured on four viral shorts
-(3-6M views; `blockrig/src/cli/voice/analyze_ref.py`, numbers in docs/references.md): 160-210 wpm overall; sentences spoken
-fast (200-330 wpm) with a 0.35-0.65 s beat between them; matter-of-fact lines flat (2-3 semitones of pitch movement)
-and very fast; hooks and reactions lively (5-15 st), excited lines jumping 30-50% higher. Here: one narrator on every
-line (one voice sample), the hook `flat` (calm, normal speed), every word clear first.
+Use `- tones: nervous | confident` on a two-sentence Qwen or Fish shot such as “It's fine! I brought a spare!” The actor keeps one voice. For a question, `- inflection: rise` favors takes that rise on the last word. Use `fall` for resignation or `level` for deadpan. Leave it out for the original scoring.
 
-- engine: fish-speech
-- expressive: 5
-- voice: am_adam
+Use Vivian for the default narration. For a male voice try Ryan. Keep a stable preset for each speaker and direct contrasting reactions with the shot emotion.
+
+- engine: qwen3-tts
+- expressive: 3
+- voice: Vivian
 - duckDb: 4
 - pitch: 1
 - exaggeration: 0.6
 - cfg: 0.5
-- tempo: 1.12
+- tempo: 1
 - gap: 0.12
 - commaPause: 0.14
 - stopPause: 0.25
 - panic: exaggeration 1.4, cfg 0.3, gain 2
-- shift: pitch 1.344, tempo 1.232
+- shift: none
 
-Fish Speech S2 Pro is the default. Run `npm run setup-voice` once with Git, uv, hf and FFmpeg available. The pinned CPU environment uses Python 3.12. Weights take about 11 GB plus dependencies. Setup uses `~/.venvs/blockrig-fish` or reuses the Santa benchmark checkout at `~/.venvs/blockrig-bench/fish`. Set `BLOCKRIG_FISH_DIR` for a different checkout with its own `.venv` and `checkpoints/s2-pro`. The first voice pass also needs Kokoro speaker samples and the Whisper model. Fish synthesis runs locally. [Fish Audio's model license](https://huggingface.co/fishaudio/s2-pro/blob/main/LICENSE.md) requires separate commercial permission.
+Run `npm run setup-voice` with uv, hf and FFmpeg on PATH. The installer uses a local Python 3.11 environment with [Qwen3-TTS CustomVoice 1.7B](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice) under `~/.venvs/blockrig-bench/qwen`. Set `BLOCKRIG_QWEN_DIR` to use another folder with `.venv` and `model`. Inference uses CUDA when available and otherwise CPU. The first check of spoken words downloads Whisper.
+
+Use one English direction such as `- instruct: Startled, then relieved. Speak quickly.` in a spoken shot. Qwen uses three seeded takes by default, adjustable from 1 to 10. Use `## Voices` and entries such as `- host: Ryan` to cast dialogue. Natural pitch is the default. The `shift` option applies only to the narrator. Review the dry selection under `assets/audio/auditions/qwen3-tts` and its settings in the adjacent JSON. The local `out/qwen-cache` keeps raw readings for re-scoring.
+
+For optional Fish Speech S2 Pro, set `engine: fish-speech`, `voice: am_adam` and `expressive: 5`. Run `npm run setup-voice` once with Git, uv, hf and FFmpeg available. The pinned CPU environment uses Python 3.12. Weights take about 11 GB plus dependencies. Setup uses `~/.venvs/blockrig-fish` or reuses the Santa benchmark checkout at `~/.venvs/blockrig-bench/fish`. Set `BLOCKRIG_FISH_DIR` for a different checkout with its own `.venv` and `checkpoints/s2-pro`. The first voice pass also needs Kokoro speaker samples and the Whisper model. Fish synthesis runs locally. [Fish Audio's model license](https://huggingface.co/fishaudio/s2-pro/blob/main/LICENSE.md) requires separate commercial permission.
 
 With `expressive: 5`, Fish Speech and Chatterbox JS compare five readings of each line or connected passage. Choose 5–10. Expect several minutes per uncached passage on CPU. Fish uses emotion tags and the same Kokoro voice samples for every take. A failed Fish audition preserves approved clips. Read the rejected attempts under `assets/audio/auditions/fish-speech` and retry with clearer punctuation or a different `say` pronunciation. Use `npm run direct` for edits to existing recordings.
 
@@ -34,11 +38,12 @@ Give adjacent fragments the same speaker, location and delivery. A trailing comm
 
 Run `npm run audition -- --shots s03,s06` to listen before changing production audio. Inspect `out/voice-audition/report.json` for the words, pitch range and selected take. The reel plays each original and its alternate, followed by any comparison files in `out/voice-audition/fish-speech/<shot>.wav` and `out/voice-audition/indextts2/<shot>.wav`. Use `--compare-only` to compare existing readings. Missing files are marked null.
 
-The engine setting in this file overrides BlockRig’s default. Set `VOICE_ENGINE` to select an engine for one run.
+The engine setting in this file overrides BlockRig’s default. Set `VOICE_ENGINE` to select an engine for one run. Switching a Qwen project to Fish or Chatterbox JS uses at least five expressive takes. CustomVoice presets map to `af_bella` or `am_adam` when a Kokoro reference is needed. For precise casting, specify the engine and its own voice names.
 
 | Engine | What | Needs |
 |---|---|---|
-| fish-speech | Default local Fish Speech S2 Pro with per-line acting | `npm run setup-voice` |
+| qwen3-tts | Default local CustomVoice 1.7B | `npm run setup-voice` with uv, hf and FFmpeg |
+| fish-speech | Local Fish Speech S2 Pro with per-line acting | `npm run setup-voice` |
 | chatterbox-js | Chatterbox ONNX with word checks | Node and FFmpeg, no Python setup |
 | chatterbox | expressive, emotion control; voice copied from a Kokoro sample; very short lines fall back to Kokoro | NVIDIA GPU, `npm run setup-voice -- --legacy` (~3 GB) |
 | kokoro | clean, flat intonation, fast | `npm run setup-voice -- --no-chatterbox` (~340 MB) |
@@ -52,6 +57,10 @@ Each shot's `emotion:` in story.md picks how the narrator says it (see the voice
 Keep the opening dry and matter-of-fact. Bring out “rains” in the setup, let “truth” trail off and stress “she” just before the punchline. `npm run direct` reads `docs/delivery.json` and processes the existing voice clips. Adjust each shot's `emphasis` by word in dB and listen in context. An empty object restores the original takes. Optional `starts` mark each word in seconds on a specific source take. Pair them with its `sha256` from the delivery report so new takes use their own timing.
 
 ## Music
+
+The optional “Lost Kitten” entry in `assets/manifest.json` looks for `~/.cache/blockrig/music/lost-kitten.mp3` when the project copy is missing. To import a recording, set `BLOCKRIG_LOST_KITTEN` to an absolute MP3 path or a direct HTTPS download URL and run `npm run assets -- --only music`. The starter opts into `"cache": true` so future projects can restore the recording offline. Use `BLOCKRIG_MUSIC_CACHE` to choose another cache folder. Keep private links out of the manifest and check usage rights before publishing.
+
+For a separate mix of the starter's opening section, run `npm run render -- --audio-only --track s01 assets/audio/music/lost-kitten.mp3`. The project keeps downloaded tracks under the ignored `assets/audio/music/` folder. The [official stream](https://www.youtube.com/watch?v=FK8q-SnaGO4) is a reference only.
 
 Use `npm run beats` to measure the pulse of the music before timing accents. See `out/beats.json` for the local grid in seconds. Add the section start for video time. A null attack marks a predicted beat without a nearby hit. Keep the track and check by ear when a section has no clear pulse.
 

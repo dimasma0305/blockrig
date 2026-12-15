@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {planPerformance, scorePerformance, dialogueGroups, splitDialogue, cueBreath, directSpeech, backgroundGain} from "blockrig/voice";
+import {planPerformance, planVoiceTake, fishPrompt, scorePerformance, dialogueGroups, splitDialogue, cueBreath, directSpeech, backgroundGain} from "blockrig/voice";
 import {compileStory, createTimeline, directStory, shotAccent} from "blockrig/video";
 const sr=16000;
 function voice(span=0,fall=false){
@@ -11,6 +11,55 @@ function voice(span=0,fall=false){
   });
 }
 const line={id:"wtf",text:"What the fuck?!",emotion:"shocked",speaker:"santa"};
+
+test("Rain Check: a rising hand?! beats a falling take with the same span, but never rescues the wrong words",()=>{
+  const score=(x,inflection,heard="For my hand?")=>scorePerformance(x,sr,{
+    line:{text:"For my hand?",emotion:"shocked",inflection},heard,refPitch:200,
+    words:[{word:"For",start:0,end:.23},{word:"my",start:.23,end:.42},{word:"hand?",start:.42,end:1}]
+  });
+  const up=voice(9),down=voice(9,true);
+  assert.ok(score(up,"rise").score>score(down,"rise").score);
+  assert.ok(score(down,"fall").score>score(up,"fall").score);
+  assert.ok(score(voice(),"level").score>score(up,"level").score);
+  assert.equal(score(up,"rise","For my hat").ok,false);
+  assert.equal(score(up.subarray(0,1200),"rise").terminal,null);
+  assert.throws(()=>score(up,"higher"),/inflection/);
+});
+
+test("Rain Check: Fish changes tone mid-line without putting tags in captions",()=>{
+  const l={text:"It's fine! I brought a spare!",tones:"nervous | confident"};
+  assert.equal(fishPrompt(l),"[nervous] It's fine! [confident] I brought a spare!");
+  assert.equal(fishPrompt(l,4),l.text);
+  assert.equal(planVoiceTake(l).text,l.text);
+  assert.equal(planVoiceTake(l,{engine:"fish-speech"}).script,fishPrompt(l));
+  assert.equal(planVoiceTake(l,{engine:"chatterbox-js"}).script,l.text);
+  assert.equal(planVoiceTake(l,{engine:"kokoro"}).script,l.text);
+  assert.throws(()=>fishPrompt({...l,tones:"sad"}),/tones/);
+  assert.throws(()=>fishPrompt({...l,tones:"sad] hello | excited"}),/tones/);
+  assert.equal(fishPrompt({...l,tones:"nervous | confident",intensity:0}),l.text);
+  assert.throws(()=>planVoiceTake(l,{engine:"missing"}),/engine/);
+  assert.throws(()=>planVoiceTake(l,{take:-1}),/take/);
+});
+
+test("Rain Check: story and audio settings validate acting even with the default Fish audition count",()=>{
+  const md="### recovery · street\n> It's fine! I brought a spare!\n- captions: IT'S FINE! | I BROUGHT A SPARE!\n- tones: nervous | confident\n- inflection: rise";
+  const parsed=compileStory(md,"## Voice\n- engine: fish-speech");
+  assert.deepEqual(parsed.errors,[]);
+  assert.equal(parsed.story.shots[0].inflection,"rise");
+  assert.equal(fishPrompt(parsed.story.shots[0]),"[nervous] It's fine! [confident] I brought a spare!");
+  assert.ok(compileStory(md.replace("rise","up"),"").errors.some(e=>e.includes("inflection")));
+  assert.ok(compileStory(md.replace(" | confident",""),"").errors.some(e=>e.includes("tones")));
+  assert.ok(compileStory(md,"## Voice\n- engine: chatterbox-js").warnings.some(e=>e.includes("Fish Speech only")));
+});
+
+test("Rain Check: a reviewed Chatterbox reading can be replayed without a line-specific renderer",()=>{
+  const options={seed:938,exaggeration:.9,cfg:.48,temperature:.8,maxTokens:86};
+  const take=planVoiceTake({text:"For... my hand?!",emphasis:"hand"},{engine:"chatterbox-js",take:1,...options});
+  assert.equal(take.script,"For... my HAND?!");
+  assert.deepEqual(take.options,options);
+  assert.equal(planVoiceTake(line,{engine:"chatterbox-js",take:1}).options.seed,1000+7919+line.text.length);
+  assert.throws(()=>planVoiceTake(line,{engine:"chatterbox-js",cfg:NaN}),/cfg/);
+});
 test("Santa's first correct take sounded flat. Select an expressive reading within her register",()=>{
   const assess=(pcm,heard=line.text,refPitch=200)=>scorePerformance(pcm,sr,{line,heard,refPitch});
   const a=assess(voice()), b=assess(voice(11));

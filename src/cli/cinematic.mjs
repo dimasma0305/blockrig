@@ -44,6 +44,7 @@ async function cinematic(){
   console.log(dir,quality,concurrency+" tabs, "+(vram||"unknown")+" MiB detected");
   run("docs");
   if(!fs.existsSync("assets/credits.json")||has("--assets")) run("assets");
+  else run("assets", "--auto");
   const lines=fs.existsSync("assets/audio/lines.json")?read("assets/audio/lines.json"):[];
   const old=timing();
   const stale=story().shots.some(s=>s.narration && (!old.clips[s.id] || !fs.existsSync("assets/audio/"+s.id+".wav") ||

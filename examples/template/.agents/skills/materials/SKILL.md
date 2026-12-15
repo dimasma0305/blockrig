@@ -5,6 +5,10 @@ description: Textures and materials for every surface - road, sidewalk, grass, b
 
 # Materials and textures
 
+For ice, polished floors or wet pavement, use `localReflection` from `blockrig/video`. Follow the wet floor in `src/Video.tsx` for timing. For a curved floor use its same planar shape for the reflection. Pass `instances:true` for trees and lamps drawn as batches. Include scenery as well as characters, and reduce its `weight` if it competes with faces. Inspect the far edge in a low shot and the near edge in POV.
+
+Use [world and effects](../blockrig-api/references/world.md) for `materialLook`, `tileRelief`, `wetSurface` and `fabricFinish`. Inspect the same surface under two light angles in MaterialBoard before tuning exposure.
+
 Flat colour reads as unfinished. Every surface gets a texture at its real size; record choices in the
 "Materials and textures" table of `docs/visuals.md`.
 
